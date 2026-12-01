@@ -12,6 +12,15 @@ const config: Record<Status, { label: string; dot: string; text: string }> = {
     abandoned: { label: "Abandoned", dot: "border-[1.5px] border-neutral-500 dark:border-neutral-400", text: "text-neutral-600 dark:text-neutral-300" },
 };
 
+/** Plain-language names for a player's quest status, as admins talk about it. */
+export const PLAYER_STATUS_LABELS: Record<QuestProgressOutStatus, string> = {
+    pending: "Not started",
+    active: "Playing",
+    completed: "Finished",
+    failed: "Failed",
+    abandoned: "Dropped",
+};
+
 interface ProgressStatusProps {
     status: Status;
     label?: string;

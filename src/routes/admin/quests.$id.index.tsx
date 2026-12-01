@@ -7,6 +7,7 @@ import {
     useGetQuestV1GuildsMeQuestsQuestIdGet,
 } from '@/api/nexuscore/quests/quests'
 import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
+import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestSetup } from '@/components/features/quests/page/quest-setup.tsx'
@@ -38,6 +39,7 @@ export const Route = createFileRoute('/admin/quests/$id/')({
     validateSearch: (search) => questSearchSchema.parse(search),
     staticData: {
         pageTitle: <QuestBreadcrumb />,
+        headerActions: <QuestSearch />,
     },
     component: QuestPage,
 })

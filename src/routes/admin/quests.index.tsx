@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
+import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { BoardStats } from '@/components/features/quests/board/board-stats.tsx'
 import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
@@ -32,7 +33,12 @@ export const Route = createFileRoute('/admin/quests/')({
     validateSearch: (search) => boardSearchSchema.parse(search),
     staticData: {
         pageTitle: 'Quests',
-        headerActions: <NewQuestButton />,
+        headerActions: (
+            <>
+                <QuestSearch />
+                <NewQuestButton />
+            </>
+        ),
     },
     component: QuestBoardPage,
 })

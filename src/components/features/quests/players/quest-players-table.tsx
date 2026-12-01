@@ -24,6 +24,8 @@ interface QuestPlayersTableProps {
     onRemove: (thornyIds: number[]) => void;
     /** Shown when the quest hasn't opened, instead of an empty list. */
     emptyMessage?: string;
+    /** An "Add player" control for the toolbar. */
+    addPlayer?: React.ReactNode;
 }
 
 const ROW_GRID = "grid grid-cols-[1.25rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6.5rem_2.25rem] items-center gap-3";
@@ -78,7 +80,7 @@ function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgres
 }
 
 /** Everyone on the quest: filter, search, select several, or open one to edit their progress. */
-function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onReset, onRemove, emptyMessage }: QuestPlayersTableProps) {
+function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onReset, onRemove, emptyMessage, addPlayer }: QuestPlayersTableProps) {
     const [filter, setFilter] = useState<StatusFilter>("all");
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -162,6 +164,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             onChange={(event) => setQuery(event.target.value)}
                         />
                     </InputGroup>
+                    {addPlayer}
                 </div>
             ) : (
                 <div className="flex min-h-16 flex-wrap items-center gap-2.5 border-b bg-sky-500/10 px-4 py-3 animate-in fade-in-0">

@@ -33,7 +33,7 @@ export function AddPlayerDialog({ quest }: { quest: QuestOut }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="xs">
+                <Button variant="outline">
                     <PlusIcon />
                     Add player
                 </Button>

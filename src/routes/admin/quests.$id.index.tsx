@@ -14,6 +14,7 @@ import { QuestPlayersTable } from '@/components/features/quests/players/quest-pl
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestPerformanceTab } from '@/components/features/quests/detail/quest-performance-tab'
 import { PreviewNotice } from '@/components/features/quests/hub/preview-notice'
+import { AddPlayerDialog } from '@/components/features/quests/hub/add-player-dialog'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -157,6 +158,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                         ? 'Players can accept this quest once it opens. They will show up here.'
                                         : undefined
                                 }
+                                addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} /> : undefined}
                                 onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
                                 onMarkFinished={(ids) =>
                                     withUndo(() => updateMany(ids, (progress) => completeProgress(quest, progress, now())), `${count(ids)} marked finished`)

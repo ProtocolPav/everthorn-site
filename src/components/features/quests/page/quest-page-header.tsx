@@ -44,24 +44,24 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <h1 className="font-almendra text-4xl leading-tight text-balance md:text-[2.875rem]">{quest.title}</h1>
                 <div className="flex flex-wrap items-center gap-2">
-                    <Button size="lg" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                    <Button onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
                         <PencilSimpleIcon />
                         Edit quest
                     </Button>
                     {lifecycle === "active" && (
                         <>
-                            <Button size="lg" variant="outline" onClick={extend}>Extend {QUEST_EXTENSION_DAYS} days</Button>
-                            <Button size="lg" variant="outline" onClick={rerun}>Rerun as new quest</Button>
-                            <Button size="lg" variant="outline" className="text-destructive" onClick={() => setConfirm("end")}>End now…</Button>
+                            <Button variant="outline" onClick={extend}>Extend {QUEST_EXTENSION_DAYS} days</Button>
+                            <Button variant="outline" onClick={rerun}>Rerun as new quest</Button>
+                            <Button variant="outline" className="text-destructive" onClick={() => setConfirm("end")}>End now…</Button>
                         </>
                     )}
                     {lifecycle === "scheduled" && (
-                        <Button size="lg" variant="outline" onClick={() => setConfirm("start")}>Start now…</Button>
+                        <Button variant="outline" onClick={() => setConfirm("start")}>Start now…</Button>
                     )}
                     {lifecycle === "expired" && (
                         <>
-                            <Button size="lg" variant="outline" onClick={rerun}>Rerun as new quest</Button>
-                            <Button size="lg" variant="outline" onClick={resume}>Reopen for {QUEST_EXTENSION_DAYS} days</Button>
+                            <Button variant="outline" onClick={rerun}>Rerun as new quest</Button>
+                            <Button variant="outline" onClick={resume}>Reopen for {QUEST_EXTENSION_DAYS} days</Button>
                         </>
                     )}
                 </div>

@@ -75,7 +75,7 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
                 delta={percentChange(current.accepts, previous.accepts)}
                 positive={current.accepts >= previous.accepts}
                 trend={trend.accepts}
-                trendClassName="text-sky-600 dark:text-sky-400"
+                trendClassName="text-lapis"
             />
             <StatTile
                 label="Finished"
@@ -83,7 +83,7 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
                 delta={percentChange(current.completions, previous.completions)}
                 positive={current.completions >= previous.completions}
                 trend={trend.completions}
-                trendClassName="text-amber-600 dark:text-amber-400"
+                trendClassName="text-gold"
             />
             <StatTile
                 label="Finish rate"

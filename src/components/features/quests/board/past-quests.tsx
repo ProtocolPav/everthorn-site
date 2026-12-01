@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 import { formatDate } from "date-fns";
 import { Link } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
@@ -7,14 +8,17 @@ import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet } from "@/api/nexuscore/quests/quests.ts";
+import {
+    getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
+    useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
+} from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
 import { matchesQuestQuery } from "@/lib/quest-lifecycle.ts";
 import { getRerunWindow } from "@/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 
-export type PastQuestSort = "newest" | "oldest" | "name";
+export type PastQuestSort = "newest" | "rate" | "accepts";
 
 export interface PastQuestsState {
     /** "all" or a four-digit year. */
@@ -43,8 +47,8 @@ const TYPE_OPTIONS: { value: string; label: string }[] = [
 
 const SORT_OPTIONS: { value: PastQuestSort; label: string }[] = [
     { value: "newest", label: "Newest" },
-    { value: "oldest", label: "Oldest" },
-    { value: "name", label: "Name" },
+    { value: "rate", label: "Best finish rate" },
+    { value: "accepts", label: "Most accepted" },
 ];
 
 /** Tomorrow at midnight: where a rerun of an old quest starts by default. */
@@ -96,7 +100,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
             <span className="text-right text-sm tabular-nums">{stats ? stats.total_accepts.toLocaleString() : "—"}</span>
             <div className="flex items-center gap-2">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full bg-amber-500" style={{ width: `${rate ?? 0}%` }} />
+                    <span className="block h-full bg-gold" style={{ width: `${rate ?? 0}%` }} />
                 </span>
                 <span className="w-9 text-right text-sm tabular-nums">{rate === null ? "—" : `${rate}%`}</span>
             </div>
@@ -107,6 +111,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 <Button
                     size="icon-sm"
                     variant="ghost"
+                    className="text-lapis-ink hover:text-lapis-ink"
                     aria-label={`Edit ${quest.title}`}
                     title="Edit"
                     onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
@@ -136,19 +141,37 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
         return [...counts.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
     }, [quests]);
 
+    const matching = useMemo(
+        () =>
+            quests.filter((quest) => {
+                if (state.year !== "all" && String(new Date(quest.start_time).getFullYear()) !== state.year) return false;
+                if (state.type !== "all" && quest.quest_type !== state.type) return false;
+                return matchesQuestQuery(quest, state.query);
+            }),
+        [quests, state.year, state.type, state.query],
+    );
+
+    // Ranking by results needs every matching quest's numbers, not just the rows on screen.
+    // TODO(backend): include accepts and finish rate in the quest list response.
+    const rankByResults = state.sort !== "newest";
+    const statsResults = useQueries({
+        queries: matching.map((quest) => ({
+            ...getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions(quest.quest_id),
+            enabled: rankByResults,
+        })),
+    });
+    const ranking = statsResults.map((result) => result.data);
+    const rankingKey = ranking.map((stat) => (stat ? `${stat.quest_id}:${stat.total_accepts}:${stat.completion_rate}` : "-")).join("|");
+    const rankingLoading = rankByResults && statsResults.some((result) => result.isLoading);
+
     const filtered = useMemo(() => {
-        const list = quests.filter((quest) => {
-            if (state.year !== "all" && String(new Date(quest.start_time).getFullYear()) !== state.year) return false;
-            if (state.type !== "all" && quest.quest_type !== state.type) return false;
-            return matchesQuestQuery(quest, state.query);
-        });
         const time = (quest: QuestOut) => new Date(quest.start_time).getTime();
-        return list.sort((a, b) => {
-            if (state.sort === "name") return a.title.localeCompare(b.title);
-            if (state.sort === "oldest") return time(a) - time(b);
-            return time(b) - time(a);
-        });
-    }, [quests, state.year, state.type, state.query, state.sort]);
+        if (!rankByResults) return [...matching].sort((a, b) => time(b) - time(a));
+        const score = new Map(
+            ranking.filter(Boolean).map((stat) => [stat!.quest_id, state.sort === "rate" ? stat!.completion_rate : stat!.total_accepts]),
+        );
+        return [...matching].sort((a, b) => (score.get(b.quest_id) ?? -1) - (score.get(a.quest_id) ?? -1) || time(b) - time(a));
+    }, [matching, rankByResults, rankingKey, state.sort]); // `ranking` is a new array each render; `rankingKey` tracks it.
 
     const shown = filtered.slice(0, limit);
     const hasMore = filtered.length > shown.length;
@@ -157,7 +180,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
 
     // Month headings only make sense when the list is in date order.
     const groups = useMemo(() => {
-        if (state.sort === "name") return [{ label: null as string | null, quests: shown }];
+        if (state.sort !== "newest") return [{ label: null as string | null, quests: shown }];
         const byMonth: { label: string | null; quests: QuestOut[] }[] = [];
         for (const quest of shown) {
             const label = formatDate(new Date(quest.start_time), "MMMM yyyy");
@@ -216,12 +239,24 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                             options={TYPE_OPTIONS}
                             onChange={(type) => onChange({ type })}
                         />
-                        <SegmentedControl
-                            label="Sort"
-                            value={state.sort}
-                            options={SORT_OPTIONS}
-                            onChange={(sort) => onChange({ sort })}
-                        />
+                        <div role="radiogroup" aria-label="Sort" className="flex flex-wrap items-center gap-0.5">
+                            <span className="mr-1.5 text-sm text-muted-foreground">Sort</span>
+                            {SORT_OPTIONS.map((option) => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={state.sort === option.value}
+                                    onClick={() => onChange({ sort: option.value })}
+                                    className={cn(
+                                        "h-[34px] rounded-lg border border-transparent px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                                        state.sort === option.value && "border-lapis font-semibold text-lapis-ink",
+                                    )}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -245,6 +280,10 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                                     ))}
                                 </div>
                             ))}
+
+                            {rankingLoading && (
+                                <p className="px-4 py-2 text-xs text-muted-foreground">Loading results to sort by…</p>
+                            )}
 
                             {filtered.length === 0 && (
                                 <div className="px-5 py-10 text-center">

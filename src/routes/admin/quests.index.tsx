@@ -24,7 +24,7 @@ const boardSearchSchema = z.object({
     year: z.string().optional().catch(undefined),
     type: z.string().optional().catch(undefined),
     query: z.string().optional().catch(undefined),
-    sort: z.enum(['newest', 'oldest', 'name']).optional().catch(undefined),
+    sort: z.enum(['newest', 'rate', 'accepts']).optional().catch(undefined),
 })
 
 type BoardSearch = z.infer<typeof boardSearchSchema>

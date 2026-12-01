@@ -65,6 +65,19 @@ function objectiveIndex(quest: Pick<QuestOut, "objectives">): (objectiveId: numb
     return (objectiveId) => ids.indexOf(objectiveId);
 }
 
+/** The latest time anything happened on this attempt. */
+export function getLastActivity(progress: QuestProgressOut): Date {
+    const times = [
+        progress.accept_time,
+        progress.start_time,
+        progress.end_time,
+        ...progress.objectives.flatMap((objective) => [objective.start_time, objective.end_time]),
+    ]
+        .filter((value): value is string => Boolean(value))
+        .map((value) => new Date(value).getTime());
+    return new Date(Math.max(...times));
+}
+
 export interface ProgressSummary {
     total: number;
     completed: number;

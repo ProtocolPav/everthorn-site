@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
 import { PlayerStatusPill } from "@/components/features/quests/hub/quest-progress-status.tsx";
-import { getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
+import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
 import type { PreviewPlayer } from "@/lib/quest-progress-preview.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
@@ -34,14 +34,6 @@ function matchesFilter(status: QuestProgressOut["status"], filter: StatusFilter)
     if (filter === "all") return true;
     if (filter === "playing") return status === "active" || status === "pending";
     return status === filter;
-}
-
-/** The latest time anything happened on this attempt. */
-function lastActivity(progress: QuestProgressOut): Date {
-    const times = [progress.accept_time, progress.start_time, progress.end_time, ...progress.objectives.flatMap((o) => [o.start_time, o.end_time])]
-        .filter((value): value is string => Boolean(value))
-        .map((value) => new Date(value).getTime());
-    return new Date(Math.max(...times));
 }
 
 function currentText(quest: QuestOut, progress: QuestProgressOut): string {
@@ -229,7 +221,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                                 <span className="truncate text-xs text-muted-foreground">{currentText(quest, player.progress)}</span>
                             </div>
                             <span className="text-xs text-muted-foreground">
-                                {formatDistanceToNow(lastActivity(player.progress), { addSuffix: true })}
+                                {formatDistanceToNow(getLastActivity(player.progress), { addSuffix: true })}
                             </span>
                             <Button
                                 variant="ghost"

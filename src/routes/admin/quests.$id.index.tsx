@@ -5,7 +5,10 @@ import { WarningCircleIcon } from '@phosphor-icons/react'
 import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
     useGetQuestV1GuildsMeQuestsQuestIdGet,
+    useListQuestsV1GuildsMeQuestsGet,
 } from '@/api/nexuscore/quests/quests'
+import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
+import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
 import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
@@ -90,6 +93,8 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
     const { extend } = useQuestActions(quest)
     const statsQuery = useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet(quest.quest_id)
     const { players, saveProgress, updateMany, remove, restore } = useQuestPlayers(quest)
+    const { data: allQuests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS)
+    const { summary } = useQuestBoardStats(allQuests)
 
     const lifecycle = getQuestLifecycle(quest)
     // An ended quest is mostly looked at for its results; a running one for its players.
@@ -118,7 +123,13 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
     return (
         <div className="mx-auto flex max-w-[86rem] flex-col gap-5 px-4 py-7 sm:px-8">
             <QuestPageHeader quest={quest} />
-            <QuestSummary quest={quest} stats={statsQuery.data} isLoading={statsQuery.isLoading} onFix={handleFix} />
+            <QuestSummary
+                quest={quest}
+                stats={statsQuery.data}
+                isLoading={statsQuery.isLoading}
+                averageRate={summary && summary.current.accepts > 0 ? summary.current.finishRate : null}
+                onFix={handleFix}
+            />
 
             <div className="flex flex-wrap items-start gap-5">
                 <div className="flex min-w-0 flex-[999_1_40rem] flex-col gap-3.5">

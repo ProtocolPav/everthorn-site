@@ -10,6 +10,8 @@ interface QuestSummaryProps {
     quest: QuestOut;
     stats: QuestStatisticsOut | undefined;
     isLoading: boolean;
+    /** Finish rate across all quests over the last 30 days, to compare against. */
+    averageRate: number | null;
     onFix: (fix: QuestFlagFix) => void;
 }
 
@@ -20,11 +22,7 @@ interface Figure {
     tone?: "warn" | "good";
 }
 
-function percent(part: number, total: number): string {
-    return total > 0 ? `${Math.round((part / total) * 100)}%` : "0%";
-}
-
-function getFigures(quest: QuestOut, stats: QuestStatisticsOut | undefined): Figure[] {
+function getFigures(quest: QuestOut, stats: QuestStatisticsOut | undefined, averageRate: number | null): Figure[] {
     if (!stats || stats.total_accepts === 0) {
         const rewards = countQuestRewards(quest);
         const days = Math.round((new Date(quest.end_time).getTime() - new Date(quest.start_time).getTime()) / 86_400_000);
@@ -37,27 +35,31 @@ function getFigures(quest: QuestOut, stats: QuestStatisticsOut | undefined): Fig
     }
 
     const live = getQuestLifecycle(quest) === "active";
-    const dropped = stats.total_failed + stats.total_abandoned;
+    const rate = stats.completion_rate;
     return [
         { label: "Accepted", value: stats.total_accepts.toLocaleString(), sub: `${Math.round(stats.started_rate * 100)}% started` },
         live
             ? { label: "Playing now", value: getPlayingCount(stats).toLocaleString(), sub: `${stats.unique_players.toLocaleString()} players in total` }
-            : { label: "Players", value: stats.unique_players.toLocaleString(), sub: `${stats.repeat_attempt_players.toLocaleString()} tried again` },
-        { label: "Finished", value: `${Math.round(stats.completion_rate * 100)}%`, sub: `${stats.total_completed.toLocaleString()} players`, tone: "good" },
-        { label: "Failed or dropped", value: percent(dropped, stats.total_accepts), sub: `${dropped.toLocaleString()} players` },
+            : { label: "Still on it", value: "0", sub: "quest ended" },
+        {
+            label: "Finished",
+            value: `${Math.round(rate * 100)}%`,
+            sub: averageRate != null ? `your average is ${Math.round(averageRate * 100)}%` : `${stats.total_completed.toLocaleString()} players`,
+            tone: averageRate == null || rate >= averageRate ? "good" : undefined,
+        },
         {
             label: "Median time",
             value: stats.median_completion_time_seconds != null ? formatDuration(stats.median_completion_time_seconds) : "—",
-            sub: stats.fastest_completion_seconds != null ? `fastest ${formatDuration(stats.fastest_completion_seconds)}` : "no finishes yet",
+            sub: "to finish",
         },
     ];
 }
 
 /** The quest's headline numbers, beside the one problem most worth fixing. */
-function QuestSummary({ quest, stats, isLoading, onFix }: QuestSummaryProps) {
+function QuestSummary({ quest, stats, isLoading, averageRate, onFix }: QuestSummaryProps) {
     if (isLoading) return <Skeleton className="h-[92px] w-full rounded-xl" />;
 
-    const figures = getFigures(quest, stats);
+    const figures = getFigures(quest, stats, averageRate);
     const flag = getQuestFlags(quest, stats)[0];
     const health = stats && stats.total_accepts > 0 ? getQuestHealth(stats) : null;
     const note = flag
@@ -75,7 +77,7 @@ function QuestSummary({ quest, stats, isLoading, onFix }: QuestSummaryProps) {
                         <dd
                             className={cn(
                                 "mt-0.5 text-2xl font-bold tabular-nums tracking-tight",
-                                figure.tone === "good" && "text-amber-700 dark:text-amber-400",
+                                figure.tone === "good" && "text-gold-ink",
                                 figure.tone === "warn" && "text-amber-800 dark:text-amber-300",
                             )}
                         >

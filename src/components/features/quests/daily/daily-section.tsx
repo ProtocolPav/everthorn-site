@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { QUEST_GRID } from "@/components/features/quests/dashboard/quest-section.tsx";
 import { cn } from "@/lib/utils.ts";
+
+/** Responsive card grid shared by the daily quest pages. */
+export const QUEST_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]";
 
 interface DailySectionProps {
     title: string;
@@ -12,7 +14,7 @@ interface DailySectionProps {
     children?: ReactNode;
 }
 
-/** A titled card grid, same header as the quest hub's QuestSection. */
+/** A titled card grid for the daily quest pages. */
 export function DailySection({ title, count, tone, empty, children }: DailySectionProps) {
     return (
         <section className="flex flex-col gap-2">

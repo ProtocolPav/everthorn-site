@@ -7,7 +7,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { QuestCardSkeleton } from '@/components/features/quests/quest-card-skeleton'
-import { QUEST_GRID } from '@/components/features/quests/dashboard/quest-section'
+import { QUEST_GRID } from '@/components/features/quests/daily/daily-section.tsx'
 import { DailyBreadcrumb } from '@/components/features/quests/daily/daily-breadcrumb'
 import { DailyToolbar } from '@/components/features/quests/daily/daily-toolbar'
 import { DailySection } from '@/components/features/quests/daily/daily-section'

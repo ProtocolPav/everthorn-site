@@ -24,6 +24,8 @@ interface QuestEditFormProps {
     /** Prefills a *new* quest (e.g. Duplicate). Ignored when `quest` is set. */
     defaultValues?: QuestFormValues
     onSubmit: (value: QuestFormValues) => Promise<QuestOut>
+    /** Called after a successful save. Without it, creating a quest returns to the quest list. */
+    onSaved?: (quest: QuestOut) => void
 }
 
 function createObjective(index: number): ObjectiveFormValues {
@@ -41,7 +43,7 @@ function createObjective(index: number): ObjectiveFormValues {
     }
 }
 
-export function QuestEditForm({quest, defaultValues, onSubmit}: QuestEditFormProps) {
+export function QuestEditForm({quest, defaultValues, onSubmit, onSaved}: QuestEditFormProps) {
     const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
     const everthornMember = useEverthornMember();
     const navigate = useNavigate();
@@ -69,7 +71,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit}: QuestEditFormPro
             setSubmitStatus('loading')
 
             try {
-                await onSubmit(value)
+                const saved = await onSubmit(value)
 
                 setSubmitStatus('success')
 
@@ -85,10 +87,14 @@ export function QuestEditForm({quest, defaultValues, onSubmit}: QuestEditFormPro
                         )}!`,
                     )
 
-                    await navigate({
-                        to: '/admin/quests',
-                    })
+                    if (!onSaved) {
+                        await navigate({
+                            to: '/admin/quests',
+                        })
+                    }
                 }
+
+                onSaved?.(saved)
 
                 window.setTimeout(() => {
                     setSubmitStatus('idle')

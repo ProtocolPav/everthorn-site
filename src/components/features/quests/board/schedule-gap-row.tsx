@@ -2,6 +2,7 @@ import { formatDate } from "date-fns";
 import { Button } from "@/components/ui/button.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { getRerunWindow, type ScheduleGap } from "@/lib/quest-board.ts";
+import { useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet } from "@/api/nexuscore/quests/quests.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 
 interface ScheduleGapRowProps {
@@ -14,6 +15,9 @@ interface ScheduleGapRowProps {
 function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
     const { openEditor } = useQuestEditor();
     const from = formatDate(gap.from, "MMM d");
+    const { data: suggestionStats } = useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet(suggestion?.quest_id ?? 0, {
+        query: { enabled: Boolean(suggestion) },
+    });
 
     function rerun() {
         if (!suggestion) return;
@@ -31,17 +35,19 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
     return (
         <div
             data-slot="schedule-gap-row"
-            className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,20rem)] items-center gap-4 bg-rose-500/5 px-5 py-3.5"
+            className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,20.875rem)] items-center gap-[18px] bg-rose-500/5 px-5 py-3.5"
         >
             <div>
                 <p className="font-bold text-rose-700 dark:text-rose-300">Nothing planned from {from}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                     {suggestion
-                        ? `Last year ${suggestion.title} ran at this time.`
+                        ? `Last year ${suggestion.title} ran at this time${
+                              suggestionStats ? ` and ${suggestionStats.total_accepts.toLocaleString()} players took it` : ""
+                          }.`
                         : "Players will have no quest to take."}
                 </p>
             </div>
-            <div className="relative h-5 rounded-md bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
+            <div className="relative h-[22px] rounded-[5px] bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
                 <span
                     className="absolute inset-y-0 right-0 rounded-md bg-[repeating-linear-gradient(45deg,rgb(244_63_94/0.45)_0_3px,transparent_3px_7px)]"
                     style={{ left: `${gap.left * 100}%` }}

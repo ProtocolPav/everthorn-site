@@ -21,6 +21,7 @@ import {
 } from "@/lib/quest-board.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import { cn } from "@/lib/utils.ts";
+import { FIX_LINK } from "@/components/features/quests/quest-styles.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
 export type NowAndNextFilter = "all" | "attention" | "live" | "scheduled";
@@ -35,7 +36,7 @@ interface NowAndNextProps {
     footer?: React.ReactNode;
 }
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4.5rem_8rem_5.5rem] items-center gap-4";
+const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4.5rem_8rem_6rem] items-center gap-[18px]";
 
 function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     return [...quests].sort((a, b) => {
@@ -114,21 +115,21 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                                     to="/admin/quests/$id"
                                     params={{ id }}
                                     search={{ tab: "results" }}
-                                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                                    className={FIX_LINK}
                                 >
                                     {flag.fixLabel}
                                 </Link>
                             ) : (
-                                <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => fix(flag)}>
+                                <button type="button" className={FIX_LINK} onClick={() => fix(flag)}>
                                     {flag.fixLabel}
-                                </Button>
+                                </button>
                             )}
                         </FlagLine>
                     ))}
                 </div>
 
                 <div
-                    className="relative h-5 rounded-md bg-muted/60"
+                    className="relative h-[22px] rounded-[5px] bg-muted/60"
                     role="img"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
@@ -140,7 +141,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     />
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-1 rounded-sm", live ? "bg-emerald-500" : "bg-amber-500")}
+                            className={cn("absolute inset-y-1 rounded", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}
@@ -152,7 +153,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
                 <div className="flex items-center gap-2">
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <span className="block h-full bg-amber-500" style={{ width: `${finishRate ?? 0}%` }} />
+                        <span className="block h-full bg-gold" style={{ width: `${finishRate ?? 0}%` }} />
                     </span>
                     <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
                 </div>
@@ -160,7 +161,8 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                 <div className="flex justify-end gap-1">
                     <Button
                         variant="outline"
-                        size="icon-sm"
+                        size="icon"
+                        className="text-lapis-ink hover:text-lapis-ink"
                         aria-label={`Edit ${quest.title}`}
                         title="Edit"
                         onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
@@ -168,8 +170,8 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                         <PencilSimpleIcon />
                     </Button>
                     <Button
-                        variant={trayOpen ? "secondary" : "ghost"}
-                        size="icon-sm"
+                        variant={trayOpen ? "secondary" : "outline"}
+                        size="icon"
                         aria-expanded={trayOpen}
                         aria-label={`More actions for ${quest.title}`}
                         onClick={() => setTrayOpen((open) => !open)}

@@ -38,3 +38,23 @@ export function ProgressStatus({ status, label, className }: ProgressStatusProps
         </span>
     );
 }
+
+const pillStyles: Record<QuestProgressOutStatus, string> = {
+    pending: "bg-muted text-muted-foreground",
+    active: "bg-lapis-soft text-lapis-ink",
+    completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    failed: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    abandoned: "bg-muted text-muted-foreground",
+};
+
+/** A player's quest status as a soft pill, in the words admins use. */
+export function PlayerStatusPill({ status, className }: { status: QuestProgressOutStatus; className?: string }) {
+    return (
+        <span
+            data-slot="player-status-pill"
+            className={cn("inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-bold", pillStyles[status], className)}
+        >
+            {PLAYER_STATUS_LABELS[status]}
+        </span>
+    );
+}

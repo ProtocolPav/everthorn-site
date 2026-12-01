@@ -3,6 +3,7 @@ import { formatDistanceToNow } from "date-fns";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
@@ -179,9 +180,9 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                 </div>
             )}
 
-            <div className="overflow-x-auto">
+            <ScrollArea horizontal viewportClassName="max-h-[min(36rem,60vh)]">
                 <div className="min-w-[44rem]">
-                    <div className={cn(ROW_GRID, "border-b px-4 py-2 text-xs text-muted-foreground")}>
+                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
                         <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} aria-label="Select all shown players" />
                         <span>Player</span>
                         <span>Status</span>
@@ -239,7 +240,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                         <p className="px-5 py-8 text-center text-sm text-muted-foreground">No players match this filter.</p>
                     )}
                 </div>
-            </div>
+            </ScrollArea>
 
             <ConfirmDialog
                 open={confirmRemove}

@@ -37,59 +37,24 @@ import { PreviewNotice } from "@/components/features/quests/hub/preview-notice";
 import { ProgressStatus } from "@/components/features/quests/hub/quest-progress-status";
 import { cn } from "@/lib/utils";
 import type {
-    ObjectiveOut,
-    ObjectiveProgressOut,
     ObjectiveProgressOutStatus,
     QuestOut,
     QuestProgressOut,
     QuestProgressOutStatus,
 } from "@/api/nexuscore/model";
 import type { PreviewPlayer } from "@/lib/quest-progress-preview";
-import { isProgressFinished } from "@/lib/quest-lifecycle";
+import {
+    advanceProgress,
+    completeProgress,
+    endProgress,
+    rollbackProgress,
+    setDeaths as setProgressDeaths,
+    setObjectiveStatus as setObjectiveProgressStatus,
+    setTargetCount as setProgressTargetCount,
+    targetLabel,
+} from "@/lib/quest-progress-edit";
 
 const STATUS_OPTIONS: QuestProgressOutStatus[] = ["pending", "active", "completed", "failed", "abandoned"];
-
-function targetLabel(target: ObjectiveOut["targets"][number]): string {
-    switch (target.target_type) {
-        case "kill":
-            return target.entity;
-        case "mine":
-            return target.block;
-        case "scriptevent":
-            return target.script_id;
-        case "visit":
-            return target.helper_text;
-    }
-}
-
-function completeTargets(
-    questObjective: ObjectiveOut | undefined,
-    progressObjective: ObjectiveProgressOut,
-): ObjectiveProgressOut["target_progress"] {
-    if (!questObjective) return progressObjective.target_progress;
-
-    return progressObjective.target_progress.map((targetProgress, index) => {
-        const target = questObjective.targets[index];
-        if (!target) return targetProgress;
-
-        if (targetProgress.target_type === "visit" && target.target_type === "visit") {
-            return { ...targetProgress, count: target.count, seconds: target.seconds ?? targetProgress.seconds ?? 0 };
-        }
-        if (targetProgress.target_type !== "visit") {
-            return { ...targetProgress, count: target.count };
-        }
-        return targetProgress;
-    });
-}
-
-function resetTargets(progressObjective: ObjectiveProgressOut): ObjectiveProgressOut["target_progress"] {
-    return progressObjective.target_progress.map((targetProgress) => {
-        if (targetProgress.target_type === "visit") {
-            return { ...targetProgress, count: 0, seconds: 0 };
-        }
-        return { ...targetProgress, count: 0 };
-    });
-}
 
 function StatusControl({
     value,
@@ -214,7 +179,6 @@ export function QuestProgressEditor({ quest, player }: QuestProgressEditorProps)
         () => [...quest.objectives].sort((a, b) => a.order_index - b.order_index),
         [quest.objectives],
     );
-    const orderedIds = useMemo(() => questObjectives.map((objective) => objective.objective_id), [questObjectives]);
     const progressById = useMemo(
         () => new Map(progress.objectives.map((objective) => [objective.objective_id, objective])),
         [progress.objectives],
@@ -229,166 +193,31 @@ export function QuestProgressEditor({ quest, player }: QuestProgressEditorProps)
     }
 
     function setObjectiveStatus(objectiveId: number, status: ObjectiveProgressOutStatus) {
-        const now = new Date().toISOString();
-        setProgress((current) => ({
-            ...current,
-            objectives: current.objectives.map((objective) => {
-                if (objective.objective_id !== objectiveId) return objective;
-                return {
-                    ...objective,
-                    status,
-                    start_time: status === "pending" ? null : (objective.start_time ?? now),
-                    end_time: isProgressFinished(status) ? now : null,
-                };
-            }),
-        }));
+        setProgress((current) => setObjectiveProgressStatus(current, objectiveId, status, new Date().toISOString()));
     }
 
     function setTargetCount(objectiveId: number, targetIndex: number, count: number) {
-        setProgress((current) => ({
-            ...current,
-            objectives: current.objectives.map((objective) => {
-                if (objective.objective_id !== objectiveId) return objective;
-                return {
-                    ...objective,
-                    target_progress: objective.target_progress.map((targetProgress, index) =>
-                        index === targetIndex ? { ...targetProgress, count: Math.max(0, count) } : targetProgress,
-                    ),
-                };
-            }),
-        }));
+        setProgress((current) => setProgressTargetCount(current, objectiveId, targetIndex, count));
     }
 
     function setDeaths(objectiveId: number, deaths: number) {
-        setProgress((current) => ({
-            ...current,
-            objectives: current.objectives.map((objective) => {
-                if (objective.objective_id !== objectiveId) return objective;
-                return {
-                    ...objective,
-                    customization_progress: {
-                        ...objective.customization_progress,
-                        maximum_deaths: { deaths: Math.max(0, deaths) },
-                    },
-                };
-            }),
-        }));
+        setProgress((current) => setProgressDeaths(current, objectiveId, deaths));
     }
 
     function advance() {
-        setProgress((current) => {
-            const byId = new Map(current.objectives.map((objective) => [objective.objective_id, objective]));
-            const now = new Date().toISOString();
-
-            const activeIndex = orderedIds.findIndex((id) => byId.get(id)?.status === "active");
-
-            // Nothing started yet: begin the first pending objective.
-            if (activeIndex < 0) {
-                const pendingIndex = orderedIds.findIndex((id) => byId.get(id)?.status === "pending");
-                if (pendingIndex < 0) return current;
-
-                const pendingId = orderedIds[pendingIndex];
-                return {
-                    ...current,
-                    status: "active",
-                    start_time: current.start_time ?? now,
-                    objectives: current.objectives.map((objective) =>
-                        objective.objective_id === pendingId
-                            ? { ...objective, status: "active" as const, start_time: now }
-                            : objective,
-                    ),
-                };
-            }
-
-            const objectives = current.objectives.map((objective) => {
-                const order = orderedIds.indexOf(objective.objective_id);
-                if (order === activeIndex) {
-                    return {
-                        ...objective,
-                        status: "completed" as const,
-                        end_time: now,
-                        target_progress: completeTargets(questObjectives[order], objective),
-                    };
-                }
-                if (order === activeIndex + 1) {
-                    return { ...objective, status: "active" as const, start_time: now };
-                }
-                return objective;
-            });
-
-            const allCompleted = objectives.every((objective) => objective.status === "completed");
-            return {
-                ...current,
-                objectives,
-                status: allCompleted ? "completed" : "active",
-                start_time: current.start_time ?? now,
-                end_time: allCompleted ? now : current.end_time,
-            };
-        });
+        setProgress((current) => advanceProgress(quest, current, new Date().toISOString()));
     }
 
     function rollback() {
-        setProgress((current) => {
-            const byId = new Map(current.objectives.map((objective) => [objective.objective_id, objective]));
-            let index = -1;
-            for (let i = orderedIds.length - 1; i >= 0; i -= 1) {
-                if (byId.get(orderedIds[i])?.status === "completed") {
-                    index = i;
-                    break;
-                }
-            }
-            if (index < 0) return current;
-
-            const objectives = current.objectives.map((objective) => {
-                const order = orderedIds.indexOf(objective.objective_id);
-                if (order === index) return { ...objective, status: "active" as const, end_time: null };
-                if (order > index) {
-                    return {
-                        ...objective,
-                        status: "pending" as const,
-                        start_time: null,
-                        end_time: null,
-                        target_progress: resetTargets(objective),
-                    };
-                }
-                return objective;
-            });
-
-            return { ...current, objectives, status: "active", end_time: null };
-        });
+        setProgress((current) => rollbackProgress(quest, current));
     }
 
     function markComplete() {
-        const now = new Date().toISOString();
-        setProgress((current) => ({
-            ...current,
-            status: "completed",
-            start_time: current.start_time ?? now,
-            end_time: now,
-            objectives: current.objectives.map((objective) => ({
-                ...objective,
-                status: "completed" as const,
-                start_time: objective.start_time ?? now,
-                end_time: now,
-                target_progress: completeTargets(
-                    questObjectives[orderedIds.indexOf(objective.objective_id)],
-                    objective,
-                ),
-            })),
-        }));
+        setProgress((current) => completeProgress(quest, current, new Date().toISOString()));
     }
 
-    /** Ends the attempt: the current objective takes the same status, unreached ones stay pending. */
     function endQuest(status: "failed" | "abandoned") {
-        const now = new Date().toISOString();
-        setProgress((current) => ({
-            ...current,
-            status,
-            end_time: now,
-            objectives: current.objectives.map((objective) =>
-                objective.status === "active" ? { ...objective, status, end_time: now } : objective,
-            ),
-        }));
+        setProgress((current) => endProgress(current, status, new Date().toISOString()));
     }
 
     function removeQuest() {

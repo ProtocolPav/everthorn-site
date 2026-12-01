@@ -45,6 +45,13 @@ export function countQuestRewards(quest: Pick<QuestOut, "objectives">): number {
     return quest.objectives.reduce((total, objective) => total + (objective.rewards?.length ?? 0), 0);
 }
 
+/** Players who have started and not yet finished, failed or dropped the quest. */
+export function getPlayingCount(
+    stats: Pick<QuestStatisticsOut, "total_started" | "total_completed" | "total_failed" | "total_abandoned">,
+): number {
+    return Math.max(0, stats.total_started - stats.total_completed - stats.total_failed - stats.total_abandoned);
+}
+
 /**
  * Problems worth an admin's attention, each with the fix that solves it.
  * Stats are optional: without them only setup problems are reported.

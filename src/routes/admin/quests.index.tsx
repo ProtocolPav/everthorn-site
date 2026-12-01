@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
 import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { BoardStats } from '@/components/features/quests/board/board-stats.tsx'
+import { QuestSectionsNav } from '@/components/features/quests/board/quest-sections-nav.tsx'
 import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
@@ -32,7 +33,7 @@ type BoardSearch = z.infer<typeof boardSearchSchema>
 export const Route = createFileRoute('/admin/quests/')({
     validateSearch: (search) => boardSearchSchema.parse(search),
     staticData: {
-        pageTitle: 'Quests',
+        pageTitle: <QuestSectionsNav />,
         headerActions: (
             <>
                 <QuestSearch />

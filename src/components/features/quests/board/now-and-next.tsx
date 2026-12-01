@@ -280,8 +280,8 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
                     }))}
                 />
                 <span className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500" aria-hidden="true" />Live</span>
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-amber-500" aria-hidden="true" />Scheduled</span>
+                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />Live</span>
+                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-amber-500 dark:bg-amber-400" aria-hidden="true" />Scheduled</span>
                 </span>
             </div>
 

@@ -3,6 +3,7 @@ import { ChartBarIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge";
 import { QuestActionsMenu } from "@/components/features/quests/quest-actions-menu";
+import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { QuestTimeline } from "@/components/features/quests/dashboard/quest-timeline";
 import { QuestKpiSkeleton, QuestKpiStrip } from "@/components/features/quests/detail/quest-kpi-strip";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle";
@@ -26,6 +27,7 @@ const lifecycleDot = {
  */
 export function QuestHubHeader({ quest, stats, statsLoading }: QuestHubHeaderProps) {
     const lifecycle = getQuestLifecycle(quest);
+    const { openEditor } = useQuestEditor();
     const id = `${quest.quest_id}`;
 
     return (
@@ -46,11 +48,9 @@ export function QuestHubHeader({ quest, stats, statsLoading }: QuestHubHeaderPro
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
-                    <Button size="sm" asChild>
-                        <Link to="/admin/quests/editor/$id" params={{ id }}>
-                            <PencilSimpleIcon />
-                            Edit quest
-                        </Link>
+                    <Button size="sm" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                        <PencilSimpleIcon />
+                        Edit quest
                     </Button>
                     <Button size="sm" variant="outline" asChild>
                         <Link to="/admin/quests/$id/performance" params={{ id }}>

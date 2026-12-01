@@ -9,6 +9,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { RerollDailyDialog } from "@/components/features/quests/daily/reroll-daily-dialog.tsx";
+import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { isDailyEdited } from "@/lib/daily-quests.ts";
 import type { DailyQuestOut } from "@/api/nexuscore/model";
 
@@ -21,6 +22,7 @@ interface DailyActionsMenuProps {
 /** The "⋯" menu on a day card, like QuestCard's actions menu. */
 export function DailyActionsMenu({ daily, canReroll }: DailyActionsMenuProps) {
     const [rerollOpen, setRerollOpen] = useState(false);
+    const { openEditor } = useQuestEditor();
     const edited = isDailyEdited(daily);
 
     return (
@@ -59,14 +61,15 @@ export function DailyActionsMenu({ daily, canReroll }: DailyActionsMenuProps) {
                             </Link>
                         </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem asChild className="gap-3 cursor-pointer">
-                        <Link to="/admin/quests/editor/$id" params={{ id: "new" }} search={{ from: daily.quest.quest_id }}>
-                            <CopyIcon className="h-4 w-4 text-muted-foreground" weight="duotone" />
-                            <div className="flex flex-col gap-0.5 flex-1">
-                                <span className="text-sm">Duplicate as quest</span>
-                                <span className="text-xs text-muted-foreground">Pick a type and dates</span>
-                            </div>
-                        </Link>
+                    <DropdownMenuItem
+                        onClick={() => openEditor({ kind: "duplicate", sourceId: daily.quest.quest_id })}
+                        className="gap-3 cursor-pointer"
+                    >
+                        <CopyIcon className="h-4 w-4 text-muted-foreground" weight="duotone" />
+                        <div className="flex flex-col gap-0.5 flex-1">
+                            <span className="text-sm">Duplicate as quest</span>
+                            <span className="text-xs text-muted-foreground">Pick a type and dates</span>
+                        </div>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

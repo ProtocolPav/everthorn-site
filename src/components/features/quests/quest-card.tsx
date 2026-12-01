@@ -29,6 +29,7 @@ import { formatDate } from 'date-fns'
 import { QuestTypeBadge } from '@/components/features/quests/quest-type-badge.tsx'
 import { QuestStatusBadge } from '@/components/features/quests/quest-status-badge.tsx'
 import { useQuestActions } from '@/hooks/use-quest-actions.ts'
+import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { formatDurationCompact, getQuestLifecycle, getQuestUrgency, type QuestUrgency } from '@/lib/quest-lifecycle.ts'
 import { QUEST_EXTENSION_DAYS } from '@/config/quests/constants.ts'
 import { Link } from '@tanstack/react-router'
@@ -51,6 +52,7 @@ const urgencyText: Record<QuestUrgency, string> = {
 
 export function QuestCard({ quest, className }: QuestCardProps) {
     const { expireNow, extend, resume, startNow, exportJson } = useQuestActions(quest)
+    const { openEditor } = useQuestEditor()
 
     const lifecycle = getQuestLifecycle(quest)
     const urgency = getQuestUrgency(quest)
@@ -155,11 +157,14 @@ export function QuestCard({ quest, className }: QuestCardProps) {
                     )}
 
                     <div className="relative z-10 flex items-center gap-0.5">
-                        <Button variant="ghost" size="xs" asChild>
-                            <Link to="/admin/quests/editor/$id" params={{ id }} aria-label={`Edit ${quest.title}`}>
-                                <PencilSimpleIcon weight="bold" />
-                                <span className="hidden @2xs:inline">Edit</span>
-                            </Link>
+                        <Button
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`Edit ${quest.title}`}
+                            onClick={() => openEditor({ kind: 'edit', questId: quest.quest_id })}
+                        >
+                            <PencilSimpleIcon weight="bold" />
+                            <span className="hidden @2xs:inline">Edit</span>
                         </Button>
                         <Button
                             variant="ghost"
@@ -229,11 +234,12 @@ export function QuestCard({ quest, className }: QuestCardProps) {
 
                     <DropdownMenuSeparator />
 
-                    <DropdownMenuItem asChild className="gap-3 cursor-pointer">
-                        <Link to="/admin/quests/editor/$id" params={{ id: 'new' }} search={{ from: quest.quest_id }}>
-                            <CopySimpleIcon className="h-4 w-4 text-muted-foreground" weight="duotone" />
-                            <span className="text-sm">Duplicate Quest</span>
-                        </Link>
+                    <DropdownMenuItem
+                        onClick={() => openEditor({ kind: 'duplicate', sourceId: quest.quest_id })}
+                        className="gap-3 cursor-pointer"
+                    >
+                        <CopySimpleIcon className="h-4 w-4 text-muted-foreground" weight="duotone" />
+                        <span className="text-sm">Duplicate Quest</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={copyId} className="gap-3 cursor-pointer">

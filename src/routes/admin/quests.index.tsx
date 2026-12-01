@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { MagnifyingGlassIcon, PlusIcon, ScrollIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { MagnifyingGlassIcon, ScrollIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { QuestCardSkeleton } from '@/components/features/quests/quest-card-skeleton'
 import { QUEST_GRID, QuestSection } from '@/components/features/quests/dashboard/quest-section'
 import { QuestToolbar } from '@/components/features/quests/dashboard/quest-toolbar'
+import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
 import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.ts'
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestsOverview } from '@/hooks/use-quests-overview.ts'
@@ -30,14 +31,7 @@ export const Route = createFileRoute('/admin/quests/')({
     validateSearch: (search) => questsSearchSchema.parse(search),
     staticData: {
         pageTitle: 'Quests',
-        headerActions: (
-            <Button size="sm" asChild>
-                <Link to="/admin/quests/editor/$id" params={{ id: 'new' }}>
-                    <PlusIcon />
-                    New quest
-                </Link>
-            </Button>
-        ),
+        headerActions: <NewQuestButton />,
     },
     component: AdminQuestsPage,
 })
@@ -196,12 +190,7 @@ function AdminQuestsPage() {
                     <EmptyTitle>No quests yet</EmptyTitle>
                     <EmptyDescription>Create the first one and it will show up here, sorted by when it runs.</EmptyDescription>
                 </EmptyHeader>
-                <Button size="sm" asChild>
-                    <Link to="/admin/quests/editor/$id" params={{ id: 'new' }}>
-                        <PlusIcon />
-                        New quest
-                    </Link>
-                </Button>
+                <NewQuestButton />
             </Empty>
         )
     }

@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
+import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import {
@@ -32,6 +33,7 @@ interface QuestActionsMenuProps {
 /** One menu for every place a quest can be managed: cards, hero and the quest page. */
 export function QuestActionsMenu({ quest, showNavigation = false, className }: QuestActionsMenuProps) {
     const { expireNow, extend, resume, startNow, exportJson } = useQuestActions(quest);
+    const { openEditor } = useQuestEditor();
     const lifecycle = getQuestLifecycle(quest);
     const id = `${quest.quest_id}`;
 
@@ -51,10 +53,8 @@ export function QuestActionsMenu({ quest, showNavigation = false, className }: Q
                                 <ChartBarIcon /> Performance
                             </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                            <Link to="/admin/quests/editor/$id" params={{ id }}>
-                                <PencilSimpleIcon /> Edit quest
-                            </Link>
+                        <DropdownMenuItem onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                            <PencilSimpleIcon /> Edit quest
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                     </>

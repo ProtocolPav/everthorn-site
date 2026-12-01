@@ -1,5 +1,5 @@
 import {ObjectiveFormValues, questCreateFormSchema, questFormSchema, QuestFormValues} from "@/lib/schemas/quest-form.tsx";
-import {revalidateLogic} from "@tanstack/react-form";
+import {revalidateLogic, useStore} from "@tanstack/react-form";
 import {toast} from "sonner";
 import {formatDate} from "date-fns";
 import {Button} from "@/components/ui/button.tsx";
@@ -10,7 +10,7 @@ import {QuestObjectiveCard} from "@/components/features/quests/fields/objective.
 import {LockSimpleIcon, PlusIcon} from "@phosphor-icons/react";
 import {Sortable, SortableContent, SortableItem} from "@/components/ui/sortable.tsx";
 import {arrayMove} from "@dnd-kit/sortable";
-import {useCallback, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {useEverthornMember} from "@/hooks/use-everthorn-member.ts";
 import {QuestFormFooter, SubmitStatus} from "@/components/features/quests/footer/quest-form-footer.tsx";
 import {useNavigate} from "@tanstack/react-router";
@@ -26,6 +26,8 @@ interface QuestEditFormProps {
     onSubmit: (value: QuestFormValues) => Promise<QuestOut>
     /** Called after a successful save. Without it, creating a quest returns to the quest list. */
     onSaved?: (quest: QuestOut) => void
+    /** Reports whether the form has unsaved changes, e.g. so a dialog can warn before closing. */
+    onDirtyChange?: (dirty: boolean) => void
 }
 
 function createObjective(index: number): ObjectiveFormValues {
@@ -43,7 +45,7 @@ function createObjective(index: number): ObjectiveFormValues {
     }
 }
 
-export function QuestEditForm({quest, defaultValues, onSubmit, onSaved}: QuestEditFormProps) {
+export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyChange}: QuestEditFormProps) {
     const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
     const everthornMember = useEverthornMember();
     const navigate = useNavigate();
@@ -108,6 +110,11 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved}: QuestEd
             }
         },
     })
+
+    const isDirty = useStore(form.store, (state) => state.isDirty && submitStatus !== 'success')
+    useEffect(() => {
+        onDirtyChange?.(isDirty)
+    }, [isDirty, onDirtyChange])
 
     const applyParsedJson = useCallback((parsed: object) => {
         const fieldNames = Object.keys(parsed) as (keyof QuestFormValues)[];

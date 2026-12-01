@@ -26,13 +26,17 @@ interface QuestEditorContentProps {
     target: QuestEditorTarget;
     /** Called after a successful save. Without it, creating a quest returns to the quest list. */
     onSaved?: (quest: QuestOut) => void;
+    /** Reports unsaved changes, e.g. so a dialog can warn before closing. */
+    onDirtyChange?: (dirty: boolean) => void;
 }
 
+type EditorCallbacks = Pick<QuestEditorContentProps, "onSaved" | "onDirtyChange">;
+
 /** Loads whatever the editor needs and wires the save to the right endpoint. */
-function QuestEditorContent({ target, onSaved }: QuestEditorContentProps) {
-    if (target.kind === "edit") return <EditQuest questId={target.questId} onSaved={onSaved} />;
-    if (target.kind === "duplicate") return <DuplicateQuest sourceId={target.sourceId} range={target.range} onSaved={onSaved} />;
-    return <NewQuest onSaved={onSaved} />;
+function QuestEditorContent({ target, ...callbacks }: QuestEditorContentProps) {
+    if (target.kind === "edit") return <EditQuest questId={target.questId} {...callbacks} />;
+    if (target.kind === "duplicate") return <DuplicateQuest sourceId={target.sourceId} range={target.range} {...callbacks} />;
+    return <NewQuest {...callbacks} />;
 }
 
 function useCreateQuest() {
@@ -46,16 +50,16 @@ function useCreateQuest() {
     };
 }
 
-function NewQuest({ onSaved }: Pick<QuestEditorContentProps, "onSaved">) {
+function NewQuest(callbacks: EditorCallbacks) {
     const create = useCreateQuest();
-    return <QuestEditForm onSubmit={create} onSaved={onSaved} quest={undefined} />;
+    return <QuestEditForm onSubmit={create} {...callbacks} quest={undefined} />;
 }
 
 function DuplicateQuest({
     sourceId,
     range,
-    onSaved,
-}: { sourceId: number; range?: { start: string; end: string } } & Pick<QuestEditorContentProps, "onSaved">) {
+    ...callbacks
+}: { sourceId: number; range?: { start: string; end: string } } & EditorCallbacks) {
     const create = useCreateQuest();
     const everthornMember = useEverthornMember();
     const { data: source, isLoading, isError } = useGetQuestV1GuildsMeQuestsQuestIdGet(sourceId);
@@ -86,10 +90,10 @@ function DuplicateQuest({
         })),
     };
 
-    return <QuestEditForm onSubmit={create} onSaved={onSaved} defaultValues={defaultValues} />;
+    return <QuestEditForm onSubmit={create} {...callbacks} defaultValues={defaultValues} />;
 }
 
-function EditQuest({ questId, onSaved }: { questId: number } & Pick<QuestEditorContentProps, "onSaved">) {
+function EditQuest({ questId, ...callbacks }: { questId: number } & EditorCallbacks) {
     const queryClient = useQueryClient();
     const { data: quest, isLoading } = useGetQuestV1GuildsMeQuestsQuestIdGet(questId);
     const updateQuest = usePartialUpdateQuestV1GuildsMeQuestsQuestIdPut();
@@ -111,7 +115,7 @@ function EditQuest({ questId, onSaved }: { questId: number } & Pick<QuestEditorC
 
     if (isLoading) return <Spinner />;
 
-    return <QuestEditForm onSubmit={handleSubmit} onSaved={onSaved} quest={quest} />;
+    return <QuestEditForm onSubmit={handleSubmit} {...callbacks} quest={quest} />;
 }
 
 export { QuestEditorContent };

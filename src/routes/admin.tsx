@@ -8,11 +8,21 @@ import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import { AccessDeniedScreen } from "@/components/errors/access-denied.tsx";
 import { AdminSidebarTrigger } from "@/components/layout/admin-sidebar/sidebar-trigger.tsx";
 import {Banner} from "@/components/common/banner.tsx";
+import { QuestEditorProvider } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 
 export const Route = createFileRoute('/admin')({
-    component: AdminLayout,
+    component: AdminRoot,
     notFoundComponent: NotFoundScreen
 })
+
+/** The quest editor dialog can open from any admin screen. */
+function AdminRoot() {
+    return (
+        <QuestEditorProvider>
+            <AdminLayout />
+        </QuestEditorProvider>
+    )
+}
 
 const WIP_BANNER_KEY = 'admin-wip-banner-dismissed'
 

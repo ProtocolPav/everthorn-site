@@ -7,7 +7,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
-import { PLAYER_STATUS_LABELS, ProgressStatus } from "@/components/features/quests/hub/quest-progress-status.tsx";
+import { PlayerStatusPill } from "@/components/features/quests/hub/quest-progress-status.tsx";
 import { getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
 import type { PreviewPlayer } from "@/lib/quest-progress-preview.ts";
@@ -28,7 +28,7 @@ interface QuestPlayersTableProps {
     addPlayer?: React.ReactNode;
 }
 
-const ROW_GRID = "grid grid-cols-[1.25rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6.5rem_2.25rem] items-center gap-3";
+const ROW_GRID = "grid grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] items-center gap-3";
 
 function matchesFilter(status: QuestProgressOut["status"], filter: StatusFilter): boolean {
     if (filter === "all") return true;
@@ -51,7 +51,12 @@ function currentText(quest: QuestOut, progress: QuestProgressOut): string {
     const objective = summary.currentObjective;
     if (!objective) return "";
     const prefix = progress.status === "failed" ? "Failed at" : progress.status === "abandoned" ? "Dropped at" : "On";
-    return `${prefix}: ${objective.description}`;
+    if (progress.status !== "active") return `${prefix}: ${objective.description}`;
+    // While playing, say how far into the objective they are.
+    const progressObjective = progress.objectives.find((o) => o.objective_id === objective.objective_id);
+    const done = progressObjective?.target_progress.reduce((sum, target) => sum + (target.count ?? 0), 0) ?? 0;
+    const needed = objective.targets.reduce((sum, target) => sum + target.count, 0);
+    return `${prefix}: ${objective.description}, ${done} of ${needed}`;
 }
 
 function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgressOut }) {
@@ -68,8 +73,8 @@ function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgres
                         key={objective.objective_id}
                         className={cn(
                             "h-1.5 flex-1 rounded-sm bg-muted",
-                            status === "completed" && (progress.status === "completed" ? "bg-emerald-500" : "bg-sky-500"),
-                            status === "active" && "ring-[1.5px] ring-inset ring-sky-500",
+                            status === "completed" && (progress.status === "completed" ? "bg-emerald-500" : "bg-lapis"),
+                            status === "active" && "ring-[1.5px] ring-inset ring-lapis",
                             status === "failed" && "bg-rose-500",
                         )}
                     />
@@ -167,7 +172,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                     {addPlayer}
                 </div>
             ) : (
-                <div className="flex min-h-16 flex-wrap items-center gap-2.5 border-b bg-sky-500/10 px-4 py-3 animate-in fade-in-0">
+                <div className="flex min-h-16 flex-wrap items-center gap-2.5 border-b bg-lapis-soft px-4 py-3 animate-in fade-in-0">
                     <strong className="mr-1.5 text-sm">
                         {selectedIds.length} {selectedIds.length === 1 ? "player" : "players"} selected
                     </strong>
@@ -199,7 +204,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             className={cn(
                                 ROW_GRID,
                                 "border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30",
-                                selected.has(player.thorny_id) && "bg-sky-500/5",
+                                selected.has(player.thorny_id) && "bg-lapis-soft",
                             )}
                         >
                             <Checkbox
@@ -214,11 +219,11 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             >
                                 <PlayerAvatar name={player.username} />
                                 <span className="flex min-w-0 flex-col">
-                                    <span className="truncate text-sm font-semibold">{player.username}</span>
+                                    <span className="truncate text-sm font-bold">{player.username}</span>
                                     <span className="truncate text-xs text-muted-foreground">{player.gamertag ?? player.role}</span>
                                 </span>
                             </button>
-                            <ProgressStatus status={player.progress.status} label={PLAYER_STATUS_LABELS[player.progress.status]} className="text-xs" />
+                            <PlayerStatusPill status={player.progress.status} />
                             <div className="flex min-w-0 flex-col gap-1.5">
                                 <StepBars quest={quest} progress={player.progress} />
                                 <span className="truncate text-xs text-muted-foreground">{currentText(quest, player.progress)}</span>
@@ -228,8 +233,8 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             </span>
                             <Button
                                 variant="ghost"
-                                size="icon-sm"
-                                className="text-primary"
+                                size="icon"
+                                className="text-lapis-ink hover:text-lapis-ink"
                                 aria-label={`Edit progress for ${player.username}`}
                                 title="Edit progress"
                                 onClick={() => onOpenPlayer(player.thorny_id)}

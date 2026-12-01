@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { DotsThreeIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
+import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
@@ -255,33 +256,27 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
         <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-2xl border bg-card">
             <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3.5">
                 <h2 id="now-and-next-heading" className="mr-2 text-lg font-bold">Now and next</h2>
-                <div role="radiogroup" aria-label="Show" className="inline-flex flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]">
-                    {chips.map((chip) => (
-                        <button
-                            key={chip.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={filter === chip.value}
-                            onClick={() => onFilterChange(chip.value)}
-                            className={cn(
-                                "h-8 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                                filter === chip.value && "bg-background font-semibold text-foreground shadow-sm",
-                            )}
-                        >
-                            {chip.label}{" "}
+                <SegmentedControl
+                    label="Show"
+                    value={filter}
+                    onChange={onFilterChange}
+                    options={chips.map((chip) => ({
+                        value: chip.value,
+                        label: chip.label,
+                        suffix: (
                             <span
                                 className={cn(
                                     "tabular-nums",
                                     chip.value === "attention" && groups.attention.length > 0
                                         ? "font-semibold text-rose-700 dark:text-rose-300"
-                                        : "text-muted-foreground",
+                                        : "font-normal text-muted-foreground",
                                 )}
                             >
                                 {groups[chip.value].length}
                             </span>
-                        </button>
-                    ))}
-                </div>
+                        ),
+                    }))}
+                />
                 <span className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500" aria-hidden="true" />Live</span>
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-amber-500" aria-hidden="true" />Scheduled</span>

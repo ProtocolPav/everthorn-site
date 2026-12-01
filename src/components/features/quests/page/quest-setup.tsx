@@ -1,6 +1,7 @@
 import { formatDate, formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
+import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import { formatDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ObjectiveOut, QuestOut, RewardOut } from "@/api/nexuscore/model";
@@ -22,14 +23,14 @@ function objectiveText(objective: ObjectiveOut, index: number): string {
 }
 
 function ruleLines(objectives: ObjectiveOut[]): SetupLine[] {
-    const lines = new Set<string>();
-    for (const objective of objectives) {
-        const { maximum_deaths, mainhand, natural_block } = objective.customizations;
-        if (maximum_deaths) lines.add(`Up to ${maximum_deaths.deaths} deaths${maximum_deaths.fail ? ", then the quest fails" : ""}`);
-        if (mainhand) lines.add(`Must hold ${mainhand.item}`);
-        if (natural_block) lines.add("Natural blocks only");
-    }
-    return lines.size > 0 ? [...lines].map((text) => ({ text })) : [{ text: "No extra rules" }];
+    const limits = objectives.map((objective) => objective.customizations.maximum_deaths?.deaths).filter((value): value is number => value != null);
+    const mainhand = [...new Set(objectives.map((objective) => objective.customizations.mainhand?.item).filter(Boolean))];
+    const natural = objectives.some((objective) => objective.customizations.natural_block);
+    return [
+        { text: limits.length > 0 ? `Up to ${Math.min(...limits)} deaths` : "No death limit" },
+        { text: natural ? "Natural blocks only" : "Any blocks count" },
+        ...mainhand.map((item) => ({ text: `Must hold ${item}` })),
+    ];
 }
 
 /** How the quest is set up, with a shortcut into the editor next to each part. */
@@ -41,7 +42,7 @@ function QuestSetup({ quest }: { quest: QuestOut }) {
     const sections: { title: string; lines: SetupLine[] }[] = [
         {
             title: "Dates",
-            lines: [{ text: `${formatDate(new Date(quest.start_time), "MMM d, yyyy p")} to ${formatDate(new Date(quest.end_time), "MMM d, yyyy p")}` }],
+            lines: [{ text: `${formatDate(new Date(quest.start_time), "MMM d, yyyy")} to ${formatDate(new Date(quest.end_time), "MMM d, yyyy")}` }],
         },
         {
             title: "Objectives",
@@ -52,19 +53,19 @@ function QuestSetup({ quest }: { quest: QuestOut }) {
             lines: rewards.length > 0 ? rewards.map((reward) => ({ text: rewardText(reward) })) : [{ text: "None set. Players get nothing for finishing.", warn: true }],
         },
         { title: "Rules", lines: ruleLines(objectives) },
-        { title: "Tags", lines: [{ text: quest.tags.length > 0 ? quest.tags.join(", ") : "No tags" }] },
+        { title: "Type and tags", lines: [{ text: questTypeName(quest.quest_type) }, { text: quest.tags.length > 0 ? quest.tags.join(", ") : "No tags" }] },
     ];
 
     return (
         <aside aria-labelledby="quest-setup-heading" data-slot="quest-setup" className="rounded-xl border bg-card">
             <div className="px-5 pb-3 pt-4">
-                <h2 id="quest-setup-heading" className="font-bold">Setup</h2>
+                <h2 id="quest-setup-heading" className="font-black">Setup</h2>
                 <p className="text-xs text-muted-foreground">Edit opens the quest editor.</p>
             </div>
             {sections.map((section) => (
                 <div key={section.title} className="flex justify-between gap-3 border-t px-5 py-3">
                     <div className="min-w-0">
-                        <h3 className="text-sm font-semibold">{section.title}</h3>
+                        <h3 className="text-sm font-black">{section.title}</h3>
                         {section.lines.map((line, index) => (
                             <p
                                 key={index}
@@ -77,7 +78,7 @@ function QuestSetup({ quest }: { quest: QuestOut }) {
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="shrink-0 text-primary"
+                        className="shrink-0 text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
                         aria-label={`Edit ${section.title.toLowerCase()}`}
                         onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
                     >

@@ -4,6 +4,7 @@ import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
+import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
@@ -251,9 +252,9 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
                         <div className="min-w-[48rem]">
-                            <div className={cn(ROW_GRID, "border-b px-4 py-2.5 text-xs text-muted-foreground")}>
+                            <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2.5 text-xs text-muted-foreground")}>
                                 <span>Quest</span>
                                 <span>Type</span>
                                 <span>Ran</span>
@@ -286,7 +287,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
 
                             {hasMore && <div ref={sentinelRef} className="h-8" aria-hidden="true" />}
                         </div>
-                    </div>
+                    </ScrollArea>
                 </div>
             </div>
         </section>

@@ -114,6 +114,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                                 <Link
                                     to="/admin/quests/$id"
                                     params={{ id }}
+                                    search={{ tab: "results" }}
                                     className="text-xs font-medium text-primary underline-offset-4 hover:underline"
                                 >
                                     {flag.fixLabel}
@@ -187,7 +188,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                                 Extend {QUEST_EXTENSION_DAYS} days
                             </Button>
                             <Button size="sm" variant="outline" asChild>
-                                <Link to="/admin/quests/$id" params={{ id }}>Players</Link>
+                                <Link to="/admin/quests/$id" params={{ id }} search={{ tab: "players" }}>Players</Link>
                             </Button>
                             <Button size="sm" variant="outline" onClick={rerun}>
                                 Rerun as new quest

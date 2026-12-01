@@ -89,7 +89,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                     {quest.tags.length > 0 && <>&ensp;{quest.tags.join(", ")}</>}
                 </span>
             </div>
-            <QuestTypeBadge type={quest.quest_type} className="w-fit shadow-none" />
+            <QuestTypeBadge short type={quest.quest_type} className="w-fit shadow-none" />
             <span className="text-xs tabular-nums text-muted-foreground">
                 {formatDate(new Date(quest.start_time), "MMM d")} – {formatDate(new Date(quest.end_time), "MMM d")}
             </span>

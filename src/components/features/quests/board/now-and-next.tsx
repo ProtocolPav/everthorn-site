@@ -5,7 +5,7 @@ import { DotsThreeIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
-import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
@@ -81,7 +81,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
     const summary = live
         ? `${formatDate(start, "MMM d")} to ${formatDate(end, "MMM d")}, ${pluralDays(Math.max(daysFromNow(end), 1))} left`
-        : `Opens ${formatDate(start, "MMM d")}, runs ${pluralDays(Math.round((end.getTime() - start.getTime()) / 86_400_000))}`;
+        : `opens ${formatDate(start, "MMM d")}, runs ${pluralDays(Math.round((end.getTime() - start.getTime()) / 86_400_000))}`;
     const finishRate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     function rerun() {
@@ -104,9 +104,8 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     >
                         {quest.title}
                     </Link>
-                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <QuestTypeBadge type={quest.quest_type} className="shadow-none" />
-                        {summary}
+                    <span className="text-[13px] text-muted-foreground">
+                        {questTypeName(quest.quest_type)}, {summary}
                     </span>
                     {flags.map((flag) => (
                         <FlagLine key={flag.text} flag={flag}>

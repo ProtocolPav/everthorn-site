@@ -72,7 +72,7 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
                     <span className={cn("size-1.5 rounded-full", statusStyles[lifecycle].dot)} aria-hidden="true" />
                     {status}
                 </span>
-                <QuestTypeBadge type={quest.quest_type} className="shadow-none" />
+                <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
                 <span className="text-muted-foreground">
                     {formatDate(start, "MMM d")} to {formatDate(end, "MMM d, yyyy")}
                 </span>

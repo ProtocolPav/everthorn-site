@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { formatDate } from "date-fns";
+import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
@@ -51,14 +51,6 @@ const SORT_OPTIONS: { value: PastQuestSort; label: string }[] = [
     { value: "accepts", label: "Most accepted" },
 ];
 
-/** Tomorrow at midnight: where a rerun of an old quest starts by default. */
-function tomorrow(): Date {
-    const date = new Date();
-    date.setDate(date.getDate() + 1);
-    date.setHours(0, 0, 0, 0);
-    return date;
-}
-
 function PastQuestRow({ quest }: { quest: QuestOut }) {
     const { openEditor } = useQuestEditor();
     // Each row loads its own numbers; rows load in pages as the list scrolls.
@@ -67,7 +59,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
     const rate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     function rerun() {
-        const window = getRerunWindow(quest, tomorrow());
+        const window = getRerunWindow(quest, startOfTomorrow());
         openEditor(
             {
                 kind: "duplicate",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatDate } from "date-fns";
+import { formatDate, startOfTomorrow } from "date-fns";
 import { useNavigate } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
@@ -20,6 +20,9 @@ import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
 import { getPreviewPlayers } from "@/lib/quest-progress-preview.ts";
 import { cn } from "@/lib/utils.ts";
+import { getRerunWindow } from "@/lib/quest-board.ts";
+import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
+import type { QuestOut } from "@/api/nexuscore/model";
 
 const lifecycleDot = {
     active: "bg-emerald-500",
@@ -61,6 +64,14 @@ function QuestSearch() {
                 .flatMap((quest) => getPreviewPlayers(quest).map((player) => ({ player, quest }))),
         [sortedQuests],
     );
+
+    function rerun(quest: QuestOut) {
+        const window = getRerunWindow(quest, startOfTomorrow());
+        openEditor(
+            { kind: "duplicate", sourceId: quest.quest_id, range: { start: window.start.toISOString(), end: window.end.toISOString() } },
+            { title: `Rerun of ${quest.title}` },
+        );
+    }
 
     function go(action: () => void) {
         setOpen(false);
@@ -107,14 +118,34 @@ function QuestSearch() {
                                     value={`quest-${quest.quest_id} ${quest.title} ${quest.tags.join(" ")} #${quest.quest_id}`}
                                     onSelect={() => go(() => navigate({ to: "/admin/quests/$id", params: { id: `${quest.quest_id}` } }))}
                                 >
-                                    <span className={cn("size-2 shrink-0 rounded-full", lifecycleDot[lifecycle])} aria-hidden="true" />
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="truncate font-medium">{quest.title}</span>
-                                        <span className="truncate text-xs text-muted-foreground">
-                                            #{quest.quest_id}, {when}
-                                            {quest.tags.length > 0 && `, ${quest.tags.join(", ")}`}
+                                    <span className={cn("size-[9px] shrink-0 rounded-full", lifecycleDot[lifecycle])} aria-hidden="true" />
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="truncate font-almendra text-lg leading-tight">{quest.title}</span>
+                                        <span className="truncate text-[13px] text-muted-foreground">
+                                            {questTypeName(quest.quest_type)}, {when}
                                         </span>
                                     </span>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            go(() => openEditor({ kind: "edit", questId: quest.quest_id }));
+                                        }}
+                                    >
+                                        Edit
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            go(() => rerun(quest));
+                                        }}
+                                    >
+                                        Rerun
+                                    </Button>
                                 </CommandItem>
                             );
                         })}
@@ -137,14 +168,15 @@ function QuestSearch() {
                                     }
                                 >
                                     <PlayerAvatar name={player.username} />
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="truncate font-medium">
+                                    <span className="flex min-w-0 flex-1 flex-col">
+                                        <span className="truncate font-bold">
                                             {player.username} <span className="font-normal text-muted-foreground">{player.gamertag}</span>
                                         </span>
-                                        <span className="truncate text-xs text-muted-foreground">
+                                        <span className="truncate text-[13px] text-muted-foreground">
                                             {PLAYER_STATUS_LABELS[player.progress.status]} on {quest.title}
                                         </span>
                                     </span>
+                                    <span className="shrink-0 text-[13px] font-bold text-lapis-ink">Edit progress</span>
                                 </CommandItem>
                             ))}
                         </CommandGroup>

@@ -192,10 +192,6 @@ export function getPreviewPlayers(quest: QuestOut): PreviewPlayer[] {
     });
 }
 
-export function getPreviewPlayer(quest: QuestOut, thornyId: number): PreviewPlayer | null {
-    return getPreviewPlayers(quest).find((player) => player.thorny_id === thornyId) ?? null;
-}
-
 /** People who could be added to the quest (the tail of the roster, unused by the lists). */
 export function getPreviewCandidates(quest: QuestOut): PreviewPerson[] {
     if (getQuestLifecycle(quest) === "scheduled") return [];

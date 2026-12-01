@@ -13,7 +13,7 @@ import { QuestSummary } from '@/components/features/quests/page/quest-summary.ts
 import { QuestSetup } from '@/components/features/quests/page/quest-setup.tsx'
 import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
-import { QuestPerformanceTab } from '@/components/features/quests/detail/quest-performance-tab'
+import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
 import { PreviewNotice } from '@/components/features/quests/hub/preview-notice'
 import { AddPlayerDialog } from '@/components/features/quests/hub/add-player-dialog'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
@@ -187,7 +187,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                     </AlertDescription>
                                 </Alert>
                             ) : (
-                                <QuestPerformanceTab stats={statsQuery.data} />
+                                <QuestResults stats={statsQuery.data} />
                             )}
                         </div>
                     )}

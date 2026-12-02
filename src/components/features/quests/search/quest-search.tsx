@@ -24,6 +24,13 @@ import { getRerunWindow } from "@/lib/quest-board.ts";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import type { QuestOut } from "@/api/nexuscore/model";
 
+const OPEN_EVENT = "quest-search:open";
+
+/** Opens the quest search from anywhere on the page, e.g. a "Search all quests" button. */
+function openQuestSearch() {
+    window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
 const lifecycleDot = {
     active: "bg-emerald-500",
     scheduled: "bg-amber-500",
@@ -47,8 +54,15 @@ function QuestSearch() {
                 setOpen((current) => !current);
             }
         }
+        function onOpenRequest() {
+            setOpen(true);
+        }
         window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
+        window.addEventListener(OPEN_EVENT, onOpenRequest);
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener(OPEN_EVENT, onOpenRequest);
+        };
     }, []);
 
     const sortedQuests = useMemo(
@@ -194,4 +208,4 @@ function QuestSearch() {
     );
 }
 
-export { QuestSearch };
+export { QuestSearch, openQuestSearch };

@@ -156,6 +156,7 @@ function QuestBoardPage() {
                 filter={show}
                 onFilterChange={(value) => onChange({ show: value === 'all' ? undefined : value })}
                 footer={gap && (show === 'all' || show === 'attention') ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
+                extraAttention={gap ? 1 : 0}
             />
 
             <PastQuests

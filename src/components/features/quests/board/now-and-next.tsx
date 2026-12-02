@@ -42,6 +42,8 @@ interface NowAndNextProps {
     onFilterChange: (filter: NowAndNextFilter) => void;
     /** Extra rows after the quests, e.g. the schedule gap. */
     footer?: React.ReactNode;
+    /** Problems shown in the footer rather than on a quest, e.g. a schedule gap. They count toward Needs attention. */
+    extraAttention?: number;
 }
 
 const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] items-center gap-4";
@@ -249,7 +251,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 }
 
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
-function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAndNextProps) {
+function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAttention = 0 }: NowAndNextProps) {
     const ticks = getTimelineTicks();
 
     const groups = useMemo(() => {
@@ -260,6 +262,12 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
     }, [quests, statsById]);
 
     const rows = sortNowAndNext(groups[filter]);
+    const counts: Record<NowAndNextFilter, number> = {
+        all: groups.all.length,
+        attention: groups.attention.length + extraAttention,
+        live: groups.live.length,
+        scheduled: groups.scheduled.length,
+    };
     const chips: { value: NowAndNextFilter; label: string }[] = [
         { value: "all", label: "All" },
         { value: "attention", label: "Needs attention" },
@@ -282,12 +290,12 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
                             <span
                                 className={cn(
                                     "tabular-nums",
-                                    chip.value === "attention" && groups.attention.length > 0
+                                    chip.value === "attention" && counts.attention > 0
                                         ? "font-semibold text-rose-700 dark:text-rose-300"
                                         : "font-normal text-muted-foreground",
                                 )}
                             >
-                                {groups[chip.value].length}
+                                {counts[chip.value]}
                             </span>
                         ),
                     }))}
@@ -319,7 +327,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
                         <NowAndNextRow key={quest.quest_id} quest={quest} stats={statsById.get(quest.quest_id)} />
                     ))}
 
-                    {rows.length === 0 && (
+                    {rows.length === 0 && !footer && (
                         <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                             {filter === "attention" ? "Nothing needs your attention right now." : "No quests here yet."}
                         </p>

@@ -179,10 +179,11 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                             {questTypeName(quest.quest_type)}, {when}
                                         </span>
                                     </span>
+                                    {/* Quick actions hide on phones to leave the title room; the quest page has both. */}
                                     <Button
                                         size="sm"
                                         variant="ghost"
-                                        className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                                        className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink max-sm:hidden"
                                         onClick={(event) => {
                                             event.stopPropagation();
                                             go(() => openEditor({ kind: "edit", questId: quest.quest_id }));
@@ -193,6 +194,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                     <Button
                                         size="sm"
                                         variant="outline"
+                                        className="max-sm:hidden"
                                         onClick={(event) => {
                                             event.stopPropagation();
                                             go(() => rerun(quest));
@@ -232,7 +234,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                             {PLAYER_STATUS_LABELS[progress.status]} on {quest.title}
                                         </span>
                                     </span>
-                                    <span className="shrink-0 text-[13px] font-bold text-lapis-ink">Edit progress</span>
+                                    <span className="shrink-0 text-[13px] font-bold text-lapis-ink max-sm:hidden">Edit progress</span>
                                 </CommandItem>
                             ))}
                         </CommandGroup>

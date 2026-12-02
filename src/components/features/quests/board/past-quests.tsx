@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import { ArrowClockwiseIcon, ChartBarIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import {
@@ -22,6 +22,8 @@ import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
+import { useQuestActions } from "@/hooks/use-quest-actions.ts";
+import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import { getRerunWindow, pluralDays } from "@/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
@@ -61,6 +63,8 @@ const SORT_OPTIONS: { value: PastQuestSort; label: string }[] = [
 
 function PastQuestRow({ quest }: { quest: QuestOut }) {
     const { openEditor } = useQuestEditor();
+    // Keeps the quest running past its end date: it closes 7 days from now.
+    const { resume } = useQuestActions(quest);
     // Each row loads its own numbers; rows load in pages as the list scrolls.
     // TODO(backend): include accepts and finish rate in the quest list response.
     const { data: stats } = useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet(quest.quest_id);
@@ -135,6 +139,9 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                     <DropdownMenuContent align="end" className="w-48">
                         <DropdownMenuItem onClick={rerun}>
                             <ArrowClockwiseIcon /> Rerun as new quest
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={resume}>
+                            <ClockCounterClockwiseIcon /> Run {QUEST_EXTENSION_DAYS} more days
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
                             <PencilSimpleIcon /> Edit quest

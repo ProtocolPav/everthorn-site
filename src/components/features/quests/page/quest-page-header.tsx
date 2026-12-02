@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatDate } from "date-fns";
 import { toast } from "sonner";
 import {
-    ArrowCounterClockwiseIcon,
+    ClockCounterClockwiseIcon,
     ClockIcon,
     CopyIcon,
     DotsThreeIcon,
@@ -92,7 +92,7 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
                         <DropdownMenuContent align="end" className="w-52">
                             {lifecycle === "expired" ? (
                                 <DropdownMenuItem onClick={resume}>
-                                    <ArrowCounterClockwiseIcon /> Reopen for {QUEST_EXTENSION_DAYS} days
+                                    <ClockCounterClockwiseIcon /> Run {QUEST_EXTENSION_DAYS} more days
                                 </DropdownMenuItem>
                             ) : (
                                 <DropdownMenuItem onClick={rerun}>

@@ -76,7 +76,7 @@ export function useQuestActions(quest: QuestOut) {
         update(
             { end_time: dateNow.toISOString() },
             { end_time: quest.end_time },
-            `"${quest.title}" reopened for ${QUEST_EXTENSION_DAYS} days`,
+            `"${quest.title}" is running for ${QUEST_EXTENSION_DAYS} more days`,
             'Failed to reopen quest',
         )
     }

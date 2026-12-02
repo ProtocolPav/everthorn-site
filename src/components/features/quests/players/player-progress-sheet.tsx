@@ -83,10 +83,13 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
     // Nexuscore treats finished progress as final, so it can only be looked at.
     const locked = player ? isProgressFinished(player.progress.status) : false;
 
-    // Start a fresh draft whenever another player opens.
+    // Start a fresh draft whenever another player opens, or once the players load when the
+    // panel was opened from a link. Not on every change: a save shouldn't reset what's on screen.
+    const playerLoaded = player !== null;
     useEffect(() => {
         setDraft(player?.progress ?? null);
-    }, [thornyId]); // Only on a new player: a save shouldn't reset what's on screen.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [thornyId, playerLoaded]);
 
     const dirty = Boolean(player && draft && JSON.stringify(draft) !== JSON.stringify(player.progress));
 

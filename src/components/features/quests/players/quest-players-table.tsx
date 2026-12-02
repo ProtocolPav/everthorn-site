@@ -150,7 +150,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             suffix: <span className="font-normal tabular-nums text-muted-foreground">{counts[value]}</span>,
                         }))}
                     />
-                    <InputGroup className="h-10 flex-[1_1_12rem]">
+                    <InputGroup className="h-8 flex-[1_1_12rem]">
                         <InputGroupAddon>
                             <MagnifyingGlassIcon />
                         </InputGroupAddon>
@@ -226,7 +226,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             </span>
                             <Button
                                 variant="ghost"
-                                size="icon"
+                                size="icon-sm"
                                 className="text-lapis-ink hover:text-lapis-ink"
                                 aria-label={`Edit progress for ${player.username}`}
                                 title="Edit progress"

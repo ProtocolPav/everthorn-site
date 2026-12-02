@@ -122,7 +122,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </div>
                                 <Button
                                     variant="ghost"
-                                    size="icon"
+                                    size="icon-sm"
                                     aria-label="Previous player"
                                     disabled={index <= 0}
                                     onClick={() => leave(() => onSelect(players[index - 1].thorny_id))}
@@ -131,7 +131,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </Button>
                                 <Button
                                     variant="ghost"
-                                    size="icon"
+                                    size="icon-sm"
                                     aria-label="Next player"
                                     disabled={index >= players.length - 1}
                                     onClick={() => leave(() => onSelect(players[index + 1].thorny_id))}

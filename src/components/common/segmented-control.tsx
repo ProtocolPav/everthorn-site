@@ -36,7 +36,7 @@ function SegmentedControl<T extends string>({ label, value, options, onChange, c
                         data-slot="segmented-control-item"
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            "h-8 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                            "h-[26px] rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
                             selected && "bg-background font-semibold text-foreground shadow-sm",
                         )}
                     >

@@ -60,7 +60,8 @@ function AdminLayout() {
     return (
         <SidebarProvider>
             <AdminSidebar/>
-            <SidebarInset className={'flex flex-col h-dvh'}>
+            {/* min-w-0 so wide content (tables) scrolls inside the page instead of stretching it past the screen. */}
+            <SidebarInset className={'flex flex-col h-dvh min-w-0'}>
                 <header className="sticky top-0 border-b bg-background/50 backdrop-blur-sm shrink-0 transition-[width,height] ease-linear">
                     <div className="flex items-center justify-between h-14 px-4">
                         <div className="flex items-center gap-2">

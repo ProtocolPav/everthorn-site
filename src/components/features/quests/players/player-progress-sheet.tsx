@@ -22,17 +22,19 @@ import {
 import { formatDuration } from "@/lib/format.ts";
 import { OBJECTIVE_TYPES } from "@/config/quests/form-options.ts";
 import { cn } from "@/lib/utils.ts";
-import type { PreviewPlayer } from "@/lib/quest-progress-preview.ts";
+import { isProgressFinished } from "@/lib/quest-lifecycle.ts";
+import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
 import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut, QuestProgressOutStatus } from "@/api/nexuscore/model";
 
 interface PlayerProgressSheetProps {
     quest: QuestOut;
     /** Everyone on the quest, in table order, for previous and next. */
-    players: PreviewPlayer[];
+    players: QuestPlayer[];
     /** The player being edited; null closes the sheet. */
     thornyId: number | null;
     onSelect: (thornyId: number | null) => void;
-    onSave: (thornyId: number, progress: QuestProgressOut) => void;
+    /** Resolves to the saved progress, or null if it couldn't be saved. */
+    onSave: (thornyId: number, progress: QuestProgressOut) => Promise<QuestProgressOut | null>;
     onRemove: (thornyId: number) => void;
 }
 
@@ -77,6 +79,9 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
     const [draft, setDraft] = useState<QuestProgressOut | null>(player?.progress ?? null);
     const [pending, setPending] = useState<(() => void) | null>(null);
     const [confirmRemove, setConfirmRemove] = useState(false);
+    const [saving, setSaving] = useState(false);
+    // Nexuscore treats finished progress as final, so it can only be looked at.
+    const locked = player ? isProgressFinished(player.progress.status) : false;
 
     // Start a fresh draft whenever another player opens.
     useEffect(() => {
@@ -93,6 +98,15 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
 
     function edit(change: (progress: QuestProgressOut) => QuestProgressOut) {
         setDraft((current) => (current ? change(current) : current));
+    }
+
+    async function save() {
+        if (!player || !draft) return;
+        setSaving(true);
+        const saved = await onSave(player.thorny_id, draft);
+        setSaving(false);
+        // Show nexuscore's copy, so the draft matches what was stored.
+        if (saved) setDraft(saved);
     }
 
     const now = () => new Date().toISOString();
@@ -140,7 +154,15 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </Button>
                             </div>
 
-                            <div className="flex flex-1 flex-col gap-[18px] overflow-y-auto px-5 py-[18px]">
+                            <fieldset
+                                disabled={locked || saving}
+                                className="m-0 flex min-w-0 flex-1 flex-col gap-[18px] overflow-y-auto border-0 px-5 py-[18px]"
+                            >
+                                {locked && (
+                                    <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] text-muted-foreground">
+                                        {player.username} has finished this quest, so their progress can't be changed.
+                                    </p>
+                                )}
                                 <div className="flex flex-col gap-2">
                                     <span className="font-bold">Quest status</span>
                                     <SegmentedControl
@@ -325,14 +347,16 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                         Remove from quest…
                                     </Button>
                                 </div>
-                            </div>
+                            </fieldset>
 
                             <div className="flex items-center gap-2 border-t bg-muted/30 px-5 py-3.5">
-                                <span className="text-[13px] text-muted-foreground">{dirty ? "Unsaved changes" : "No changes"}</span>
+                                <span className="text-[13px] text-muted-foreground">
+                                    {saving ? "Saving…" : dirty ? "Unsaved changes" : "No changes"}
+                                </span>
                                 <Button variant="ghost" className="ml-auto" onClick={() => leave(() => onSelect(null))}>
                                     Cancel
                                 </Button>
-                                <Button disabled={!dirty} onClick={() => onSave(player.thorny_id, draft)}>
+                                <Button disabled={!dirty || saving || locked} onClick={save}>
                                     Save changes
                                 </Button>
                             </div>
@@ -359,7 +383,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                 open={confirmRemove}
                 onOpenChange={setConfirmRemove}
                 title={`Remove ${player?.username ?? "this player"} from ${quest.title}?`}
-                description="Their progress is deleted. They can accept the quest again while it is live."
+                description="Their progress is marked abandoned and still counts in the results. They can accept the quest again while it is live."
                 confirmLabel="Remove"
                 destructive
                 onConfirm={() => player && onRemove(player.thorny_id)}

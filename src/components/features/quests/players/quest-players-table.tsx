@@ -11,14 +11,14 @@ import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx
 import { PlayerStatusPill } from "@/components/features/quests/hub/quest-progress-status.tsx";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
-import type { PreviewPlayer } from "@/lib/quest-progress-preview.ts";
+import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 type StatusFilter = "all" | "playing" | "completed" | "failed" | "abandoned";
 
 interface QuestPlayersTableProps {
     quest: QuestOut;
-    players: PreviewPlayer[];
+    players: QuestPlayer[];
     onOpenPlayer: (thornyId: number) => void;
     onMarkFinished: (thornyIds: number[]) => void;
     onReset: (thornyIds: number[]) => void;
@@ -246,7 +246,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                 open={confirmRemove}
                 onOpenChange={setConfirmRemove}
                 title={`Remove ${selectedIds.length} ${selectedIds.length === 1 ? "player" : "players"} from this quest?`}
-                description="Their progress is deleted. They can accept the quest again while it is live."
+                description="Their progress is marked abandoned and still counts in the results. Players who already finished are left as they are."
                 confirmLabel="Remove"
                 destructive
                 onConfirm={() => bulk(onRemove)}

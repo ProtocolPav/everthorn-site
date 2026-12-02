@@ -13,7 +13,7 @@ import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
 import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
-import { QuestSetup } from '@/components/features/quests/page/quest-setup.tsx'
+import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
 import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
@@ -204,8 +204,8 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                     )}
                 </div>
 
-                <div className="min-w-0 flex-[1_1_20rem]">
-                    <QuestSetup quest={quest} />
+                <div className="min-w-0 flex-[1_1_18rem] lg:max-w-80">
+                    <QuestDetails quest={quest} />
                 </div>
             </div>
 

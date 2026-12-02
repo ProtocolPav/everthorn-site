@@ -189,7 +189,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                         ? 'Players can accept this quest once it opens. They will show up here.'
                                         : undefined
                                 }
-                                addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} /> : undefined}
+                                addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
                                 onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
                                 onMarkFinished={(ids) =>
                                     runBatch(updateMany(ids, (progress) => completeProgress(quest, progress, now())), (n) => `${n} marked finished`)

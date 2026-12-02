@@ -59,9 +59,13 @@ function WherePlayersStop({ stats, quest }: { stats: QuestStatisticsOut; quest: 
                     const big = index > 0 && drop >= BIG_DROP;
                     const last = index === steps.length - 1;
                     return (
-                        <li key={step.label} className="grid min-h-7 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem] items-center gap-3">
+                        // On phones the bar gets its own line, under the label and number, so it has room to show the drop.
+                        <li
+                            key={step.label}
+                            className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem] sm:gap-3 sm:py-0"
+                        >
                             <span className="truncate text-[13px]" title={step.title}>{step.label}</span>
-                            <span className="h-2.5 overflow-hidden rounded bg-muted">
+                            <span className="h-2.5 overflow-hidden rounded bg-muted max-sm:col-span-2 max-sm:row-start-2">
                                 <span
                                     className={cn("block h-full rounded", big ? "bg-rose-500 dark:bg-rose-400" : last ? "bg-gold" : "bg-lapis")}
                                     style={{ width: `${stats.total_accepts > 0 ? (step.value / stats.total_accepts) * 100 : 0}%` }}

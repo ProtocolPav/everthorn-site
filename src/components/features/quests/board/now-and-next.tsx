@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { SegmentedControl } from "@/components/common/segmented-control.tsx";
-import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
+import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
 import {
     daysFromNow,
+    ENDING_SOON_DAYS,
     getQuestFlags,
     getPlayingCount,
     getTimelineBar,
@@ -86,9 +87,13 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
     const start = new Date(quest.start_time);
     const end = new Date(quest.end_time);
 
-    const summary = live
-        ? `${formatDate(start, "MMM d")} to ${formatDate(end, "MMM d")}, ${pluralDays(Math.max(daysFromNow(end), 1))} left`
-        : `opens ${formatDate(start, "MMM d")}, runs ${pluralDays(Math.round((end.getTime() - start.getTime()) / 86_400_000))}`;
+    const daysLeft = Math.max(daysFromNow(end), 1);
+    const status = live ? `${pluralDays(daysLeft)} left` : `Opens in ${pluralDays(Math.max(daysFromNow(start), 1))}`;
+    const statusTone = live
+        ? daysLeft <= ENDING_SOON_DAYS
+            ? "text-rose-700 dark:text-rose-300"
+            : "text-foreground"
+        : "text-amber-800 dark:text-amber-300";
     const finishRate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     function rerun() {
@@ -102,7 +107,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
     return (
         <div data-slot="now-and-next-row" className="border-b last:border-b-0">
-            <div className={cn(ROW_GRID, "px-4 py-2.5 transition-colors hover:bg-muted/30")}>
+            <div className={cn(ROW_GRID, "min-h-[3.25rem] px-4 py-2.5 transition-colors hover:bg-muted/30")}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <Link
                         to="/admin/quests/$id"
@@ -111,8 +116,12 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     >
                         {quest.title}
                     </Link>
-                    <span className="truncate text-xs text-muted-foreground">
-                        {questTypeName(quest.quest_type)}, {summary}
+                    <span className="flex min-w-0 items-center gap-2 text-xs">
+                        <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
+                        <span className={cn("shrink-0 font-semibold", statusTone)}>{status}</span>
+                        <span className="truncate tabular-nums text-muted-foreground">
+                            {formatDate(start, "MMM d")} – {formatDate(end, "MMM d")}
+                        </span>
                     </span>
                     {flags.map((flag) => (
                         <FlagLine key={flag.text} flag={flag}>

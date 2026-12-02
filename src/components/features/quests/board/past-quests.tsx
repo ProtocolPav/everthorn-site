@@ -5,8 +5,9 @@ import { Link } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
-import { SegmentedControl } from "@/components/common/segmented-control.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
+import { FilterMenu } from "@/components/common/filter-menu.tsx";
+import { openQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
+import { Kbd } from "@/components/ui/kbd.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
@@ -14,7 +15,6 @@ import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
-import { matchesQuestQuery } from "@/lib/quest-lifecycle.ts";
 import { getRerunWindow } from "@/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
@@ -25,7 +25,6 @@ export interface PastQuestsState {
     /** "all" or a four-digit year. */
     year: string;
     type: string;
-    query: string;
     sort: PastQuestSort;
 }
 
@@ -40,7 +39,7 @@ const PAGE_SIZE = 20;
 const ROW_GRID = "grid grid-cols-[minmax(0,2fr)_6.5rem_9.5rem_4.5rem_8rem_7.5rem] items-center gap-3.5";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
-    { value: "all", label: "All" },
+    { value: "all", label: "All types" },
     { value: "story", label: "Story" },
     { value: "minor", label: "Minor" },
     { value: "weekly", label: "Weekly" },
@@ -72,7 +71,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
     }
 
     return (
-        <div data-slot="past-quest-row" className={cn(ROW_GRID, "border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30")}>
+        <div data-slot="past-quest-row" className={cn(ROW_GRID, "border-b px-4 py-2 transition-colors last:border-b-0 hover:bg-muted/30")}>
             <div className="flex min-w-0 flex-col">
                 <Link
                     to="/admin/quests/$id"
@@ -123,7 +122,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
     // New filters start the list from the top again.
     useEffect(() => {
         setLimit(PAGE_SIZE);
-    }, [state.year, state.type, state.query, state.sort]);
+    }, [state.year, state.type, state.sort]);
 
     const yearCounts = useMemo(() => {
         const counts = new Map<string, number>();
@@ -138,10 +137,9 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
         () =>
             quests.filter((quest) => {
                 if (state.year !== "all" && String(new Date(quest.start_time).getFullYear()) !== state.year) return false;
-                if (state.type !== "all" && quest.quest_type !== state.type) return false;
-                return matchesQuestQuery(quest, state.query);
+                return state.type === "all" || quest.quest_type === state.type;
             }),
-        [quests, state.year, state.type, state.query],
+        [quests, state.year, state.type],
     );
 
     // Ranking by results needs every matching quest's numbers, not just the rows on screen.
@@ -185,111 +183,63 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
     }, [shown, state.sort]);
 
     return (
-        <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <h2 id="past-quests-heading" className="text-lg font-bold">Past quests</h2>
-                <p className="text-sm text-muted-foreground">
-                    Open one for its results, or rerun it as a new quest with the same objectives and rewards.
-                </p>
+        <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+                <h2 id="past-quests-heading" className="mr-1 font-semibold">Past quests</h2>
+                <FilterMenu
+                    label="Year"
+                    value={state.year}
+                    onChange={(year) => onChange({ year })}
+                    options={[
+                        { value: "all", label: "All years", hint: quests.length },
+                        ...yearCounts.map(([year, count]) => ({ value: year, label: year, hint: count })),
+                    ]}
+                />
+                <FilterMenu label="Type" value={state.type} onChange={(type) => onChange({ type })} options={TYPE_OPTIONS} />
+                <FilterMenu label="Sort" value={state.sort} onChange={(sort) => onChange({ sort })} options={SORT_OPTIONS} />
+                <Button variant="ghost" size="sm" className="ml-auto gap-2 text-muted-foreground" onClick={openQuestSearch}>
+                    <MagnifyingGlassIcon />
+                    Search all quests
+                    <Kbd>⌘K</Kbd>
+                </Button>
             </div>
 
-            <div className="flex flex-wrap items-start gap-5">
-                <nav aria-label="Jump to year" className="flex max-w-48 flex-[1_1_9rem] flex-col gap-0.5">
-                    {[["all", quests.length] as const, ...yearCounts].map(([year, count]) => (
-                        <button
-                            key={year}
-                            type="button"
-                            aria-pressed={state.year === year}
-                            onClick={() => onChange({ year })}
-                            className={cn(
-                                "flex h-10 items-center justify-between rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                                state.year === year && "bg-muted font-semibold text-foreground",
-                            )}
-                        >
-                            <span>{year === "all" ? "All years" : year}</span>
-                            <span className="font-normal tabular-nums text-muted-foreground">{count}</span>
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="min-w-0 flex-[999_1_40rem] overflow-hidden rounded-xl border bg-card">
-                    <div className="flex flex-wrap items-center gap-2.5 border-b px-4 py-3">
-                        <InputGroup className="h-10 flex-[1_1_14rem]">
-                            <InputGroupAddon>
-                                <MagnifyingGlassIcon />
-                            </InputGroupAddon>
-                            <InputGroupInput
-                                type="search"
-                                aria-label="Filter past quests"
-                                placeholder="Title, tag, description or #ID"
-                                value={state.query}
-                                onChange={(event) => onChange({ query: event.target.value })}
-                            />
-                        </InputGroup>
-                        <SegmentedControl
-                            label="Type"
-                            value={state.type}
-                            options={TYPE_OPTIONS}
-                            onChange={(type) => onChange({ type })}
-                        />
-                        <div role="radiogroup" aria-label="Sort" className="flex flex-wrap items-center gap-0.5">
-                            <span className="mr-1.5 text-sm text-muted-foreground">Sort</span>
-                            {SORT_OPTIONS.map((option) => (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={state.sort === option.value}
-                                    onClick={() => onChange({ sort: option.value })}
-                                    className={cn(
-                                        "h-[34px] rounded-lg border border-transparent px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                                        state.sort === option.value && "border-lapis font-semibold text-lapis-ink",
-                                    )}
-                                >
-                                    {option.label}
-                                </button>
-                            ))}
-                        </div>
+            <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
+                <div className="min-w-[48rem]">
+                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
+                        <span>Quest</span>
+                        <span>Type</span>
+                        <span>Ran</span>
+                        <span className="text-right">Accepted</span>
+                        <span>Finished</span>
+                        <span className="text-right">Actions</span>
                     </div>
 
-                    <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
-                        <div className="min-w-[48rem]">
-                            <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2.5 text-xs text-muted-foreground")}>
-                                <span>Quest</span>
-                                <span>Type</span>
-                                <span>Ran</span>
-                                <span className="text-right">Accepted</span>
-                                <span>Finished</span>
-                                <span className="text-right">Actions</span>
-                            </div>
-
-                            {groups.map((group) => (
-                                <div key={group.label ?? "all"}>
-                                    {group.label && (
-                                        <h3 className="px-4 pb-1.5 pt-3.5 text-xs font-bold text-muted-foreground">{group.label}</h3>
-                                    )}
-                                    {group.quests.map((quest) => (
-                                        <PastQuestRow key={quest.quest_id} quest={quest} />
-                                    ))}
-                                </div>
+                    {groups.map((group) => (
+                        <div key={group.label ?? "all"}>
+                            {group.label && (
+                                <h3 className="px-4 pb-1 pt-3 text-xs font-semibold text-muted-foreground">{group.label}</h3>
+                            )}
+                            {group.quests.map((quest) => (
+                                <PastQuestRow key={quest.quest_id} quest={quest} />
                             ))}
-
-                            {rankingLoading && (
-                                <p className="px-4 py-2 text-xs text-muted-foreground">Loading results to sort by…</p>
-                            )}
-
-                            {filtered.length === 0 && (
-                                <div className="px-5 py-10 text-center">
-                                    <p className="font-semibold">No past quests match.</p>
-                                    <p className="mt-1 text-sm text-muted-foreground">Try All years, or clear the search.</p>
-                                </div>
-                            )}
-
-                            {hasMore && <div ref={sentinelRef} className="h-8" aria-hidden="true" />}
                         </div>
-                    </ScrollArea>
+                    ))}
+
+                    {rankingLoading && (
+                        <p className="px-4 py-2 text-xs text-muted-foreground">Loading results to sort by…</p>
+                    )}
+
+                    {filtered.length === 0 && (
+                        <div className="px-5 py-10 text-center">
+                            <p className="font-semibold">No past quests match.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">Try another year or type, or search every quest with ⌘K.</p>
+                        </div>
+                    )}
+
+                    {hasMore && <div ref={sentinelRef} className="h-8" aria-hidden="true" />}
                 </div>
-            </div>
+            </ScrollArea>
         </section>
     );
 }

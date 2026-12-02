@@ -24,7 +24,6 @@ const boardSearchSchema = z.object({
     show: z.enum(['all', 'attention', 'live', 'scheduled']).optional().catch(undefined),
     year: z.string().optional().catch(undefined),
     type: z.string().optional().catch(undefined),
-    query: z.string().optional().catch(undefined),
     sort: z.enum(['newest', 'rate', 'accepts']).optional().catch(undefined),
 })
 
@@ -95,7 +94,6 @@ function QuestBoardPage() {
         // Default to the year of the latest ended quest, so early January doesn't open on an empty year.
         year: search.year ?? (past.length > 0 ? String(Math.max(...past.map((quest) => new Date(quest.start_time).getFullYear()))) : 'all'),
         type: search.type ?? 'all',
-        query: search.query ?? '',
         sort: search.sort ?? 'newest',
     }
 
@@ -167,7 +165,6 @@ function QuestBoardPage() {
                     onChange({
                         ...updates,
                         // Keep the URL short: defaults are left out.
-                        ...(updates.query !== undefined && { query: updates.query || undefined }),
                         ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
                         ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
                     })

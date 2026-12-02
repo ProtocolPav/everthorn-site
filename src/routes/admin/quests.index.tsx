@@ -51,9 +51,9 @@ function BoardSkeleton() {
                     <Skeleton className="h-11 w-44" />
                     <Skeleton className="h-5 w-64" />
                 </div>
-                <div className="flex gap-3">
+                <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:gap-3">
                     {Array.from({ length: 3 }).map((_, index) => (
-                        <Skeleton key={index} className="h-[58px] w-48 rounded-xl" />
+                        <Skeleton key={index} className="h-[58px] rounded-xl sm:w-48" />
                     ))}
                 </div>
             </div>

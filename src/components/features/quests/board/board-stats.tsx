@@ -20,10 +20,10 @@ interface StatTileProps {
 
 function StatTile({ label, value, delta, positive, trend, trendClassName }: StatTileProps) {
     return (
-        <div data-slot="board-stat" className="flex items-center gap-4 rounded-xl border bg-card px-3.5 py-2.5">
-            <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="flex items-baseline gap-1.5 text-xl font-bold tabular-nums tracking-tight">
+        <div data-slot="board-stat" className="flex min-w-0 items-center gap-4 rounded-xl border bg-card px-3 py-2.5 sm:px-3.5">
+            <div className="flex min-w-0 flex-col">
+                <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+                <dd className="flex flex-wrap items-baseline gap-x-1.5 text-lg font-bold tabular-nums tracking-tight sm:text-xl">
                     {value}
                     {delta && (
                         <span
@@ -39,7 +39,8 @@ function StatTile({ label, value, delta, positive, trend, trendClassName }: Stat
                     )}
                 </dd>
             </div>
-            <Sparkline values={trend} label={`${label}, last 30 days`} className={trendClassName} />
+            {/* Three tiles share a phone's width, which leaves no room for the trend. */}
+            <Sparkline values={trend} label={`${label}, last 30 days`} className={cn(trendClassName, "max-sm:hidden")} />
         </div>
     );
 }
@@ -54,9 +55,9 @@ function percentChange(current: number, previous: number): string | null {
 function BoardStats({ summary, isLoading }: BoardStatsProps) {
     if (isLoading && !summary) {
         return (
-            <div className="flex flex-wrap gap-3">
+            <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-[58px] w-48 rounded-xl" />
+                    <Skeleton key={index} className="h-[58px] rounded-xl sm:w-48" />
                 ))}
             </div>
         );
@@ -68,7 +69,7 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
     const rateDelta = Math.round((current.finishRate - previous.finishRate) * 100);
 
     return (
-        <dl data-slot="board-stats" className="flex flex-wrap gap-3">
+        <dl data-slot="board-stats" className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
             <StatTile
                 label="Accepted, 30 days"
                 value={current.accepts.toLocaleString()}

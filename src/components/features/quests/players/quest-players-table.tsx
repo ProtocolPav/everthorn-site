@@ -30,8 +30,9 @@ interface QuestPlayersTableProps {
 }
 
 /**
- * Six columns on wider screens. On phones: select, player, status and edit, with the
- * progress on a second line under the player (cells place themselves with @max-3xl:).
+ * Six columns when the card is wide. When it's narrow: select, player, status and edit,
+ * with the progress on a second line under the player. Cells place themselves with
+ * @max-3xl:, the card's own width.
  */
 const ROW_GRID =
     "grid grid-cols-[1.375rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-3 gap-y-1.5 @3xl:grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] @3xl:gap-3";

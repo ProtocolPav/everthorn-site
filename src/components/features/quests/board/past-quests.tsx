@@ -46,7 +46,7 @@ interface PastQuestsProps {
 
 const PAGE_SIZE = 20;
 /** Same columns as Now and next, so the two tables line up. */
-/** Five columns on wider screens; on phones the quest and its actions, with the numbers as a line under the title. */
+/** Five columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
 const ROW_GRID =
     "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
 
@@ -99,7 +99,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                     <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
                     <QuestTags tags={quest.tags} className="flex-nowrap" />
                 </span>
-                {/* The Ran, Accepted and Finished columns don't fit on a phone. */}
+                {/* The Ran, Accepted and Finished columns don't fit in a narrow card. */}
                 <span className="truncate text-xs tabular-nums text-muted-foreground @4xl:hidden">
                     {formatDate(start, "MMM d")} – {formatDate(end, "MMM d")}
                     {accepted ? `, ${accepted.toLocaleString()} accepted` : ""}

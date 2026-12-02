@@ -47,8 +47,9 @@ interface NowAndNextProps {
 }
 
 /**
- * Five columns on wider screens. On phones a row stacks instead: the quest and its
- * actions, then the timeline across the full width (cells place themselves with @max-4xl:).
+ * Five columns when the card is wide. When it's narrow (a phone, or a tablet with the
+ * sidebar open) a row stacks instead: the quest and its actions, then the timeline across
+ * the full width. Cells place themselves with @max-4xl:, the card's own width.
  */
 const ROW_GRID =
     "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
@@ -148,7 +149,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                             )}
                         </FlagLine>
                     ))}
-                    {/* The Playing and Finished columns don't fit on a phone. */}
+                    {/* The Playing and Finished columns don't fit in a narrow card. */}
                     <span className="text-xs tabular-nums text-muted-foreground @4xl:hidden">
                         {live && stats ? `${getPlayingCount(stats).toLocaleString()} playing, ` : ""}
                         {finishRate === null ? "no finishers yet" : `${finishRate}% finished`}
@@ -323,7 +324,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
                 <div className="@4xl:min-w-[54rem]">
                     <div className={cn(ROW_GRID, "items-end border-b px-4 py-2 text-xs text-muted-foreground")}>
                         <span className="@max-4xl:hidden">Quest</span>
-                        {/* On phones only the timeline's dates are labelled, across the full width. */}
+                        {/* In a narrow card only the timeline's dates are labelled, across the full width. */}
                         <div className="relative h-4 @max-4xl:col-span-2">
                             {clearOfToday(0) && <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>}
                             <span className="absolute -translate-x-1/2 font-bold text-foreground" style={{ left: `${today * 100}%` }}>

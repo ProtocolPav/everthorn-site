@@ -136,96 +136,98 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                 await form.handleSubmit()
             }}
         >
-            <div className={docked ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-6' : 'flex flex-col gap-3 pb-3'}>
-                <form.AppField
-                    name="title"
-                    children={(field) => <field.QuestTitleField />}
-                />
-
-                <div className={'flex flex-wrap gap-2'}>
+            <div className={docked ? 'min-h-0 flex-1 overflow-y-auto p-4 sm:p-6' : undefined}>
+                <div className={'flex flex-col gap-3 pb-3'}>
                     <form.AppField
-                        name="quest_type"
-                        children={(field) => <field.QuestTypeField disabled={isDaily}/>}
+                        name="title"
+                        children={(field) => <field.QuestTitleField />}
                     />
 
-                    <form.AppField
-                        name="range"
-                        children={(field) => <field.QuestTimeField disabled={isDaily}/>}
-                    />
-                </div>
+                    <div className={'flex flex-wrap gap-2'}>
+                        <form.AppField
+                            name="quest_type"
+                            children={(field) => <field.QuestTypeField disabled={isDaily}/>}
+                        />
 
-                {isDaily && (
-                    <p className="text-hint flex items-center gap-1.5 px-0.5">
-                        <LockSimpleIcon className="size-3.5 shrink-0" />
-                        Type and dates are set by the daily.
-                    </p>
-                )}
-
-                <form.AppField
-                    name="description"
-                    children={(field) => <field.QuestDescriptionField/>}
-                />
-
-                <form.AppField
-                    name="tags"
-                    children={(field) => <field.QuestTagsField/>}
-                />
-
-                <div>
-                    <div className={'text-section-label flex gap-3 items-center mb-2'}>
-                        Objectives <Separator className={'flex-1'} />
+                        <form.AppField
+                            name="range"
+                            children={(field) => <field.QuestTimeField disabled={isDaily}/>}
+                        />
                     </div>
 
-                    <form.AppField name="objectives" mode="array">
-                        {(field) => (
-                            <div className="flex flex-col gap-1.5">
-                                <form.Subscribe
-                                    selector={(state) => state.values.objectives}
-                                    children={(objectives) => (
-                                        <Sortable
-                                            getItemValue={(item) => item.objective_id}
-                                            value={objectives}
-                                            onMove={({ activeIndex, overIndex }) => {
-                                                const reordered = arrayMove(objectives, activeIndex, overIndex);
+                    {isDaily && (
+                        <p className="text-hint flex items-center gap-1.5 px-0.5">
+                            <LockSimpleIcon className="size-3.5 shrink-0" />
+                            Type and dates are set by the daily.
+                        </p>
+                    )}
 
-                                                const withUpdatedIndices = reordered.map((item, index) => ({
-                                                    ...item,
-                                                    order_index: index
-                                                }));
+                    <form.AppField
+                        name="description"
+                        children={(field) => <field.QuestDescriptionField/>}
+                    />
 
-                                                field.setValue(withUpdatedIndices);
-                                            }}
-                                        >
-                                            <SortableContent className={'grid gap-1.5'}>
-                                                {objectives.map((v, i) => (
-                                                    <SortableItem value={v.objective_id} key={v.objective_id} asChild>
-                                                        <div className={'relative group'}>
-                                                            <QuestObjectiveCard
-                                                                form={form}
-                                                                onRemove={() => {field.removeValue(i)}}
-                                                                index={i}
-                                                            />
-                                                        </div>
-                                                    </SortableItem>
-                                                ))}
-                                            </SortableContent>
-                                        </Sortable>
-                                    )}
-                                />
+                    <form.AppField
+                        name="tags"
+                        children={(field) => <field.QuestTagsField/>}
+                    />
 
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    type="button"
-                                    className="w-fit text-muted-foreground"
-                                    onClick={() => field.pushValue(createObjective(field.state.value.length))}
-                                >
-                                    <PlusIcon />
-                                    Add Objective
-                                </Button>
-                            </div>
-                        )}
-                    </form.AppField>
+                    <div>
+                        <div className={'text-section-label flex gap-3 items-center mb-2'}>
+                            Objectives <Separator className={'flex-1'} />
+                        </div>
+
+                        <form.AppField name="objectives" mode="array">
+                            {(field) => (
+                                <div className="flex flex-col gap-1.5">
+                                    <form.Subscribe
+                                        selector={(state) => state.values.objectives}
+                                        children={(objectives) => (
+                                            <Sortable
+                                                getItemValue={(item) => item.objective_id}
+                                                value={objectives}
+                                                onMove={({ activeIndex, overIndex }) => {
+                                                    const reordered = arrayMove(objectives, activeIndex, overIndex);
+
+                                                    const withUpdatedIndices = reordered.map((item, index) => ({
+                                                        ...item,
+                                                        order_index: index
+                                                    }));
+
+                                                    field.setValue(withUpdatedIndices);
+                                                }}
+                                            >
+                                                <SortableContent className={'grid gap-1.5'}>
+                                                    {objectives.map((v, i) => (
+                                                        <SortableItem value={v.objective_id} key={v.objective_id} asChild>
+                                                            <div className={'relative group'}>
+                                                                <QuestObjectiveCard
+                                                                    form={form}
+                                                                    onRemove={() => {field.removeValue(i)}}
+                                                                    index={i}
+                                                                />
+                                                            </div>
+                                                        </SortableItem>
+                                                    ))}
+                                                </SortableContent>
+                                            </Sortable>
+                                        )}
+                                    />
+
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        type="button"
+                                        className="w-fit text-muted-foreground"
+                                        onClick={() => field.pushValue(createObjective(field.state.value.length))}
+                                    >
+                                        <PlusIcon />
+                                        Add Objective
+                                    </Button>
+                                </div>
+                            )}
+                        </form.AppField>
+                    </div>
                 </div>
             </div>
 

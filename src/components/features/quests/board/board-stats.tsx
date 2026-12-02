@@ -16,13 +16,18 @@ interface StatTileProps {
     positive: boolean | null;
     trend: number[];
     trendClassName: string;
+    /** Added after the label where there's room, e.g. "30 days". */
+    period?: string;
 }
 
-function StatTile({ label, value, delta, positive, trend, trendClassName }: StatTileProps) {
+function StatTile({ label, period, value, delta, positive, trend, trendClassName }: StatTileProps) {
     return (
         <div data-slot="board-stat" className="flex min-w-0 items-center gap-4 rounded-xl border bg-card px-3 py-2.5 sm:px-3.5">
             <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+                <dt className="truncate text-xs text-muted-foreground">
+                    {label}
+                    {period && <span className="max-sm:hidden">, {period}</span>}
+                </dt>
                 <dd className="flex flex-wrap items-baseline gap-x-1.5 text-lg font-bold tabular-nums tracking-tight sm:text-xl">
                     {value}
                     {delta && (
@@ -71,7 +76,8 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
     return (
         <dl data-slot="board-stats" className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
             <StatTile
-                label="Accepted, 30 days"
+                label="Accepted"
+                period="30 days"
                 value={current.accepts.toLocaleString()}
                 delta={percentChange(current.accepts, previous.accepts)}
                 positive={current.accepts >= previous.accepts}

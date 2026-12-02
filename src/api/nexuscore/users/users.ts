@@ -28,7 +28,9 @@ import type {
 import type {
   HTTPValidationError,
   InteractionSummary,
+  ListUsersV1GuildsMeUsersGetParams,
   LookupUserV1GuildsMeUsersLookupGetParams,
+  PaginatedListUserOut,
   PlaytimeSummary,
   ProfileOut,
   ProfileUpdate,
@@ -137,7 +139,141 @@ export const useCreateUserV1GuildsMeUsersPost = <TError = ErrorType<HTTPValidati
       > => {
       return useMutation(getCreateUserV1GuildsMeUsersPostMutationOptions(options), queryClient);
     }
-    export const getLookupUserV1GuildsMeUsersLookupGetUrl = (params?: LookupUserV1GuildsMeUsersLookupGetParams,) => {
+    export const getListUsersV1GuildsMeUsersGetUrl = (params?: ListUsersV1GuildsMeUsersGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["thorny_ids","user_ids","gamertags","xuids","roles","dimensions"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/guilds/me/users?${stringifiedParams}` : `/v1/guilds/me/users`
+}
+
+/**
+ * Lists the guild's users, filtered and sorted, a page at a time.
+ *
+ * All filters are optional and combine with AND. List filters match any of
+ * their values; pass a list filter more than once, e.g. `thorny_ids=1&thorny_ids=2`.
+ * Only users still in the guild are returned unless `active=false`.
+ *
+ * Pass `next_cursor` from a response as `cursor` to get the next page.
+ * A cursor only works with the same filters and sorting it was made with.
+ * @summary List Users
+ */
+export const listUsersV1GuildsMeUsersGet = async (params?: ListUsersV1GuildsMeUsersGetParams, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<PaginatedListUserOut> => {
+
+  return nexuscoreFetcher<PaginatedListUserOut>(getListUsersV1GuildsMeUsersGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListUsersV1GuildsMeUsersGetQueryKey = (params?: ListUsersV1GuildsMeUsersGetParams,) => {
+    return [
+    `/v1/guilds/me/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListUsersV1GuildsMeUsersGetQueryOptions = <TData = Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError = ErrorType<HTTPValidationError>>(params?: ListUsersV1GuildsMeUsersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUsersV1GuildsMeUsersGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>> = ({ signal }) => listUsersV1GuildsMeUsersGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn,   staleTime: 300000, gcTime: Infinity, refetchOnWindowFocus: false,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListUsersV1GuildsMeUsersGetQueryResult = NonNullable<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>>
+export type ListUsersV1GuildsMeUsersGetQueryError = ErrorType<HTTPValidationError>
+
+
+export function useListUsersV1GuildsMeUsersGet<TData = Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError = ErrorType<HTTPValidationError>>(
+ params: undefined |  ListUsersV1GuildsMeUsersGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUsersV1GuildsMeUsersGet<TData = Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ListUsersV1GuildsMeUsersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUsersV1GuildsMeUsersGet<TData = Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ListUsersV1GuildsMeUsersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List Users
+ */
+
+export function useListUsersV1GuildsMeUsersGet<TData = Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ListUsersV1GuildsMeUsersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsersV1GuildsMeUsersGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListUsersV1GuildsMeUsersGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List Users
+ */
+export const invalidateListUsersV1GuildsMeUsersGet = async (
+ queryClient: QueryClient, params?: ListUsersV1GuildsMeUsersGetParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: getListUsersV1GuildsMeUsersGetQueryKey(params) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getLookupUserV1GuildsMeUsersLookupGetUrl = (params?: LookupUserV1GuildsMeUsersLookupGetParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

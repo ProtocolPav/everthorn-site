@@ -1,5 +1,7 @@
 import { formatDate } from "date-fns";
 import { Button } from "@/components/ui/button.tsx";
+import { NOW_AND_NEXT_ROW_GRID } from "@/components/features/quests/board/now-and-next.tsx";
+import { cn } from "@/lib/utils.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { getRerunWindow, type ScheduleGap } from "@/lib/quest-board.ts";
 import { useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet } from "@/api/nexuscore/quests/quests.ts";
@@ -35,11 +37,11 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
     return (
         <div
             data-slot="schedule-gap-row"
-            className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,20rem)] items-center gap-4 bg-rose-500/5 px-4 py-2.5"
+            className={cn(NOW_AND_NEXT_ROW_GRID, "min-h-[3.25rem] bg-rose-500/5 px-4 py-2.5")}
         >
-            <div>
+            <div className="min-w-0">
                 <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Nothing planned from {from}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                     {suggestion
                         ? `Last year ${suggestion.title} ran at this time${
                               suggestionStats ? ` and ${suggestionStats.total_accepts.toLocaleString()} players took it` : ""
@@ -53,13 +55,13 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
                     style={{ left: `${gap.left * 100}%` }}
                 />
             </div>
-            <div className="flex flex-wrap justify-end gap-1.5">
+            <div className="col-span-3 flex min-w-0 justify-end gap-1.5">
                 {suggestion && (
-                    <Button size="sm" onClick={rerun}>
-                        Rerun {suggestion.title}
+                    <Button size="xs" className="min-w-0" onClick={rerun} title={`Rerun ${suggestion.title}`}>
+                        <span className="truncate">Rerun {suggestion.title}</span>
                     </Button>
                 )}
-                <Button size="sm" variant="outline" onClick={() => openEditor({ kind: "new" })}>
+                <Button size="xs" variant="outline" onClick={() => openEditor({ kind: "new" })}>
                     New quest
                 </Button>
             </div>

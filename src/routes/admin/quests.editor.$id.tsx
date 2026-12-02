@@ -1,146 +1,47 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import {QuestEditForm} from "@/components/features/quests/quest-edit-form.tsx";
-import {QuestBreadcrumb} from "@/components/features/quests/quest-breadcrumb.tsx";
-import {Spinner} from "@/components/ui/spinner.tsx";
-import {QuestFormValues} from "@/lib/schemas/quest-form.tsx";
-import {convertApiToZod, convertZodToApi} from "@/lib/quest-schema-conversion.ts";
-import {
-    useCreateQuestV1GuildsMeQuestsPost,
-    useGetQuestV1GuildsMeQuestsQuestIdGet, usePartialUpdateQuestV1GuildsMeQuestsQuestIdPut
-} from "@/api/nexuscore/quests/quests.ts";
-import {QuestIn, QuestUpdate} from "@/api/nexuscore/model";
-import {useEverthornMember} from "@/hooks/use-everthorn-member.ts";
-import {useQueryClient} from "@tanstack/react-query";
-import {invalidateListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet} from "@/api/nexuscore/daily-quests/daily-quests.ts";
-import {DAILY_QUEST_TYPE} from "@/config/quests/constants.ts";
+import { Spinner } from "@/components/ui/spinner.tsx";
+import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
+import type { QuestEditorTarget } from "@/components/features/quests/editor/quest-editor-content.tsx";
 
 const editorSearchSchema = z.object({
     /** When creating, prefill the new quest from this quest's data (Duplicate). */
     from: z.coerce.number().optional(),
 })
 
+/**
+ * The editor now opens as a dialog. Old links and bookmarks land here: open
+ * the dialog and show the quest (or the quest list) behind it.
+ */
 export const Route = createFileRoute('/admin/quests/editor/$id')({
-    component: RouteComponent,
+    component: EditorRedirect,
     validateSearch: (search) => editorSearchSchema.parse(search),
-    staticData: {
-        pageTitle: <QuestBreadcrumb suffix="Edit" />,
-    },
 })
 
-function RouteComponent() {
+function EditorRedirect() {
     const { id } = Route.useParams()
-    const isNewQuest = !id || id === 'new'
-
-    if (isNewQuest) {
-        return <CreateQuestForm />
-    }
-
-    return <EditQuestWrapper id={id} />
-}
-
-function CreateQuestForm() {
     const { from } = Route.useSearch()
+    const navigate = useNavigate()
+    const { openEditor } = useQuestEditor()
+    const opened = useRef(false)
 
-    if (from) {
-        return <DuplicateQuestForm sourceId={from} />
-    }
+    useEffect(() => {
+        if (opened.current) return
+        opened.current = true
 
-    return <NewQuestForm />
-}
+        const target: QuestEditorTarget =
+            !id || id === 'new'
+                ? from ? { kind: 'duplicate', sourceId: from } : { kind: 'new' }
+                : { kind: 'edit', questId: Number(id) }
 
-function NewQuestForm() {
-    const createQuest = useCreateQuestV1GuildsMeQuestsPost()
-
-    const handleSubmit = async (value: QuestFormValues) => {
-        const apiData = convertZodToApi(value)
-        return await createQuest.mutateAsync({
-            data: apiData as QuestIn
-        })
-    }
-
-    return (
-        <div className={'p-4 sm:p-6 w-full'}>
-            <QuestEditForm onSubmit={handleSubmit} quest={undefined} />
-        </div>
-    )
-}
-
-function DuplicateQuestForm({ sourceId }: { sourceId: number }) {
-    const createQuest = useCreateQuestV1GuildsMeQuestsPost()
-    const everthornMember = useEverthornMember()
-    const { data: source, isLoading, isError } = useGetQuestV1GuildsMeQuestsQuestIdGet(sourceId)
-
-    const handleSubmit = async (value: QuestFormValues) => {
-        const apiData = convertZodToApi(value)
-        return await createQuest.mutateAsync({
-            data: apiData as QuestIn
-        })
-    }
-
-    if (isLoading) {
-        return <Spinner />
-    }
-
-    if (isError || !source) {
-        return (
-            <div className={'p-4 sm:p-6 w-full text-sm text-muted-foreground'}>
-                Couldn't load the quest to duplicate.
-            </div>
-        )
-    }
-
-    const base = convertApiToZod(source)
-    // A copy of a daily becomes a regular quest: its type and window must be chosen again.
-    const fromDaily = source.quest_type === DAILY_QUEST_TYPE
-    const defaultValues: QuestFormValues = {
-        ...base,
-        ...(fromDaily && {
-            quest_type: undefined as unknown as QuestFormValues['quest_type'],
-            range: {} as QuestFormValues['range'],
-        }),
-        title: `${base.title} (Copy)`,
-        created_by: everthornMember.thornyUser?.thorny_id ?? base.created_by,
-        objectives: base.objectives.map((objective, index) => ({
-            ...objective,
-            objective_id: index,
-            order_index: index,
-        })),
-    }
-
-    return (
-        <div className={'p-4 sm:p-6 w-full'}>
-            <QuestEditForm onSubmit={handleSubmit} defaultValues={defaultValues} />
-        </div>
-    )
-}
-
-function EditQuestWrapper({ id }: { id: string }) {
-    const queryClient = useQueryClient()
-    const { data: quest, isLoading } = useGetQuestV1GuildsMeQuestsQuestIdGet(Number(id))
-    const updateQuest = usePartialUpdateQuestV1GuildsMeQuestsQuestIdPut()
-    const isDaily = quest?.quest_type === DAILY_QUEST_TYPE
-
-    const handleSubmit = async (value: QuestFormValues) => {
-        const apiData = convertZodToApi(value, { omitSchedule: isDaily })
-        const updated = await updateQuest.mutateAsync({
-            questId: Number(id),
-            data: apiData as QuestUpdate,
-        })
-        if (isDaily) {
-            // The upcoming list shows the edited flag and the new content.
-            await invalidateListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet(queryClient)
+        openEditor(target)
+        if (target.kind === 'edit') {
+            void navigate({ to: '/admin/quests/$id', params: { id }, replace: true })
+        } else {
+            void navigate({ to: '/admin/quests', replace: true })
         }
-        return updated
-    }
+    }, [id, from, navigate, openEditor])
 
-    if (isLoading) {
-        return <Spinner/>
-    }
-
-    return (
-        <div className={'p-4 sm:p-6 w-full'}>
-            <QuestEditForm onSubmit={handleSubmit} quest={quest} />
-        </div>
-    )
+    return <Spinner />
 }

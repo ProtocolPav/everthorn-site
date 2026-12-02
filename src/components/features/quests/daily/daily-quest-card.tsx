@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { formatDate } from "date-fns";
 import { ChartBarIcon, ClockIcon, PencilSimpleIcon, StackIcon, TrophyIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -34,6 +35,7 @@ const urgencyText = {
 /** One day in the upcoming dailies list. Laid out like QuestCard. */
 export function DailyQuestCard({ daily, variant, templateName, badges, menu }: DailyQuestCardProps) {
     const { quest } = daily;
+    const { openEditor } = useQuestEditor();
     const id = `${quest.quest_id}`;
     const objective = [...quest.objectives].sort((a, b) => a.order_index - b.order_index)[0];
     const lifecycle = getQuestLifecycle(quest);
@@ -130,11 +132,14 @@ export function DailyQuestCard({ daily, variant, templateName, badges, menu }: D
                     </div>
 
                     <div className="relative z-10 flex shrink-0 items-center gap-0.5">
-                        <Button variant="ghost" size="xs" asChild>
-                            <Link to="/admin/quests/editor/$id" params={{ id }} aria-label={`Edit ${quest.title}`}>
-                                <PencilSimpleIcon weight="bold" />
-                                <span className="hidden @2xs:inline">Edit</span>
-                            </Link>
+                        <Button
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`Edit ${quest.title}`}
+                            onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
+                        >
+                            <PencilSimpleIcon weight="bold" />
+                            <span className="hidden @2xs:inline">Edit</span>
                         </Button>
                         <Button
                             variant="ghost"

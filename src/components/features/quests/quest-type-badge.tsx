@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 interface QuestTypeBadgeProps {
     type: string,
     className?: string
+    /** "Story" instead of "Story Quest", for tables and dense rows. */
+    short?: boolean
 }
 
 type Variants = 'neutral' | 'violet' | 'sky' | 'amber'
@@ -31,7 +33,7 @@ const typeConfig: { [k in string]: {variant: Variants, label: string} } = {
     },
 }
 
-export function QuestTypeBadge({ type, className }: QuestTypeBadgeProps) {
+export function QuestTypeBadge({ type, className, short = false }: QuestTypeBadgeProps) {
     const config = typeConfig[type]
 
     if (!config) return null
@@ -44,7 +46,12 @@ export function QuestTypeBadge({ type, className }: QuestTypeBadgeProps) {
                 className
             )}
         >
-            {config.label}
+            {short ? config.label.replace(/ Quest$/, "") : config.label}
         </Badge>
     )
+}
+
+/** "Story", "Minor", "Weekly": a quest type as a plain word. */
+export function questTypeName(type: string): string {
+    return typeConfig[type]?.label.replace(/ Quest$/, "") ?? type
 }

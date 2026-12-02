@@ -92,6 +92,12 @@ code {
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-highlight: var(--highlight);
+    /* Quest dashboards: lapis for accepts, links and current steps; gold for finishes. */
+    --color-lapis: var(--lapis);
+    --color-lapis-ink: var(--lapis-ink);
+    --color-lapis-soft: var(--lapis-soft);
+    --color-gold: var(--gold);
+    --color-gold-ink: var(--gold-ink);
 }
 
 :root {
@@ -129,6 +135,11 @@ code {
     --sidebar-border: oklch(0.86 0.028 80);
     --sidebar-ring: oklch(0.63 0.018 78);
     --highlight: oklch(0.852 0.199 91.936);
+    --lapis: #2D5BA8;
+    --lapis-ink: #224785;
+    --lapis-soft: #E6ECF6;
+    --gold: #C8921A;
+    --gold-ink: #7F5604;
 }
 
 .dark {
@@ -164,6 +175,11 @@ code {
     --sidebar-border: oklch(1 0 0 / 9%);
     --sidebar-ring: oklch(0.48 0 0);
     --highlight: oklch(0.852 0.199 91.936);
+    --lapis: #7FA6E8;
+    --lapis-ink: #A9C3F0;
+    --lapis-soft: #18212F;
+    --gold: #E3B341;
+    --gold-ink: #EBC468;
 }
 
 @layer base {

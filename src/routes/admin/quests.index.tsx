@@ -1,144 +1,101 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { MagnifyingGlassIcon, PlusIcon, ScrollIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ScrollIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
-import { QuestCardSkeleton } from '@/components/features/quests/quest-card-skeleton'
-import { QUEST_GRID, QuestSection } from '@/components/features/quests/dashboard/quest-section'
-import { QuestToolbar } from '@/components/features/quests/dashboard/quest-toolbar'
+import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
+import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
+import { BoardStats } from '@/components/features/quests/board/board-stats.tsx'
+import { QuestSectionsNav } from '@/components/features/quests/board/quest-sections-nav.tsx'
+import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
+import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
+import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
 import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.ts'
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
-import { useQuestsOverview } from '@/hooks/use-quests-overview.ts'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
-import { formatCountdown, getQuestLifecycle, matchesQuestQuery, type QuestLifecycle } from '@/lib/quest-lifecycle.ts'
-import type { QuestOut } from '@/api/nexuscore/model'
+import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
+import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
+import { findRerunSuggestion, findScheduleGap, getQuestFlags } from '@/lib/quest-board.ts'
 
-const questsSearchSchema = z.object({
-    query: z.string().optional(),
-    // .catch() so stale or hand-edited URLs fall back to "no filter" instead of erroring.
-    lifecycle: z.enum(['active', 'scheduled', 'expired']).optional().catch(undefined),
-    type: z.array(z.string()).optional().catch(undefined),
-    sort: z.string().optional().catch(undefined),
+const boardSearchSchema = z.object({
+    // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
+    show: z.enum(['all', 'attention', 'live', 'scheduled']).optional().catch(undefined),
+    year: z.string().optional().catch(undefined),
+    type: z.string().optional().catch(undefined),
+    sort: z.enum(['newest', 'rate', 'accepts']).optional().catch(undefined),
 })
 
-const PAST_PAGE_SIZE = 12
+type BoardSearch = z.infer<typeof boardSearchSchema>
 
 export const Route = createFileRoute('/admin/quests/')({
-    validateSearch: (search) => questsSearchSchema.parse(search),
+    validateSearch: (search) => boardSearchSchema.parse(search),
     staticData: {
-        pageTitle: 'Quests',
+        pageTitle: <QuestSectionsNav />,
         headerActions: (
-            <Button size="sm" asChild>
-                <Link to="/admin/quests/editor/$id" params={{ id: 'new' }}>
-                    <PlusIcon />
-                    New quest
-                </Link>
-            </Button>
+            <>
+                <QuestSearch />
+                <NewQuestButton />
+            </>
         ),
     },
-    component: AdminQuestsPage,
+    component: QuestBoardPage,
 })
 
-/**
- * "Recommended" (the default) uses each section's natural order: active by
- * ending soonest, scheduled by starting soonest, expired by most recent.
- */
-function sortQuests(list: QuestOut[], sort: string | undefined, lifecycle: QuestLifecycle): QuestOut[] {
-    const time = (value: string) => new Date(value).getTime()
-
-    return [...list].sort((a, b) => {
-        switch (sort) {
-            case 'name':
-                return a.title.localeCompare(b.title)
-            case 'oldest':
-                return time(a.start_time) - time(b.start_time)
-            case 'newest':
-                return time(b.start_time) - time(a.start_time)
-            case 'ending_soon':
-                return time(a.end_time) - time(b.end_time)
-            default:
-                if (lifecycle === 'active') return time(a.end_time) - time(b.end_time)
-                if (lifecycle === 'scheduled') return time(a.start_time) - time(b.start_time)
-                return time(b.end_time) - time(a.end_time)
-        }
-    })
+function BoardSkeleton() {
+    return (
+        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+                <div className="flex flex-col gap-2">
+                    <Skeleton className="h-11 w-44" />
+                    <Skeleton className="h-5 w-64" />
+                </div>
+                <div className="flex gap-3">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                        <Skeleton key={index} className="h-[58px] w-48 rounded-xl" />
+                    ))}
+                </div>
+            </div>
+            <Skeleton className="h-96 w-full rounded-2xl" />
+            <Skeleton className="h-80 w-full rounded-xl" />
+        </div>
+    )
 }
 
-function AdminQuestsPage() {
+function QuestBoardPage() {
     const { data: quests, isLoading, isError, error, refetch } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS)
-    const { data: overview, isConceptFallback } = useQuestsOverview()
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
+    const { statsById, summary, isLoading: statsLoading } = useQuestBoardStats(quests)
 
-    const [pastLimit, setPastLimit] = useState(PAST_PAGE_SIZE)
-
-    // New filters should start the archive from the top again.
-    const typeKey = search.type?.join(',') ?? ''
-    useEffect(() => {
-        setPastLimit(PAST_PAGE_SIZE)
-    }, [search.query, search.lifecycle, typeKey, search.sort])
-
-    function onChange(updates: Partial<typeof search>) {
+    function onChange(updates: Partial<BoardSearch>) {
         navigate({ search: (prev) => ({ ...prev, ...updates }), replace: true })
     }
 
-    function clearAll() {
-        onChange({ query: undefined, lifecycle: undefined, type: undefined, sort: undefined })
-    }
-
-    // Search + type narrow everything first; lifecycle then splits the result.
-    const base = useMemo(() => {
+    const { current, past, live, scheduled } = useMemo(() => {
         const list = quests ?? []
-        const types = search.type ?? []
-        return list.filter((quest) => {
-            if (search.query && !matchesQuestQuery(quest, search.query)) return false
-            if (types.length > 0 && !types.includes(quest.quest_type)) return false
-            return true
-        })
-    }, [quests, search.query, search.type])
-
-    const groups = useMemo(() => {
-        const byLifecycle = (lifecycle: QuestLifecycle) =>
-            base.filter((quest) => getQuestLifecycle(quest) === lifecycle)
+        const current = list.filter((quest) => getQuestLifecycle(quest) !== 'expired')
         return {
-            active: sortQuests(byLifecycle('active'), search.sort, 'active'),
-            scheduled: sortQuests(byLifecycle('scheduled'), search.sort, 'scheduled'),
-            expired: sortQuests(byLifecycle('expired'), search.sort, 'expired'),
+            current,
+            past: list.filter((quest) => getQuestLifecycle(quest) === 'expired'),
+            live: current.filter((quest) => getQuestLifecycle(quest) === 'active').length,
+            scheduled: current.filter((quest) => getQuestLifecycle(quest) === 'scheduled').length,
         }
-    }, [base, search.sort])
+    }, [quests])
 
-    const counts = {
-        all: base.length,
-        active: groups.active.length,
-        scheduled: groups.scheduled.length,
-        expired: groups.expired.length,
+    const gap = useMemo(() => findScheduleGap(current), [current])
+    const suggestion = useMemo(() => (gap ? findRerunSuggestion(quests ?? [], gap.from) : null), [gap, quests])
+    const flagged = current.filter((quest) => getQuestFlags(quest, statsById.get(quest.quest_id)).length > 0).length
+    const attention = flagged + (gap ? 1 : 0)
+    const show = search.show ?? 'all'
+
+    const pastState: PastQuestsState = {
+        // Default to the year of the latest ended quest, so early January doesn't open on an empty year.
+        year: search.year ?? (past.length > 0 ? String(Math.max(...past.map((quest) => new Date(quest.start_time).getFullYear()))) : 'all'),
+        type: search.type ?? 'all',
+        sort: search.sort ?? 'newest',
     }
-
-    const isSearching = !!search.query || !!search.type?.length
-    const nextUp = groups.scheduled[0]
-    const pastShown = groups.expired.slice(0, pastLimit)
-
-    const hasMoreExpired = groups.expired.length > pastShown.length
-    const loadMoreExpired = useCallback(() => {
-        setPastLimit((limit) => Math.min(limit + PAST_PAGE_SIZE, groups.expired.length))
-    }, [groups.expired.length])
-    const expiredSentinelRef = useInfiniteScroll(hasMoreExpired, loadMoreExpired, pastShown.length)
-
-    const selectedCount = search.lifecycle ? groups[search.lifecycle].length : base.length
-    const showGlobalEmpty = isSearching && selectedCount === 0
-
-    const showActive =
-        search.lifecycle === 'active' || (!search.lifecycle && (!isSearching || groups.active.length > 0))
-    const showScheduled =
-        search.lifecycle === 'scheduled' || (!search.lifecycle && groups.scheduled.length > 0)
-    const showExpired = search.lifecycle === 'expired' || (!search.lifecycle && groups.expired.length > 0)
-
-    const engagement = overview?.engagement_30d
-    const showEngagement =
-        !isConceptFallback && !!engagement && engagement.accepts > 0 && !isSearching && !search.lifecycle
 
     if (isError) {
         return (
@@ -157,36 +114,7 @@ function AdminQuestsPage() {
         )
     }
 
-    if (isLoading) {
-        return (
-            <div className="px-6 pb-8">
-                <div className="sticky top-0 z-10 -mx-6 border-b bg-background/80 px-6 py-2 backdrop-blur-sm">
-                    <div className="flex items-center gap-1.5">
-                        <Skeleton className="h-9 flex-1 md:max-w-sm" />
-                        <Skeleton className="h-9 w-20" />
-                        <Skeleton className="h-9 w-20" />
-                    </div>
-                    <div className="mt-1.5 flex gap-1.5">
-                        {Array.from({ length: 4 }).map((_, index) => (
-                            <Skeleton key={index} className="h-8 w-20" />
-                        ))}
-                    </div>
-                </div>
-                <div className="flex flex-col gap-8 pt-6">
-                    {Array.from({ length: 2 }).map((_, section) => (
-                        <div key={section} className="flex flex-col gap-2">
-                            <Skeleton className="h-4 w-24" />
-                            <div className={QUEST_GRID}>
-                                {Array.from({ length: 3 }).map((_, card) => (
-                                    <QuestCardSkeleton key={card} />
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        )
-    }
+    if (isLoading) return <BoardSkeleton />
 
     if ((quests?.length ?? 0) === 0) {
         return (
@@ -194,114 +122,55 @@ function AdminQuestsPage() {
                 <EmptyHeader>
                     <EmptyMedia variant="icon"><ScrollIcon /></EmptyMedia>
                     <EmptyTitle>No quests yet</EmptyTitle>
-                    <EmptyDescription>Create the first one and it will show up here, sorted by when it runs.</EmptyDescription>
+                    <EmptyDescription>Create the first one and it will show up here, on the schedule.</EmptyDescription>
                 </EmptyHeader>
-                <Button size="sm" asChild>
-                    <Link to="/admin/quests/editor/$id" params={{ id: 'new' }}>
-                        <PlusIcon />
-                        New quest
-                    </Link>
-                </Button>
+                <NewQuestButton />
             </Empty>
         )
     }
 
     return (
-        <div className="px-6 pb-8">
-            <QuestToolbar state={search} counts={counts} onChange={onChange} />
-
-            <div className="flex flex-col gap-8 pt-6">
-                {showEngagement && (
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                        Last 30 days:{' '}
-                        <span className="font-semibold text-foreground">{engagement.accepts.toLocaleString()}</span> accepts ·{' '}
-                        <span className="font-semibold text-foreground">{engagement.completed.toLocaleString()}</span> completed ·{' '}
-                        <span className="font-semibold text-foreground">{(engagement.avg_completion_rate * 100).toFixed(0)}%</span> average completion
+        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+                <div>
+                    <h1 className="font-almendra text-4xl leading-none">Quests</h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                        {live} live, {scheduled} scheduled.{' '}
+                        {attention > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => onChange({ show: 'attention' })}
+                                className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-300"
+                            >
+                                {attention} {attention === 1 ? 'needs' : 'need'} your attention.
+                            </button>
+                        )}
                     </p>
-                )}
-
-                {showGlobalEmpty ? (
-                    <Empty className="py-16">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon"><MagnifyingGlassIcon /></EmptyMedia>
-                            <EmptyTitle>No quests match</EmptyTitle>
-                            <EmptyDescription>
-                                {search.query
-                                    ? <>Nothing found for “{search.query}”. Search covers title, tags, description and ID.</>
-                                    : 'Try removing a filter.'}
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        <Button variant="outline" size="sm" onClick={clearAll}>
-                            Clear filters
-                        </Button>
-                    </Empty>
-                ) : (
-                    <>
-                        {showActive && (
-                            <QuestSection
-                                lifecycle="active"
-                                title="Active"
-                                count={groups.active.length}
-                                quests={groups.active}
-                                showHeader={!search.lifecycle}
-                                empty={
-                                    <p className="text-sm font-light text-muted-foreground">
-                                        Nothing active right now.
-                                        {nextUp && (
-                                            <>
-                                                {' '}
-                                                <Link
-                                                    to="/admin/quests/$id"
-                                                    params={{ id: `${nextUp.quest_id}` }}
-                                                    className="font-medium text-foreground underline-offset-4 hover:underline"
-                                                >
-                                                    {nextUp.title}
-                                                </Link>{' '}
-                                                starts {formatCountdown(nextUp)}.
-                                            </>
-                                        )}
-                                    </p>
-                                }
-                            />
-                        )}
-
-                        {showScheduled && (
-                            <QuestSection
-                                lifecycle="scheduled"
-                                title="Scheduled"
-                                count={groups.scheduled.length}
-                                quests={groups.scheduled}
-                                showHeader={!search.lifecycle}
-                                empty={
-                                    <p className="text-sm font-light text-muted-foreground">
-                                        Nothing scheduled. Upcoming quests will appear here before they open.
-                                    </p>
-                                }
-                            />
-                        )}
-
-                        {showExpired && (
-                            <QuestSection
-                                lifecycle="expired"
-                                title="Expired"
-                                count={groups.expired.length}
-                                quests={pastShown}
-                                showHeader={!search.lifecycle}
-                                empty={
-                                    <p className="text-sm font-light text-muted-foreground">
-                                        No expired quests yet.
-                                    </p>
-                                }
-                                footer={
-                                    hasMoreExpired ? (
-                                        <div ref={expiredSentinelRef} className="h-8" aria-hidden="true" />
-                                    ) : null
-                                }
-                            />
-                        )}
-                    </>
-                )}
+                </div>
+                <BoardStats summary={summary} isLoading={statsLoading} />
             </div>
+
+            <NowAndNext
+                quests={current}
+                statsById={statsById}
+                filter={show}
+                onFilterChange={(value) => onChange({ show: value === 'all' ? undefined : value })}
+                footer={gap && (show === 'all' || show === 'attention') ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
+                extraAttention={gap ? 1 : 0}
+            />
+
+            <PastQuests
+                quests={past}
+                state={pastState}
+                onChange={(updates) =>
+                    onChange({
+                        ...updates,
+                        // Keep the URL short: defaults are left out.
+                        ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
+                        ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
+                    })
+                }
+            />
         </div>
     )
 }

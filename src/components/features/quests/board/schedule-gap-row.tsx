@@ -47,9 +47,9 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
                         : "Players will have no quest to take."}
                 </p>
             </div>
-            <div className="relative h-[18px] rounded bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
+            <div className="relative h-[18px] rounded-[6px] bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
                 <span
-                    className="absolute inset-y-0 right-0 rounded-md bg-[repeating-linear-gradient(45deg,rgb(244_63_94/0.45)_0_3px,transparent_3px_7px)]"
+                    className="absolute inset-y-0 right-0 rounded-[6px] bg-[repeating-linear-gradient(45deg,rgb(244_63_94/0.45)_0_3px,transparent_3px_7px)]"
                     style={{ left: `${gap.left * 100}%` }}
                 />
             </div>

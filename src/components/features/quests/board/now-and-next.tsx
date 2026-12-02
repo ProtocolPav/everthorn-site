@@ -144,7 +144,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                 </div>
 
                 <div
-                    className="relative h-[18px] rounded bg-muted/60"
+                    className="relative h-[18px] rounded-[6px] bg-muted/60"
                     role="img"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
@@ -156,7 +156,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     />
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-[3px] rounded-sm", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
+                            className={cn("absolute inset-y-[3px] rounded-[3px]", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}

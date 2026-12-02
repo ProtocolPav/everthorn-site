@@ -37,6 +37,17 @@ export function daysFromNow(date: Date | string, now: Date = new Date()): number
     return Math.ceil((new Date(date).getTime() - now.getTime()) / DAY_MS);
 }
 
+/**
+ * Quests that run longer than this are long-running ("forever" quests): always available
+ * rather than part of the rotation. They're kept off the timeline, out of the attention count
+ * and out of the schedule gap check, since they would cover every gap.
+ */
+export const LONG_RUNNING_DAYS = 90;
+
+export function isLongRunning(quest: Pick<QuestOut, "start_time" | "end_time">): boolean {
+    return new Date(quest.end_time).getTime() - new Date(quest.start_time).getTime() > LONG_RUNNING_DAYS * DAY_MS;
+}
+
 export function pluralDays(days: number): string {
     return days === 1 ? "1 day" : `${days} days`;
 }

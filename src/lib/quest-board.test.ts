@@ -7,6 +7,7 @@ import {
     getQuestFlags,
     getRerunWindow,
     getTimelineBar,
+    isLongRunning,
 } from "./quest-board.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
@@ -120,5 +121,17 @@ describe("getPlayingCount", () => {
 
     it("never goes below zero", () => {
         expect(getPlayingCount({ total_started: 1, total_completed: 2, total_failed: 0, total_abandoned: 0 })).toBe(0);
+    });
+});
+
+describe("isLongRunning", () => {
+    it("treats weekly and seasonal quests as part of the rotation", () => {
+        expect(isLongRunning(quest({ start_time: day(-20), end_time: day(22) }))).toBe(false);
+        expect(isLongRunning(quest({ start_time: day(0), end_time: day(90) }))).toBe(false);
+    });
+
+    it("flags quests that run for months or years", () => {
+        expect(isLongRunning(quest({ start_time: day(0), end_time: day(91) }))).toBe(true);
+        expect(isLongRunning(quest({ start_time: day(-170), end_time: day(1126) }))).toBe(true);
     });
 });

@@ -31,10 +31,10 @@ interface QuestPlayersTableProps {
 
 /**
  * Six columns on wider screens. On phones: select, player, status and edit, with the
- * progress on a second line under the player (cells place themselves with max-md:).
+ * progress on a second line under the player (cells place themselves with @max-3xl:).
  */
 const ROW_GRID =
-    "grid grid-cols-[1.375rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-3 gap-y-1.5 md:grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] md:gap-3";
+    "grid grid-cols-[1.375rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-3 gap-y-1.5 @3xl:grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] @3xl:gap-3";
 
 function matchesFilter(status: QuestProgressOut["status"], filter: StatusFilter): boolean {
     if (filter === "all") return true;
@@ -134,7 +134,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
     }
 
     return (
-        <section aria-label="Players" data-slot="quest-players-table" className="overflow-hidden rounded-xl border bg-card">
+        <section aria-label="Players" data-slot="quest-players-table" className="@container overflow-hidden rounded-xl border bg-card">
             {selectedIds.length === 0 ? (
                 <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
                     <SegmentedControl
@@ -186,13 +186,13 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
             )}
 
             <ScrollArea horizontal viewportClassName="max-h-[min(36rem,60vh)]">
-                <div className="md:min-w-[44rem]">
+                <div className="@3xl:min-w-[44rem]">
                     <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
                         <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} aria-label="Select all shown players" />
                         <span>Player</span>
                         <span>Status</span>
-                        <span className="max-md:hidden">Progress</span>
-                        <span className="max-md:hidden">Last active</span>
+                        <span className="@max-3xl:hidden">Progress</span>
+                        <span className="@max-3xl:hidden">Last active</span>
                         <span />
                     </div>
                     {visible.map((player) => (
@@ -222,17 +222,17 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                                 </span>
                             </button>
                             <PlayerStatusPill status={player.progress.status} />
-                            <div className="flex min-w-0 flex-col gap-1.5 max-md:col-span-3 max-md:col-start-2 max-md:row-start-2">
+                            <div className="flex min-w-0 flex-col gap-1.5 @max-3xl:col-span-3 @max-3xl:col-start-2 @max-3xl:row-start-2">
                                 <StepBars quest={quest} progress={player.progress} />
                                 <span className="truncate text-xs text-muted-foreground">{currentText(quest, player.progress)}</span>
                             </div>
-                            <span className="text-xs text-muted-foreground max-md:hidden">
+                            <span className="text-xs text-muted-foreground @max-3xl:hidden">
                                 {formatDistanceToNow(getLastActivity(player.progress), { addSuffix: true })}
                             </span>
                             <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-lapis-ink hover:text-lapis-ink max-md:col-start-4 max-md:row-start-1"
+                                className="text-lapis-ink hover:text-lapis-ink @max-3xl:col-start-4 @max-3xl:row-start-1"
                                 aria-label={`Edit progress for ${player.username}`}
                                 title="Edit progress"
                                 onClick={() => onOpenPlayer(player.thorny_id)}

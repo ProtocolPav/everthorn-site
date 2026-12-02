@@ -44,8 +44,8 @@ function StatTile({ label, period, value, delta, positive, trend, trendClassName
                     )}
                 </dd>
             </div>
-            {/* Three tiles share a phone's width, which leaves no room for the trend. */}
-            <Sparkline values={trend} label={`${label}, last 30 days`} className={cn(trendClassName, "max-sm:hidden")} />
+            {/* The tiles share the width in a grid below lg, which leaves no room for the trend. */}
+            <Sparkline values={trend} label={`${label}, last 30 days`} className={cn(trendClassName, "max-lg:hidden")} />
         </div>
     );
 }
@@ -60,9 +60,9 @@ function percentChange(current: number, previous: number): string | null {
 function BoardStats({ summary, isLoading }: BoardStatsProps) {
     if (isLoading && !summary) {
         return (
-            <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
+            <div className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:flex lg:w-auto lg:flex-wrap">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-[58px] rounded-xl sm:w-48" />
+                    <Skeleton key={index} className="h-[58px] rounded-xl lg:w-48" />
                 ))}
             </div>
         );
@@ -74,7 +74,7 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
     const rateDelta = Math.round((current.finishRate - previous.finishRate) * 100);
 
     return (
-        <dl data-slot="board-stats" className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
+        <dl data-slot="board-stats" className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:flex lg:w-auto lg:flex-wrap">
             <StatTile
                 label="Accepted"
                 period="30 days"

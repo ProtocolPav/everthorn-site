@@ -2,9 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ChartBarIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.tsx";
 import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
@@ -16,7 +22,7 @@ import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
-import { getRerunWindow } from "@/lib/quest-board.ts";
+import { getRerunWindow, pluralDays } from "@/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 
@@ -37,7 +43,8 @@ interface PastQuestsProps {
 }
 
 const PAGE_SIZE = 20;
-const ROW_GRID = "grid grid-cols-[minmax(0,2fr)_5.5rem_8.5rem_4rem_7.5rem_6rem] items-center gap-4";
+/** Same columns as Now and next, so the two tables line up. */
+const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] items-center gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "all", label: "All types" },
@@ -57,15 +64,20 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
     // Each row loads its own numbers; rows load in pages as the list scrolls.
     // TODO(backend): include accepts and finish rate in the quest list response.
     const { data: stats } = useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet(quest.quest_id);
+    const accepted = stats ? stats.total_accepts : null;
     const rate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
+    const id = `${quest.quest_id}`;
+    const start = new Date(quest.start_time);
+    const end = new Date(quest.end_time);
+    const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000));
 
     function rerun() {
-        const window = getRerunWindow(quest, startOfTomorrow());
+        const rerunWindow = getRerunWindow(quest, startOfTomorrow());
         openEditor(
             {
                 kind: "duplicate",
                 sourceId: quest.quest_id,
-                range: { start: window.start.toISOString(), end: window.end.toISOString() },
+                range: { start: rerunWindow.start.toISOString(), end: rerunWindow.end.toISOString() },
             },
             { title: `Rerun of ${quest.title}` },
         );
@@ -73,41 +85,67 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
 
     return (
         <div data-slot="past-quest-row" className={cn(ROW_GRID, "min-h-[3.25rem] border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30")}>
-            <div className="flex min-w-0 flex-col gap-1">
-                <Link
-                    to="/admin/quests/$id"
-                    params={{ id: `${quest.quest_id}` }}
-                    className="w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline"
-                >
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <Link to="/admin/quests/$id" params={{ id }} className="w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline">
                     {quest.title}
                 </Link>
-                <QuestTags tags={quest.tags} />
+                <span className="flex min-w-0 items-center gap-2">
+                    <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
+                    <QuestTags tags={quest.tags} className="flex-nowrap" />
+                </span>
             </div>
-            <QuestTypeBadge short type={quest.quest_type} className="w-fit shadow-none" />
-            <span className="text-xs tabular-nums text-muted-foreground">
-                {formatDate(new Date(quest.start_time), "MMM d")} – {formatDate(new Date(quest.end_time), "MMM d")}
+
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-[13px] tabular-nums">
+                    {formatDate(start, "MMM d")} – {formatDate(end, start.getFullYear() === end.getFullYear() ? "MMM d" : "MMM d, yyyy")}
+                </span>
+                <span className="text-xs text-muted-foreground">{pluralDays(days)}</span>
+            </div>
+
+            <span className={cn("text-right text-sm font-semibold tabular-nums", !accepted && "font-normal text-muted-foreground")}>
+                {accepted ? accepted.toLocaleString() : "—"}
             </span>
-            <span className="text-right text-sm tabular-nums">{stats ? stats.total_accepts.toLocaleString() : "—"}</span>
+
             <div className="flex items-center gap-2">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <span className="block h-full bg-gold" style={{ width: `${rate ?? 0}%` }} />
                 </span>
-                <span className="w-9 text-right text-sm tabular-nums">{rate === null ? "—" : `${rate}%`}</span>
+                <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
+                    {rate === null ? "—" : `${rate}%`}
+                </span>
             </div>
-            <div className="flex items-center justify-end gap-0.5">
-                <Button size="xs" variant="outline" onClick={rerun}>
-                    Rerun
-                </Button>
+
+            <div className="flex justify-end gap-0.5">
                 <Button
-                    size="icon-sm"
                     variant="ghost"
-                    className="text-lapis-ink hover:text-lapis-ink"
-                    aria-label={`Edit ${quest.title}`}
-                    title="Edit"
-                    onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
+                    size="icon-sm"
+                    className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                    aria-label={`Rerun ${quest.title} as a new quest`}
+                    title="Rerun as new quest"
+                    onClick={rerun}
                 >
-                    <PencilSimpleIcon />
+                    <ArrowClockwiseIcon />
                 </Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${quest.title}`}>
+                            <DotsThreeIcon weight="bold" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem onClick={rerun}>
+                            <ArrowClockwiseIcon /> Rerun as new quest
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                            <PencilSimpleIcon /> Edit quest
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link to="/admin/quests/$id" params={{ id }} search={{ tab: "results" }}>
+                                <ChartBarIcon /> See results
+                            </Link>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </div>
     );
@@ -204,10 +242,9 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
             </div>
 
             <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
-                <div className="min-w-[48rem]">
+                <div className="min-w-[54rem]">
                     <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
                         <span>Quest</span>
-                        <span>Type</span>
                         <span>Ran</span>
                         <span className="text-right">Accepted</span>
                         <span>Finished</span>
@@ -217,7 +254,9 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                     {groups.map((group) => (
                         <div key={group.label ?? "all"}>
                             {group.label && (
-                                <h3 className="px-4 pb-1 pt-3 text-xs font-semibold text-muted-foreground">{group.label}</h3>
+                                <h3 className="border-b bg-muted/40 px-4 py-1 text-[11px] font-medium tracking-normal text-muted-foreground">
+                                    {group.label}
+                                </h3>
                             )}
                             {group.quests.map((quest) => (
                                 <PastQuestRow key={quest.quest_id} quest={quest} />

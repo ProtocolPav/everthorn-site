@@ -4,6 +4,7 @@ import {
     advanceProgress,
     completeProgress,
     getProgressSummary,
+    objectiveShortLabel,
     resetProgress,
     rollbackProgress,
     setProgressStatus,
@@ -102,5 +103,34 @@ describe("getProgressSummary", () => {
         const summary = getProgressSummary(quest, progress(["completed", "active", "pending"]));
         expect(summary).toMatchObject({ total: 3, completed: 1, currentIndex: 1 });
         expect(summary.currentObjective?.description).toBe("Objective 2");
+    });
+});
+
+describe("objectiveShortLabel", () => {
+    it("builds the label from the first target", () => {
+        expect(
+            objectiveShortLabel({
+                objective_type: "kill",
+                description: "Defeat the blazes guarding the fortress",
+                targets: [{ target_type: "kill", entity: "minecraft:blaze", count: 20 } as never],
+            }),
+        ).toBe("Kill 20 blaze");
+    });
+
+    it("names places for visit objectives and counts extra targets", () => {
+        expect(
+            objectiveShortLabel({
+                objective_type: "visit",
+                description: "",
+                targets: [
+                    { target_type: "visit", helper_text: "Coral Point", count: 1 } as never,
+                    { target_type: "visit", helper_text: "Spawn harbour", count: 1 } as never,
+                ],
+            }),
+        ).toBe("Reach Coral Point +1 more");
+    });
+
+    it("falls back to the description without targets", () => {
+        expect(objectiveShortLabel({ objective_type: "mine", description: "Dig", targets: [] })).toBe("Dig");
     });
 });

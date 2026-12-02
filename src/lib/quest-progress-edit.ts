@@ -311,3 +311,34 @@ export function setDeaths(progress: QuestProgressOut, objectiveId: number, death
         }),
     };
 }
+
+const OBJECTIVE_VERBS: Record<string, string> = {
+    kill: "Kill",
+    mine: "Mine",
+    visit: "Reach",
+    scriptevent: "Complete",
+};
+
+/** "minecraft:sculk_shrieker" reads as "sculk shrieker". */
+function readableId(value: string): string {
+    return value.replace(/^[a-z_]+:/, "").replace(/_/g, " ").trim();
+}
+
+/**
+ * A short label for an objective, built from what it asks for rather than
+ * its free-text description: "Kill 20 blaze", "Reach Coral Point",
+ * "Mine 64 sculk +1 more". Falls back to the description when it has no targets.
+ */
+export function objectiveShortLabel(objective: Pick<ObjectiveOut, "objective_type" | "targets" | "description">): string {
+    const [first, ...rest] = objective.targets;
+    if (!first) return objective.description;
+
+    const verb = OBJECTIVE_VERBS[objective.objective_type] ?? "Do";
+    const what =
+        first.target_type === "visit"
+            ? first.helper_text || "the area"
+            : readableId(targetLabel(first));
+    const count = first.target_type === "visit" || first.count <= 1 ? "" : `${first.count} `;
+    const more = rest.length > 0 ? ` +${rest.length} more` : "";
+    return `${verb} ${count}${what}${more}`;
+}

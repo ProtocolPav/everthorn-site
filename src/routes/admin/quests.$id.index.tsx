@@ -74,7 +74,7 @@ function QuestPage() {
             <div className="mx-auto flex max-w-[86rem] flex-col gap-5 px-4 py-7 sm:px-8">
                 <Skeleton className="h-12 w-2/3 max-w-xl" />
                 <Skeleton className="h-5 w-full max-w-2xl" />
-                <Skeleton className="h-[92px] w-full rounded-xl" />
+                <Skeleton className="h-[78px] w-full rounded-xl" />
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <Skeleton className="h-96 w-full rounded-xl" />
                     <Skeleton className="h-96 w-full rounded-xl" />
@@ -121,7 +121,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
     const count = (ids: number[]) => `${ids.length} ${ids.length === 1 ? 'player' : 'players'}`
 
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-5 px-4 py-7 sm:px-8">
+        <div className="mx-auto flex max-w-[86rem] flex-col gap-4 px-4 py-6 sm:px-8">
             <QuestPageHeader quest={quest} />
             <QuestSummary
                 quest={quest}
@@ -147,8 +147,8 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                 aria-selected={tab === value}
                                 onClick={() => setSearch({ tab: value })}
                                 className={cn(
-                                    '-mb-px h-11 border-b-2 border-transparent px-4 text-[15px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                                    tab === value && 'border-foreground font-bold text-foreground',
+                                    '-mb-px h-9 border-b-2 border-transparent px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                                    tab === value && 'border-foreground font-semibold text-foreground',
                                 )}
                             >
                                 {label}

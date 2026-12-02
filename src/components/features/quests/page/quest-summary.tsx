@@ -57,7 +57,7 @@ function getFigures(quest: QuestOut, stats: QuestStatisticsOut | undefined, aver
 
 /** The quest's headline numbers, beside the one problem most worth fixing. */
 function QuestSummary({ quest, stats, isLoading, averageRate, onFix }: QuestSummaryProps) {
-    if (isLoading) return <Skeleton className="h-[92px] w-full rounded-xl" />;
+    if (isLoading) return <Skeleton className="h-[78px] w-full rounded-xl" />;
 
     const figures = getFigures(quest, stats, averageRate);
     const flag = getQuestFlags(quest, stats)[0];
@@ -72,11 +72,11 @@ function QuestSummary({ quest, stats, isLoading, averageRate, onFix }: QuestSumm
         <div data-slot="quest-summary" className="flex flex-wrap items-stretch gap-3.5">
             <dl className="grid min-w-0 flex-[999_1_40rem] grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] overflow-hidden rounded-xl border bg-card">
                 {figures.map((figure) => (
-                    <div key={figure.label} className="-mr-px border-r px-4 py-3.5">
+                    <div key={figure.label} className="-mr-px border-r px-3.5 py-3">
                         <dt className="text-xs text-muted-foreground">{figure.label}</dt>
                         <dd
                             className={cn(
-                                "mt-0.5 text-2xl font-bold tabular-nums tracking-tight",
+                                "mt-0.5 text-xl font-bold tabular-nums tracking-tight",
                                 figure.tone === "good" && "text-gold-ink",
                                 figure.tone === "warn" && "text-amber-800 dark:text-amber-300",
                             )}
@@ -92,7 +92,7 @@ function QuestSummary({ quest, stats, isLoading, averageRate, onFix }: QuestSumm
                 <div
                     data-slot="quest-summary-note"
                     className={cn(
-                        "flex flex-[1_1_20rem] flex-col justify-center gap-2 rounded-xl px-4 py-3.5 text-sm",
+                        "flex flex-[1_1_20rem] flex-col justify-center gap-1.5 rounded-xl px-3.5 py-3 text-[13px]",
                         note.tone === "bad"
                             ? "bg-rose-500/10 text-rose-800 dark:text-rose-200"
                             : "bg-amber-500/10 text-amber-900 dark:text-amber-200",
@@ -104,7 +104,7 @@ function QuestSummary({ quest, stats, isLoading, averageRate, onFix }: QuestSumm
                     {note.fix && (
                         <Button
                             variant="link"
-                            className="h-auto w-fit p-0 font-semibold text-current underline"
+                            className="h-auto w-fit p-0 text-[13px] font-semibold text-current underline"
                             onClick={() => onFix(note.fix.fix)}
                         >
                             {note.fix.fixLabel}

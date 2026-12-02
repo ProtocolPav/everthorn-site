@@ -15,14 +15,18 @@ import {
 import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
 import { PLAYER_STATUS_LABELS } from "@/components/features/quests/hub/quest-progress-status.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { useListQuestsV1GuildsMeQuestsGet } from "@/api/nexuscore/quests/quests.ts";
+import { useQueries } from "@tanstack/react-query";
+import {
+    getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions,
+    useListQuestsV1GuildsMeQuestsGet,
+} from "@/api/nexuscore/quests/quests.ts";
 import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { getPreviewPlayers } from "@/lib/quest-progress-preview.ts";
+import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
 import { cn } from "@/lib/utils.ts";
 import { getRerunWindow } from "@/lib/quest-board.ts";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
-import type { QuestOut } from "@/api/nexuscore/model";
+import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 interface QuestSearchContextValue {
     openSearch: () => void;
@@ -62,6 +66,9 @@ const lifecycleDot = {
     expired: "bg-muted-foreground/50",
 } as const;
 
+/** Player search starts after this many characters, so one letter doesn't match half the guild. */
+const MIN_PLAYER_SEARCH = 2;
+
 /**
  * "Find a quest or a player": every quest ever made (past ones too) and the
  * players on live quests. Hosts the search dialog for the admin area; it
@@ -69,6 +76,7 @@ const lifecycleDot = {
  */
 function QuestSearchProvider({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
+    const [term, setTerm] = useState("");
     const navigate = useNavigate();
     const { openEditor } = useQuestEditor();
     // Only fetched while the search is open (the board has usually cached it already).
@@ -91,14 +99,32 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
         [quests],
     );
 
-    // TODO(backend): search real players once nexuscore can list a quest's players.
-    const players = useMemo(
-        () =>
-            sortedQuests
-                .filter((quest) => getQuestLifecycle(quest) === "active")
-                .flatMap((quest) => getPreviewPlayers(quest).map((player) => ({ player, quest }))),
-        [sortedQuests],
-    );
+    // Players: search the guild, then find each match's progress on a live quest.
+    const playerTerm = open && term.trim().length >= MIN_PLAYER_SEARCH ? term : "";
+    const { data: userResults } = useUserSearch(playerTerm, 8);
+    const matchedUsers = playerTerm ? (userResults?.items ?? []) : [];
+    const progressQueries = useQueries({
+        queries: matchedUsers.map((user) => getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions(user.thorny_id)),
+    });
+    const progressData = progressQueries.map((query) => query.data);
+
+    const players = useMemo(() => {
+        const liveQuests = new Map(
+            sortedQuests.filter((quest) => getQuestLifecycle(quest) === "active").map((quest) => [quest.quest_id, quest]),
+        );
+
+        return matchedUsers.flatMap((user, index) => {
+            const progress = (progressData[index] ?? [])
+                .filter((attempt) => liveQuests.has(attempt.quest_id))
+                .reduce<QuestProgressOut | undefined>(
+                    (latest, attempt) => (!latest || attempt.accept_time > latest.accept_time ? attempt : latest),
+                    undefined,
+                );
+            if (!progress) return [];
+            return [{ user, name: getUserDisplayName(user), progress, quest: liveQuests.get(progress.quest_id)! }];
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sortedQuests, matchedUsers, ...progressData]);
 
     function rerun(quest: QuestOut) {
         const rerunWindow = getRerunWindow(quest, startOfTomorrow());
@@ -119,12 +145,15 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
 
             <CommandDialog
                 open={open}
-                onOpenChange={setOpen}
+                onOpenChange={(next) => {
+                    setOpen(next);
+                    if (!next) setTerm("");
+                }}
                 title="Find a quest or a player"
                 description="Search every quest, including past ones, and the players on live quests."
                 className="sm:max-w-xl"
             >
-                <CommandInput placeholder="Quest title, tag, #ID or player name" />
+                <CommandInput placeholder="Quest title, tag, #ID or player name" value={term} onValueChange={setTerm} />
                 <CommandList className="max-h-[60vh]">
                     <CommandEmpty>Nothing matches. Try a tag, a quest #ID or part of a gamertag.</CommandEmpty>
 
@@ -178,27 +207,29 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
 
                     {players.length > 0 && (
                         <CommandGroup heading="Players on live quests">
-                            {players.map(({ player, quest }) => (
+                            {players.map(({ user, name, progress, quest }) => (
                                 <CommandItem
-                                    key={`${quest.quest_id}-${player.thorny_id}`}
-                                    value={`player-${quest.quest_id}-${player.thorny_id} ${player.username} ${player.gamertag ?? ""}`}
+                                    key={`${quest.quest_id}-${user.thorny_id}`}
+                                    // Includes every field the server searched, so the list's own filter keeps the match.
+                                    value={`player-${quest.quest_id}-${user.thorny_id} ${user.username ?? ""} ${user.gamertag ?? ""} ${user.whitelist ?? ""}`}
                                     onSelect={() =>
                                         go(() =>
                                             navigate({
                                                 to: "/admin/quests/$id",
                                                 params: { id: `${quest.quest_id}` },
-                                                search: { tab: "players", player: player.thorny_id },
+                                                search: { tab: "players", player: user.thorny_id },
                                             }),
                                         )
                                     }
                                 >
-                                    <PlayerAvatar name={player.username} />
+                                    <PlayerAvatar name={name} />
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="truncate font-bold">
-                                            {player.username} <span className="font-normal text-muted-foreground">{player.gamertag}</span>
+                                            {name}{" "}
+                                            {user.username && <span className="font-normal text-muted-foreground">{user.gamertag}</span>}
                                         </span>
                                         <span className="truncate text-[13px] text-muted-foreground">
-                                            {PLAYER_STATUS_LABELS[player.progress.status]} on {quest.title}
+                                            {PLAYER_STATUS_LABELS[progress.status]} on {quest.title}
                                         </span>
                                     </span>
                                     <span className="shrink-0 text-[13px] font-bold text-lapis-ink">Edit progress</span>

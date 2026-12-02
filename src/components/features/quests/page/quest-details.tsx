@@ -3,6 +3,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
+import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
 import { objectiveShortLabel, sortedObjectives } from "@/lib/quest-progress-edit.ts";
 import { pluralDays } from "@/lib/quest-board.ts";
 import { formatDuration } from "@/lib/format.ts";
@@ -79,15 +80,7 @@ function QuestDetails({ quest }: { quest: QuestOut }) {
                 )}
             </div>
 
-            {quest.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 border-t pt-3">
-                    {quest.tags.map((tag) => (
-                        <span key={tag} className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                            {tag}
-                        </span>
-                    ))}
-                </div>
-            )}
+            {quest.tags.length > 0 && <QuestTags tags={quest.tags} max={8} className="border-t pt-3" />}
 
             <Button variant="outline" size="sm" className="mt-1 w-full" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
                 <PencilSimpleIcon />

@@ -195,7 +195,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </dl>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 className="font-black">
+                                    <h3 className="text-sm font-semibold tracking-normal">
                                         Objectives{" "}
                                         <span className="font-normal text-muted-foreground">
                                             {summary.completed} of {summary.total} done

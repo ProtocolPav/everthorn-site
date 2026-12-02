@@ -185,7 +185,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
     return (
         <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-                <h2 id="past-quests-heading" className="mr-1 font-semibold">Past quests</h2>
+                <h2 id="past-quests-heading" className="mr-1 text-sm font-semibold tracking-normal">Past quests</h2>
                 <FilterMenu
                     label="Year"
                     value={state.year}

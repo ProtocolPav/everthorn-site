@@ -261,7 +261,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
     return (
         <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
-                <h2 id="now-and-next-heading" className="font-semibold">Now and next</h2>
+                <h2 id="now-and-next-heading" className="text-sm font-semibold tracking-normal">Now and next</h2>
                 <FilterMenu
                     label="Show"
                     value={filter}

@@ -9,6 +9,7 @@ import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
     getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
@@ -36,7 +37,7 @@ interface PastQuestsProps {
 }
 
 const PAGE_SIZE = 20;
-const ROW_GRID = "grid grid-cols-[minmax(0,2fr)_6.5rem_9.5rem_4.5rem_8rem_7.5rem] items-center gap-3.5";
+const ROW_GRID = "grid grid-cols-[minmax(0,2fr)_5.5rem_8.5rem_4rem_7.5rem_6rem] items-center gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "all", label: "All types" },
@@ -71,19 +72,16 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
     }
 
     return (
-        <div data-slot="past-quest-row" className={cn(ROW_GRID, "border-b px-4 py-2 transition-colors last:border-b-0 hover:bg-muted/30")}>
-            <div className="flex min-w-0 flex-col">
+        <div data-slot="past-quest-row" className={cn(ROW_GRID, "min-h-[3.25rem] border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30")}>
+            <div className="flex min-w-0 flex-col gap-1">
                 <Link
                     to="/admin/quests/$id"
                     params={{ id: `${quest.quest_id}` }}
-                    className="w-fit max-w-full truncate font-semibold underline-offset-4 hover:underline"
+                    className="w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline"
                 >
                     {quest.title}
                 </Link>
-                <span className="truncate text-xs text-muted-foreground">
-                    #{quest.quest_id}
-                    {quest.tags.length > 0 && <>&ensp;{quest.tags.join(", ")}</>}
-                </span>
+                <QuestTags tags={quest.tags} />
             </div>
             <QuestTypeBadge short type={quest.quest_type} className="w-fit shadow-none" />
             <span className="text-xs tabular-nums text-muted-foreground">
@@ -96,8 +94,8 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 </span>
                 <span className="w-9 text-right text-sm tabular-nums">{rate === null ? "—" : `${rate}%`}</span>
             </div>
-            <div className="flex justify-end gap-1">
-                <Button size="sm" variant="outline" onClick={rerun}>
+            <div className="flex items-center justify-end gap-0.5">
+                <Button size="xs" variant="outline" onClick={rerun}>
                     Rerun
                 </Button>
                 <Button

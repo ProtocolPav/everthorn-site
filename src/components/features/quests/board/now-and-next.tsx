@@ -1,10 +1,17 @@
 import { useMemo, useState } from "react";
 import { formatDate } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import { DotsThreeIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { CalendarIcon, ClockIcon, CopyIcon, DotsThreeIcon, PencilSimpleIcon, PlayIcon, StopCircleIcon, UsersIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { SegmentedControl } from "@/components/common/segmented-control.tsx";
+import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
@@ -36,7 +43,7 @@ interface NowAndNextProps {
     footer?: React.ReactNode;
 }
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4.5rem_8rem_6rem] items-center gap-[18px]";
+const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] items-center gap-4";
 
 function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     return [...quests].sort((a, b) => {
@@ -51,10 +58,10 @@ function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
 
 function FlagLine({ flag, children }: { flag: QuestFlag; children: React.ReactNode }) {
     return (
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
                 className={cn(
-                    "rounded-md px-2 py-0.5 text-xs font-semibold",
+                    "rounded px-1.5 py-px text-[11px] font-semibold",
                     flag.kind === "bad"
                         ? "bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-500/40 dark:text-rose-300"
                         : "bg-amber-500/10 text-amber-800 dark:text-amber-300",
@@ -70,7 +77,6 @@ function FlagLine({ flag, children }: { flag: QuestFlag; children: React.ReactNo
 function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatisticsOut }) {
     const { openEditor } = useQuestEditor();
     const { extend, expireNow, startNow } = useQuestActions(quest);
-    const [trayOpen, setTrayOpen] = useState(false);
     const [confirm, setConfirm] = useState<"end" | "start" | null>(null);
 
     const id = `${quest.quest_id}`;
@@ -96,16 +102,16 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
     return (
         <div data-slot="now-and-next-row" className="border-b last:border-b-0">
-            <div className={cn(ROW_GRID, "px-5 py-3.5 transition-colors hover:bg-muted/30")}>
-                <div className="flex min-w-0 flex-col gap-1">
+            <div className={cn(ROW_GRID, "px-4 py-2.5 transition-colors hover:bg-muted/30")}>
+                <div className="flex min-w-0 flex-col gap-0.5">
                     <Link
                         to="/admin/quests/$id"
                         params={{ id }}
-                        className="w-fit truncate text-[15px] font-bold hover:underline underline-offset-4"
+                        className="w-fit max-w-full truncate text-sm font-semibold hover:underline underline-offset-4"
                     >
                         {quest.title}
                     </Link>
-                    <span className="text-[13px] text-muted-foreground">
+                    <span className="truncate text-xs text-muted-foreground">
                         {questTypeName(quest.quest_type)}, {summary}
                     </span>
                     {flags.map((flag) => (
@@ -129,25 +135,25 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                 </div>
 
                 <div
-                    className="relative h-[22px] rounded-[5px] bg-muted/60"
+                    className="relative h-[18px] rounded bg-muted/60"
                     role="img"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
                 >
                     <span
                         aria-hidden="true"
-                        className="absolute -inset-y-1.5 w-0.5 bg-foreground/40"
+                        className="absolute -inset-y-1 w-0.5 bg-foreground/40"
                         style={{ left: `${getTimelineToday() * 100}%` }}
                     />
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-1 rounded", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
+                            className={cn("absolute inset-y-[3px] rounded-sm", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}
                 </div>
 
-                <span className="text-right font-bold tabular-nums">
+                <span className="text-right text-sm font-semibold tabular-nums">
                     {live && stats ? getPlayingCount(stats).toLocaleString() : "—"}
                 </span>
 
@@ -158,61 +164,59 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
                 </div>
 
-                <div className="flex justify-end gap-1">
+                <div className="flex justify-end gap-0.5">
                     <Button
-                        variant="outline"
-                        size="icon"
-                        className="text-lapis-ink hover:text-lapis-ink"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
                         aria-label={`Edit ${quest.title}`}
                         title="Edit"
                         onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
                     >
                         <PencilSimpleIcon />
                     </Button>
-                    <Button
-                        variant={trayOpen ? "secondary" : "outline"}
-                        size="icon"
-                        aria-expanded={trayOpen}
-                        aria-label={`More actions for ${quest.title}`}
-                        onClick={() => setTrayOpen((open) => !open)}
-                    >
-                        <DotsThreeIcon weight="bold" />
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${quest.title}`}>
+                                <DotsThreeIcon weight="bold" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                            {live ? (
+                                <>
+                                    <DropdownMenuItem onClick={extend}>
+                                        <ClockIcon /> Extend {QUEST_EXTENSION_DAYS} days
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/admin/quests/$id" params={{ id }} search={{ tab: "players" }}>
+                                            <UsersIcon /> Players
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={rerun}>
+                                        <CopyIcon /> Rerun as new quest
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem variant="destructive" onClick={() => setConfirm("end")}>
+                                        <StopCircleIcon /> End now…
+                                    </DropdownMenuItem>
+                                </>
+                            ) : (
+                                <>
+                                    <DropdownMenuItem onClick={() => setConfirm("start")}>
+                                        <PlayIcon /> Start now…
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                                        <CalendarIcon /> Change dates
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={rerun}>
+                                        <CopyIcon /> Copy as new quest
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
-
-            {trayOpen && (
-                <div data-slot="now-and-next-actions" className="flex flex-wrap gap-2 px-5 pb-3.5 animate-in fade-in-0 slide-in-from-top-1">
-                    {live ? (
-                        <>
-                            <Button size="sm" variant="outline" onClick={extend}>
-                                Extend {QUEST_EXTENSION_DAYS} days
-                            </Button>
-                            <Button size="sm" variant="outline" asChild>
-                                <Link to="/admin/quests/$id" params={{ id }} search={{ tab: "players" }}>Players</Link>
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={rerun}>
-                                Rerun as new quest
-                            </Button>
-                            <Button size="sm" variant="outline" className="text-destructive" onClick={() => setConfirm("end")}>
-                                End now…
-                            </Button>
-                        </>
-                    ) : (
-                        <>
-                            <Button size="sm" variant="outline" onClick={() => setConfirm("start")}>
-                                Start now…
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
-                                Change dates
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={rerun}>
-                                Copy as new quest
-                            </Button>
-                        </>
-                    )}
-                </div>
-            )}
 
             <ConfirmDialog
                 open={confirm === "end"}
@@ -255,29 +259,21 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
     ];
 
     return (
-        <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-2xl border bg-card">
-            <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3.5">
-                <h2 id="now-and-next-heading" className="mr-2 text-lg font-bold">Now and next</h2>
-                <SegmentedControl
+        <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
+                <h2 id="now-and-next-heading" className="font-semibold">Now and next</h2>
+                <FilterMenu
                     label="Show"
                     value={filter}
                     onChange={onFilterChange}
-                    options={chips.map((chip) => ({
-                        value: chip.value,
-                        label: chip.label,
-                        suffix: (
-                            <span
-                                className={cn(
-                                    "tabular-nums",
-                                    chip.value === "attention" && groups.attention.length > 0
-                                        ? "font-semibold text-rose-700 dark:text-rose-300"
-                                        : "font-normal text-muted-foreground",
-                                )}
-                            >
-                                {groups[chip.value].length}
+                    options={chips.map((chip) => ({ value: chip.value, label: chip.label, hint: groups[chip.value].length }))}
+                    badge={
+                        filter !== "attention" && groups.attention.length > 0 ? (
+                            <span className="rounded-full bg-rose-500/15 px-1.5 text-[11px] font-semibold tabular-nums text-rose-700 dark:text-rose-300">
+                                {groups.attention.length}
                             </span>
-                        ),
-                    }))}
+                        ) : undefined
+                    }
                 />
                 <span className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />Live</span>
@@ -286,8 +282,8 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
             </div>
 
             <div className="overflow-x-auto">
-                <div className="min-w-[60rem]">
-                    <div className={cn(ROW_GRID, "items-end border-b px-5 py-2.5 text-xs text-muted-foreground")}>
+                <div className="min-w-[54rem]">
+                    <div className={cn(ROW_GRID, "items-end border-b px-4 py-2 text-xs text-muted-foreground")}>
                         <span>Quest</span>
                         <div className="relative h-4">
                             <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>
@@ -307,7 +303,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
                     ))}
 
                     {rows.length === 0 && (
-                        <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                        <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                             {filter === "attention" ? "Nothing needs your attention right now." : "No quests here yet."}
                         </p>
                     )}

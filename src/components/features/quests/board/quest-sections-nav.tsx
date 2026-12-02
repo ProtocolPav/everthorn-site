@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-const LINK = "rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+const LINK = "whitespace-nowrap rounded-lg px-2.5 py-2 text-sm sm:px-3 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 /** The quest board's header tabs: the board itself and the daily quests. */
 function QuestSectionsNav() {

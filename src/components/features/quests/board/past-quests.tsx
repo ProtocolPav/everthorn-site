@@ -46,7 +46,9 @@ interface PastQuestsProps {
 
 const PAGE_SIZE = 20;
 /** Same columns as Now and next, so the two tables line up. */
-const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] items-center gap-4";
+/** Five columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
+const ROW_GRID =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "all", label: "All types" },
@@ -97,20 +99,26 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                     <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
                     <QuestTags tags={quest.tags} className="flex-nowrap" />
                 </span>
+                {/* The Ran, Accepted and Finished columns don't fit in a narrow card. */}
+                <span className="truncate text-xs tabular-nums text-muted-foreground @4xl:hidden">
+                    {formatDate(start, "MMM d")} – {formatDate(end, "MMM d")}
+                    {accepted ? `, ${accepted.toLocaleString()} accepted` : ""}
+                    {rate !== null ? `, ${rate}% finished` : ""}
+                </span>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-col gap-0.5 @max-4xl:hidden">
                 <span className="truncate text-[13px] tabular-nums">
                     {formatDate(start, "MMM d")} – {formatDate(end, start.getFullYear() === end.getFullYear() ? "MMM d" : "MMM d, yyyy")}
                 </span>
                 <span className="text-xs text-muted-foreground">{pluralDays(days)}</span>
             </div>
 
-            <span className={cn("text-right text-sm font-semibold tabular-nums", !accepted && "font-normal text-muted-foreground")}>
+            <span className={cn("text-right text-sm font-semibold tabular-nums @max-4xl:hidden", !accepted && "font-normal text-muted-foreground")}>
                 {accepted ? accepted.toLocaleString() : "—"}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 @max-4xl:hidden">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <span className="block h-full bg-gold" style={{ width: `${rate ?? 0}%` }} />
                 </span>
@@ -119,7 +127,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 </span>
             </div>
 
-            <div className="flex justify-end gap-0.5">
+            <div className="flex justify-end gap-0.5 @max-4xl:self-start">
                 <Button
                     variant="ghost"
                     size="icon-sm"
@@ -227,7 +235,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
     }, [shown, state.sort]);
 
     return (
-        <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="overflow-hidden rounded-xl border bg-card">
+        <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="@container overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
                 <h2 id="past-quests-heading" className="mr-1 text-sm font-semibold tracking-normal">Past quests</h2>
                 <FilterMenu
@@ -244,13 +252,13 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                 <Button variant="ghost" size="sm" className="ml-auto gap-2 text-muted-foreground" onClick={openSearch}>
                     <MagnifyingGlassIcon />
                     Search all quests
-                    <Kbd>⌘K</Kbd>
+                    <Kbd className="@max-4xl:hidden">⌘K</Kbd>
                 </Button>
             </div>
 
             <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
-                <div className="min-w-[54rem]">
-                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
+                <div className="@4xl:min-w-[54rem]">
+                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground @max-4xl:hidden")}>
                         <span>Quest</span>
                         <span>Ran</span>
                         <span className="text-right">Accepted</span>

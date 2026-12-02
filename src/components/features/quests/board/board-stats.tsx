@@ -16,14 +16,19 @@ interface StatTileProps {
     positive: boolean | null;
     trend: number[];
     trendClassName: string;
+    /** Added after the label where there's room, e.g. "30 days". */
+    period?: string;
 }
 
-function StatTile({ label, value, delta, positive, trend, trendClassName }: StatTileProps) {
+function StatTile({ label, period, value, delta, positive, trend, trendClassName }: StatTileProps) {
     return (
-        <div data-slot="board-stat" className="flex items-center gap-4 rounded-xl border bg-card px-3.5 py-2.5">
-            <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="flex items-baseline gap-1.5 text-xl font-bold tabular-nums tracking-tight">
+        <div data-slot="board-stat" className="flex min-w-0 items-center gap-4 rounded-xl border bg-card px-3 py-2.5 sm:px-3.5">
+            <div className="flex min-w-0 flex-col">
+                <dt className="truncate text-xs text-muted-foreground">
+                    {label}
+                    {period && <span className="max-sm:hidden">, {period}</span>}
+                </dt>
+                <dd className="flex flex-wrap items-baseline gap-x-1.5 text-lg font-bold tabular-nums tracking-tight sm:text-xl">
                     {value}
                     {delta && (
                         <span
@@ -39,7 +44,8 @@ function StatTile({ label, value, delta, positive, trend, trendClassName }: Stat
                     )}
                 </dd>
             </div>
-            <Sparkline values={trend} label={`${label}, last 30 days`} className={trendClassName} />
+            {/* The tiles share the width in a grid below lg, which leaves no room for the trend. */}
+            <Sparkline values={trend} label={`${label}, last 30 days`} className={cn(trendClassName, "max-lg:hidden")} />
         </div>
     );
 }
@@ -54,9 +60,9 @@ function percentChange(current: number, previous: number): string | null {
 function BoardStats({ summary, isLoading }: BoardStatsProps) {
     if (isLoading && !summary) {
         return (
-            <div className="flex flex-wrap gap-3">
+            <div className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:flex lg:w-auto lg:flex-wrap">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-[58px] w-48 rounded-xl" />
+                    <Skeleton key={index} className="h-[58px] rounded-xl lg:w-48" />
                 ))}
             </div>
         );
@@ -68,9 +74,10 @@ function BoardStats({ summary, isLoading }: BoardStatsProps) {
     const rateDelta = Math.round((current.finishRate - previous.finishRate) * 100);
 
     return (
-        <dl data-slot="board-stats" className="flex flex-wrap gap-3">
+        <dl data-slot="board-stats" className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:flex lg:w-auto lg:flex-wrap">
             <StatTile
-                label="Accepted, 30 days"
+                label="Accepted"
+                period="30 days"
                 value={current.accepts.toLocaleString()}
                 delta={percentChange(current.accepts, previous.accepts)}
                 positive={current.accepts >= previous.accepts}

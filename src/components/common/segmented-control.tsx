@@ -22,7 +22,8 @@ function SegmentedControl<T extends string>({ label, value, options, onChange, c
             role="radiogroup"
             aria-label={label}
             data-slot="segmented-control"
-            className={cn("inline-flex flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]", className)}
+            // Scrolls sideways when the options don't fit, e.g. on a phone, instead of wrapping onto a second row.
+            className={cn("inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]", className)}
             {...props}
         >
             {options.map((option) => {
@@ -36,7 +37,7 @@ function SegmentedControl<T extends string>({ label, value, options, onChange, c
                         data-slot="segmented-control-item"
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            "h-[26px] rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                            "h-[26px] shrink-0 whitespace-nowrap rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
                             selected && "bg-background font-semibold text-foreground shadow-sm",
                         )}
                     >

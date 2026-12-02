@@ -46,7 +46,13 @@ interface NowAndNextProps {
     extraAttention?: number;
 }
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] items-center gap-4";
+/**
+ * Five columns when the card is wide. When it's narrow (a phone, or a tablet with the
+ * sidebar open) a row stacks instead: the quest and its actions, then the timeline across
+ * the full width. Cells place themselves with @max-4xl:, the card's own width.
+ */
+const ROW_GRID =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
 
 function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     return [...quests].sort((a, b) => {
@@ -110,7 +116,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
     return (
         <div data-slot="now-and-next-row" className="border-b last:border-b-0">
             <div className={cn(ROW_GRID, "min-h-[3.25rem] px-4 py-2.5 transition-colors hover:bg-muted/30")}>
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex min-w-0 flex-col gap-0.5 @max-4xl:col-start-1 @max-4xl:row-start-1">
                     <Link
                         to="/admin/quests/$id"
                         params={{ id }}
@@ -143,10 +149,15 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                             )}
                         </FlagLine>
                     ))}
+                    {/* The Playing and Finished columns don't fit in a narrow card. */}
+                    <span className="text-xs tabular-nums text-muted-foreground @4xl:hidden">
+                        {live && stats ? `${getPlayingCount(stats).toLocaleString()} playing, ` : ""}
+                        {finishRate === null ? "no finishers yet" : `${finishRate}% finished`}
+                    </span>
                 </div>
 
                 <div
-                    className="relative h-[18px] rounded-[6px] bg-muted/60"
+                    className="relative h-[18px] rounded-[6px] bg-muted/60 @max-4xl:col-span-2 @max-4xl:row-start-2"
                     role="img"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
@@ -164,18 +175,18 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     )}
                 </div>
 
-                <span className="text-right text-sm font-semibold tabular-nums">
+                <span className="text-right text-sm font-semibold tabular-nums @max-4xl:hidden">
                     {live && stats ? getPlayingCount(stats).toLocaleString() : "—"}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 @max-4xl:hidden">
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                         <span className="block h-full bg-gold" style={{ width: `${finishRate ?? 0}%` }} />
                     </span>
                     <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
                 </div>
 
-                <div className="flex justify-end gap-0.5">
+                <div className="flex justify-end gap-0.5 @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:self-start">
                     <Button
                         variant="ghost"
                         size="icon-sm"
@@ -253,6 +264,9 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
 function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAttention = 0 }: NowAndNextProps) {
     const ticks = getTimelineTicks();
+    const today = getTimelineToday();
+    // A date label is dropped when "Today" would sit on top of it.
+    const clearOfToday = (position: number) => Math.abs(today - position) > 0.22;
 
     const groups = useMemo(() => {
         const live = quests.filter((quest) => getQuestLifecycle(quest) === "active");
@@ -276,7 +290,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
     ];
 
     return (
-        <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-xl border bg-card">
+        <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="@container overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
                 <h2 id="now-and-next-heading" className="text-sm font-semibold tracking-normal">Now and next</h2>
                 <SegmentedControl
@@ -307,20 +321,23 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
             </div>
 
             <div className="overflow-x-auto">
-                <div className="min-w-[54rem]">
+                <div className="@4xl:min-w-[54rem]">
                     <div className={cn(ROW_GRID, "items-end border-b px-4 py-2 text-xs text-muted-foreground")}>
-                        <span>Quest</span>
-                        <div className="relative h-4">
-                            <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>
-                            <span className="absolute -translate-x-1/2 font-bold text-foreground" style={{ left: `${getTimelineToday() * 100}%` }}>
+                        <span className="@max-4xl:hidden">Quest</span>
+                        {/* In a narrow card only the timeline's dates are labelled, across the full width. */}
+                        <div className="relative h-4 @max-4xl:col-span-2">
+                            {clearOfToday(0) && <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>}
+                            <span className="absolute -translate-x-1/2 font-bold text-foreground" style={{ left: `${today * 100}%` }}>
                                 Today
                             </span>
-                            <span className="absolute left-1/2 -translate-x-1/2">{formatDate(ticks.middle, "MMM d")}</span>
-                            <span className="absolute right-0">{formatDate(ticks.end, "MMM d")}</span>
+                            {clearOfToday(0.5) && (
+                                <span className="absolute left-1/2 -translate-x-1/2">{formatDate(ticks.middle, "MMM d")}</span>
+                            )}
+                            {clearOfToday(1) && <span className="absolute right-0">{formatDate(ticks.end, "MMM d")}</span>}
                         </div>
-                        <span className="text-right">Playing</span>
-                        <span>Finished</span>
-                        <span className="text-right">Actions</span>
+                        <span className="text-right @max-4xl:hidden">Playing</span>
+                        <span className="@max-4xl:hidden">Finished</span>
+                        <span className="text-right @max-4xl:hidden">Actions</span>
                     </div>
 
                     {rows.map((quest) => (

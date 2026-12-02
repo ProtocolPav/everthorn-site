@@ -9,7 +9,8 @@ function NewQuestButton(props: Omit<React.ComponentProps<typeof Button>, "onClic
     return (
         <Button size="sm" data-slot="new-quest-button" onClick={() => openEditor({ kind: "new" })} {...props}>
             <PlusIcon />
-            New quest
+            {/* Icon only on phones, where the header has no room for the label. */}
+            <span className="max-sm:sr-only">New quest</span>
         </Button>
     );
 }

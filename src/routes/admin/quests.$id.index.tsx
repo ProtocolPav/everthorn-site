@@ -198,7 +198,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                     </AlertDescription>
                                 </Alert>
                             ) : (
-                                <QuestResults stats={statsQuery.data} />
+                                <QuestResults stats={statsQuery.data} quest={quest} />
                             )}
                         </div>
                     )}

@@ -1,16 +1,17 @@
 import { formatDate } from "date-fns";
 import { formatDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
-import type { QuestStatisticsOut } from "@/api/nexuscore/model";
+import { objectiveShortLabel } from "@/lib/quest-progress-edit.ts";
+import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
 /** A stop that loses at least this share of the step before it is drawn in red. */
 const BIG_DROP = 0.25;
 
 function Card({ title, aside, className, children }: { title: string; aside?: React.ReactNode; className?: string; children: React.ReactNode }) {
     return (
-        <section data-slot="quest-results-card" className={cn("flex min-w-0 flex-col gap-2.5 rounded-xl border bg-card px-5 py-5", className)}>
+        <section data-slot="quest-results-card" className={cn("flex min-w-0 flex-col gap-2.5 rounded-xl border bg-card p-4", className)}>
             <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-                <h2 className="font-bold">{title}</h2>
+                <h2 className="text-sm font-semibold">{title}</h2>
                 {aside}
             </div>
             {children}
@@ -32,16 +33,25 @@ function Legend({ items }: { items: { label: string; className: string }[] }) {
 }
 
 /** Accepted, started, then each objective: how many players got that far, and how many each step lost. */
-function WherePlayersStop({ stats }: { stats: QuestStatisticsOut }) {
+function WherePlayersStop({ stats, quest }: { stats: QuestStatisticsOut; quest: QuestOut }) {
     const objectives = [...stats.objectives].sort((a, b) => a.order_index - b.order_index);
+    const questObjectives = new Map(quest.objectives.map((objective) => [objective.objective_id, objective]));
     const steps = [
-        { label: "Accepted", value: stats.total_accepts },
-        { label: "Started", value: stats.total_started },
-        ...objectives.map((objective, index) => ({ label: `Completed ${index + 1}: ${objective.description}`, value: objective.players_completed })),
+        { label: "Accepted", title: undefined as string | undefined, value: stats.total_accepts },
+        { label: "Started", title: undefined as string | undefined, value: stats.total_started },
+        ...objectives.map((objective, index) => {
+            const questObjective = questObjectives.get(objective.objective_id);
+            return {
+                label: `${index + 1}. ${questObjective ? objectiveShortLabel(questObjective) : objective.description}`,
+                // The full objective text stays available on hover.
+                title: objective.description,
+                value: objective.players_completed,
+            };
+        }),
     ];
 
     return (
-        <Card title="Where players stop" aside={<span className="text-sm text-muted-foreground">Of {stats.total_accepts.toLocaleString()} accepts</span>}>
+        <Card title="Where players stop" aside={<span className="text-xs text-muted-foreground">Of {stats.total_accepts.toLocaleString()} accepts</span>}>
             <ol className="flex flex-col">
                 {steps.map((step, index) => {
                     const previous = index > 0 ? steps[index - 1].value : step.value;
@@ -49,16 +59,16 @@ function WherePlayersStop({ stats }: { stats: QuestStatisticsOut }) {
                     const big = index > 0 && drop >= BIG_DROP;
                     const last = index === steps.length - 1;
                     return (
-                        <li key={step.label} className="grid min-h-8 grid-cols-[minmax(0,14rem)_minmax(0,1fr)_6rem] items-center gap-3">
-                            <span className="truncate text-sm">{step.label}</span>
-                            <span className="h-3 overflow-hidden rounded bg-muted">
+                        <li key={step.label} className="grid min-h-7 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem] items-center gap-3">
+                            <span className="truncate text-[13px]" title={step.title}>{step.label}</span>
+                            <span className="h-2.5 overflow-hidden rounded bg-muted">
                                 <span
                                     className={cn("block h-full rounded", big ? "bg-rose-500 dark:bg-rose-400" : last ? "bg-gold" : "bg-lapis")}
                                     style={{ width: `${stats.total_accepts > 0 ? (step.value / stats.total_accepts) * 100 : 0}%` }}
                                 />
                             </span>
-                            <span className="text-right text-sm tabular-nums">
-                                <strong>{step.value.toLocaleString()}</strong>{" "}
+                            <span className="text-right text-[13px] tabular-nums">
+                                <strong className="font-semibold">{step.value.toLocaleString()}</strong>{" "}
                                 {index > 0 && drop > 0 && (
                                     <span className={cn("text-xs", big ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
                                         −{Math.round(drop * 100)}%
@@ -86,7 +96,7 @@ function PerDay({ stats }: { stats: QuestStatisticsOut }) {
             className="flex-[2_1_24rem]"
             aside={<Legend items={[{ label: "Accepted", className: "bg-lapis" }, { label: "Finished", className: "bg-gold" }]} />}
         >
-            <svg role="img" aria-label="Accepted and finished per day" viewBox="0 0 320 120" preserveAspectRatio="none" className="h-44 w-full">
+            <svg role="img" aria-label="Accepted and finished per day" viewBox="0 0 320 120" preserveAspectRatio="none" className="h-40 w-full">
                 <line x1="0" y1="120" x2="320" y2="120" className="stroke-border" vectorEffect="non-scaling-stroke" />
                 {days.map((day, index) => {
                     const x = index * slot + (slot - width * 2 - 1) / 2;
@@ -141,8 +151,8 @@ function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
                 <p className="text-sm text-muted-foreground">Nobody has finished yet.</p>
             ) : (
                 <>
-                    <p className="text-sm text-muted-foreground">
-                        Median <strong className="text-foreground">{formatDuration(median)}</strong>
+                    <p className="text-[13px] text-muted-foreground">
+                        Median <strong className="font-semibold text-foreground">{formatDuration(median)}</strong>
                         {range && <>, most between {formatDuration(range[0])} and {formatDuration(range[1])}</>}.
                     </p>
                     <svg role="img" aria-label="How long players took to finish" viewBox="0 0 200 70" preserveAspectRatio="none" className="mt-auto h-28 w-full">
@@ -175,7 +185,7 @@ function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
 }
 
 /** The quest's results: where players stop, activity per day and how long finishing takes. */
-function QuestResults({ stats }: { stats: QuestStatisticsOut }) {
+function QuestResults({ stats, quest }: { stats: QuestStatisticsOut; quest: QuestOut }) {
     if (stats.total_accepts === 0) {
         return (
             <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
@@ -185,9 +195,9 @@ function QuestResults({ stats }: { stats: QuestStatisticsOut }) {
     }
 
     return (
-        <div data-slot="quest-results" className="flex flex-col gap-3.5">
-            <WherePlayersStop stats={stats} />
-            <div className="flex flex-wrap gap-3.5">
+        <div data-slot="quest-results" className="flex flex-col gap-3">
+            <WherePlayersStop stats={stats} quest={quest} />
+            <div className="flex flex-wrap gap-3">
                 <PerDay stats={stats} />
                 <TimeToFinish stats={stats} />
             </div>

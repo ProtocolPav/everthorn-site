@@ -131,7 +131,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
     return (
         <section aria-label="Players" data-slot="quest-players-table" className="overflow-hidden rounded-xl border bg-card">
             {selectedIds.length === 0 ? (
-                <div className="flex flex-wrap items-center gap-2.5 border-b px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
                     <SegmentedControl
                         label="Player status"
                         value={filter}
@@ -165,7 +165,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                     {addPlayer}
                 </div>
             ) : (
-                <div className="flex min-h-16 flex-wrap items-center gap-2.5 border-b bg-lapis-soft px-4 py-3 animate-in fade-in-0">
+                <div className="flex min-h-[53px] flex-wrap items-center gap-2 border-b bg-lapis-soft px-4 py-2.5 animate-in fade-in-0">
                     <strong className="mr-1.5 text-sm">
                         {selectedIds.length} {selectedIds.length === 1 ? "player" : "players"} selected
                     </strong>
@@ -196,7 +196,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             data-slot="quest-player-row"
                             className={cn(
                                 ROW_GRID,
-                                "border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30",
+                                "border-b px-4 py-2 transition-colors last:border-b-0 hover:bg-muted/30",
                                 selected.has(player.thorny_id) && "bg-lapis-soft",
                             )}
                         >

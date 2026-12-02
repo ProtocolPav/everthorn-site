@@ -265,7 +265,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
     const ticks = getTimelineTicks();
     const today = getTimelineToday();
     // A date label is dropped when "Today" would sit on top of it.
-    const clearOfToday = (position: number) => Math.abs(today - position) > 0.14;
+    const clearOfToday = (position: number) => Math.abs(today - position) > 0.22;
 
     const groups = useMemo(() => {
         const live = quests.filter((quest) => getQuestLifecycle(quest) === "active");

@@ -9,17 +9,20 @@ import { AccessDeniedScreen } from "@/components/errors/access-denied.tsx";
 import { AdminSidebarTrigger } from "@/components/layout/admin-sidebar/sidebar-trigger.tsx";
 import {Banner} from "@/components/common/banner.tsx";
 import { QuestEditorProvider } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
+import { QuestSearchProvider } from "@/components/features/quests/search/quest-search.tsx";
 
 export const Route = createFileRoute('/admin')({
     component: AdminRoot,
     notFoundComponent: NotFoundScreen
 })
 
-/** The quest editor dialog can open from any admin screen. */
+/** The quest editor and quest search dialogs can open from any admin screen. */
 function AdminRoot() {
     return (
         <QuestEditorProvider>
-            <AdminLayout />
+            <QuestSearchProvider>
+                <AdminLayout />
+            </QuestSearchProvider>
         </QuestEditorProvider>
     )
 }

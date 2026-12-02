@@ -6,7 +6,7 @@ import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { FilterMenu } from "@/components/common/filter-menu.tsx";
-import { openQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
+import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
@@ -117,6 +117,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
 
 /** Every quest that has ended, by year and month, ready to open or rerun. */
 function PastQuests({ quests, state, onChange }: PastQuestsProps) {
+    const { openSearch } = useQuestSearch();
     const [limit, setLimit] = useState(PAGE_SIZE);
 
     // New filters start the list from the top again.
@@ -197,7 +198,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                 />
                 <FilterMenu label="Type" value={state.type} onChange={(type) => onChange({ type })} options={TYPE_OPTIONS} />
                 <FilterMenu label="Sort" value={state.sort} onChange={(sort) => onChange({ sort })} options={SORT_OPTIONS} />
-                <Button variant="ghost" size="sm" className="ml-auto gap-2 text-muted-foreground" onClick={openQuestSearch}>
+                <Button variant="ghost" size="sm" className="ml-auto gap-2 text-muted-foreground" onClick={openSearch}>
                     <MagnifyingGlassIcon />
                     Search all quests
                     <Kbd>⌘K</Kbd>

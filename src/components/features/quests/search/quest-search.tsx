@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { useNavigate } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
@@ -24,11 +24,36 @@ import { getRerunWindow } from "@/lib/quest-board.ts";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import type { QuestOut } from "@/api/nexuscore/model";
 
-const OPEN_EVENT = "quest-search:open";
+interface QuestSearchContextValue {
+    openSearch: () => void;
+}
 
-/** Opens the quest search from anywhere on the page, e.g. a "Search all quests" button. */
-function openQuestSearch() {
-    window.dispatchEvent(new Event(OPEN_EVENT));
+const QuestSearchContext = createContext<QuestSearchContextValue | null>(null);
+
+/** Opens the quest search from anywhere in the admin area, e.g. a "Search all quests" button. */
+function useQuestSearch(): QuestSearchContextValue {
+    const context = useContext(QuestSearchContext);
+    if (!context) throw new Error("useQuestSearch must be used inside QuestSearchProvider");
+    return context;
+}
+
+/** The header button that opens the search. */
+function QuestSearch() {
+    const { openSearch } = useQuestSearch();
+
+    return (
+        <Button
+            variant="outline"
+            size="sm"
+            data-slot="quest-search-trigger"
+            className="w-56 justify-start gap-2 text-muted-foreground max-md:w-auto"
+            onClick={openSearch}
+        >
+            <MagnifyingGlassIcon />
+            <span className="max-md:sr-only">Find a quest or a player</span>
+            <Kbd className="ml-auto max-md:hidden">⌘K</Kbd>
+        </Button>
+    );
 }
 
 const lifecycleDot = {
@@ -39,13 +64,16 @@ const lifecycleDot = {
 
 /**
  * "Find a quest or a player": every quest ever made (past ones too) and the
- * players on live quests. Opens from the header button or ⌘K / Ctrl+K.
+ * players on live quests. Hosts the search dialog for the admin area; it
+ * opens from useQuestSearch(), the header button, or ⌘K / Ctrl+K.
  */
-function QuestSearch() {
+function QuestSearchProvider({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
     const { openEditor } = useQuestEditor();
-    const { data: quests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS);
+    // Only fetched while the search is open (the board has usually cached it already).
+    const { data: quests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS, { query: { enabled: open } });
+    const value = useMemo(() => ({ openSearch: () => setOpen(true) }), []);
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -54,15 +82,8 @@ function QuestSearch() {
                 setOpen((current) => !current);
             }
         }
-        function onOpenRequest() {
-            setOpen(true);
-        }
         window.addEventListener("keydown", onKeyDown);
-        window.addEventListener(OPEN_EVENT, onOpenRequest);
-        return () => {
-            window.removeEventListener("keydown", onKeyDown);
-            window.removeEventListener(OPEN_EVENT, onOpenRequest);
-        };
+        return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
 
     const sortedQuests = useMemo(
@@ -80,9 +101,9 @@ function QuestSearch() {
     );
 
     function rerun(quest: QuestOut) {
-        const window = getRerunWindow(quest, startOfTomorrow());
+        const rerunWindow = getRerunWindow(quest, startOfTomorrow());
         openEditor(
-            { kind: "duplicate", sourceId: quest.quest_id, range: { start: window.start.toISOString(), end: window.end.toISOString() } },
+            { kind: "duplicate", sourceId: quest.quest_id, range: { start: rerunWindow.start.toISOString(), end: rerunWindow.end.toISOString() } },
             { title: `Rerun of ${quest.title}` },
         );
     }
@@ -93,18 +114,8 @@ function QuestSearch() {
     }
 
     return (
-        <>
-            <Button
-                variant="outline"
-                size="sm"
-                data-slot="quest-search-trigger"
-                className="w-56 justify-start gap-2 text-muted-foreground max-md:w-auto"
-                onClick={() => setOpen(true)}
-            >
-                <MagnifyingGlassIcon />
-                <span className="max-md:sr-only">Find a quest or a player</span>
-                <Kbd className="ml-auto max-md:hidden">⌘K</Kbd>
-            </Button>
+        <QuestSearchContext.Provider value={value}>
+            {children}
 
             <CommandDialog
                 open={open}
@@ -204,8 +215,8 @@ function QuestSearch() {
                     </CommandGroup>
                 </CommandList>
             </CommandDialog>
-        </>
+        </QuestSearchContext.Provider>
     );
 }
 
-export { QuestSearch, openQuestSearch };
+export { QuestSearch, QuestSearchProvider, useQuestSearch };

@@ -17,16 +17,16 @@ import { QuestDetails } from '@/components/features/quests/page/quest-details.ts
 import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
-import { PreviewNotice } from '@/components/features/quests/hub/preview-notice'
 import { AddPlayerDialog } from '@/components/features/quests/hub/add-player-dialog'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useQuestActions } from '@/hooks/use-quest-actions.ts'
-import { useQuestPlayers } from '@/hooks/use-quest-players.ts'
+import { useQuestPlayers, type BatchResult } from '@/hooks/use-quest-players.ts'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle'
-import { completeProgress, resetProgress } from '@/lib/quest-progress-edit.ts'
+import { completeProgress, endProgress, resetProgress } from '@/lib/quest-progress-edit.ts'
+import { getApiErrorMessage } from '@/lib/nexuscore-errors.ts'
 import { cn } from '@/lib/utils.ts'
 import type { QuestFlagFix } from '@/lib/quest-board.ts'
 import type { QuestOut } from '@/api/nexuscore/model'
@@ -92,7 +92,8 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
     const { openEditor } = useQuestEditor()
     const { extend } = useQuestActions(quest)
     const statsQuery = useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet(quest.quest_id)
-    const { players, saveProgress, updateMany, remove, restore } = useQuestPlayers(quest)
+    const playersQuery = useQuestPlayers(quest)
+    const { players, saveProgress, updateMany } = playersQuery
     const { data: allQuests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS)
     const { summary } = useQuestBoardStats(allQuests)
 
@@ -110,15 +111,21 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
         else openEditor({ kind: 'edit', questId: quest.quest_id })
     }
 
-    /** Applies a change to the player list with an Undo toast. */
-    function withUndo(change: () => void, message: string) {
-        const before = players
-        change()
-        toast.success(message, { action: { label: 'Undo', onClick: () => restore(before) } })
-    }
-
     const now = () => new Date().toISOString()
-    const count = (ids: number[]) => `${ids.length} ${ids.length === 1 ? 'player' : 'players'}`
+    const count = (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`
+
+    /** Runs a bulk edit and says how it went. Finished progress is final in nexuscore, so it's skipped. */
+    async function runBatch(run: Promise<BatchResult>, done: (players: string) => string) {
+        const { saved, skipped, failed } = await run
+        const notes = [
+            skipped > 0 && `${count(skipped)} already finished, left as they were`,
+            failed > 0 && `${count(failed)} couldn't be saved`,
+        ].filter(Boolean).join('. ')
+
+        if (saved === 0 && failed === 0) toast.info('Nothing to change', { description: notes })
+        else if (failed > 0) toast.error(saved > 0 ? done(count(saved)) : 'Nothing was saved', { description: notes })
+        else toast.success(done(count(saved)), { description: notes || undefined })
+    }
 
     return (
         <div className="mx-auto flex max-w-[86rem] flex-col gap-4 px-4 py-6 sm:px-8">
@@ -159,10 +166,21 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
 
                     {tab === 'players' ? (
                         <div role="tabpanel" aria-label="Players" className="flex flex-col gap-3">
-                            <PreviewNotice>
-                                Player progress is preview data until nexuscore can list a quest's players. Edits here last until you
-                                leave the page and aren't sent to the game.
-                            </PreviewNotice>
+                            {playersQuery.isError && (
+                                <Alert variant="destructive" className="bg-destructive/5">
+                                    <WarningCircleIcon />
+                                    <AlertTitle>Some players couldn't be loaded</AlertTitle>
+                                    <AlertDescription>
+                                        The list may be missing people.
+                                        <Button size="sm" variant="outline" className="mt-2" onClick={playersQuery.refetch}>
+                                            Try again
+                                        </Button>
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                            {playersQuery.isLoading && lifecycle !== 'scheduled' ? (
+                                <Skeleton className="h-96 w-full rounded-xl" />
+                            ) : (
                             <QuestPlayersTable
                                 quest={quest}
                                 players={lifecycle === 'scheduled' ? [] : players}
@@ -174,11 +192,14 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                 addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} /> : undefined}
                                 onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
                                 onMarkFinished={(ids) =>
-                                    withUndo(() => updateMany(ids, (progress) => completeProgress(quest, progress, now())), `${count(ids)} marked finished`)
+                                    runBatch(updateMany(ids, (progress) => completeProgress(quest, progress, now())), (n) => `${n} marked finished`)
                                 }
-                                onReset={(ids) => withUndo(() => updateMany(ids, resetProgress), `Progress reset for ${count(ids)}`)}
-                                onRemove={(ids) => withUndo(() => remove(ids), `${count(ids)} removed from the quest`)}
+                                onReset={(ids) => runBatch(updateMany(ids, resetProgress), (n) => `Progress reset for ${n}`)}
+                                onRemove={(ids) =>
+                                    runBatch(updateMany(ids, (progress) => endProgress(progress, 'abandoned', now())), (n) => `${n} removed from the quest`)
+                                }
                             />
+                            )}
                         </div>
                     ) : (
                         <div role="tabpanel" aria-label="Results">
@@ -214,13 +235,26 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                 players={players}
                 thornyId={search.player ?? null}
                 onSelect={(thornyId) => setSearch({ player: thornyId ?? undefined })}
-                onSave={(thornyId, progress) => {
-                    saveProgress(thornyId, progress)
-                    toast.success('Progress saved')
+                onSave={async (thornyId, progress) => {
+                    try {
+                        const saved = await saveProgress(thornyId, progress)
+                        toast.success('Progress saved')
+                        return saved
+                    } catch (error) {
+                        toast.error("Couldn't save progress", { description: getApiErrorMessage(error, 'Try again in a moment.') })
+                        return null
+                    }
                 }}
-                onRemove={(thornyId) => {
-                    withUndo(() => remove([thornyId]), 'Player removed from the quest')
-                    setSearch({ player: undefined })
+                onRemove={async (thornyId) => {
+                    const player = players.find((p) => p.thorny_id === thornyId)
+                    if (!player) return
+                    try {
+                        await saveProgress(thornyId, endProgress(player.progress, 'abandoned', now()))
+                        toast.success('Player removed from the quest')
+                        setSearch({ player: undefined })
+                    } catch (error) {
+                        toast.error("Couldn't remove the player", { description: getApiErrorMessage(error, 'Try again in a moment.') })
+                    }
                 }}
             />
         </div>

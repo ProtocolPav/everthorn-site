@@ -45,7 +45,7 @@ export const Route = createFileRoute('/admin/quests/')({
 
 function BoardSkeleton() {
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-9 px-4 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-5">
                 <div className="flex flex-col gap-2">
                     <Skeleton className="h-11 w-44" />
@@ -130,11 +130,11 @@ function QuestBoardPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-9 px-4 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-5">
                 <div>
-                    <h1 className="font-almendra text-5xl leading-none">Quests</h1>
-                    <p className="mt-2 text-base text-muted-foreground">
+                    <h1 className="font-almendra text-4xl leading-none">Quests</h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
                         {live} live, {scheduled} scheduled.{' '}
                         {attention > 0 && (
                             <button

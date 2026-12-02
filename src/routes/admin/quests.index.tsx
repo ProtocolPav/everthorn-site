@@ -13,11 +13,12 @@ import { QuestSectionsNav } from '@/components/features/quests/board/quest-secti
 import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
+import { LongRunningQuests } from '@/components/features/quests/board/long-running-quests.tsx'
 import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.ts'
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
-import { findRerunSuggestion, findScheduleGap, getQuestFlags } from '@/lib/quest-board.ts'
+import { findRerunSuggestion, findScheduleGap, getQuestFlags, isLongRunning } from '@/lib/quest-board.ts'
 
 const boardSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
@@ -73,11 +74,14 @@ function QuestBoardPage() {
         navigate({ search: (prev) => ({ ...prev, ...updates }), replace: true })
     }
 
-    const { current, past, live, scheduled } = useMemo(() => {
+    const { current, longRunning, past, live, scheduled } = useMemo(() => {
         const list = quests ?? []
-        const current = list.filter((quest) => getQuestLifecycle(quest) !== 'expired')
+        const notEnded = list.filter((quest) => getQuestLifecycle(quest) !== 'expired')
+        // Long-running quests are always available; the timeline, attention count and gap check are for the rotation.
+        const current = notEnded.filter((quest) => !isLongRunning(quest))
         return {
             current,
+            longRunning: notEnded.filter(isLongRunning),
             past: list.filter((quest) => getQuestLifecycle(quest) === 'expired'),
             live: current.filter((quest) => getQuestLifecycle(quest) === 'active').length,
             scheduled: current.filter((quest) => getQuestLifecycle(quest) === 'scheduled').length,
@@ -135,7 +139,8 @@ function QuestBoardPage() {
                 <div>
                     <h1 className="font-almendra text-4xl leading-none">Quests</h1>
                     <p className="mt-1.5 text-sm text-muted-foreground">
-                        {live} live, {scheduled} scheduled.{' '}
+                        {live} live, {scheduled} scheduled
+                        {longRunning.length > 0 && `, ${longRunning.length} long-running`}.{' '}
                         {attention > 0 && (
                             <button
                                 type="button"
@@ -158,6 +163,8 @@ function QuestBoardPage() {
                 footer={gap && (show === 'all' || show === 'attention') ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
                 extraAttention={gap ? 1 : 0}
             />
+
+            {longRunning.length > 0 && <LongRunningQuests quests={longRunning} statsById={statsById} />}
 
             <PastQuests
                 quests={past}

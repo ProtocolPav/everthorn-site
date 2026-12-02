@@ -1,7 +1,24 @@
 import { useState } from "react";
 import { formatDate } from "date-fns";
-import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import {
+    ArrowCounterClockwiseIcon,
+    ClockIcon,
+    CopyIcon,
+    DotsThreeIcon,
+    HashIcon,
+    PencilSimpleIcon,
+    PlayIcon,
+    StopCircleIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
@@ -40,30 +57,66 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
     }
 
     return (
-        <header data-slot="quest-page-header" className="flex flex-col gap-3">
+        <header data-slot="quest-page-header" className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="font-almendra text-4xl leading-tight text-balance md:text-[2.875rem]">{quest.title}</h1>
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                <h1 className="font-almendra text-3xl leading-tight text-balance md:text-4xl">{quest.title}</h1>
+                <div className="flex items-center gap-1.5">
+                    <Button size="sm" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
                         <PencilSimpleIcon />
-                        Edit quest
+                        Edit
                     </Button>
                     {lifecycle === "active" && (
-                        <>
-                            <Button variant="outline" onClick={extend}>Extend {QUEST_EXTENSION_DAYS} days</Button>
-                            <Button variant="outline" onClick={rerun}>Rerun as new quest</Button>
-                            <Button variant="outline" className="text-destructive" onClick={() => setConfirm("end")}>End now…</Button>
-                        </>
+                        <Button size="sm" variant="outline" onClick={extend}>
+                            <ClockIcon />
+                            Extend {QUEST_EXTENSION_DAYS} days
+                        </Button>
                     )}
                     {lifecycle === "scheduled" && (
-                        <Button variant="outline" onClick={() => setConfirm("start")}>Start now…</Button>
+                        <Button size="sm" variant="outline" onClick={() => setConfirm("start")}>
+                            <PlayIcon />
+                            Start now…
+                        </Button>
                     )}
                     {lifecycle === "expired" && (
-                        <>
-                            <Button variant="outline" onClick={rerun}>Rerun as new quest</Button>
-                            <Button variant="outline" onClick={resume}>Reopen for {QUEST_EXTENSION_DAYS} days</Button>
-                        </>
+                        <Button size="sm" variant="outline" onClick={rerun}>
+                            <CopyIcon />
+                            Rerun
+                        </Button>
                     )}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button size="icon-sm" variant="outline" aria-label="More actions">
+                                <DotsThreeIcon weight="bold" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                            {lifecycle === "expired" ? (
+                                <DropdownMenuItem onClick={resume}>
+                                    <ArrowCounterClockwiseIcon /> Reopen for {QUEST_EXTENSION_DAYS} days
+                                </DropdownMenuItem>
+                            ) : (
+                                <DropdownMenuItem onClick={rerun}>
+                                    <CopyIcon /> {lifecycle === "active" ? "Rerun as new quest" : "Copy as new quest"}
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    void navigator.clipboard.writeText(`${quest.quest_id}`);
+                                    toast.success("Quest ID copied");
+                                }}
+                            >
+                                <HashIcon /> Copy quest ID
+                            </DropdownMenuItem>
+                            {lifecycle === "active" && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem variant="destructive" onClick={() => setConfirm("end")}>
+                                        <StopCircleIcon /> End now…
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
 
@@ -80,7 +133,7 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
                 <span className="text-muted-foreground">#{quest.quest_id}</span>
             </div>
 
-            <p className="max-w-[72ch] text-[15px] leading-relaxed text-muted-foreground">
+            <p className="max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
                 {quest.description || "No description yet."}
             </p>
 

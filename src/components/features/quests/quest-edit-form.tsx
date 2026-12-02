@@ -28,6 +28,8 @@ interface QuestEditFormProps {
     onSaved?: (quest: QuestOut) => void
     /** Reports whether the form has unsaved changes, e.g. so a dialog can warn before closing. */
     onDirtyChange?: (dirty: boolean) => void
+    /** In a fixed-height container (the editor dialog): the fields scroll and the footer stays at the bottom. */
+    docked?: boolean
 }
 
 function createObjective(index: number): ObjectiveFormValues {
@@ -45,7 +47,7 @@ function createObjective(index: number): ObjectiveFormValues {
     }
 }
 
-export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyChange}: QuestEditFormProps) {
+export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyChange, docked = false}: QuestEditFormProps) {
     const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
     const everthornMember = useEverthornMember();
     const navigate = useNavigate();
@@ -127,14 +129,14 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
     return (
         <form
             id="quest-editor"
-            className={'flex flex-col'}
+            className={docked ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col'}
             onSubmit={async (e) => {
                 e.preventDefault()
                 e.stopPropagation()
                 await form.handleSubmit()
             }}
         >
-            <div className={'flex flex-col gap-3 pb-3'}>
+            <div className={docked ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-6' : 'flex flex-col gap-3 pb-3'}>
                 <form.AppField
                     name="title"
                     children={(field) => <field.QuestTitleField />}
@@ -237,6 +239,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
 
                     return (
                         <QuestFormFooter
+                            docked={docked}
                             isEditing={Boolean(quest)}
                             submitStatus={submitStatus}
                             formValues={form.state.values}

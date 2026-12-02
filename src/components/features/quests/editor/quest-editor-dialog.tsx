@@ -100,13 +100,14 @@ function QuestEditorProvider({ children }: { children: React.ReactNode }) {
                             </Button>
                         </DialogClose>
                     </div>
-                    <div data-slot="quest-editor-body" className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                    <div data-slot="quest-editor-body" className="flex min-h-0 flex-1 flex-col">
                         {session && (
                             <QuestEditorContent
                                 key={session.key}
                                 target={session.target}
                                 onSaved={handleSaved}
                                 onDirtyChange={handleDirtyChange}
+                                docked
                             />
                         )}
                     </div>

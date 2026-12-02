@@ -28,9 +28,11 @@ interface QuestEditorContentProps {
     onSaved?: (quest: QuestOut) => void;
     /** Reports unsaved changes, e.g. so a dialog can warn before closing. */
     onDirtyChange?: (dirty: boolean) => void;
+    /** Fill a fixed-height container, with the fields scrolling and the footer at the bottom. */
+    docked?: boolean;
 }
 
-type EditorCallbacks = Pick<QuestEditorContentProps, "onSaved" | "onDirtyChange">;
+type EditorCallbacks = Pick<QuestEditorContentProps, "onSaved" | "onDirtyChange" | "docked">;
 
 /** Loads whatever the editor needs and wires the save to the right endpoint. */
 function QuestEditorContent({ target, ...callbacks }: QuestEditorContentProps) {
@@ -67,7 +69,7 @@ function DuplicateQuest({
     if (isLoading) return <Spinner />;
 
     if (isError || !source) {
-        return <p className="text-sm text-muted-foreground">Couldn't load the quest to copy. Close this and try again.</p>;
+        return <p className="p-4 text-sm text-muted-foreground sm:p-6">Couldn't load the quest to copy. Close this and try again.</p>;
     }
 
     const base = convertApiToZod(source);

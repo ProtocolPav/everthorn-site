@@ -35,6 +35,11 @@ interface QuestFormFooterProps {
     createLabel?: string
     /** Extra buttons shown before the JSON tools, e.g. a preview action. */
     extraActions?: ReactNode
+    /**
+     * Docked: the footer is the last row of a fixed-height layout (the editor
+     * dialog) instead of sticking to the bottom of a scrolling page.
+     */
+    docked?: boolean
 }
 
 export function QuestFormFooter({
@@ -45,6 +50,7 @@ export function QuestFormFooter({
                                     validationErrors = [],
                                     createLabel = 'Create Quest',
                                     extraActions,
+                                    docked = false,
                                 }: QuestFormFooterProps) {
     const hasValidationErrors = validationErrors.length > 0
     const isLoading = submitStatus === 'loading'
@@ -55,7 +61,15 @@ export function QuestFormFooter({
     const successLabel = isEditing ? 'Saved' : 'Created'
 
     return (
-        <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-4 border-t bg-background/80 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:-mb-6 sm:px-6">
+        <div
+            data-slot="quest-form-footer"
+            className={cn(
+                'flex items-center justify-between gap-4 border-t px-4 py-3 sm:px-6',
+                docked
+                    ? 'shrink-0 bg-background'
+                    : 'sticky bottom-0 -mx-4 -mb-4 bg-background/80 backdrop-blur-sm sm:-mx-6 sm:-mb-6',
+            )}
+        >
             <div className="flex min-w-0 items-center gap-3">
                 <Button
                     type="submit"

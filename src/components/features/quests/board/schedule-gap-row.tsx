@@ -35,11 +35,11 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
     return (
         <div
             data-slot="schedule-gap-row"
-            className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,20.875rem)] items-center gap-[18px] bg-rose-500/5 px-5 py-3.5"
+            className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,20rem)] items-center gap-4 bg-rose-500/5 px-4 py-2.5"
         >
             <div>
-                <p className="font-bold text-rose-700 dark:text-rose-300">Nothing planned from {from}</p>
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Nothing planned from {from}</p>
+                <p className="text-xs text-muted-foreground">
                     {suggestion
                         ? `Last year ${suggestion.title} ran at this time${
                               suggestionStats ? ` and ${suggestionStats.total_accepts.toLocaleString()} players took it` : ""
@@ -47,7 +47,7 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
                         : "Players will have no quest to take."}
                 </p>
             </div>
-            <div className="relative h-[22px] rounded-[5px] bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
+            <div className="relative h-[18px] rounded bg-muted/60" role="img" aria-label={`No quest planned after ${from}`}>
                 <span
                     className="absolute inset-y-0 right-0 rounded-md bg-[repeating-linear-gradient(45deg,rgb(244_63_94/0.45)_0_3px,transparent_3px_7px)]"
                     style={{ left: `${gap.left * 100}%` }}

@@ -11,7 +11,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
+import { SegmentedControl } from "@/components/common/segmented-control.tsx";
 import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
@@ -262,18 +262,26 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer }: NowAn
         <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
                 <h2 id="now-and-next-heading" className="text-sm font-semibold tracking-normal">Now and next</h2>
-                <FilterMenu
+                <SegmentedControl
                     label="Show"
                     value={filter}
                     onChange={onFilterChange}
-                    options={chips.map((chip) => ({ value: chip.value, label: chip.label, hint: groups[chip.value].length }))}
-                    badge={
-                        filter !== "attention" && groups.attention.length > 0 ? (
-                            <span className="rounded-full bg-rose-500/15 px-1.5 text-[11px] font-semibold tabular-nums text-rose-700 dark:text-rose-300">
-                                {groups.attention.length}
+                    options={chips.map((chip) => ({
+                        value: chip.value,
+                        label: chip.label,
+                        suffix: (
+                            <span
+                                className={cn(
+                                    "tabular-nums",
+                                    chip.value === "attention" && groups.attention.length > 0
+                                        ? "font-semibold text-rose-700 dark:text-rose-300"
+                                        : "font-normal text-muted-foreground",
+                                )}
+                            >
+                                {groups[chip.value].length}
                             </span>
-                        ) : undefined
-                    }
+                        ),
+                    }))}
                 />
                 <span className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />Live</span>

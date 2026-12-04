@@ -22,6 +22,7 @@ import {
 
 import {events} from "@/config/events"
 import {NotFoundScreen} from "@/components/errors/not-found.tsx";
+import {EventSchedule} from "@/components/features/events/event-schedule.tsx";
 
 export const Route = createFileRoute('/_main/events/$slug')({
     component: EventPage,
@@ -261,6 +262,11 @@ function EventPage() {
                     </ul>
                 </div>
 
+                {/* Schedule */}
+                {event.schedule && event.schedule.steps.length > 0 && (
+                    <EventSchedule steps={event.schedule.steps} title={event.schedule.title}/>
+                )}
+
                 {/* Extra Info — Timeline */}
                 {event.extraInfo && event.extraInfo.length > 0 && (
                     <div>
@@ -285,7 +291,7 @@ function EventPage() {
                 {event.customCards &&
                     event.customCards.map((c) => {
                         return (
-                            <div>
+                            <div key={c.sectionTitle}>
                                 <h2 className="text-xl font-bold mb-4">{c.sectionTitle}</h2>
                                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {c.cards.map((card, index) => (

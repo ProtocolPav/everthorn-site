@@ -19,6 +19,7 @@ import {
     DiscIcon,
     ShieldIcon,
     FishIcon, CrownIcon, WallIcon, PeaceIcon, ArrowsInIcon, ArrowsOutIcon, FrameCornersIcon, HammerIcon,
+    GavelIcon, GiftIcon, EyeIcon, ChatsCircleIcon, HandCoinsIcon, QuestionIcon, SnowflakeIcon,
 } from "@phosphor-icons/react"
 
 import {
@@ -29,6 +30,15 @@ import {
     MedalIcon,
     ShellIcon
 } from "lucide-react";
+
+export interface EventScheduleStep {
+    title: string;
+    opens: Date;
+    closes?: Date;
+    description?: string;
+    /** Show only the date for `opens`, when no exact time was announced */
+    dateOnly?: boolean;
+}
 
 export interface EventData {
     slug: string;
@@ -85,9 +95,172 @@ export interface EventData {
         src: string;
         alt: string;
     }[];
+    schedule?: {
+        title?: string;
+        steps: EventScheduleStep[];
+    };
 }
 
 export const events: EventData[] = [
+    {
+        slug: "storage-wars",
+        title: "Santa's Workshop Storage Wars",
+        startTime: new Date("2026-12-13T00:00:00+00:00"),
+        endTime: new Date("2026-12-31T17:00:00+00:00"),
+        image: "/events/storage-wars-2026.png",
+        description: "Santa's Workshop is full of sealed sacks from every holiday. Peer inside, bid in Quartz, and take home whatever's in the sacks you win.",
+        teaserText: "Sacks of holiday goodies, sealed with magic. Look inside from the 13th, bid from the 19th.",
+        inWorld: true,
+        teams: 0,
+        rewardTeaser: "Holiday sacks, plus something elf Lumi left behind",
+        hidden: false,
+        clickable: true,
+
+        stats: [
+            { icon: MapPinIcon, label: "Workshop Dock", value: "-24, -2725", color: "text-red-500" },
+            { icon: DiamondIcon, label: "Currency", value: "Quartz", color: "text-sky-400" },
+            { icon: SparkleIcon, label: "Quest Crystal", value: "= 500 Quartz", color: "text-purple-400" },
+            { icon: ChatsCircleIcon, label: "Bids", value: "Discord Events", color: "text-indigo-400" },
+        ],
+
+        about: [
+            "Take the dock at -24, -2725 to reach Santa's Workshop",
+            "Every sack in the workshop is a lot. Peer down into it to see what's inside",
+            "Look, but don't touch. The magic only lifts for the winners",
+            "Lots open in three rounds. Each opens and closes at 17:00 UTC",
+            "Bid in Quartz crystals. Quest Crystals count as 500 Quartz each",
+            "Bell opens a thread in Discord Events for every sack. Ask questions and post bids there",
+        ],
+
+        schedule: {
+            title: "Bidding Schedule",
+            steps: [
+                {
+                    title: "The workshop opens for viewing",
+                    opens: new Date("2026-12-13T00:00:00+00:00"),
+                    dateOnly: true,
+                    description: "Head to the dock and look through every sack before bidding starts. The workshop stays open until the last lot closes.",
+                },
+                {
+                    title: "First lots",
+                    opens: new Date("2026-12-19T17:00:00+00:00"),
+                    closes: new Date("2026-12-23T17:00:00+00:00"),
+                    description: "Bidding opens on the first group of sacks.",
+                },
+                {
+                    title: "Second lots",
+                    opens: new Date("2026-12-23T17:00:00+00:00"),
+                    closes: new Date("2026-12-28T17:00:00+00:00"),
+                    description: "The first lots close as the second group of sacks opens.",
+                },
+                {
+                    title: "Final lot",
+                    opens: new Date("2026-12-28T17:00:00+00:00"),
+                    closes: new Date("2026-12-31T17:00:00+00:00"),
+                    description: "One last sack. Bidding ends for good when it closes.",
+                },
+            ],
+        },
+
+        customCards: [
+            {
+                sectionTitle: "How Bidding Works",
+                cards: [
+                    {
+                        icon: EyeIcon,
+                        title: "Peek inside",
+                        subtitle: "At the workshop",
+                        description: "Every sack is open at the top. Peer down into it to see the goodies. They're sealed by magic, so you can't take anything out.",
+                        color: "text-purple-400",
+                    },
+                    {
+                        icon: GavelIcon,
+                        title: "Bid in the thread",
+                        subtitle: "Discord Events",
+                        description: "Bell opens one thread per sack. Post your questions and your bid quantity in that sack's thread.",
+                        color: "text-indigo-400",
+                    },
+                    {
+                        icon: HandCoinsIcon,
+                        title: "Have it ready",
+                        subtitle: "When bidding closes",
+                        description: "Your payment must be ready the moment the lot closes. Bell might be a little late collecting, but you'd better be good for it.",
+                        color: "text-amber-500",
+                    },
+                ],
+            },
+        ],
+
+        rewards: [
+            {
+                title: "Holiday Sacks",
+                icon: GiftIcon,
+                color: "text-red-500",
+                items: [
+                    "Sacks packed with goodies from holidays all year round",
+                    "Everything in a sack goes to the person who wins it",
+                ],
+            },
+            {
+                title: "Lumi's Leftover",
+                icon: QuestionIcon,
+                color: "text-purple-400",
+                items: [
+                    "Word is elf Lumi left something in the workshop",
+                    "Look around carefully to find it",
+                ],
+            },
+            {
+                title: "What Counts as Payment",
+                icon: SnowflakeIcon,
+                color: "text-sky-400",
+                items: [
+                    "Quartz crystals",
+                    "Quest Crystals, worth 500 Quartz each",
+                ],
+            },
+        ],
+
+        rules: {
+            allowed: [
+                "Looking into every sack as often as you like",
+                "Asking questions about a sack in its Discord thread",
+                "Paying with Quest Crystals at 500 Quartz each",
+            ],
+            disallowed: [
+                "Paying with Nether Quartz Ore or Quartz blocks. Only the crystals count",
+                "Bidding more than you can pay when the lot closes",
+                "Trying to break the magic to take items out early",
+            ],
+        },
+
+        faq: [
+            {
+                question: "Where is the workshop?",
+                answer: "There's a dock at -24, -2725 that takes you to Santa's Workshop. The sacks are inside.",
+            },
+            {
+                question: "When can I bid?",
+                answer: "You can look from the 13th. The first lots open on December 19 at 17:00 UTC, the second lots on December 23 and the final lot on December 28, each at 17:00 UTC. The final lot closes on December 31 at 17:00 UTC. The schedule on this page shows these in your own time zone.",
+            },
+            {
+                question: "What do I pay with?",
+                answer: "Quartz, meaning the crystals. Not the ore in the Netherrack, and not Quartz blocks. Quest Crystals also count, at 500 Quartz each.",
+            },
+            {
+                question: "How do I place a bid?",
+                answer: "Bell opens a thread in Discord Events for each sack. Post your bid quantity in that sack's thread. Questions go there too.",
+            },
+            {
+                question: "When do I have to pay?",
+                answer: "As soon as bidding on your lot closes, so have it ready. Bell might be a little late picking it up.",
+            },
+            {
+                question: "Can I take something out of a sack to look at it?",
+                answer: "No. The sacks are sealed by magic, which only lifts for the winners. You can see everything by peering in from above.",
+            },
+        ],
+    },
     {
         slug: "halloween-raffle",
         title: "Halloween Raffle",

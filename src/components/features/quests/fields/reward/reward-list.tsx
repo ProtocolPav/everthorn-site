@@ -1,7 +1,6 @@
 import { withQuestForm } from "@/components/features/quests/quest-form.ts";
 import { QuestFormValues } from "@/lib/schemas/quest-form.tsx";
-import { BalanceRewardCard } from "@/components/features/quests/fields/reward/balance-reward-card.tsx";
-import { ItemRewardCard } from "@/components/features/quests/fields/reward/item-reward-card.tsx";
+import { ObjectiveRewardCard } from "@/components/features/quests/fields/reward/objective-reward-card.tsx";
 
 export const RewardList = withQuestForm({
     defaultValues: {} as QuestFormValues,
@@ -17,29 +16,15 @@ export const RewardList = withQuestForm({
             >
                 {(field) => (
                     <div className="flex flex-wrap gap-1.5 items-stretch">
-                        {field.state.value?.map((reward, rewardIndex) => {
-                            if (reward.isBalance) {
-                                return (
-                                    <BalanceRewardCard
-                                        key={`balance-${rewardIndex}`}
-                                        form={form}
-                                        objectiveIndex={objectiveIndex}
-                                        rewardIndex={rewardIndex}
-                                        onRemove={() => field.removeValue(rewardIndex)}
-                                    />
-                                );
-                            }
-
-                            return (
-                                <ItemRewardCard
-                                    key={`item-${rewardIndex}`}
-                                    form={form}
-                                    objectiveIndex={objectiveIndex}
-                                    rewardIndex={rewardIndex}
-                                    onRemove={() => field.removeValue(rewardIndex)}
-                                />
-                            );
-                        })}
+                        {field.state.value?.map((reward, rewardIndex) => (
+                            <ObjectiveRewardCard
+                                key={`${reward.isBalance ? "balance" : "item"}-${rewardIndex}`}
+                                form={form}
+                                objectiveIndex={objectiveIndex}
+                                rewardIndex={rewardIndex}
+                                onRemove={() => field.removeValue(rewardIndex)}
+                            />
+                        ))}
                     </div>
                 )}
             </form.AppField>

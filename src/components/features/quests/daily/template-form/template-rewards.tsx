@@ -68,10 +68,10 @@ function RewardOptionEditor({
                     />
                 </Field>
                 <Field className="flex-1">
-                    <FieldLabel className="text-xs text-muted-foreground">Display Name</FieldLabel>
+                    <FieldLabel className="text-xs text-muted-foreground">Quest list label</FieldLabel>
                     <Input
                         value={reward.display_name ?? ""}
-                        placeholder="Shows up in Quest UI"
+                        placeholder="Shown instead of the item name"
                         onChange={(e) => onChange({ ...reward, display_name: e.target.value === "" ? null : e.target.value })}
                     />
                 </Field>

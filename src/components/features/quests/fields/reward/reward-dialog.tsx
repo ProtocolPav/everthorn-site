@@ -20,7 +20,6 @@ import type { RewardFormValues } from "@/lib/schemas/quest-form.tsx";
 import { cn } from "@/lib/utils.ts";
 
 const COUNT_PRESETS = [1, 8, 16, 32, 64];
-const COUNT_MAX = 64;
 const NUGS_PRESETS = Array.from({ length: NUGS_USUAL_MAX - NUGS_USUAL_MIN + 1 }, (_, i) => NUGS_USUAL_MIN + i);
 
 type RewardKind = "item" | "balance";
@@ -90,8 +89,8 @@ function RewardDialogBody({
     const nugs = /^\d+$/.test(nugsText.trim()) ? Number(nugsText.trim()) : null;
     const itemErrors = {
         item: !itemDraft.item ? "Pick an item" : null,
-        count: itemDraft.count == null || !Number.isInteger(itemDraft.count) || itemDraft.count < 1 || itemDraft.count > COUNT_MAX
-            ? `Set a count from 1 to ${COUNT_MAX}`
+        count: itemDraft.count == null || !Number.isInteger(itemDraft.count) || itemDraft.count < 1
+            ? "Set a whole number of 1 or more"
             : null,
     };
     const nugsError = nugs == null || nugs < 1 ? "Enter a whole number of 1 or more" : null;
@@ -328,9 +327,8 @@ function ItemRewardForm({ draft, onChange, errors, statistics }: ItemRewardFormP
                             id="reward-count"
                             type="number"
                             min={1}
-                            max={COUNT_MAX}
                             aria-invalid={errors.count != null}
-                            className="h-9 w-14 border-0 text-center font-semibold shadow-none focus-visible:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                            className="h-9 w-20 border-0 text-center font-semibold shadow-none focus-visible:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                             value={draft.count ?? ""}
                             onChange={(e) => setCount(e.target.value === "" ? null : Number(e.target.value))}
                         />
@@ -339,8 +337,7 @@ function ItemRewardForm({ draft, onChange, errors, statistics }: ItemRewardFormP
                             variant="ghost"
                             size="icon"
                             aria-label="Increase count"
-                            disabled={count >= COUNT_MAX}
-                            onClick={() => setCount(Math.min(COUNT_MAX, count + 1))}
+                            onClick={() => setCount(count + 1)}
                         >
                             <PlusIcon />
                         </Button>

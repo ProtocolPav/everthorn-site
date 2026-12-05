@@ -1,7 +1,7 @@
 import React, { useState, type ReactNode } from "react";
 import { RFeature, RLayerVector, RMap, useOL } from "rlayers";
 import type { MapBrowserEvent } from "ol";
-import { Circle, Point } from "ol/geom";
+import { Circle, LineString, Point } from "ol/geom";
 import DoubleClickZoom from "ol/interaction/DoubleClickZoom";
 import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
@@ -9,7 +9,17 @@ import type { Extent } from "ol/extent";
 import { WorldTileLayer } from "@/components/features/map/tile-layer.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
 import { fromLegacyZoom, minecraftViewProjection } from "@/lib/map-projections.ts";
-import { PICKER_PALETTES, createPickerBlockStyle, createPickerCircleStyle } from "@/lib/map-styles.tsx";
+import {
+    PICKER_PALETTES,
+    PICKER_RADIUS_LINE_STYLE,
+    PICKER_REFERENCE_AREA_STYLE,
+    createPickerBlockStyle,
+    createPickerCircleStyle,
+    createPickerRadiusLabelStyle,
+    createPickerReferencePointStyle,
+    ensureMapFonts,
+} from "@/lib/map-styles.tsx";
+import type { MapReference } from "@/components/features/map/map-references.tsx";
 
 export type PickerMode = "point" | "circle";
 
@@ -56,9 +66,10 @@ interface SelectionToolProps {
     value: MapArea | null;
     onChange: (value: MapArea | null) => void;
     onHover: (point: MapPoint | null) => void;
+    onDrawingRadius: (radius: number | null) => void;
 }
 
-function SelectionTool({ mode, value, onChange, onHover }: SelectionToolProps) {
+function SelectionTool({ mode, value, onChange, onHover, onDrawingRadius }: SelectionToolProps) {
     const { map } = useOL();
     const [anchor, setAnchor] = useState<MapPoint | null>(null);
     const [hover, setHover] = useState<MapPoint | null>(null);
@@ -121,13 +132,29 @@ function SelectionTool({ mode, value, onChange, onHover }: SelectionToolProps) {
     }, [map]);
 
     const drawingRadius = anchor && hover ? Math.max(1, distance(anchor, toBlock(hover))) : 0;
+    // What a click here would save: the same rounding as handleClick
+    const shownRadius = anchor && hover ? Math.max(1, Math.round(distance(anchor, toBlock(hover)))) : null;
+
+    React.useEffect(() => {
+        onDrawingRadius(shownRadius);
+    }, [shownRadius, onDrawingRadius]);
 
     return (
         <RLayerVector zIndex={10}>
             {anchor && (
                 <>
                     {hover && (
-                        <RFeature geometry={new Circle(blockCentre(anchor), drawingRadius)} style={DRAWING_STYLE} />
+                        <>
+                            <RFeature geometry={new Circle(blockCentre(anchor), drawingRadius)} style={DRAWING_STYLE} />
+                            <RFeature
+                                geometry={new LineString([blockCentre(anchor), blockCentre(toBlock(hover))])}
+                                style={PICKER_RADIUS_LINE_STYLE}
+                            />
+                            <RFeature
+                                geometry={new Point(blockCentre(toBlock(hover)))}
+                                style={createPickerRadiusLabelStyle(shownRadius ?? 1)}
+                            />
+                        </>
                     )}
                     <RFeature geometry={new Point(blockCentre(anchor))} style={ANCHOR_STYLE} />
                 </>
@@ -144,17 +171,50 @@ function SelectionTool({ mode, value, onChange, onHover }: SelectionToolProps) {
     );
 }
 
+/** Faded markers for points and areas placed elsewhere in the form. */
+function ReferenceLayer({ references }: { references: MapReference[] }) {
+    const [, setFontsLoaded] = useState(false);
+
+    // Labels are drawn on a canvas, so redraw them once the Minecraft font is ready
+    React.useEffect(() => {
+        let cancelled = false;
+        void ensureMapFonts().then(() => !cancelled && setFontsLoaded(true));
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    return (
+        <RLayerVector zIndex={5}>
+            {references.map((reference, index) => (
+                <React.Fragment key={index}>
+                    {reference.radius > 0 && (
+                        <RFeature geometry={new Circle(blockCentre(reference), reference.radius)} style={PICKER_REFERENCE_AREA_STYLE} />
+                    )}
+                    <RFeature geometry={new Point(blockCentre(reference))} style={createPickerReferencePointStyle(reference.label)} />
+                </React.Fragment>
+            ))}
+        </RLayerVector>
+    );
+}
+
 interface LocationPickerMapProps {
     mode: PickerMode;
     layer: string;
     value: MapArea | null;
     onChange: (value: MapArea | null) => void;
-    /** Rendered above the map, e.g. the dialog's floating controls. Gets the block under the cursor. */
-    children?: (hover: MapPoint | null) => ReactNode;
+    /** Points and areas placed elsewhere, drawn faded so new ones can be placed relative to them. */
+    references?: MapReference[];
+    /**
+     * Rendered above the map, e.g. the dialog's floating controls. Gets the block under the cursor
+     * and, while an area is being drawn, the radius a click would set.
+     */
+    children?: (hover: MapPoint | null, drawingRadius: number | null) => ReactNode;
 }
 
-function LocationPickerMap({ mode, layer, value, onChange, children }: LocationPickerMapProps) {
+function LocationPickerMap({ mode, layer, value, onChange, references = [], children }: LocationPickerMapProps) {
     const [hover, setHover] = useState<MapPoint | null>(null);
+    const [drawingRadius, setDrawingRadius] = useState<number | null>(null);
 
     // Open centred on the current area, or on spawn when there is none yet
     const [initialFit] = useState<Extent | undefined>(() => {
@@ -173,9 +233,16 @@ function LocationPickerMap({ mode, layer, value, onChange, children }: LocationP
             >
                 <MapViewSetup center={[0, 0]} zoom={EMPTY_ZOOM} fit={initialFit} />
                 <WorldTileLayer layer={layer} />
-                <SelectionTool mode={mode} value={value} onChange={onChange} onHover={setHover} />
+                {references.length > 0 && <ReferenceLayer references={references} />}
+                <SelectionTool
+                    mode={mode}
+                    value={value}
+                    onChange={onChange}
+                    onHover={setHover}
+                    onDrawingRadius={setDrawingRadius}
+                />
             </RMap>
-            {children?.(hover && toBlock(hover))}
+            {children?.(hover && toBlock(hover), drawingRadius)}
         </div>
     );
 }

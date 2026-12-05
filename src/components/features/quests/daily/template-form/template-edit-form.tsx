@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState, type SyntheticEvent } from "react";
-import { revalidateLogic } from "@tanstack/react-form";
+import { useCallback, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button.tsx";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
 import { QuestFormFooter, type SubmitStatus } from "@/components/features/quests/footer/quest-form-footer.tsx";
+import { collectObjectiveReferences, MapReferencesProvider } from "@/components/features/map/map-references.tsx";
 import { useTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
 import { TemplateMetaBadges } from "@/components/features/quests/daily/template-form/template-meta-badges.tsx";
 import { TemplateObjectiveCard } from "@/components/features/quests/daily/template-form/template-objective-card.tsx";
@@ -145,7 +146,16 @@ export function TemplateEditForm({ template, defaultValues, onSubmit, otherEnabl
         document.getElementById(at.name)?.focus();
     }
 
+    // Every point and area in the template, so each map picker can show the others for reference
+    const targets = useStore(form.store, (state) => state.values.targets);
+    const customizations = useStore(form.store, (state) => state.values.customizations);
+    const mapReferences = useMemo(
+        () => collectObjectiveReferences([{ targets, customizations }]),
+        [targets, customizations],
+    );
+
     return (
+        <MapReferencesProvider references={mapReferences}>
         <form
             id="template-editor"
             className="flex flex-col"
@@ -253,5 +263,6 @@ export function TemplateEditForm({ template, defaultValues, onSubmit, otherEnabl
                 )}
             </form.Subscribe>
         </form>
+        </MapReferencesProvider>
     );
 }

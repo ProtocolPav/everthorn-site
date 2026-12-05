@@ -33,6 +33,7 @@ import type {
 import type {
   AbandonActiveQuestProgressV1GuildsMeQuestsProgressUserThornyIdActiveDeleteParams,
   GetActiveQuestProgressV1GuildsMeQuestsProgressUserThornyIdActiveGetParams,
+  GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams,
   HTTPValidationError,
   ListQuestsV1GuildsMeQuestsGetParams,
   QuestIn,
@@ -41,7 +42,8 @@ import type {
   QuestProgressOut,
   QuestProgressUpdate,
   QuestStatisticsOut,
-  QuestUpdate
+  QuestUpdate,
+  RewardStatisticsOut
 } from '../model';
 
 import { nexuscoreFetcher } from '../../../lib/nexuscore-fetcher.ts';
@@ -352,6 +354,140 @@ export const invalidateListQuestsV1GuildsMeQuestsGet = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: getListQuestsV1GuildsMeQuestsGetQueryKey(params) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetUrl = (params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["items","quest_types"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/guilds/me/quests/rewards/statistics?${stringifiedParams}` : `/v1/guilds/me/quests/rewards/statistics`
+}
+
+/**
+ * Get Reward Statistics
+ *
+ * Returns how much of each reward (every item, plus Nugs) players have received from quests:
+ * all time, in a recent window, against a baseline of earlier windows, and per week.
+ * A reward counts as given when the objective it belongs to was completed.
+ *
+ * Also returns how large Nugs rewards usually are, per objective and per quest type.
+ * Useful when choosing rewards, so admins can avoid ones that have been handed out a lot lately.
+ * @summary Get Reward Statistics
+ */
+export const getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet = async (params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<RewardStatisticsOut> => {
+
+  return nexuscoreFetcher<RewardStatisticsOut>(getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryKey = (params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams,) => {
+    return [
+    `/v1/guilds/me/quests/rewards/statistics`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryOptions = <TData = Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError = ErrorType<HTTPValidationError>>(params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>> = ({ signal }) => getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn,   staleTime: 300000, gcTime: Infinity, refetchOnWindowFocus: false,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryResult = NonNullable<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>>
+export type GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryError = ErrorType<HTTPValidationError>
+
+
+export function useGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet<TData = Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError = ErrorType<HTTPValidationError>>(
+ params: undefined |  GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>,
+          TError,
+          Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet<TData = Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>,
+          TError,
+          Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet<TData = Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Reward Statistics
+ */
+
+export function useGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet<TData = Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError = ErrorType<HTTPValidationError>>(
+ params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get Reward Statistics
+ */
+export const invalidateGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGet = async (
+ queryClient: QueryClient, params?: GetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: getGetRewardStatisticsV1GuildsMeQuestsRewardsStatisticsGetQueryKey(params) }, options);
 
   return queryClient;
 }

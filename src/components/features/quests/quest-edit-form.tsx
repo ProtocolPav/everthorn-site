@@ -10,7 +10,7 @@ import {QuestObjectiveCard} from "@/components/features/quests/fields/objective.
 import {LockSimpleIcon, PlusIcon} from "@phosphor-icons/react";
 import {Sortable, SortableContent, SortableItem} from "@/components/ui/sortable.tsx";
 import {arrayMove} from "@dnd-kit/sortable";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {useEverthornMember} from "@/hooks/use-everthorn-member.ts";
 import {QuestFormFooter, SubmitStatus} from "@/components/features/quests/footer/quest-form-footer.tsx";
 import {useNavigate} from "@tanstack/react-router";
@@ -18,6 +18,7 @@ import {QuestOut} from "@/api/nexuscore/model";
 import {getSubmitErrorMessage} from "@/lib/quest-orval-errors.ts";
 import {getValidationErrors} from "@/lib/quest-form-errors.ts";
 import {DAILY_QUEST_TYPE} from "@/config/quests/constants.ts";
+import {collectObjectiveReferences, MapReferencesProvider} from "@/components/features/map/map-references.tsx";
 
 interface QuestEditFormProps {
     quest?: QuestOut
@@ -113,6 +114,13 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
         },
     })
 
+    // Every point and area in the quest, so each map picker can show the others for reference
+    const objectives = useStore(form.store, (state) => state.values.objectives)
+    const mapReferences = useMemo(
+        () => collectObjectiveReferences(objectives ?? [], (index) => `Objective ${index + 1}`),
+        [objectives],
+    )
+
     const isDirty = useStore(form.store, (state) => state.isDirty && submitStatus !== 'success')
     useEffect(() => {
         onDirtyChange?.(isDirty)
@@ -127,6 +135,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
     }, [form]);
 
     return (
+        <MapReferencesProvider references={mapReferences}>
         <form
             id="quest-editor"
             className={docked ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col'}
@@ -252,5 +261,6 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                 }}
             </form.Subscribe>
         </form>
+        </MapReferencesProvider>
     )
 }

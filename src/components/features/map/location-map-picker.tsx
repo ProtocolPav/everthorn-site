@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DEFAULT_LAYERS } from "@/config/map-defaults.ts";
 import { cn } from "@/lib/utils.ts";
 import type { MapArea } from "@/components/features/map/location-picker-map.tsx";
+import { useMapReferences, type MapReference } from "@/components/features/map/map-references.tsx";
 
 // OpenLayers touches `window` on import, so the map only loads in the browser once the dialog opens
 const LocationPickerMap = lazy(() =>
@@ -38,6 +39,30 @@ function MapPanel({ className, children }: { className?: string; children: React
     );
 }
 
+// Map layers and the dimension they show. The subway is in the overworld.
+const LAYER_DIMENSION: Record<string, string> = {
+    overworld: "minecraft:overworld",
+    subway: "minecraft:overworld",
+    nether: "minecraft:nether",
+    the_end: "minecraft:the_end",
+};
+
+/**
+ * The form's other points on this layer. The one being edited is left out: it is
+ * drawn as the selection, matched by its saved position (the first match only, so
+ * an identical spot elsewhere still shows).
+ */
+function otherReferences(references: MapReference[], layer: string, x?: number, z?: number, radius?: number): MapReference[] {
+    const dimension = LAYER_DIMENSION[layer] ?? LAYER_DIMENSION.overworld;
+    let skipped = false;
+    return references.filter((reference) => {
+        if (reference.dimension !== dimension) return false;
+        const isSelf = !skipped && reference.x === x && reference.z === z && reference.radius === (radius ?? 0);
+        if (isSelf) skipped = true;
+        return !isSelf;
+    });
+}
+
 function Readout({ axis, value, className }: { axis: string; value: number; className: string }) {
     return (
         <span className="inline-flex items-baseline gap-1.5">
@@ -55,6 +80,8 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
     const [open, setOpen] = useState(false);
     const [layer, setLayer] = useState(initialLayer);
     const [area, setArea] = useState<MapArea | null>(null);
+    const allReferences = useMapReferences();
+    const references = otherReferences(allReferences, layer, x, z, pointOnly ? 0 : radius);
 
     function handleOpenChange(next: boolean) {
         setOpen(next);
@@ -97,8 +124,14 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
                             </div>
                         }
                     >
-                        <LocationPickerMap mode={pointOnly ? "point" : "circle"} layer={layer} value={area} onChange={setArea}>
-                            {(hover) => (
+                        <LocationPickerMap
+                            mode={pointOnly ? "point" : "circle"}
+                            layer={layer}
+                            value={area}
+                            onChange={setArea}
+                            references={references}
+                        >
+                            {(hover, drawingRadius) => (
                                 <div className="pointer-events-none absolute inset-0 z-[1000] flex flex-col justify-between gap-3 p-3">
                                     {/* Top: what to do, and where you are */}
                                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -107,6 +140,12 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
                                                 {pointOnly ? "Place a waypoint" : "Choose an area"}
                                             </DialogTitle>
                                             <DialogDescription className="text-xs">{hint}</DialogDescription>
+                                            {references.length > 0 && (
+                                                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                    <span className="size-2 rounded-full border border-foreground/40 bg-foreground/50" />
+                                                    {references.length} other {references.length === 1 ? "spot" : "spots"} from this quest shown for reference
+                                                </p>
+                                            )}
                                         </MapPanel>
 
                                         <div className="flex items-center gap-2">
@@ -140,7 +179,12 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
 
                                     {/* Bottom: the choice so far, and what to do with it */}
                                     <MapPanel className="flex flex-wrap items-center justify-between gap-3 py-2 pl-4 pr-2">
-                                        {area ? (
+                                        {drawingRadius !== null ? (
+                                            <span className="text-sm text-muted-foreground">
+                                                <span className="font-minecraft-seven tabular-nums text-foreground">{drawingRadius}</span>{" "}
+                                                block radius, click to set it
+                                            </span>
+                                        ) : area ? (
                                             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
                                                 <Readout axis="X" value={area.x} className="text-red-500/80 dark:text-red-400/80" />
                                                 <Readout axis="Z" value={area.z} className="text-sky-600/80 dark:text-sky-400/80" />

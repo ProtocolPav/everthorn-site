@@ -1,6 +1,6 @@
 // OpenLayers styles for the live map.
 // Markers render on a canvas, so the old Leaflet HTML `divIcon`s are redrawn here pixel for pixel.
-import { Fill, Icon, Stroke, Style } from "ol/style";
+import { Circle as CircleStyle, Fill, Icon, Stroke, Style, Text } from "ol/style";
 import type { Region } from "./map-regions";
 
 const pixelRatio = () => (typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1));
@@ -328,6 +328,60 @@ export function createPickerCircleStyle(c: BlockPalette, drawing: boolean): Styl
         fill: new Fill({ color: withAlpha(c.fill, drawing ? 0.12 : 0.16) }),
     });
 }
+
+/** A faded circle for an area placed elsewhere in the form, shown for reference. */
+export const PICKER_REFERENCE_AREA_STYLE = new Style({
+    stroke: new Stroke({ color: "rgba(255,255,255,0.55)", width: 1.5, lineDash: [4, 4] }),
+    fill: new Fill({ color: "rgba(255,255,255,0.06)" }),
+});
+
+/** A faded dot and its label for a point placed elsewhere in the form. */
+export function createPickerReferencePointStyle(label: string): Style {
+    const key = `picker-ref:${label}`;
+    const cached = textStyleCache.get(key);
+    if (cached) return cached;
+
+    const style = new Style({
+        image: new CircleStyle({
+            radius: 4,
+            fill: new Fill({ color: "rgba(255,255,255,0.75)" }),
+            stroke: new Stroke({ color: "rgba(0,0,0,0.6)", width: 1.5 }),
+        }),
+        text: new Text({
+            text: label,
+            font: `12px ${FONT_SEVEN}`,
+            offsetY: -12,
+            fill: new Fill({ color: "rgba(255,255,255,0.85)" }),
+            stroke: new Stroke({ color: "rgba(0,0,0,0.75)", width: 3 }),
+        }),
+        zIndex: 5,
+    });
+    textStyleCache.set(key, style);
+    return style;
+}
+
+/** The live radius readout that follows the cursor while drawing an area. */
+export function createPickerRadiusLabelStyle(radius: number): Style {
+    return new Style({
+        text: new Text({
+            text: `${radius} ${radius === 1 ? "block" : "blocks"}`,
+            font: `13px ${FONT_SEVEN}`,
+            offsetX: 14,
+            offsetY: -14,
+            textAlign: "left",
+            padding: [3, 5, 1, 5],
+            fill: new Fill({ color: "#1a1400" }),
+            backgroundFill: new Fill({ color: PICKER_PALETTES.gold.fill }),
+            backgroundStroke: new Stroke({ color: PICKER_PALETTES.gold.edge, width: 2 }),
+        }),
+        zIndex: 20,
+    });
+}
+
+/** The line from the centre to the cursor while drawing an area. */
+export const PICKER_RADIUS_LINE_STYLE = new Style({
+    stroke: new Stroke({ color: PICKER_PALETTES.gold.fill, width: 1.5, lineDash: [2, 4] }),
+});
 
 // --- 5. POLYGONS -------------------------------------------------------------------------------
 

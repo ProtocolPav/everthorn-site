@@ -108,7 +108,7 @@ export const events: EventData[] = [
         startTime: new Date("2026-12-13T00:00:00+00:00"),
         endTime: new Date("2026-12-31T17:00:00+00:00"),
         image: "/events/storage-wars-2026.png",
-        description: "Santa's Workshop is full of sealed sacks from every holiday. Peer inside, bid in Quartz, and take home whatever's in the sacks you win.",
+        description: "Santa's Workshop is full of sealed sacks from every December holiday. Peer inside, bid in Quartz, and take home whatever's in the sacks you win.",
         teaserText: "Sacks of holiday goodies, sealed with magic. Look inside from the 13th, bid from the 19th.",
         inWorld: true,
         teams: 0,
@@ -197,7 +197,7 @@ export const events: EventData[] = [
                 icon: GiftIcon,
                 color: "text-red-500",
                 items: [
-                    "Sacks packed with goodies from holidays all year round",
+                    "Sacks packed with goodies from every December holiday, whichever ones you celebrate",
                     "Everything in a sack goes to the person who wins it",
                 ],
             },

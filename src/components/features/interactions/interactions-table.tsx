@@ -32,7 +32,7 @@ export function InteractionsTable({
         if (!isFetchingNextPage && hasNextPage) onFetchNextPage();
     }, [isFetchingNextPage, hasNextPage, onFetchNextPage]);
 
-    const loadingRef = useInfiniteScroll(loadMore, isFetchingNextPage, hasNextPage);
+    const loadingRef = useInfiniteScroll<HTMLTableRowElement>(hasNextPage, loadMore, interactions.length);
 
     return (
         <Card className="p-0 overflow-hidden">

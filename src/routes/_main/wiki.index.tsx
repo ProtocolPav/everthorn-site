@@ -122,13 +122,14 @@ function WikiBrowsePage() {
     }, [data, isDraftsTab, thornyUser?.thorny_id]);
 
     const handleLoadMore = useCallback(() => {
-        fetchNextPage();
-    }, [fetchNextPage]);
+        if (!isFetchingNextPage) fetchNextPage();
+    }, [fetchNextPage, isFetchingNextPage]);
 
-    const sentinelRef = useInfiniteScroll<HTMLDivElement>(
-        handleLoadMore,
-        isFetchingNextPage,
+    // Trigger on page count, not article count: the drafts filter can leave the list unchanged after a fetch.
+    const sentinelRef = useInfiniteScroll(
         hasNextPage,
+        handleLoadMore,
+        data?.pages.length ?? 0,
     );
 
     const handleSearchSubmit = () => {

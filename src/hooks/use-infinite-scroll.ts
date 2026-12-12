@@ -5,13 +5,13 @@ import { useEffect, useRef } from "react";
  * ScrollArea viewport (or the window). `trigger` should change whenever the
  * rendered list grows, so a short viewport keeps filling instead of stalling.
  */
-export function useInfiniteScroll(
+export function useInfiniteScroll<T extends HTMLElement = HTMLDivElement>(
     hasMore: boolean,
     onLoadMore: () => void,
     trigger: unknown,
     threshold = 600,
 ) {
-    const sentinelRef = useRef<HTMLDivElement | null>(null);
+    const sentinelRef = useRef<T | null>(null);
     const callbackRef = useRef(onLoadMore);
 
     useEffect(() => {

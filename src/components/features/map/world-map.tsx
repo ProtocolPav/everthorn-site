@@ -4,6 +4,7 @@ import { RMap, useOL } from "rlayers";
 
 import { ControlBar } from "@/components/features/map/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
+import { NativeZoomPreview, parseNativeZoomParam } from "@/components/features/map/controls/native-zoom-preview.tsx";
 import { WorldTileLayer } from "@/components/features/map/tile-layer.tsx";
 import type { Toggle } from "@/types/map-toggle";
 
@@ -50,6 +51,10 @@ export default function WorldMap() {
     const urlX = searchParams?.x ? Number(searchParams.x) : undefined;
     const urlZ = searchParams?.z ? Number(searchParams.z) : undefined;
     const urlZoom = searchParams?.zoom ? Number(searchParams.zoom) : undefined;
+
+    // Temporary: `?nativeZoom=6|7|8` caps the Geode tile levels requested, to preview dropping zoomin tiles
+    const urlNativeZoom = parseNativeZoomParam(searchParams?.nativeZoom);
+    const [nativeZoom, setNativeZoom] = React.useState(urlNativeZoom);
 
     // Set initial position based on URL params or default (Minecraft [x, z])
     const position: [number, number] = urlX !== undefined && urlZ !== undefined ? [urlX, urlZ] : [0, 0];
@@ -171,7 +176,7 @@ export default function WorldMap() {
             <MapViewSetup center={position} zoom={initialZoom} />
 
             <MapInteractionProvider>
-                <WorldTileLayer layer={activeLayerId} />
+                <WorldTileLayer layer={activeLayerId} maxNativeZoom={nativeZoom} />
 
                 <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -183,6 +188,7 @@ export default function WorldMap() {
                     online_players={online_players}
                 />
                 <EdgeZoomControl />
+                {nativeZoom !== undefined && <NativeZoomPreview value={nativeZoom} onChange={setNativeZoom} />}
                 <ContextMenu />
 
                 <PlayerLayer players={all_players} toggle={pintoggles[1]} currentlayer={activeLayerId} />

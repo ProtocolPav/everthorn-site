@@ -1,6 +1,7 @@
+import { useMemo } from "react";
 import { RLayerTile } from "rlayers";
 
-import { minecraftViewProjection, tileGrid } from "@/lib/map-projections.ts";
+import { createTileGrid, minecraftViewProjection, tileGrid } from "@/lib/map-projections.ts";
 
 function buildTileUrl(layer: string): string {
     // Tiles go through the /api/geode proxy route. In dev, use the production proxy.
@@ -10,15 +11,22 @@ function buildTileUrl(layer: string): string {
 
 interface WorldTileLayerProps {
     layer: string;
+    /** Highest tile zoom to request from Geode. Defaults to `MAP_ZOOM.maxNative`. */
+    maxNativeZoom?: number;
 }
 
-function WorldTileLayer({ layer }: WorldTileLayerProps) {
+function WorldTileLayer({ layer, maxNativeZoom }: WorldTileLayerProps) {
+    const grid = useMemo(
+        () => (maxNativeZoom === undefined ? tileGrid : createTileGrid(maxNativeZoom)),
+        [maxNativeZoom],
+    );
+
     return (
         <RLayerTile
-            // Re-mount on layer change so the old dimension's tiles never flash under the new one
-            key={layer}
+            // Re-mount on layer or tile-grid change so old tiles never flash under the new ones
+            key={`${layer}:${maxNativeZoom ?? "default"}`}
             url={buildTileUrl(layer)}
-            tileGrid={tileGrid}
+            tileGrid={grid}
             projection={minecraftViewProjection}
             // Crisp block pixels when upscaling past the native tile zoom
             noIterpolation={true}

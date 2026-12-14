@@ -82,12 +82,20 @@ function resolutionForZoom(zoom: number): number {
 /** View resolutions, index = OL zoom. Zoom 0 = 64 blocks/px … zoom 12 = 1/64 block/px. */
 export const VIEW_RESOLUTIONS = Array.from({ length: MAP_ZOOM.max + 1 }, (_, z) => resolutionForZoom(z));
 
+/**
+ * Tile grid that requests Geode tiles up to `maxNative` and has OpenLayers upscale that level
+ * when zoomed in further.
+ */
+export function createTileGrid(maxNative: number = MAP_ZOOM.maxNative): TileGrid {
+    return new TileGrid({
+        origin: [0, 0],
+        resolutions: VIEW_RESOLUTIONS.slice(0, maxNative + 1),
+        tileSize: 256,
+    });
+}
+
 /** Tile levels Geode serves (0…8). OpenLayers upscales level 8 when zoomed in further. */
-export const tileGrid = new TileGrid({
-    origin: [0, 0],
-    resolutions: VIEW_RESOLUTIONS.slice(0, MAP_ZOOM.maxNative + 1),
-    tileSize: 256,
-});
+export const tileGrid = createTileGrid();
 
 /** Soft pan constraint, the OL equivalent of Leaflet `maxBounds` + `maxBoundsViscosity`. */
 export const VIEW_EXTENT = EXTENT;

@@ -96,10 +96,24 @@ const UI_SPRITES = [
 ];
 
 /** Block textures used as slide backgrounds and grounds, by name under textures/blocks. */
+/**
+ * Textures the game colours at runtime by biome. Bedrock ships them grey, so
+ * the sync multiplies in the plains colour to match what players see.
+ */
+const GROUND_TINTS: Record<string, string> = {
+    grass_top: "#91BD59",
+};
+
 const GROUND_TEXTURES = [
     "dirt",
     "grass_top",
     "grass_side_carried",
+    // Concrete, for the playtime heat grid: one block, five colours, dark to bright.
+    "concrete_purple",
+    "concrete_blue",
+    "concrete_cyan",
+    "concrete_lime",
+    "concrete_yellow",
     "stone",
     "cobblestone",
     "deepslate/deepslate",
@@ -230,6 +244,7 @@ export {
     BANNER_FRONT,
     EXTRA_TEXTURES,
     GROUND_TEXTURES,
+    GROUND_TINTS,
     MOB_FACES,
     PACK_REPO,
     PACK_VERSION,

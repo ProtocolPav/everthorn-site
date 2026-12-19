@@ -25,6 +25,7 @@ import {
     BANNER_FRONT,
     EXTRA_TEXTURES,
     GROUND_TEXTURES,
+    GROUND_TINTS,
     MOB_FACES,
     PACK_REPO,
     PACK_VERSION,
@@ -344,11 +345,27 @@ function syncUi(): Record<string, UiSprite> {
     return sprites;
 }
 
-function syncTextureList(list: string[], folder: string, target: string): Record<string, string> {
+/** Multiplies a hex colour into every pixel, as the game does for grass and leaves. */
+function tint(hex: string): (image: RgbaImage) => RgbaImage {
+    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+    return (image) => {
+        const frame = firstFrame(image);
+        const data = new Uint8Array(frame.data);
+        for (let i = 0; i < data.length; i += 4) {
+            data[i] = Math.round((data[i] * r) / 255);
+            data[i + 1] = Math.round((data[i + 1] * g) / 255);
+            data[i + 2] = Math.round((data[i + 2] * b) / 255);
+        }
+        return { width: frame.width, height: frame.height, data };
+    };
+}
+
+function syncTextureList(list: string[], folder: string, target: string, tints: Record<string, string> = {}): Record<string, string> {
     const urls: Record<string, string> = {};
     for (const name of list) {
         const source = folder ? `${folder}/${name}` : name;
-        const url = copyTexture(source, `${target}/${name.split("/").pop()}`);
+        const color = tints[name];
+        const url = copyTexture(source, `${target}/${name.split("/").pop()}`, color ? tint(color) : firstFrame);
         if (url) urls[name.split("/").pop()!] = url;
         else console.warn(`  missing texture: ${source}`);
     }
@@ -429,7 +446,7 @@ async function main(): Promise<void> {
     const banner = syncBanners();
     const mobs = syncMobFaces();
     const ui = syncUi();
-    const grounds = syncTextureList(GROUND_TEXTURES, "blocks", "grounds");
+    const grounds = syncTextureList(GROUND_TEXTURES, "blocks", "grounds", GROUND_TINTS);
     const extras = syncTextureList(EXTRA_TEXTURES, "", "extras");
     const fallbacks = await syncFallbackIcons();
     const sounds = syncSounds();

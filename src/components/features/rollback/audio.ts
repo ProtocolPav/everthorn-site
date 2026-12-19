@@ -46,10 +46,16 @@ class RollbackAudio {
         return this.context !== null;
     }
 
-    /** Call from a click or tap. Safe to call many times. */
+    /**
+     * Call from every click, tap or key press. Safe to call many times: it also wakes the
+     * audio back up after iOS pauses it (screen lock, a call, a press it didn't count).
+     */
     unlock(): void {
         if (typeof window === "undefined") return;
         if (!this.context) {
+            // Play through the iPhone's silent switch, like video does; the mute button still works.
+            const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+            if (session) session.type = "playback";
             const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
             if (!Context) return;
             this.context = new Context();
@@ -58,7 +64,13 @@ class RollbackAudio {
             this.master.connect(this.context.destination);
             this.preload(["ui.click", "ui.pop", "ui.toast", ...THEME_LAYERS.map((layer) => layer.sound)]);
         }
-        if (this.context.state === "suspended") void this.context.resume();
+        // iOS also has an "interrupted" state, so resume from anything but running.
+        if (this.context.state !== "running") this.context.resume().catch(() => {});
+    }
+
+    /** Pauses all sound, e.g. while the tab is hidden. The next unlock() resumes it. */
+    suspend(): void {
+        if (this.context?.state === "running") this.context.suspend().catch(() => {});
     }
 
     setMuted(muted: boolean): void {
@@ -84,9 +96,16 @@ class RollbackAudio {
         const context = this.context;
         const promise = url && context
             ? fetch(url)
-                .then((response) => response.arrayBuffer())
+                .then((response) => {
+                    if (!response.ok) throw new Error(`${response.status} for ${url}`);
+                    return response.arrayBuffer();
+                })
                 .then((bytes) => context.decodeAudioData(bytes))
-                .catch(() => null)
+                .catch(() => {
+                    // Forget the failure, so a flaky connection doesn't silence this sound for good.
+                    this.buffers.delete(key);
+                    return null;
+                })
             : Promise.resolve(null);
         if (context) this.buffers.set(key, promise);
         return promise;
@@ -134,6 +153,8 @@ class RollbackAudio {
 
         // Schedules notes a little ahead of time so timers jittering doesn't make the beat uneven.
         const tick = () => {
+            // Timers slow down in background tabs: skip the missed beats rather than play them all at once.
+            if (this.nextStepTime < context.currentTime) this.nextStepTime = context.currentTime + 0.05;
             while (this.nextStepTime < context.currentTime + 0.25) {
                 if (!this.muted) {
                     for (const layer of THEME_LAYERS) {

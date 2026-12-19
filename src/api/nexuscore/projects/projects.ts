@@ -178,7 +178,7 @@ export const getCreateProjectV1GuildsMeProjectsPostUrl = () => {
 }
 
 /**
- * Creates a new project with a status, members and content.
+ * Creates a new project with a status, members and an unpublished wiki page.
  * @summary Create Project
  */
 export const createProjectV1GuildsMeProjectsPost = async (projectIn: ProjectIn, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<ProjectOut> => {
@@ -246,7 +246,7 @@ export const useCreateProjectV1GuildsMeProjectsPost = <TError = ErrorType<HTTPVa
       > => {
       return useMutation(getCreateProjectV1GuildsMeProjectsPostMutationOptions(options), queryClient);
     }
-    export const getGetProjectV1GuildsMeProjectsProjectIdGetUrl = (projectId: string,) => {
+    export const getGetProjectV1GuildsMeProjectsProjectIdGetUrl = (projectId: number,) => {
 
 
 
@@ -258,7 +258,7 @@ export const useCreateProjectV1GuildsMeProjectsPost = <TError = ErrorType<HTTPVa
  * Returns the project specified
  * @summary Get Project
  */
-export const getProjectV1GuildsMeProjectsProjectIdGet = async (projectId: string, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<ProjectOut> => {
+export const getProjectV1GuildsMeProjectsProjectIdGet = async (projectId: number, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<ProjectOut> => {
 
   return nexuscoreFetcher<ProjectOut>(getGetProjectV1GuildsMeProjectsProjectIdGetUrl(projectId),
   {
@@ -273,14 +273,14 @@ export const getProjectV1GuildsMeProjectsProjectIdGet = async (projectId: string
 
 
 
-export const getGetProjectV1GuildsMeProjectsProjectIdGetQueryKey = (projectId: string,) => {
+export const getGetProjectV1GuildsMeProjectsProjectIdGetQueryKey = (projectId: number,) => {
     return [
     `/v1/guilds/me/projects/${projectId}`
     ] as const;
     }
 
 
-export const getGetProjectV1GuildsMeProjectsProjectIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+export const getGetProjectV1GuildsMeProjectsProjectIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -303,7 +303,7 @@ export type GetProjectV1GuildsMeProjectsProjectIdGetQueryError = ErrorType<HTTPV
 
 
 export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>> & Pick<
+ projectId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>,
           TError,
@@ -313,7 +313,7 @@ export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<Retu
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>> & Pick<
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>,
           TError,
@@ -323,7 +323,7 @@ export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<Retu
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -331,7 +331,7 @@ export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<Retu
  */
 
 export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectV1GuildsMeProjectsProjectIdGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -347,7 +347,7 @@ export function useGetProjectV1GuildsMeProjectsProjectIdGet<TData = Awaited<Retu
  * @summary Get Project
  */
 export const invalidateGetProjectV1GuildsMeProjectsProjectIdGet = async (
- queryClient: QueryClient, projectId: string, options?: InvalidateOptions
+ queryClient: QueryClient, projectId: number, options?: InvalidateOptions
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: getGetProjectV1GuildsMeProjectsProjectIdGetQueryKey(projectId) }, options);
@@ -358,7 +358,7 @@ export const invalidateGetProjectV1GuildsMeProjectsProjectIdGet = async (
 
 
 
-export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPatchUrl = (projectId: string,) => {
+export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPatchUrl = (projectId: number,) => {
 
 
 
@@ -370,7 +370,7 @@ export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPatchUrl = (proje
  * Update the project.
  * @summary Partial Update Project
  */
-export const partialUpdateProjectV1GuildsMeProjectsProjectIdPatch = async (projectId: string,
+export const partialUpdateProjectV1GuildsMeProjectsProjectIdPatch = async (projectId: number,
     projectUpdate: ProjectUpdate, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<ProjectOut> => {
 
     const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
@@ -393,8 +393,8 @@ return nexuscoreFetcher<ProjectOut>(getPartialUpdateProjectV1GuildsMeProjectsPro
 
 
 export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPatchMutationOptions = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: string;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
-): UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: string;data: ProjectUpdate}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: number;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: number;data: ProjectUpdate}, TContext> => {
 
 const mutationKey = ['partialUpdateProjectV1GuildsMeProjectsProjectIdPatch'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -406,7 +406,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, {projectId: string;data: ProjectUpdate}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, {projectId: number;data: ProjectUpdate}> = (props) => {
           const {projectId,data} = props ?? {};
 
           return  partialUpdateProjectV1GuildsMeProjectsProjectIdPatch(projectId,data,requestOptions)
@@ -427,16 +427,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Partial Update Project
  */
 export const usePartialUpdateProjectV1GuildsMeProjectsProjectIdPatch = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: string;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>, TError,{projectId: number;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPatch>>,
         TError,
-        {projectId: string;data: ProjectUpdate},
+        {projectId: number;data: ProjectUpdate},
         TContext
       > => {
       return useMutation(getPartialUpdateProjectV1GuildsMeProjectsProjectIdPatchMutationOptions(options), queryClient);
     }
-    export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPutUrl = (projectId: string,) => {
+    export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPutUrl = (projectId: number,) => {
 
 
 
@@ -448,7 +448,7 @@ export const usePartialUpdateProjectV1GuildsMeProjectsProjectIdPatch = <TError =
  * Update the project.
  * @summary Partial Update Project
  */
-export const partialUpdateProjectV1GuildsMeProjectsProjectIdPut = async (projectId: string,
+export const partialUpdateProjectV1GuildsMeProjectsProjectIdPut = async (projectId: number,
     projectUpdate: ProjectUpdate, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<ProjectOut> => {
 
     const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
@@ -471,8 +471,8 @@ return nexuscoreFetcher<ProjectOut>(getPartialUpdateProjectV1GuildsMeProjectsPro
 
 
 export const getPartialUpdateProjectV1GuildsMeProjectsProjectIdPutMutationOptions = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: string;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
-): UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: string;data: ProjectUpdate}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: number;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: number;data: ProjectUpdate}, TContext> => {
 
 const mutationKey = ['partialUpdateProjectV1GuildsMeProjectsProjectIdPut'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -484,7 +484,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, {projectId: string;data: ProjectUpdate}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, {projectId: number;data: ProjectUpdate}> = (props) => {
           const {projectId,data} = props ?? {};
 
           return  partialUpdateProjectV1GuildsMeProjectsProjectIdPut(projectId,data,requestOptions)
@@ -505,16 +505,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Partial Update Project
  */
 export const usePartialUpdateProjectV1GuildsMeProjectsProjectIdPut = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: string;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>, TError,{projectId: number;data: ProjectUpdate}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof partialUpdateProjectV1GuildsMeProjectsProjectIdPut>>,
         TError,
-        {projectId: string;data: ProjectUpdate},
+        {projectId: number;data: ProjectUpdate},
         TContext
       > => {
       return useMutation(getPartialUpdateProjectV1GuildsMeProjectsProjectIdPutMutationOptions(options), queryClient);
     }
-    export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetUrl = (projectId: string,) => {
+    export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetUrl = (projectId: number,) => {
 
 
 
@@ -527,7 +527,7 @@ export const usePartialUpdateProjectV1GuildsMeProjectsProjectIdPut = <TError = E
  * @deprecated
  * @summary Get Project Status
  */
-export const getProjectStatusV1GuildsMeProjectsProjectIdStatusGet = async (projectId: string, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<StatusOut> => {
+export const getProjectStatusV1GuildsMeProjectsProjectIdStatusGet = async (projectId: number, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<StatusOut> => {
 
   return nexuscoreFetcher<StatusOut>(getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetUrl(projectId),
   {
@@ -542,14 +542,14 @@ export const getProjectStatusV1GuildsMeProjectsProjectIdStatusGet = async (proje
 
 
 
-export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryKey = (projectId: string,) => {
+export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryKey = (projectId: number,) => {
     return [
     `/v1/guilds/me/projects/${projectId}/status`
     ] as const;
     }
 
 
-export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryOptions = <TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+export const getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryOptions = <TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -572,7 +572,7 @@ export type GetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryError = Err
 
 
 export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>> & Pick<
+ projectId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>,
           TError,
@@ -582,7 +582,7 @@ export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>> & Pick<
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>,
           TError,
@@ -592,7 +592,7 @@ export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -601,7 +601,7 @@ export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = 
  */
 
 export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError = ErrorType<HTTPValidationError>>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
+ projectId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectStatusV1GuildsMeProjectsProjectIdStatusGet>>, TError, TData>>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -618,7 +618,7 @@ export function useGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet<TData = 
  * @summary Get Project Status
  */
 export const invalidateGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet = async (
- queryClient: QueryClient, projectId: string, options?: InvalidateOptions
+ queryClient: QueryClient, projectId: number, options?: InvalidateOptions
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: getGetProjectStatusV1GuildsMeProjectsProjectIdStatusGetQueryKey(projectId) }, options);
@@ -629,7 +629,7 @@ export const invalidateGetProjectStatusV1GuildsMeProjectsProjectIdStatusGet = as
 
 
 
-export const getCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPostUrl = (projectId: string,) => {
+export const getCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPostUrl = (projectId: number,) => {
 
 
 
@@ -640,10 +640,10 @@ export const getCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPostUrl = (p
 /**
  * New Project Status
  *
- * Insert a new project status.
+ * Insert a new project status. Accepting (ongoing) or completing a project publishes its wiki page.
  * @summary Create Project Status
  */
-export const createProjectStatusV1GuildsMeProjectsProjectIdStatusPost = async (projectId: string,
+export const createProjectStatusV1GuildsMeProjectsProjectIdStatusPost = async (projectId: number,
     statusIn: StatusIn, options?: Parameters<typeof nexuscoreFetcher>[1]): Promise<StatusOut> => {
 
     const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
@@ -666,8 +666,8 @@ return nexuscoreFetcher<StatusOut>(getCreateProjectStatusV1GuildsMeProjectsProje
 
 
 export const getCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPostMutationOptions = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: string;data: StatusIn}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
-): UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: string;data: StatusIn}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: number;data: StatusIn}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: number;data: StatusIn}, TContext> => {
 
 const mutationKey = ['createProjectStatusV1GuildsMeProjectsProjectIdStatusPost'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -679,7 +679,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, {projectId: string;data: StatusIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, {projectId: number;data: StatusIn}> = (props) => {
           const {projectId,data} = props ?? {};
 
           return  createProjectStatusV1GuildsMeProjectsProjectIdStatusPost(projectId,data,requestOptions)
@@ -700,11 +700,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Create Project Status
  */
 export const useCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPost = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: string;data: StatusIn}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>, TError,{projectId: number;data: StatusIn}, TContext>, request?: SecondParameter<typeof nexuscoreFetcher>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createProjectStatusV1GuildsMeProjectsProjectIdStatusPost>>,
         TError,
-        {projectId: string;data: StatusIn},
+        {projectId: number;data: StatusIn},
         TContext
       > => {
       return useMutation(getCreateProjectStatusV1GuildsMeProjectsProjectIdStatusPostMutationOptions(options), queryClient);

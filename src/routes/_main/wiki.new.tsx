@@ -132,7 +132,6 @@ function WikiNewPage() {
                     locked: formData.locked,
                     published: formData.published,
                     author_id: thornyUser?.thorny_id ?? 0,
-                    project_id: null,
                     content: {
                         data: DEFAULT_CONTENT,
                         change_note: "Page created",

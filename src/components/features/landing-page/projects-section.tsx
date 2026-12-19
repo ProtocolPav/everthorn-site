@@ -1,8 +1,12 @@
+import {useNavigate} from "@tanstack/react-router";
 import {ProjectCard} from "@/components/features/projects/project-card.tsx";
 import SimpleMarquee from "@/components/ui/fancy/simple-marquee.tsx";
 
 export function ProjectsSection() {
-    const project_ids = [
+    const navigate = useNavigate()
+
+    // Wiki page slugs of the featured projects
+    const wiki_slugs = [
         "padova",
         "solaris",
         "dwarven_city",
@@ -58,11 +62,12 @@ export function ProjectsSection() {
                         useScrollVelocity={true}
                         direction="left"
                     >
-                        {project_ids.map((id) => (
+                        {wiki_slugs.map((slug) => (
                             <ProjectCard
-                                projectId={id}
+                                key={slug}
+                                wikiSlug={slug}
                                 className={'mx-2 w-xs md:w-sm'}
-                                onClick={() => {}}
+                                onClick={(project) => navigate({ to: '/wiki/$slug', params: { slug: project.wiki_slug } })}
                             />
                         ))}
                     </SimpleMarquee>

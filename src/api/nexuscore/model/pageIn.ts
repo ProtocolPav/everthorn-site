@@ -10,7 +10,6 @@ import type { ContentIn } from './contentIn.ts';
 export interface PageIn {
   /** The ThornyID of the page author */
   author_id: number;
-  project_id: string | null;
   /** The URL-safe slug ID of the page */
   slug: string;
   /** The title of the wiki page */

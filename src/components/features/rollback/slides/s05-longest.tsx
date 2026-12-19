@@ -11,8 +11,10 @@ import type { SlideProps } from "./types.ts";
 const MC_DAY_SECONDS = 1200;
 
 function formatDuration(seconds: number): string {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.round((seconds % 3600) / 60);
+    // Round once, then split, so 7170 s reads "2h 0m" rather than "1h 60m".
+    const minutes = Math.round(seconds / 60);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
     return h ? `${h}h ${m}m` : `${m}m`;
 }
 

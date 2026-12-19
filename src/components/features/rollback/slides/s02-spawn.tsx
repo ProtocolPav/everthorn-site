@@ -20,9 +20,15 @@ const DIMENSION_IDS: Record<string, string> = {
     the_end: "minecraft:the_end",
 };
 
-/** Whole days since New Year's Day, counting it as day 1. */
-function dayOfYear(date: Date): number {
-    return Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86_400_000) + 1;
+/**
+ * Day of the year in the viewer's own time zone, counting New Year's Day as 1,
+ * so it agrees with the local date and clock shown beside it. The year is cut
+ * in UTC, so a login just after midnight UTC can be late on 31 December
+ * locally; that still counts as day 1.
+ */
+function dayOfYear(date: Date, year: number): number {
+    const local = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    return Math.max(1, Math.floor((local - Date.UTC(year, 0, 1)) / 86_400_000) + 1);
 }
 
 function lateness(day: number): string {
@@ -36,7 +42,7 @@ function lateness(day: number): string {
 function SpawnSlide({ rollback, play }: SlideProps) {
     const { time, first_action: action } = rollback.data.first_login;
     const date = time ? new Date(time) : null;
-    const day = date ? dayOfYear(date) : null;
+    const day = date ? dayOfYear(date, rollback.year) : null;
     const clock = date ? date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "--:--";
     const coords = action?.coordinates?.length === 3 ? action.coordinates.map((n) => Math.round(n)).join(" / ") : "? / ? / ?";
     const dimension = DIMENSION_IDS[action?.dimension ?? "overworld"] ?? action?.dimension ?? "minecraft:overworld";

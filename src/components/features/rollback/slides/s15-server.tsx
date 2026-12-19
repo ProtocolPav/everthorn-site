@@ -29,7 +29,7 @@ function causeName(cause: string): string {
 }
 
 function formatDate(date: string): string {
-    return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+    return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
 function compact(value: number): string {

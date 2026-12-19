@@ -33,6 +33,8 @@ interface StoryPlayerProps {
     onComplete?: () => void;
     completeAt?: string;
     initialIndex?: number;
+    /** Staff preview of someone else's Rollback. */
+    preview?: boolean;
 }
 
 function visibleSlides(slides: SlideDef[], hidden: string[]): SlideDef[] {
@@ -71,7 +73,7 @@ function ProgressBars({ count, index, progress }: ProgressProps) {
  * taps, swipes and arrow keys to move, and a press-and-hold to pause. Each
  * slide breaks like a block on the way out and loads in like a chunk.
  */
-function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete, completeAt, initialIndex = 0 }: StoryPlayerProps) {
+function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete, completeAt, initialIndex = 0, preview = false }: StoryPlayerProps) {
     const reduced = useReducedMotion();
     const slides = useMemo(() => visibleSlides(allSlides, rollback.hidden), [allSlides, rollback.hidden]);
     const [index, setIndex] = useState(Math.min(initialIndex, slides.length - 1));
@@ -290,7 +292,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
                         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                         transition={FAST}
                     >
-                        <Slide rollback={rollback} server={server} active paused={stopped} onNext={next} restart={restart} play={play} />
+                        <Slide rollback={rollback} server={server} active paused={stopped} onNext={next} restart={restart} play={play} preview={preview} />
                         <ChunkLoad seed={index + 1} />
                     </motion.div>
                 </AnimatePresence>

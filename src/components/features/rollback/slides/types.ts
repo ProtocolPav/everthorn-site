@@ -11,6 +11,8 @@ interface SlideProps {
     paused: boolean;
     /** Advance to the next slide, for slides that end on a button. */
     onNext: () => void;
+    /** True when staff are previewing someone else's Rollback: record nothing. */
+    preview: boolean;
     /** Go back to the first slide. */
     restart: () => void;
     /** Play a sound only if the viewer hasn't muted. */

@@ -66,8 +66,12 @@ async function currentMember(): Promise<Member | "signed-out" | "not-member"> {
     return user ? { user } : "not-member";
 }
 
+function isStaff(user: UserOut): boolean {
+    return ROLLBACK_STAFF_ROLES.includes(user.role ?? "");
+}
+
 function canOpen(user: UserOut): boolean {
-    return isRollbackOpen() || ROLLBACK_STAFF_ROLES.includes(user.role ?? "");
+    return isRollbackOpen() || isStaff(user);
 }
 
 function pending(body: RollbackStatusOut | null): RollbackResult<never> {
@@ -79,9 +83,11 @@ function pending(body: RollbackStatusOut | null): RollbackResult<never> {
 
 /** The signed-in player's own Rollback. Asking for it also queues the compute. */
 const getMyRollback = createServerFn({ method: "GET" }).handler(async (): Promise<RollbackResult<MyRollback>> => {
+    // Before opening, say so up front: no login needed to see "coming soon".
     const member = await currentMember();
+    if (!isRollbackOpen() && (typeof member === "string" || !isStaff(member.user))) return { state: "not-open" };
     if (typeof member === "string") return { state: member };
-    if (!canOpen(member.user)) return { state: "unavailable" };
+    if (!canOpen(member.user)) return { state: "not-open" };
 
     const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${member.user.thorny_id}`);
     if (result.status === 200) {
@@ -122,12 +128,38 @@ const recordRollbackView = createServerFn({ method: "POST" })
 const getRollbackServer = createServerFn({ method: "GET" }).handler(async (): Promise<RollbackResult<RollbackServerOut>> => {
     const member = await currentMember();
     if (typeof member === "string") return { state: member };
-    if (!canOpen(member.user)) return { state: "unavailable" };
+    if (!canOpen(member.user)) return { state: "not-open" };
 
     const result = await nexuscore<RollbackServerOut>(BASE());
     if (result.status === 200) return { state: "ready", data: result.body as RollbackServerOut };
     return result.status === 202 ? pending(result.body as RollbackStatusOut) : { state: "unavailable" };
 });
+
+/**
+ * Any player's Rollback, for staff previewing from the admin panel. Asking
+ * for it queues the compute like the player's own visit would, but doesn't
+ * record a view, so the player's own "opened" and "completed" stay theirs.
+ */
+const getRollbackPreview = createServerFn({ method: "GET" })
+    .inputValidator((thornyId: unknown) => {
+        if (typeof thornyId !== "number" || !Number.isInteger(thornyId) || thornyId <= 0) throw new Error("Bad thorny_id");
+        return thornyId;
+    })
+    .handler(async ({ data: thornyId }): Promise<RollbackResult<MyRollback>> => {
+        const member = await currentMember();
+        if (typeof member === "string") return { state: member };
+        if (!isStaff(member.user)) return { state: "unavailable" };
+
+        const [result, user] = await Promise.all([
+            nexuscore<RollbackPlayerOut>(`${BASE()}/users/${thornyId}`),
+            nexuscore<UserOut>(`/v1/guilds/me/users/${thornyId}`),
+        ]);
+        if (result.status === 200) {
+            const xuid = user.status === 200 ? ((user.body as UserOut).xuid ?? null) : null;
+            return { state: "ready", data: { ...(result.body as RollbackPlayerOut), xuid } };
+        }
+        return result.status === 202 ? pending(result.body as RollbackStatusOut) : { state: "unavailable" };
+    });
 
 /**
  * A player's share card for /rollback/u/$gamertag. Public, but only once that
@@ -160,5 +192,5 @@ const getSharedRollback = createServerFn({ method: "GET" })
         };
     });
 
-export { getMyRollback, getRollbackServer, getSharedRollback, prewarmRollback, recordRollbackView };
+export { getMyRollback, getRollbackPreview, getRollbackServer, getSharedRollback, prewarmRollback, recordRollbackView };
 export type { MyRollback, SharedRollback };

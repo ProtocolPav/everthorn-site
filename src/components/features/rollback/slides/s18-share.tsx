@@ -120,7 +120,7 @@ function ShareCard({ gamertag, xuid, title, banner, stats, year = ROLLBACK_YEAR,
 }
 
 /** Slide 18: the share card, with a button to share or copy its link. */
-function ShareSlide({ rollback, play }: SlideProps) {
+function ShareSlide({ rollback, play, preview }: SlideProps) {
     const [notice, setNotice] = useState<string | null>(null);
     const gamertag = rollback.gamertag ?? "Traveller";
     const stats: ShareStats = {
@@ -139,7 +139,7 @@ function ShareSlide({ rollback, play }: SlideProps) {
     async function share() {
         if (!rollback.gamertag) return;
         const url = shareUrl(rollback.gamertag);
-        void recordRollbackView({ data: "shared" }).catch(() => undefined);
+        if (!preview) void recordRollbackView({ data: "shared" }).catch(() => undefined);
         const text = `I'm ${rollback.title.name} in Everthorn's Rollback ${rollback.year}.`;
         try {
             if (navigator.share) {

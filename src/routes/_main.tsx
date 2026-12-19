@@ -65,6 +65,7 @@ function RouteComponent() {
               copyright={{
                   text: "© 2026 Everthorn",
                   license: "All rights reserved",
+                  disclaimer: "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
               }}
           />
       </>

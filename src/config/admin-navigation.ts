@@ -6,7 +6,7 @@ import {
     Icon as PhosphorIcon,
     ConfettiIcon,
     CastleTurretIcon,
-    SketchLogoIcon, SunIcon, MapTrifoldIcon, ShovelIcon, BroadcastIcon, ArrowSquareOutIcon, DatabaseIcon, WebhooksLogoIcon
+    SketchLogoIcon, SunIcon, MapTrifoldIcon, ShovelIcon, BroadcastIcon, ArrowSquareOutIcon, DatabaseIcon, WebhooksLogoIcon, ClockCounterClockwiseIcon
 } from "@phosphor-icons/react"
 
 type adminNavItem = {
@@ -60,6 +60,7 @@ export const adminNavigationItems: adminNavItem[] = [
     },
     { href: '/admin/map', icon: MapTrifoldIcon, label: 'Map Editor' },
     { href: '/admin/geode', icon: BroadcastIcon, label: 'Geode Control Panel' },
+    { href: '/admin/rollback', icon: ClockCounterClockwiseIcon, label: 'Rollback 2026' },
 
     { icon: ArrowSquareOutIcon, label: 'External Links',
         sub_links: [

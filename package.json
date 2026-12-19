@@ -8,7 +8,8 @@
     "start": "bun run .output/server/index.mjs",
     "serve": "vite preview",
     "test": "vitest run",
-    "generate:api": "orval"
+    "generate:api": "orval",
+    "sync:mc": "bun scripts/mc-assets/sync.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.38",
@@ -113,6 +114,7 @@
     "pdf-lib": "^1.17.1",
     "pg": "^8.16.3",
     "platejs": "^53.3.9",
+    "pngjs": "^7",
     "posthog-js": "^1.396.5",
     "radix-ui": "^1.4.3",
     "react": "^19.2.0",
@@ -144,6 +146,7 @@
     "@testing-library/react": "^16.2.0",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.15.6",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.2",

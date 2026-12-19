@@ -18,3 +18,6 @@ tsconfig.tsbuildinfo
 
 # Kilo Code
 telemetry-id
+
+# Minecraft asset sync cache
+.cache

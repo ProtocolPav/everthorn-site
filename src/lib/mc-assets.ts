@@ -56,10 +56,27 @@ function mcIcon(id: string | null | undefined): string | null {
 }
 
 /** A mob's face, falling back to its spawn egg icon. */
+/** Bedrock mob ids that Java (and so the spawn egg icons) names differently. */
+const BEDROCK_MOBS: Record<string, string> = {
+    "minecraft:zombie_pigman": "minecraft:zombified_piglin",
+    "minecraft:evocation_illager": "minecraft:evoker",
+    "minecraft:villager_v2": "minecraft:villager",
+    "minecraft:zombie_villager_v2": "minecraft:zombie_villager",
+    "minecraft:tropicalfish": "minecraft:tropical_fish",
+    "minecraft:snow_golem": "minecraft:snow_golem",
+    "minecraft:mooshroom": "minecraft:mooshroom",
+};
+
+/** A Bedrock mob id in the name Java uses, e.g. zombie_pigman -> zombified_piglin. */
+function javaMobId(id: string): string {
+    const full = withNamespace(id);
+    return BEDROCK_MOBS[full] ?? full;
+}
+
 function mcMobFace(id: string | null | undefined): string | null {
     if (!id) return null;
     const full = withNamespace(id);
-    return mobs[full] ?? mcIcon(`${full}_spawn_egg`);
+    return mobs[full] ?? mobs[javaMobId(full)] ?? mcIcon(`${javaMobId(full)}_spawn_egg`);
 }
 
 function isDyeColor(value: string): value is DyeColor {
@@ -100,6 +117,7 @@ const MC_ASSETS_SOURCE: string = assets.source;
 
 export {
     BANNER_BASE,
+    javaMobId,
     DYE_COLORS,
     MC_ASSETS_SOURCE,
     bannerPattern,

@@ -1,4 +1,4 @@
-import { mcIcon, mcMobFace } from "@/lib/mc-assets.ts";
+import { javaMobId, mcIcon, mcMobFace } from "@/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
 
 interface McItemIconProps extends Omit<React.ComponentProps<"img">, "src"> {
@@ -10,7 +10,8 @@ interface McItemIconProps extends Omit<React.ComponentProps<"img">, "src"> {
 /** Turns "minecraft:deepslate_diamond_ore" into "Deepslate Diamond Ore". */
 function mcName(id: string | null | undefined): string {
     if (!id) return "Nothing";
-    return id
+    // Bedrock-only mob ids read better by their in-game name: zombie_pigman is a Zombified Piglin.
+    return javaMobId(id)
         .replace(/^minecraft:/, "")
         .split("_")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -29,7 +30,7 @@ function Placeholder({ size, className }: { size: number; className?: string }) 
 }
 
 /** A block or item icon, or a quiet placeholder when there's no texture. */
-function McItemIcon({ item, size = 32, className, alt, ...props }: McItemIconProps) {
+function McItemIcon({ item, size = 32, className, alt, style, ...props }: McItemIconProps) {
     const src = mcIcon(item);
     if (!src) return <Placeholder size={size} className={className} />;
     return (
@@ -39,6 +40,8 @@ function McItemIcon({ item, size = 32, className, alt, ...props }: McItemIconPro
             alt={alt ?? mcName(item)}
             width={size}
             height={size}
+            // The CSS reset sets img height to auto; keep icons square even when the texture isn't.
+            style={{ width: size, height: size, ...style }}
             draggable={false}
             className={cn("inline-block object-contain [image-rendering:pixelated]", className)}
             {...props}
@@ -53,7 +56,7 @@ interface McMobFaceProps extends Omit<React.ComponentProps<"img">, "src"> {
 }
 
 /** A mob's face, or its spawn egg when the face can't be cropped. */
-function McMobFace({ mob, size = 32, className, alt, ...props }: McMobFaceProps) {
+function McMobFace({ mob, size = 32, className, alt, style, ...props }: McMobFaceProps) {
     const src = mcMobFace(mob);
     if (!src) return <Placeholder size={size} className={className} />;
     return (
@@ -63,6 +66,8 @@ function McMobFace({ mob, size = 32, className, alt, ...props }: McMobFaceProps)
             alt={alt ?? mcName(mob)}
             width={size}
             height={size}
+            // The CSS reset sets img height to auto; keep icons square even when the texture isn't.
+            style={{ width: size, height: size, ...style }}
             draggable={false}
             className={cn("inline-block object-contain [image-rendering:pixelated]", className)}
             {...props}

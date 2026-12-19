@@ -34,7 +34,7 @@ function MainHandSlide({ rollback, play }: SlideProps) {
                     <Kicker className="text-[14px] text-[#d1b3ff] normal-case">The thing in your hand</Kicker>
                 </Reveal>
                 <Stamp delay={0.15}>
-                    <h2 className="mt-1.5 font-minecraft-ten text-[clamp(28px,9vw,36px)] leading-[1.05] [text-shadow:3px_3px_0_#000]">
+                    <h2 className="mt-1.5 font-minecraft-ten text-[clamp(28px,9cqw,36px)] leading-[1.05] [text-shadow:3px_3px_0_#000]">
                         {main ? "You never put it down" : "Empty-handed"}
                     </h2>
                 </Stamp>
@@ -42,14 +42,14 @@ function MainHandSlide({ rollback, play }: SlideProps) {
 
             {main ? (
                 <>
-                    <div className="absolute top-[19%] left-1/2 grid size-[clamp(120px,22vh,184px)] -translate-x-1/2 place-items-center">
+                    <div className="absolute top-[19%] left-1/2 grid size-[clamp(120px,22cqh,184px)] -translate-x-1/2 place-items-center">
                         <motion.div
                             className="relative size-full"
                             initial={reduced ? false : { scale: 0, rotate: -30 }}
                             animate={reduced ? undefined : { scale: 1, rotate: 0, y: [0, -6, 0] }}
                             transition={{ scale: { ...POP, delay: 0.4 }, rotate: { ...POP, delay: 0.4 }, y: { duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 1.2 } }}
                         >
-                            <McItemIcon item={main.item} size={184} className="size-full drop-shadow-[0_8px_0_rgba(0,0,0,.4)]" />
+                            <McItemIcon item={main.item} size={184} className="drop-shadow-[0_8px_0_rgba(0,0,0,.4)]" style={{ width: "100%", height: "100%" }} />
                             {/* The enchantment glint, sweeping across the item. */}
                             {reduced ? null : (
                                 <motion.div

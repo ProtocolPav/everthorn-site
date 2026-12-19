@@ -203,7 +203,12 @@ const FIXTURE_SERVER: RollbackServerOut = {
         { key: "bladesong", count: 8 },
         { key: "respawner", count: 12 },
     ],
-    hall: [],
+    hall: [
+        { thorny_id: 51, gamertag: "Ondrejko", title_key: "deepslate_warden", banner: { base: "gray", layers: [{ slot: "field", pattern: "bricks", color: "black", reason: "" }, { slot: "charge", pattern: "skull", color: "white", reason: "" }] } },
+        { thorny_id: 77, gamertag: "Kitty Tamer", title_key: "hearthkeeper", banner: { base: "pink", layers: [{ slot: "field", pattern: "gradient_up", color: "magenta", reason: "" }, { slot: "charge", pattern: "flower", color: "white", reason: "" }] } },
+        { thorny_id: 63, gamertag: "Viossa", title_key: "cartographer", banner: { base: "light_blue", layers: [{ slot: "field", pattern: "globe", color: "green", reason: "" }, { slot: "bordure", pattern: "border", color: "white", reason: "" }] } },
+        { thorny_id: 12, gamertag: "Blackfeathers", title_key: "bladesong", banner: { base: "black", layers: [{ slot: "bend", pattern: "diagonal_left", color: "red", reason: "" }, { slot: "charge", pattern: "mojang", color: "light_gray", reason: "" }] } },
+    ],
 };
 
 export { FIXTURE_ROLLBACK, FIXTURE_SERVER };

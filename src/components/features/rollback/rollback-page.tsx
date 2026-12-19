@@ -90,6 +90,14 @@ function RollbackPage() {
             );
         case "pending":
             return <LoadingScreen status={result.status} />;
+        case "failed":
+            return (
+                <GateScreen
+                    title="The rollback stalled"
+                    body="Something went wrong while restoring your year. It's not you; give it a minute and try again."
+                    action={{ label: "Try again", onClick: () => void mine.refetch() }}
+                />
+            );
         case "ready":
             return (
                 <StoryPlayer

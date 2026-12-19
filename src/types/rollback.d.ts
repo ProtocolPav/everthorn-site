@@ -225,6 +225,7 @@ export interface RollbackServerOut {
 export type RollbackResult<T> =
     | { state: "ready"; data: T }
     | { state: "pending"; status: RollbackStatusOut }
+    | { state: "failed"; error: string | null }
     | { state: "signed-out" }
     | { state: "not-member" }
     | { state: "unavailable" };

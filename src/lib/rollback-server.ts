@@ -71,7 +71,10 @@ function canOpen(user: UserOut): boolean {
 }
 
 function pending(body: RollbackStatusOut | null): RollbackResult<never> {
-    return body ? { state: "pending", status: body } : { state: "unavailable" };
+    if (!body) return { state: "unavailable" };
+    // A failed compute stops here so the page can say so instead of polling forever.
+    if (body.status === "failed") return { state: "failed", error: body.error ?? null };
+    return { state: "pending", status: body };
 }
 
 /** The signed-in player's own Rollback. Asking for it also queues the compute. */
@@ -139,7 +142,8 @@ const getSharedRollback = createServerFn({ method: "GET" })
         if (!isRollbackOpen()) return null;
         const user = await findUser({ gamertag });
         if (!user) return null;
-        const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}`);
+        // queue=false: a visitor must never start a compute for someone else.
+        const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}?queue=false`);
         if (result.status !== 200) return null;
 
         const rollback = result.body as RollbackPlayerOut;

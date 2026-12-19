@@ -8,6 +8,7 @@ import {ServerErrorScreen} from "@/components/errors/server-error.tsx"
 import appCss from '@/styles/globals.css?url'
 import {PostHogAuthSync, PostHogProvider} from "@/lib/posthog-provider.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip.tsx"
+import { RollbackPrewarm } from "@/components/features/rollback/rollback-prewarm.tsx"
 
 // Lazy-load devtools — only included in the dev bundle, null in prod
 const TanStackDevtools = import.meta.env.DEV
@@ -128,6 +129,7 @@ function RootDocument({children}: { children: React.ReactNode }) {
             <ThemeProvider forcedTheme={"dark"}>
                 <TooltipProvider>
                 <PostHogAuthSync/>
+                <RollbackPrewarm/>
                 {children}
                 <Toaster/>
                 </TooltipProvider>

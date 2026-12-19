@@ -74,7 +74,7 @@ function DiedSlide({ rollback, onNext, play }: SlideProps) {
 
             <div className="absolute inset-x-0 top-[13%] text-center">
                 <motion.h2
-                    className="font-minecraft-seven text-[clamp(40px,13vw,52px)] [text-shadow:4px_4px_0_#3f0000]"
+                    className="font-minecraft-seven text-[clamp(40px,13cqw,52px)] [text-shadow:4px_4px_0_#3f0000]"
                     initial={reduced ? false : { scale: 2.2, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ ...THUD, delay: 0.5 }}
@@ -99,7 +99,7 @@ function DiedSlide({ rollback, onNext, play }: SlideProps) {
                 {causes.map((entry, i) => (
                     <motion.div
                         key={entry.cause}
-                        className="flex justify-between gap-2.5 bg-black/45 px-2.5 py-[clamp(4px,0.9vh,7px)]"
+                        className="flex justify-between gap-2.5 bg-black/45 px-2.5 py-[clamp(4px,0.9cqh,7px)]"
                         initial={reduced ? false : { x: -30, opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
                         transition={{ ...POP, delay: stagger(i, 1.2) }}

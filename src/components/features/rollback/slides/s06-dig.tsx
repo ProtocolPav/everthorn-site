@@ -109,7 +109,7 @@ function DigSlide({ rollback, play }: SlideProps) {
                 <Reveal>
                     <Kicker className="text-[#E3B341] normal-case">Blocks mined</Kicker>
                 </Reveal>
-                <p className="mt-1 font-minecraft-ten text-[clamp(38px,12vw,54px)] leading-[0.95] [text-shadow:4px_4px_0_#000]">
+                <p className="mt-1 font-minecraft-ten text-[clamp(38px,12cqw,54px)] leading-[0.95] [text-shadow:4px_4px_0_#000]">
                     <CountUp value={mining.blocks_mined} delay={0.2} duration={1.6} />
                 </p>
                 <Reveal delay={0.9}>
@@ -121,7 +121,7 @@ function DigSlide({ rollback, play }: SlideProps) {
                 </Reveal>
             </div>
 
-            <div className="absolute top-[40%] right-4 left-[calc(38%+18px)] flex flex-col gap-[clamp(14px,4vh,36px)] font-minecraft-seven">
+            <div className="absolute top-[40%] right-4 left-[calc(38%+18px)] flex flex-col gap-[clamp(14px,4cqh,36px)] font-minecraft-seven">
                 {bands.map((band, i) => {
                     const label = bandLabel(band.from_y);
                     return (

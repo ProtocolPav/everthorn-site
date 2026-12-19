@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { McBanner, McButton } from "@/components/common/mc/index.ts";
@@ -36,6 +36,23 @@ function headUrl(xuid: string): string {
 
 function shareUrl(gamertag: string): string {
     return `${window.location.origin}/rollback/u/${encodeURIComponent(gamertag)}`;
+}
+
+function cardImageUrl(gamertag: string): string {
+    return `/api/rollback/card/${encodeURIComponent(gamertag)}`;
+}
+
+/** The card as an image file to attach to the share sheet, if this browser can share files. */
+async function cardFile(gamertag: string): Promise<File | null> {
+    if (typeof navigator.canShare !== "function") return null;
+    try {
+        const response = await fetch(cardImageUrl(gamertag), { signal: AbortSignal.timeout(4000) });
+        if (!response.ok) return null;
+        const file = new File([await response.blob()], `rollback-${gamertag}.png`, { type: "image/png" });
+        return navigator.canShare({ files: [file] }) ? file : null;
+    } catch {
+        return null;
+    }
 }
 
 /** The player's Rollback summed up on one card. Used in the story and on the public share page. */
@@ -120,7 +137,7 @@ function ShareCard({ gamertag, xuid, title, banner, stats, year = ROLLBACK_YEAR,
 }
 
 /** Slide 18: the share card, with a button to share or copy its link. */
-function ShareSlide({ rollback, play }: SlideProps) {
+function ShareSlide({ rollback, play, preview }: SlideProps) {
     const [notice, setNotice] = useState<string | null>(null);
     const gamertag = rollback.gamertag ?? "Traveller";
     const stats: ShareStats = {
@@ -136,14 +153,29 @@ function ShareSlide({ rollback, play }: SlideProps) {
         window.setTimeout(() => setNotice(null), 2200);
     }
 
+    // Fetched ahead of the tap: share sheets only open straight from a gesture.
+    const cardRef = useRef<File | null>(null);
+    useEffect(() => {
+        if (preview || !rollback.gamertag) return;
+        let live = true;
+        void cardFile(rollback.gamertag).then((file) => {
+            if (live) cardRef.current = file;
+        });
+        return () => {
+            live = false;
+        };
+    }, [preview, rollback.gamertag]);
+
     async function share() {
         if (!rollback.gamertag) return;
         const url = shareUrl(rollback.gamertag);
-        void recordRollbackView({ data: "shared" }).catch(() => undefined);
+        if (!preview) void recordRollbackView({ data: "shared" }).catch(() => undefined);
         const text = `I'm ${rollback.title.name} in Everthorn's Rollback ${rollback.year}.`;
         try {
             if (navigator.share) {
-                await navigator.share({ title: `Rollback ${rollback.year}`, text, url });
+                // Phones get the card image itself; the link rides along.
+                const file = cardRef.current;
+                await navigator.share(file ? { files: [file], title: `Rollback ${rollback.year}`, text: `${text} ${url}` } : { title: `Rollback ${rollback.year}`, text, url });
                 return;
             }
             await navigator.clipboard.writeText(url);
@@ -186,6 +218,16 @@ function ShareSlide({ rollback, play }: SlideProps) {
                     >
                         Share your Rollback
                     </McButton>
+                    {rollback.gamertag && !preview ? (
+                        <a
+                            href={cardImageUrl(rollback.gamertag)}
+                            download={`rollback-${rollback.gamertag}.png`}
+                            className="mt-2 block text-center font-minecraft-seven text-[12px] text-[#d8cfbd] underline-offset-2 hover:underline"
+                            data-interactive
+                        >
+                            Save the card as an image
+                        </a>
+                    ) : null}
                 </Reveal>
                 <Reveal delay={1.25}>
                     <p className="text-center font-minecraft-seven text-[12px] text-[#a89c88]">

@@ -45,9 +45,17 @@ export const Route = createFileRoute("/(no-layout)/rollback/u/$gamertag")({
         const description = loaderData
             ? `${loaderData.hours.toLocaleString("en-GB")} hours on Everthorn in ${ROLLBACK_YEAR}. See their Rollback.`
             : "Everthorn's year in review.";
+        const image = loaderData
+            ? `${import.meta.env.VITE_BASE_URL}/api/rollback/card/${encodeURIComponent(loaderData.gamertag)}`
+            : `${import.meta.env.VITE_BASE_URL}/og/main.png`;
         return {
             meta: [
                 { title: `${title} · Rollback ${ROLLBACK_YEAR}` },
+                { property: "og:image", content: image },
+                { property: "og:image:width", content: "1080" },
+                { property: "og:image:height", content: "1350" },
+                { name: "twitter:card", content: "summary_large_image" },
+                { name: "twitter:image", content: image },
                 { property: "og:title", content: title },
                 { property: "og:description", content: description },
                 { name: "twitter:title", content: title },

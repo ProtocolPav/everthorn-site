@@ -66,8 +66,12 @@ async function currentMember(): Promise<Member | "signed-out" | "not-member"> {
     return user ? { user } : "not-member";
 }
 
+function isStaff(user: UserOut): boolean {
+    return ROLLBACK_STAFF_ROLES.includes(user.role ?? "");
+}
+
 function canOpen(user: UserOut): boolean {
-    return isRollbackOpen() || ROLLBACK_STAFF_ROLES.includes(user.role ?? "");
+    return isRollbackOpen() || isStaff(user);
 }
 
 function pending(body: RollbackStatusOut | null): RollbackResult<never> {
@@ -79,9 +83,11 @@ function pending(body: RollbackStatusOut | null): RollbackResult<never> {
 
 /** The signed-in player's own Rollback. Asking for it also queues the compute. */
 const getMyRollback = createServerFn({ method: "GET" }).handler(async (): Promise<RollbackResult<MyRollback>> => {
+    // Before opening, say so up front: no login needed to see "coming soon".
     const member = await currentMember();
+    if (!isRollbackOpen() && (typeof member === "string" || !isStaff(member.user))) return { state: "not-open" };
     if (typeof member === "string") return { state: member };
-    if (!canOpen(member.user)) return { state: "unavailable" };
+    if (!canOpen(member.user)) return { state: "not-open" };
 
     const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${member.user.thorny_id}`);
     if (result.status === 200) {
@@ -122,7 +128,7 @@ const recordRollbackView = createServerFn({ method: "POST" })
 const getRollbackServer = createServerFn({ method: "GET" }).handler(async (): Promise<RollbackResult<RollbackServerOut>> => {
     const member = await currentMember();
     if (typeof member === "string") return { state: member };
-    if (!canOpen(member.user)) return { state: "unavailable" };
+    if (!canOpen(member.user)) return { state: "not-open" };
 
     const result = await nexuscore<RollbackServerOut>(BASE());
     if (result.status === 200) return { state: "ready", data: result.body as RollbackServerOut };
@@ -130,35 +136,86 @@ const getRollbackServer = createServerFn({ method: "GET" }).handler(async (): Pr
 });
 
 /**
+ * Any player's Rollback, for staff previewing from the admin panel. Asking
+ * for it queues the compute like the player's own visit would, but doesn't
+ * record a view, so the player's own "opened" and "completed" stay theirs.
+ */
+const getRollbackPreview = createServerFn({ method: "GET" })
+    .inputValidator((thornyId: unknown) => {
+        if (typeof thornyId !== "number" || !Number.isInteger(thornyId) || thornyId <= 0) throw new Error("Bad thorny_id");
+        return thornyId;
+    })
+    .handler(async ({ data: thornyId }): Promise<RollbackResult<MyRollback>> => {
+        const member = await currentMember();
+        if (typeof member === "string") return { state: member };
+        if (!isStaff(member.user)) return { state: "unavailable" };
+
+        const [result, user] = await Promise.all([
+            nexuscore<RollbackPlayerOut>(`${BASE()}/users/${thornyId}`),
+            nexuscore<UserOut>(`/v1/guilds/me/users/${thornyId}`),
+        ]);
+        if (result.status === 200) {
+            const xuid = user.status === 200 ? ((user.body as UserOut).xuid ?? null) : null;
+            return { state: "ready", data: { ...(result.body as RollbackPlayerOut), xuid } };
+        }
+        return result.status === 202 ? pending(result.body as RollbackStatusOut) : { state: "unavailable" };
+    });
+
+/**
  * A player's share card for /rollback/u/$gamertag. Public, but only once that
  * player has finished their own Rollback; otherwise it looks like it doesn't exist.
  */
+/**
+ * What anyone may see of a player's Rollback: only once Rollback is open and
+ * the player has finished theirs. Null otherwise, so it looks like it doesn't
+ * exist. Reads with queue=false, so visitors never start a compute.
+ */
+async function loadSharedRollback(gamertag: string): Promise<SharedRollback | null> {
+    if (!isRollbackOpen()) return null;
+    const user = await findUser({ gamertag });
+    if (!user) return null;
+    const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}?queue=false`);
+    if (result.status !== 200) return null;
+
+    const rollback = result.body as RollbackPlayerOut;
+    if (!rollback.view.completed_at) return null;
+    return {
+        gamertag: user.gamertag ?? gamertag,
+        xuid: user.xuid ?? null,
+        title: rollback.title,
+        banner: rollback.banner,
+        hours: Math.round(rollback.data.playtime.total_seconds / 3600),
+        blocks: rollback.data.mining.blocks_mined,
+        deaths: rollback.data.deaths.deaths,
+        longest_daily_streak: rollback.data.quests.longest_daily_streak,
+    };
+}
+
+/** Xbox gamertags: up to 32 letters, digits, spaces and a few symbols. */
+const GAMERTAG = /^[\p{L}\p{N} _.'#-]{1,32}$/u;
+
+function isGamertag(gamertag: unknown): gamertag is string {
+    return typeof gamertag === "string" && GAMERTAG.test(gamertag);
+}
+
+function validGamertag(gamertag: unknown): string {
+    if (!isGamertag(gamertag)) throw new Error("Bad gamertag");
+    return gamertag;
+}
+
+/** A player's share card for /rollback/u/$gamertag. */
 const getSharedRollback = createServerFn({ method: "GET" })
-    .inputValidator((gamertag: unknown) => {
-        if (typeof gamertag !== "string" || gamertag.length === 0 || gamertag.length > 32) throw new Error("Bad gamertag");
-        return gamertag;
-    })
-    .handler(async ({ data: gamertag }): Promise<SharedRollback | null> => {
-        if (!isRollbackOpen()) return null;
-        const user = await findUser({ gamertag });
-        if (!user) return null;
-        // queue=false: a visitor must never start a compute for someone else.
-        const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}?queue=false`);
-        if (result.status !== 200) return null;
+    .inputValidator(validGamertag)
+    .handler(async ({ data: gamertag }): Promise<SharedRollback | null> => loadSharedRollback(gamertag));
 
-        const rollback = result.body as RollbackPlayerOut;
-        if (!rollback.view.completed_at) return null;
-        return {
-            gamertag: user.gamertag ?? gamertag,
-            xuid: user.xuid ?? null,
-            title: rollback.title,
-            banner: rollback.banner,
-            hours: Math.round(rollback.data.playtime.total_seconds / 3600),
-            blocks: rollback.data.mining.blocks_mined,
-            deaths: rollback.data.deaths.deaths,
-            longest_daily_streak: rollback.data.quests.longest_daily_streak,
-        };
-    });
-
-export { getMyRollback, getRollbackServer, getSharedRollback, prewarmRollback, recordRollbackView };
+export {
+    getMyRollback,
+    getRollbackPreview,
+    getRollbackServer,
+    getSharedRollback,
+    isGamertag,
+    loadSharedRollback,
+    prewarmRollback,
+    recordRollbackView,
+};
 export type { MyRollback, SharedRollback };

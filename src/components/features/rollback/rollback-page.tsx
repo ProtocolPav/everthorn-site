@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { signIn } from "@/lib/auth-client.ts";
 import { getMyRollback, getRollbackServer, recordRollbackView } from "@/lib/rollback-server.ts";
 
-import { GateScreen, LoadingScreen } from "./loading-screen.tsx";
+import { ComingSoonScreen, GateScreen, LoadingScreen } from "./loading-screen.tsx";
 import { ROLLBACK_SLIDES } from "./slides/index.ts";
 import { StoryPlayer } from "./story-player.tsx";
 
@@ -80,12 +80,14 @@ function RollbackPage() {
                     action={{ label: "Back to Everthorn", onClick: onClose }}
                 />
             );
+        case "not-open":
+            return <ComingSoonScreen action={{ label: "Back to Everthorn", onClick: onClose }} onOpen={() => void mine.refetch()} />;
         case "unavailable":
             return (
                 <GateScreen
-                    title="Not yet"
-                    body="Rollback 2026 opens on 27 December. Come back then to see your year."
-                    action={{ label: "Back to Everthorn", onClick: onClose }}
+                    title="Can't reach the server"
+                    body="Your Rollback couldn't be loaded right now. Try again in a moment."
+                    action={{ label: "Try again", onClick: () => void mine.refetch() }}
                 />
             );
         case "pending":

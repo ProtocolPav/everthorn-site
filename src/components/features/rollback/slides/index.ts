@@ -23,7 +23,7 @@ import type { SlideDef } from "./types.ts";
 /** Every Rollback slide, in order. The player drops ones NexusCore hides. */
 const ROLLBACK_SLIDES: SlideDef[] = [
     // Act I: restoring the world.
-    { key: "boot", act: 1, title: "Rollback", component: BootSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#1c1b20" },
+    { key: "boot", act: 1, title: "Rollback", component: BootSlide, duration: SLIDE_DURATION_INTERACTIVE, waitForAction: true, tint: "#1c1b20" },
     { key: "spawn", act: 1, title: "First login", component: SpawnSlide, tint: "#3d5a2a" },
     { key: "hours", act: 1, title: "Hours played", component: HoursSlide, tint: "#4a3524" },
     { key: "clock", act: 1, title: "Peak hour", component: ClockSlide, tint: "#1e2a4a" },
@@ -33,7 +33,7 @@ const ROLLBACK_SLIDES: SlideDef[] = [
     { key: "build", act: 2, title: "Building", component: BuildSlide, tint: "#5a3a2a" },
     { key: "mainhand", act: 2, title: "Main hand", component: MainHandSlide, tint: "#3b2457" },
     { key: "bestiary", act: 2, title: "Bestiary", component: BestiarySlide, hideKey: "bestiary", tint: "#2a3d22" },
-    { key: "died", act: 2, title: "Deaths", component: DiedSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#5a1414" },
+    { key: "died", act: 2, title: "Deaths", component: DiedSlide, duration: SLIDE_DURATION_INTERACTIVE, waitForAction: true, tint: "#5a1414" },
     // Act III: the world around you.
     { key: "dimensions", act: 3, title: "Dimensions", component: DimensionsSlide, hideKey: "dimensions", tint: "#3a1d5a" },
     { key: "territory", act: 3, title: "Territory", component: TerritorySlide, tint: "#2d4a5a" },
@@ -41,7 +41,7 @@ const ROLLBACK_SLIDES: SlideDef[] = [
     { key: "crew", act: 3, title: "Crew", component: CrewSlide, hideKey: "crew", tint: "#1d3a5a" },
     { key: "server", act: 3, title: "Everthorn's year", component: ServerSlide, duration: SLIDE_DURATION + 2000, tint: "#4a2d1d" },
     // Act IV: the loom.
-    { key: "loom", act: 4, title: "The loom", component: LoomSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#5a4524" },
+    { key: "loom", act: 4, title: "The loom", component: LoomSlide, duration: SLIDE_DURATION_INTERACTIVE, waitForAction: true, tint: "#5a4524" },
     { key: "reveal", act: 4, title: "Your banner", component: RevealSlide, duration: 9000, tint: "#7f5604" },
     { key: "share", act: 4, title: "Share", component: ShareSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#8e1e1e" },
     { key: "hall", act: 4, title: "Hall of Banners", component: HallSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#2a2a30" },

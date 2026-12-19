@@ -18,6 +18,10 @@ const BREAK_MS = 170;
 const HOLD_MS = 220;
 /** Horizontal distance that counts as a swipe. */
 const SWIPE_PX = 50;
+/** Movement that turns a press into a drag, so it can't become a hold. */
+const DRAG_PX = 10;
+/** Elements inside a slide that handle their own input. */
+const CONTROLS = "button, a, input, [data-interactive]";
 
 interface StoryPlayerProps {
     rollback: MyRollback;
@@ -73,6 +77,9 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     const [index, setIndex] = useState(Math.min(initialIndex, slides.length - 1));
     const [progress, setProgress] = useState(0);
     const [paused, setPaused] = useState(false);
+    // Holding to pause is separate from the pause button, so letting go never un-pauses a paused story.
+    const [holding, setHolding] = useState(false);
+    const stopped = paused || holding;
     const [breaking, setBreaking] = useState(0);
     const [muted, setMuted] = useMuted();
     const completed = useRef(false);
@@ -117,12 +124,16 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     );
 
     const next = useCallback(() => goTo(index + 1), [goTo, index]);
+    // Slides that wait for their own button only move on from there, not from taps.
+    const advance = useCallback(() => {
+        if (!slide.waitForAction) next();
+    }, [next, slide.waitForAction]);
     const previous = useCallback(() => goTo(index - 1), [goTo, index]);
     const restart = useCallback(() => goTo(0), [goTo]);
 
     // Auto-advance clock.
     useEffect(() => {
-        if (paused || !Number.isFinite(duration)) return;
+        if (stopped || !Number.isFinite(duration)) return;
         let last = performance.now();
         let frame = requestAnimationFrame(function step(now) {
             elapsed.current += now - last;
@@ -136,7 +147,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
             frame = requestAnimationFrame(step);
         });
         return () => cancelAnimationFrame(frame);
-    }, [paused, duration, index, slides.length, next]);
+    }, [stopped, duration, index, slides.length, next]);
 
     // Music follows the act.
     useEffect(() => {
@@ -156,7 +167,9 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     // Keyboard.
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
-            if (event.key === "ArrowRight") next();
+            // Keys aimed at a focused control belong to that control.
+            if (event.target instanceof Element && event.target.closest(CONTROLS) && (event.key === " " || event.key === "Enter")) return;
+            if (event.key === "ArrowRight") advance();
             else if (event.key === "ArrowLeft") previous();
             else if (event.key === " ") {
                 event.preventDefault();
@@ -165,7 +178,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
         }
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [next, previous, onClose]);
+    }, [advance, previous, onClose]);
 
     // Pause while the tab is hidden.
     useEffect(() => {
@@ -182,37 +195,56 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
         rollbackAudio.setThemeLayers(ACT_LAYERS[slide.act]);
     }
 
+    function clearHold() {
+        if (holdTimer.current) window.clearTimeout(holdTimer.current);
+        holdTimer.current = null;
+    }
+
     function onPointerDown(event: React.PointerEvent) {
         unlockAudio();
         // Let buttons and other controls inside a slide handle their own taps.
-        if ((event.target as HTMLElement).closest("button, a, input, [data-interactive]")) return;
+        if ((event.target as HTMLElement).closest(CONTROLS)) return;
+        // Keep receiving the pointer even if it's released outside the frame.
+        event.currentTarget.setPointerCapture?.(event.pointerId);
         press.current = { x: event.clientX, y: event.clientY, at: performance.now(), held: false };
+        clearHold();
         holdTimer.current = window.setTimeout(() => {
             if (press.current) {
                 press.current.held = true;
-                setPaused(true);
+                setHolding(true);
             }
         }, HOLD_MS);
     }
 
+    function onPointerMove(event: React.PointerEvent) {
+        const start = press.current;
+        if (!start || start.held) return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > DRAG_PX) clearHold();
+    }
+
     function onPointerUp(event: React.PointerEvent) {
-        if (holdTimer.current) window.clearTimeout(holdTimer.current);
+        clearHold();
         const start = press.current;
         press.current = null;
         if (!start) return;
-        if (start.held) {
-            setPaused(false);
-            return;
-        }
+        if (start.held) setHolding(false);
         const dx = event.clientX - start.x;
+        // A slow swipe can outlast the hold timer; a long enough drag is still a swipe.
         if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
-            if (dx < 0) next();
+            if (dx < 0) advance();
             else previous();
             return;
         }
+        if (start.held) return;
         const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
         if (event.clientX - rect.left < rect.width / 3) previous();
-        else next();
+        else advance();
+    }
+
+    function onPointerAbort() {
+        clearHold();
+        press.current = null;
+        setHolding(false);
     }
 
     const play: SlideProps["play"] = useCallback((sound, options) => rollbackAudio.play(sound, options), []);
@@ -236,14 +268,16 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
             <div
                 data-slot="rollback-frame"
                 className={cn(
-                    "relative h-dvh w-full overflow-hidden bg-[#221d18] text-[#F4EDDF] select-none",
+                    "relative h-dvh w-full touch-none overflow-hidden bg-[#221d18] text-[#F4EDDF] select-none",
                     "sm:aspect-[9/16] sm:h-[min(92dvh,900px)] sm:w-auto sm:rounded-[14px] sm:shadow-[0_30px_80px_rgba(0,0,0,0.55)]",
                 )}
                 onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={() => {
-                    press.current = null;
-                    setPaused(false);
+                onPointerCancel={onPointerAbort}
+                onLostPointerCapture={() => {
+                    // Fires after pointerup too; only matters if the press is still open.
+                    if (press.current) onPointerAbort();
                 }}
                 onContextMenu={(event) => event.preventDefault()}
             >
@@ -256,7 +290,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
                         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                         transition={FAST}
                     >
-                        <Slide rollback={rollback} server={server} active paused={paused} onNext={next} restart={restart} play={play} />
+                        <Slide rollback={rollback} server={server} active paused={stopped} onNext={next} restart={restart} play={play} />
                         <ChunkLoad seed={index + 1} />
                     </motion.div>
                 </AnimatePresence>

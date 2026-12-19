@@ -25,6 +25,8 @@ interface SlideDef {
     component: React.ComponentType<SlideProps>;
     /** Milliseconds before auto-advance; Infinity waits for the slide. */
     duration?: number;
+    /** Taps and swipes can't skip it; the slide's own button moves on. */
+    waitForAction?: boolean;
     /** Skip the slide when NexusCore marks this key as hidden. */
     hideKey?: string;
     /** Background behind the frame on desktop, any CSS colour. */

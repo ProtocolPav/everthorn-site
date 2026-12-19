@@ -228,4 +228,6 @@ export type RollbackResult<T> =
     | { state: "failed"; error: string | null }
     | { state: "signed-out" }
     | { state: "not-member" }
-    | { state: "unavailable" };
+    | { state: "unavailable" }
+    /** Before the opening date, for everyone but staff. */
+    | { state: "not-open" };

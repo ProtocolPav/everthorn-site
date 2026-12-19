@@ -25,8 +25,9 @@ interface StoryPlayerProps {
     slides: SlideDef[];
     /** Where the close button goes. */
     onClose?: () => void;
-    /** Called once, when the last slide is reached. */
+    /** Called once, when the slide with this key (or the last slide) is reached. */
     onComplete?: () => void;
+    completeAt?: string;
     initialIndex?: number;
 }
 
@@ -66,7 +67,7 @@ function ProgressBars({ count, index, progress }: ProgressProps) {
  * taps, swipes and arrow keys to move, and a press-and-hold to pause. Each
  * slide breaks like a block on the way out and loads in like a chunk.
  */
-function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete, initialIndex = 0 }: StoryPlayerProps) {
+function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete, completeAt, initialIndex = 0 }: StoryPlayerProps) {
     const reduced = useReducedMotion();
     const slides = useMemo(() => visibleSlides(allSlides, rollback.hidden), [allSlides, rollback.hidden]);
     const [index, setIndex] = useState(Math.min(initialIndex, slides.length - 1));
@@ -117,6 +118,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
 
     const next = useCallback(() => goTo(index + 1), [goTo, index]);
     const previous = useCallback(() => goTo(index - 1), [goTo, index]);
+    const restart = useCallback(() => goTo(0), [goTo]);
 
     // Auto-advance clock.
     useEffect(() => {
@@ -144,11 +146,12 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     useEffect(() => () => rollbackAudio.stopTheme(), []);
 
     useEffect(() => {
-        if (index === slides.length - 1 && !completed.current) {
+        const target = completeAt ? slides.findIndex((s) => s.key === completeAt) : -1;
+        if (index >= (target >= 0 ? target : slides.length - 1) && !completed.current) {
             completed.current = true;
             onComplete?.();
         }
-    }, [index, slides.length, onComplete]);
+    }, [index, slides, completeAt, onComplete]);
 
     // Keyboard.
     useEffect(() => {
@@ -253,7 +256,7 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
                         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                         transition={FAST}
                     >
-                        <Slide rollback={rollback} server={server} active paused={paused} onNext={next} play={play} />
+                        <Slide rollback={rollback} server={server} active paused={paused} onNext={next} restart={restart} play={play} />
                         <ChunkLoad seed={index + 1} />
                     </motion.div>
                 </AnimatePresence>

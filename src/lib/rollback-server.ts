@@ -150,7 +150,7 @@ const getSharedRollback = createServerFn({ method: "GET" })
             title: rollback.title,
             banner: rollback.banner,
             hours: Math.round(rollback.data.playtime.total_seconds / 3600),
-            blocks: rollback.data.mining.blocks_mined + rollback.data.building.blocks_placed,
+            blocks: rollback.data.mining.blocks_mined,
             deaths: rollback.data.deaths.deaths,
             longest_daily_streak: rollback.data.quests.longest_daily_streak,
         };

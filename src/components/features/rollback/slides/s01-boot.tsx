@@ -62,12 +62,12 @@ function BootSlide({ rollback, server, onNext, play }: SlideProps) {
                             key={i}
                             className="aspect-square"
                             initial={false}
-                            animate={{
+                            animate={{ scale: i < loaded ? 1 : 0.85 }}
+                            transition={POP}
+                            style={{
                                 backgroundColor: i < loaded ? color : "#151515",
-                                scale: i < loaded ? [0.6, 1.1, 1] : 1,
+                                boxShadow: i < loaded ? "inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.35)" : "none",
                             }}
-                            transition={{ ...POP, delay: 0 }}
-                            style={{ boxShadow: i < loaded ? "inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.35)" : "none" }}
                         />
                     ))}
                 </div>

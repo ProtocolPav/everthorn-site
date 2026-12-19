@@ -8,7 +8,8 @@
     "start": "bun run .output/server/index.mjs",
     "serve": "vite preview",
     "test": "vitest run",
-    "generate:api": "orval"
+    "generate:api": "orval",
+    "sync:mc": "bun scripts/mc-assets/sync.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.38",

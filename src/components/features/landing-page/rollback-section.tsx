@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { useRef } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 
 import { McBanner, McButton, McPanel } from "@/components/common/mc/index.ts";
 import { formatCountdown, useCountdown } from "@/components/features/rollback/countdown.ts";
@@ -25,7 +26,7 @@ function Countdown() {
     const countdown = useCountdown(ROLLBACK_OPENS_AT);
     const opensOn = new Date(ROLLBACK_OPENS_AT).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
     return (
-        <McPanel variant="dialog" scale={2} className="inline-flex flex-col gap-1 px-4 py-3 text-left">
+        <McPanel variant="hint" scale={3} className="inline-flex flex-col gap-1 px-5 py-4 text-left">
             <span className="font-minecraft-seven text-[12px] tracking-wide text-[#bdb3a0] uppercase">Coming soon · {opensOn}</span>
             <span className="h-7 font-minecraft-ten text-[24px] leading-7 tabular-nums text-[#FFFF55] [text-shadow:2px_2px_0_#000]">
                 {countdown ? formatCountdown(countdown) : "Loading…"}
@@ -40,6 +41,8 @@ function Countdown() {
  */
 function RollbackSection() {
     const reduced = useReducedMotion();
+    const heading = useRef<HTMLHeadingElement>(null);
+    const seen = useInView(heading, { once: true, amount: 0.3 });
     if (Date.now() >= ROLLBACK_OPENS_AT && !isRollbackSeason()) return null;
     const open = isRollbackOpen();
     const ground = mcGround("deepslate");
@@ -55,10 +58,10 @@ function RollbackSection() {
                 <div className="relative space-y-5 p-6 [image-rendering:auto] md:p-10">
                     <p className="font-minecraft-seven text-[13px] tracking-wide text-[#E3B341] uppercase">Everthorn's year in review</p>
                     <motion.h2
+                        ref={heading}
                         className="font-minecraft-ten text-5xl leading-[0.95] text-[#F4EDDF] [text-shadow:4px_4px_0_#000] md:text-7xl"
-                        initial={reduced ? false : { opacity: 0, y: -24, scale: 1.08 }}
-                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                        viewport={{ once: true }}
+                        initial={false}
+                        animate={seen && !reduced ? { opacity: [0, 1], y: [-24, 0], scale: [1.08, 1] } : undefined}
                         transition={{ type: "spring", stiffness: 600, damping: 34 }}
                     >
                         ROLLBACK <span className="text-[#E3B341]">{ROLLBACK_YEAR}</span>
@@ -78,9 +81,8 @@ function RollbackSection() {
 
                 <div className="relative hidden items-center justify-center px-14 py-8 md:flex">
                     <motion.div
-                        initial={reduced ? false : { y: -40, opacity: 0 }}
-                        whileInView={{ y: 0, opacity: 1 }}
-                        viewport={{ once: true }}
+                        initial={false}
+                        animate={seen && !reduced ? { y: [-40, 0], opacity: [0, 1] } : undefined}
                         transition={{ duration: 0.9, ease }}
                         className="relative"
                     >
@@ -89,7 +91,7 @@ function RollbackSection() {
                             style={{ transformOrigin: "top center" }}
                             animate={reduced ? undefined : { rotate: [0, 1.2, -0.8, 0] }}
                             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                            className={open ? "" : "brightness-[0.35] saturate-0"}
+                            className={open ? "" : "brightness-[0.45] saturate-0 drop-shadow-[0_0_10px_rgba(227,179,65,0.35)]"}
                         >
                             <McBanner banner={TEASER_BANNER} width={130} />
                         </motion.div>

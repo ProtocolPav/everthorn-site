@@ -131,7 +131,7 @@ interface GateScreenProps {
 function GateScreen({ title, body, action }: GateScreenProps) {
     return (
         <Screen>
-            <McPanel variant="dialog" scale={3} className="w-full px-5 py-6">
+            <McPanel variant="hint" scale={3} className="w-full px-5 py-6">
                 <p className="font-minecraft-ten text-[26px] leading-tight [text-shadow:3px_3px_0_#000]">{title}</p>
                 <p className="mt-3 font-minecraft-seven text-[14px] leading-relaxed text-[#e4dccb]">{body}</p>
                 {action ? (

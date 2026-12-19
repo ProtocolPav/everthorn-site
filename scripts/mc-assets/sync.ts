@@ -5,8 +5,8 @@
  *   bun run sync:mc
  *
  * Fetches only the folders it needs (git sparse checkout, cached in
- * .cache/mc-assets), converts .tga to .png and FMOD sounds to .m4a (or .wav
- * without ffmpeg), crops mob faces and banner fronts, and writes:
+ * .cache/mc-assets), converts .tga to .png and FMOD sounds to .m4a (needs
+ * ffmpeg), crops mob faces and banner fronts, and writes:
  *   public/mc/**               the files the site serves (committed)
  *   src/generated/mc-assets.json  paths, nine-slice data and id fallbacks
  *   src/generated/mc-ui.css       nine-slice classes for the UI sprites
@@ -111,6 +111,12 @@ function crop(image: RgbaImage, x: number, y: number, width: number, height: num
     return { width, height, data };
 }
 
+function opaque(image: RgbaImage): RgbaImage {
+    const data = new Uint8Array(image.data);
+    for (let i = 3; i < data.length; i += 4) data[i] = 255;
+    return { width: image.width, height: image.height, data };
+}
+
 /** Draws `top` over `bottom` (same size) with alpha blending. */
 function composite(bottom: RgbaImage, top: RgbaImage): RgbaImage {
     const data = new Uint8Array(bottom.data);
@@ -185,6 +191,7 @@ function atlasPath(atlas: TextureAtlas, key: string): string | null {
     if (Array.isArray(ref)) ref = ref[0];
     if (!ref) return null;
     const path = typeof ref === "string" ? ref : ref.path;
+    if (typeof path !== "string") return null;
     return path.replace(/^textures\//, "");
 }
 
@@ -228,9 +235,13 @@ async function syncFallbackIcons(): Promise<{ blocks: Record<string, string>; it
         if (url) blocks[id] = url;
     }
 
-    for (const name of Object.keys(itemAtlas.texture_data)) {
-        const id = `minecraft:${name}`;
-        if (known.has(id)) continue;
+    // Texture names in item_texture.json often differ from item ids, so only
+    // ids that really exist (per @minecraft/vanilla-data) with a same-named
+    // texture get a fallback.
+    const { MinecraftItemTypes } = await import("@minecraft/vanilla-data");
+    for (const id of Object.values(MinecraftItemTypes) as string[]) {
+        const name = id.replace(/^minecraft:/, "");
+        if (known.has(id) || blocks[id] || !itemAtlas.texture_data[name]) continue;
         const path = atlasPath(itemAtlas, name);
         const url = path ? copyOnce(path) : null;
         if (url) items[id] = url;
@@ -276,7 +287,9 @@ function syncMobFaces(): Record<string, string> {
         const url = copyTexture(`entity/${mob.texture}`, `mobs/${id}`, (image) => {
             const scale = image.width / mob.textureWidth;
             const [x, y, width, height] = mob.face.map((value) => value * scale);
-            let face = crop(image, x, y, width, height);
+            // Bedrock uses the alpha of some entity textures as a mask (eyes,
+            // tint), not transparency, so the face itself is made opaque.
+            let face = opaque(crop(image, x, y, width, height));
             if (mob.overlay) {
                 const [ox, oy] = mob.overlay.map((value) => value * scale);
                 face = composite(face, crop(image, ox, oy, width, height));
@@ -347,8 +360,8 @@ function hasFfmpeg(): boolean {
 }
 
 function syncSounds(): Record<string, string> {
-    const ffmpeg = hasFfmpeg();
-    if (!ffmpeg) console.warn("  ffmpeg not found: writing .wav instead of .m4a");
+    // Sounds are committed as .m4a; writing .wav instead would change every URL.
+    if (!hasFfmpeg()) throw new Error("ffmpeg is required to encode sounds (install it and run again)");
     const scratch = join(CACHE, "wav");
     mkdirSync(scratch, { recursive: true });
 
@@ -361,19 +374,17 @@ function syncSounds(): Record<string, string> {
         }
         const [sound] = decodeFsb(new Uint8Array(readFileSync(source)));
         if (!sound) continue;
-        const wav = encodeWav(sound);
         const outDir = join(PUBLIC_DIR, "sounds");
         mkdirSync(outDir, { recursive: true });
-
-        if (ffmpeg) {
-            const wavPath = join(scratch, `${key}.wav`);
-            writeFileSync(wavPath, wav);
-            run("ffmpeg", ["-v", "error", "-y", "-i", wavPath, "-c:a", "aac", "-b:a", "96k", join(outDir, `${key}.m4a`)]);
-            sounds[key] = `${PUBLIC_PREFIX}/sounds/${key}.m4a`;
-        } else {
-            writeFileSync(join(outDir, `${key}.wav`), wav);
-            sounds[key] = `${PUBLIC_PREFIX}/sounds/${key}.wav`;
-        }
+        const wavPath = join(scratch, `${key}.wav`);
+        writeFileSync(wavPath, encodeWav(sound));
+        // bitexact and no metadata, so different ffmpeg versions write the same file.
+        run("ffmpeg", [
+            "-v", "error", "-y", "-i", wavPath, "-map_metadata", "-1",
+            "-fflags", "+bitexact", "-flags:a", "+bitexact",
+            "-c:a", "aac", "-b:a", "96k", join(outDir, `${key}.m4a`),
+        ]);
+        sounds[key] = `${PUBLIC_PREFIX}/sounds/${key}.m4a`;
     }
     return sounds;
 }
@@ -388,6 +399,9 @@ function uiCss(sprites: Record<string, UiSprite>): string {
     ];
     for (const [name, sprite] of Object.entries(sprites)) {
         if (!sprite.slice) continue;
+        const [top, right, bottom, left] = sprite.slice;
+        // A slice wider than the image (e.g. the 1px hotbar caps) can't be drawn as a frame.
+        if (left + right >= sprite.width || top + bottom >= sprite.height) continue;
         const className = `mc-ui-${name.replace(/([a-z])([A-Z])/g, "$1-$2").replace(/_/g, "-").toLowerCase()}`;
         const scale = sprite.width / sprite.base[0];
         const insets = sprite.slice.map((value) => value / scale);

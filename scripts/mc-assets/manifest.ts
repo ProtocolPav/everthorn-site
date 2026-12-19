@@ -23,7 +23,7 @@ interface MobFace {
 
 /**
  * Mob faces for the bestiary, keyed by entity id without namespace. Mobs whose
- * texture layout doesn't have a flat front face (blaze, sheep, vex…) are left
+ * texture layout doesn't have a flat front face (blaze, sheep, slime, vex…) are left
  * out; the site shows their spawn egg instead.
  */
 const MOB_FACES: Record<string, MobFace> = {
@@ -40,7 +40,6 @@ const MOB_FACES: Record<string, MobFace> = {
     spider: { texture: "spider/spider", textureWidth: 64, face: [40, 12, 8, 8] },
     cave_spider: { texture: "spider/cave_spider", textureWidth: 64, face: [40, 12, 8, 8] },
     enderman: { texture: "enderman/enderman", textureWidth: 64, face: [8, 8, 8, 8] },
-    slime: { texture: "slime/slime", textureWidth: 64, face: [8, 8, 8, 8] },
     ghast: { texture: "ghast/ghast", textureWidth: 64, face: [16, 16, 16, 16] },
     piglin: { texture: "piglin/piglin", textureWidth: 64, face: [8, 8, 10, 8] },
     piglin_brute: { texture: "piglin/piglin_brute", textureWidth: 64, face: [8, 8, 10, 8] },

@@ -101,6 +101,7 @@ function readSampleHeaders(view: DataView, count: number, start: number, end: nu
             hasChunks = (chunk & 0x01) !== 0;
             const size = (chunk >>> 1) & 0xffffff;
             const type = (chunk >>> 25) & 0x7f;
+            if (offset + size > end) throw new Error("FSB: chunk runs past the sample headers");
             if (type === CHUNK_CHANNELS && size >= 1) channels = view.getUint8(offset);
             if (type === CHUNK_FREQUENCY && size >= 4) sampleRate = view.getUint32(offset, true);
             offset += size;

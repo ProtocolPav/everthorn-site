@@ -71,20 +71,6 @@
     image-rendering: pixelated;
 }
 
-.mc-ui-hotbar-start-cap {
-    border-style: solid;
-    border-width: calc(1 * var(--mc-ui-scale, 2px));
-    border-image: url("/mc/ui/hotbar_start_cap.png") 1 1 1 1 fill / 1 / 0 stretch;
-    image-rendering: pixelated;
-}
-
-.mc-ui-hotbar-end-cap {
-    border-style: solid;
-    border-width: calc(1 * var(--mc-ui-scale, 2px));
-    border-image: url("/mc/ui/hotbar_end_cap.png") 1 1 1 1 fill / 1 / 0 stretch;
-    image-rendering: pixelated;
-}
-
 .mc-ui-experiencebarempty {
     border-style: solid;
     border-width: calc(1 * var(--mc-ui-scale, 2px)) calc(6 * var(--mc-ui-scale, 2px)) calc(1 * var(--mc-ui-scale, 2px)) calc(6 * var(--mc-ui-scale, 2px));

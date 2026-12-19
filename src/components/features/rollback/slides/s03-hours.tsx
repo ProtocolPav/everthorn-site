@@ -11,13 +11,17 @@ import type { SlideProps } from "./types.ts";
 /** One Minecraft day is 20 real minutes. */
 const MC_DAY_SECONDS = 1200;
 
-/** Blocks for each tier of playtime in a day, from a quick visit to a marathon. */
+/**
+ * One block for every tier, concrete, in a dark-to-bright colour ramp, so the
+ * year reads like a heat map: a quick visit is deep purple, a marathon glows
+ * yellow.
+ */
 const TIERS: Array<{ ground: string; label: string; min: number }> = [
-    { ground: "dirt", label: "<1h", min: 1 },
-    { ground: "stone", label: "1h", min: 3600 },
-    { ground: "iron_block", label: "2h", min: 7200 },
-    { ground: "gold_block", label: "4h", min: 14_400 },
-    { ground: "diamond_block", label: "6h+", min: 21_600 },
+    { ground: "concrete_purple", label: "<1h", min: 1 },
+    { ground: "concrete_blue", label: "1h", min: 3600 },
+    { ground: "concrete_cyan", label: "2h", min: 7200 },
+    { ground: "concrete_lime", label: "4h", min: 14_400 },
+    { ground: "concrete_yellow", label: "6h+", min: 21_600 },
 ];
 
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
@@ -43,7 +47,7 @@ function daysIn(year: number, month: number): number {
     return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }
 
-/** Slide 3: hours played, drawn as a year of blocks that get richer the longer you played. */
+/** Slide 3: hours played, drawn as a year of concrete that glows brighter the longer you played. */
 function HoursSlide({ rollback, play }: SlideProps) {
     const reduced = useReducedMotion();
     const { playtime } = rollback.data;

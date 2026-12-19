@@ -165,32 +165,49 @@ const getRollbackPreview = createServerFn({ method: "GET" })
  * A player's share card for /rollback/u/$gamertag. Public, but only once that
  * player has finished their own Rollback; otherwise it looks like it doesn't exist.
  */
+/**
+ * What anyone may see of a player's Rollback: only once Rollback is open and
+ * the player has finished theirs. Null otherwise, so it looks like it doesn't
+ * exist. Reads with queue=false, so visitors never start a compute.
+ */
+async function loadSharedRollback(gamertag: string): Promise<SharedRollback | null> {
+    if (!isRollbackOpen()) return null;
+    const user = await findUser({ gamertag });
+    if (!user) return null;
+    const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}?queue=false`);
+    if (result.status !== 200) return null;
+
+    const rollback = result.body as RollbackPlayerOut;
+    if (!rollback.view.completed_at) return null;
+    return {
+        gamertag: user.gamertag ?? gamertag,
+        xuid: user.xuid ?? null,
+        title: rollback.title,
+        banner: rollback.banner,
+        hours: Math.round(rollback.data.playtime.total_seconds / 3600),
+        blocks: rollback.data.mining.blocks_mined,
+        deaths: rollback.data.deaths.deaths,
+        longest_daily_streak: rollback.data.quests.longest_daily_streak,
+    };
+}
+
+function validGamertag(gamertag: unknown): string {
+    if (typeof gamertag !== "string" || gamertag.length === 0 || gamertag.length > 32) throw new Error("Bad gamertag");
+    return gamertag;
+}
+
+/** A player's share card for /rollback/u/$gamertag. */
 const getSharedRollback = createServerFn({ method: "GET" })
-    .inputValidator((gamertag: unknown) => {
-        if (typeof gamertag !== "string" || gamertag.length === 0 || gamertag.length > 32) throw new Error("Bad gamertag");
-        return gamertag;
-    })
-    .handler(async ({ data: gamertag }): Promise<SharedRollback | null> => {
-        if (!isRollbackOpen()) return null;
-        const user = await findUser({ gamertag });
-        if (!user) return null;
-        // queue=false: a visitor must never start a compute for someone else.
-        const result = await nexuscore<RollbackPlayerOut>(`${BASE()}/users/${user.thorny_id}?queue=false`);
-        if (result.status !== 200) return null;
+    .inputValidator(validGamertag)
+    .handler(async ({ data: gamertag }): Promise<SharedRollback | null> => loadSharedRollback(gamertag));
 
-        const rollback = result.body as RollbackPlayerOut;
-        if (!rollback.view.completed_at) return null;
-        return {
-            gamertag: user.gamertag ?? gamertag,
-            xuid: user.xuid ?? null,
-            title: rollback.title,
-            banner: rollback.banner,
-            hours: Math.round(rollback.data.playtime.total_seconds / 3600),
-            blocks: rollback.data.mining.blocks_mined,
-            deaths: rollback.data.deaths.deaths,
-            longest_daily_streak: rollback.data.quests.longest_daily_streak,
-        };
-    });
-
-export { getMyRollback, getRollbackPreview, getRollbackServer, getSharedRollback, prewarmRollback, recordRollbackView };
+export {
+    getMyRollback,
+    getRollbackPreview,
+    getRollbackServer,
+    getSharedRollback,
+    loadSharedRollback,
+    prewarmRollback,
+    recordRollbackView,
+};
 export type { MyRollback, SharedRollback };

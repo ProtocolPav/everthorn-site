@@ -4,8 +4,9 @@ import { motion, useInView, useReducedMotion } from "motion/react";
 
 import { McBanner, McButton, McPanel } from "@/components/common/mc/index.ts";
 import { formatCountdown, useCountdown } from "@/components/features/rollback/countdown.ts";
-import { ROLLBACK_OPENS_AT, ROLLBACK_YEAR, isRollbackOpen, isRollbackSeason } from "@/config/rollback.ts";
+import { ROLLBACK_OPENS_AT, ROLLBACK_YEAR, isRollbackSeason } from "@/config/rollback.ts";
 import { mcGround } from "@/lib/mc-assets.ts";
+import type { Countdown as CountdownState } from "@/components/features/rollback/countdown.ts";
 import type { BannerOut } from "@/types/rollback";
 
 /** A sample banner for the teaser; everyone's real one is woven in Rollback. */
@@ -22,8 +23,7 @@ const TEASER_BANNER: BannerOut = {
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-function Countdown() {
-    const countdown = useCountdown(ROLLBACK_OPENS_AT);
+function Countdown({ countdown }: { countdown: CountdownState | null }) {
     const opensOn = new Date(ROLLBACK_OPENS_AT).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
     return (
         <McPanel variant="hint" scale={3} className="inline-flex flex-col gap-1 px-5 py-4 text-left">
@@ -43,8 +43,10 @@ function RollbackSection() {
     const reduced = useReducedMotion();
     const heading = useRef<HTMLHeadingElement>(null);
     const seen = useInView(heading, { once: true, amount: 0.3 });
+    // Null on the server and the first client render, so both draw the countdown and agree.
+    const countdown = useCountdown(ROLLBACK_OPENS_AT);
     if (Date.now() >= ROLLBACK_OPENS_AT && !isRollbackSeason()) return null;
-    const open = isRollbackOpen();
+    const open = countdown?.done ?? false;
     const ground = mcGround("deepslate");
 
     return (
@@ -75,7 +77,7 @@ function RollbackSection() {
                             <McButton className="h-12 px-8 text-[16px]">Watch your Rollback</McButton>
                         </Link>
                     ) : (
-                        <Countdown />
+                        <Countdown countdown={countdown} />
                     )}
                 </div>
 

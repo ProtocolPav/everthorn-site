@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { McButton, McPanel } from "@/components/common/mc/index.ts";
@@ -84,9 +84,12 @@ function LoadingScreen({ status }: LoadingScreenProps) {
 
 interface ComingSoonScreenProps {
     action?: { label: string; onClick: () => void };
-    /** Called once when the countdown reaches zero. */
+    /** Called when the countdown reaches zero, then again with backoff while the server still says it's closed. */
     onOpen?: () => void;
 }
+
+/** Seconds between rechecks once the countdown has run out, in case the browser clock runs fast. */
+const OPEN_RETRY_S = [0, 5, 15, 30, 60];
 
 /**
  * Before Rollback opens: the same world-loading screen, stuck loading, with
@@ -95,9 +98,20 @@ interface ComingSoonScreenProps {
 function ComingSoonScreen({ action, onOpen }: ComingSoonScreenProps) {
     const countdown = useCountdown(ROLLBACK_OPENS_AT);
     const done = countdown?.done ?? false;
+    const onOpenRef = useRef(onOpen);
+    onOpenRef.current = onOpen;
     useEffect(() => {
-        if (done) onOpen?.();
-    }, [done, onOpen]);
+        if (!done) return;
+        let attempt = 0;
+        let timer = 0;
+        const check = () => {
+            onOpenRef.current?.();
+            const wait = OPEN_RETRY_S[Math.min(++attempt, OPEN_RETRY_S.length - 1)];
+            timer = window.setTimeout(check, wait * 1000);
+        };
+        check();
+        return () => window.clearTimeout(timer);
+    }, [done]);
     const opensOn = new Date(ROLLBACK_OPENS_AT).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
     return (
         <Screen>
@@ -110,7 +124,7 @@ function ComingSoonScreen({ action, onOpen }: ComingSoonScreenProps) {
             </p>
             <LoadingBlocks progress={null} />
             <p className="mt-5 h-5 font-minecraft-seven text-[15px] tabular-nums text-[#FFFF55]" aria-live="off">
-                {countdown && !countdown.done ? formatCountdown(countdown) : ""}
+                {countdown ? (countdown.done ? "Opening…" : formatCountdown(countdown)) : ""}
             </p>
             {action ? (
                 <McButton className="mt-6 h-11 w-64 text-[15px]" onClick={action.onClick}>

@@ -19,10 +19,19 @@ function dataUri(png: Buffer | null): string | null {
     return png ? `data:image/png;base64,${png.toString("base64")}` : null;
 }
 
-async function font(name: string): Promise<Buffer> {
-    const path = publicFile(`fonts/${name}`);
-    if (!path) throw new Error(`Missing font ${name}`);
-    return readFile(path);
+const fonts = new Map<string, Promise<Buffer>>();
+
+/** Fonts are read once per server process. */
+function font(name: string): Promise<Buffer> {
+    let loaded = fonts.get(name);
+    if (!loaded) {
+        const path = publicFile(`fonts/${name}`);
+        if (!path) return Promise.reject(new Error(`Missing font ${name}`));
+        loaded = readFile(path);
+        loaded.catch(() => fonts.delete(name));
+        fonts.set(name, loaded);
+    }
+    return loaded;
 }
 
 /** The player's Minecraft head, or null if the head service doesn't answer quickly. */

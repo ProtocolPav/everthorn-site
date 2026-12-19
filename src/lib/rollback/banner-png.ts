@@ -23,9 +23,18 @@ function publicFile(path: string): string | null {
     return null;
 }
 
+const decoded = new Map<string, Image | null>();
+
+/** Decoded textures are kept for the life of the server: there are only a few dozen, all tiny. */
 function readPng(path: string): Image | null {
+    if (decoded.has(path)) return decoded.get(path) ?? null;
     const full = publicFile(path);
-    if (!full) return null;
+    const image = full ? decode(full) : null;
+    decoded.set(path, image);
+    return image;
+}
+
+function decode(full: string): Image {
     const png = PNG.sync.read(readFileSync(full));
     return { width: png.width, height: png.height, data: new Uint8Array(png.data) };
 }
@@ -68,6 +77,7 @@ function bannerPng(banner: BannerOut, factor = 12): Buffer | null {
     for (let i = 0; i < width * height; i++) colour.set([br, bg, bb], i * 3);
 
     for (const layer of banner.layers) {
+        if (!/^[a-z_]+$/.test(layer.pattern)) continue;
         const mask = readPng(`mc/banner/${layer.pattern}.png`);
         if (!mask || mask.width !== width || mask.height !== height) continue;
         const [r, g, b] = dye(layer.color);

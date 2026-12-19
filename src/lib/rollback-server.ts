@@ -191,8 +191,15 @@ async function loadSharedRollback(gamertag: string): Promise<SharedRollback | nu
     };
 }
 
+/** Xbox gamertags: up to 32 letters, digits, spaces and a few symbols. */
+const GAMERTAG = /^[\p{L}\p{N} _.'#-]{1,32}$/u;
+
+function isGamertag(gamertag: unknown): gamertag is string {
+    return typeof gamertag === "string" && GAMERTAG.test(gamertag);
+}
+
 function validGamertag(gamertag: unknown): string {
-    if (typeof gamertag !== "string" || gamertag.length === 0 || gamertag.length > 32) throw new Error("Bad gamertag");
+    if (!isGamertag(gamertag)) throw new Error("Bad gamertag");
     return gamertag;
 }
 
@@ -206,6 +213,7 @@ export {
     getRollbackPreview,
     getRollbackServer,
     getSharedRollback,
+    isGamertag,
     loadSharedRollback,
     prewarmRollback,
     recordRollbackView,

@@ -29,6 +29,23 @@ npm run test
 
 This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
 
+## Minecraft assets
+
+Textures and sounds from the game (used by Rollback) come from Mojang's
+[Bedrock resource pack](https://github.com/Mojang/bedrock-samples) at the tag
+pinned in `scripts/mc-assets/manifest.ts`. To update them after a game release,
+bump `PACK_VERSION` there and run:
+
+```bash
+bun run sync:mc
+```
+
+This needs `git`, and `ffmpeg` for sounds (without it they're written as WAV).
+It rewrites `public/mc/`, `src/generated/mc-assets.json` and
+`src/generated/mc-ui.css`; commit all three. Look things up with the helpers in
+`src/lib/mc-assets.ts`, and use the `mc-ui-*` classes for nine-slice UI frames.
+Only files listed in the manifest are copied, so add new ones there.
+
 
 
 

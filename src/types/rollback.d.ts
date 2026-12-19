@@ -113,6 +113,8 @@ export interface BestiaryOut {
 export interface CauseCount {
     cause: string;
     count: number;
+    /** Set when the cause is another player, for their head. */
+    xuid?: string | null;
 }
 
 export interface DeathsOut {
@@ -148,6 +150,7 @@ export interface QuestsOut {
 export interface CrewMateOut {
     thorny_id: number;
     gamertag?: string | null;
+    xuid?: string | null;
     overlap_seconds: number;
 }
 

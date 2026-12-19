@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { McToast } from "@/components/common/mc/index.ts";
+import { McBanner, McToast } from "@/components/common/mc/index.ts";
 import { bannerPattern, dyeHex, mcExtra } from "@/lib/mc-assets.ts";
-import type { BannerLayerOut, BannerSlot } from "@/types/rollback";
+import type { BannerLayerOut, BannerOut, BannerSlot } from "@/types/rollback";
 
 import { CountUp, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";
@@ -52,13 +52,15 @@ function PatternSwatch({ layer, size = 30 }: { layer: BannerLayerOut; size?: num
 }
 
 interface PatternToastProps {
+    /** The player's banner base colour, so a pale pattern still shows up. */
+    base: BannerOut["base"];
     layers: BannerLayerOut[];
     slot: BannerSlot;
     delay: number;
 }
 
 /** "Pattern acquired!": the banner layer this slide earned, sliding in at the bottom. */
-function PatternToast({ layers, slot, delay }: PatternToastProps) {
+function PatternToast({ base, layers, slot, delay }: PatternToastProps) {
     const reduced = useReducedMotion();
     const layer = layers.find((l) => l.slot === slot);
     if (!layer) return null;
@@ -71,7 +73,7 @@ function PatternToast({ layers, slot, delay }: PatternToastProps) {
             transition={{ ...SNAP, delay }}
         >
             <McToast
-                icon={<PatternSwatch layer={layer} />}
+                icon={<McBanner banner={{ base, layers: [layer] }} width={16} />}
                 heading="Pattern acquired!"
                 title={`${SLOT_NAMES[slot]}: ${colorName(layer.color)}`}
             />
@@ -182,7 +184,7 @@ function QuestsSlide({ rollback, play }: SlideProps) {
                 </div>
             ) : null}
 
-            <PatternToast layers={rollback.banner.layers} slot="chief" delay={streakStart + 1.3} />
+            <PatternToast base={rollback.banner.base} layers={rollback.banner.layers} slot="chief" delay={streakStart + 1.3} />
         </SlideFrame>
     );
 }

@@ -22,6 +22,8 @@ function maskStyle(src: string): React.CSSProperties {
         WebkitMaskSize: "100% 100%",
         maskRepeat: "no-repeat",
         WebkitMaskRepeat: "no-repeat",
+        // Keeps the 20×40 patterns crisp when scaled up.
+        imageRendering: "pixelated",
     };
 }
 

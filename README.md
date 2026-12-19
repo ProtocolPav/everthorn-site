@@ -40,7 +40,7 @@ bump `PACK_VERSION` there and run:
 bun run sync:mc
 ```
 
-This needs `git`, and `ffmpeg` for sounds (without it they're written as WAV).
+This needs `git` and `ffmpeg`.
 It rewrites `public/mc/`, `src/generated/mc-assets.json` and
 `src/generated/mc-ui.css`; commit all three. Look things up with the helpers in
 `src/lib/mc-assets.ts`, and use the `mc-ui-*` classes for nine-slice UI frames.

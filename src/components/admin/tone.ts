@@ -1,0 +1,45 @@
+/**
+ * The status and data colours of the admin design language, each with one
+ * meaning (see docs/design/admin.md, Colour). Class strings are written out in
+ * full so Tailwind can find them.
+ */
+export type Tone = "green" | "red" | "amber" | "sky" | "violet" | "pink" | "yellow" | "grey" | "patron";
+
+/** Full-strength text and icon colour. */
+export const toneText: Record<Tone, string> = {
+    green: "text-green-500",
+    red: "text-red-500",
+    amber: "text-amber-500",
+    sky: "text-sky-500",
+    violet: "text-violet-400",
+    pink: "text-pink-500",
+    yellow: "text-yellow-500",
+    grey: "text-muted-foreground",
+    patron: "text-patron",
+};
+
+/** The tint recipe: the colour at 10% behind full-strength text. */
+export const toneTint: Record<Tone, string> = {
+    green: "bg-green-500/10 text-green-500",
+    red: "bg-red-500/10 text-red-500",
+    amber: "bg-amber-500/10 text-amber-500",
+    sky: "bg-sky-500/10 text-sky-500",
+    violet: "bg-violet-400/10 text-violet-400",
+    pink: "bg-pink-500/10 text-pink-500",
+    yellow: "bg-yellow-500/10 text-yellow-500",
+    grey: "bg-muted text-muted-foreground",
+    patron: "bg-patron/10 text-patron",
+};
+
+/** Solid fill, for bars, segments and dots. */
+export const toneFill: Record<Tone, string> = {
+    green: "bg-green-500",
+    red: "bg-red-500",
+    amber: "bg-amber-500",
+    sky: "bg-sky-500",
+    violet: "bg-violet-400",
+    pink: "bg-pink-500",
+    yellow: "bg-yellow-500",
+    grey: "bg-muted-foreground/40",
+    patron: "bg-patron",
+};

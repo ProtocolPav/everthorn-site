@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils.ts";
-import { Sparkline } from "@/components/common/sparkline.tsx";
+import { MiniChart } from "./mini-chart.tsx";
 import { toneText, type Tone } from "./tone.ts";
 
 const chipTint: Record<Tone, string> = {
@@ -14,42 +14,58 @@ const chipTint: Record<Tone, string> = {
     patron: "bg-patron/10",
 };
 
-interface StatChipProps extends React.ComponentProps<"div"> {
+interface StatChipProps {
     tone: Tone;
     label: string;
     value: React.ReactNode;
-    /** One line under the value, e.g. "Members" or "This week". */
-    sub?: React.ReactNode;
+    /** One line under the value, e.g. "Online now". */
+    subtext?: React.ReactNode;
     icon?: React.ReactNode;
-    /** A trend line drawn behind the number. */
-    spark?: number[];
-    /** Accessible description of the trend line. */
-    sparkLabel?: string;
+    /** A trend drawn behind the chip, oldest first. */
+    graph?: number[];
+    /** What the trend shows, for screen readers. Defaults to the label. */
+    graphLabel?: string;
+    className?: string;
+    /** Extra content in place of the subtext. */
+    children?: React.ReactNode;
 }
 
-/** A tinted tile with a caps label, a big number and one line under it. */
-function StatChip({ tone, label, value, sub, icon, spark, sparkLabel, className, ...props }: StatChipProps) {
+/**
+ * A tinted tile with a caps label, a big number and one line under it, with
+ * an optional recharts trend behind it. The home page's server chips are
+ * built on it.
+ */
+function StatChip({ tone, label, value, subtext, icon, graph, graphLabel, className, children }: StatChipProps) {
     return (
         <div
             data-slot="stat-chip"
-            className={cn("relative flex min-w-0 flex-col overflow-hidden rounded-lg p-3", chipTint[tone], className)}
-            {...props}
+            data-tone={tone}
+            className={cn("relative w-full min-w-0 overflow-hidden rounded-lg", chipTint[tone], className)}
         >
-            {spark && spark.length > 1 && (
-                <Sparkline
-                    values={spark}
-                    label={sparkLabel ?? `${label} trend`}
-                    stretch
-                    area
-                    className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-3/5 w-full opacity-60", toneText[tone])}
-                />
+            {graph && graph.length > 1 && (
+                <div className={cn("pointer-events-none absolute inset-0 opacity-40", toneText[tone])}>
+                    <MiniChart values={graph} label={graphLabel ?? label} />
+                </div>
             )}
-            <div className={cn("relative flex items-start justify-between gap-2", toneText[tone])}>
-                <span className="text-[10px] leading-4 font-bold tracking-[0.1em] uppercase">{label}</span>
-                {icon && <span data-slot="stat-chip-icon" className="[&_svg]:size-4">{icon}</span>}
+
+            <div className="relative z-10 flex h-full flex-col justify-between p-3">
+                <div className="mb-1 flex items-center justify-between">
+                    <span className={cn("text-[10px] font-bold tracking-widest uppercase opacity-70", toneText[tone])}>
+                        {label}
+                    </span>
+                    {icon && (
+                        <span className={cn("shrink-0 opacity-60 [&_svg:not([class*='size-'])]:size-3.5", toneText[tone])}>
+                            {icon}
+                        </span>
+                    )}
+                </div>
+
+                <div className={cn("text-2xl leading-none font-bold tabular-nums", toneText[tone])}>{value}</div>
+
+                {(subtext || children) && (
+                    <div className="mt-1 text-[10px] font-light text-muted-foreground">{subtext ?? children}</div>
+                )}
             </div>
-            <p className={cn("relative text-2xl leading-8 font-bold tabular-nums", toneText[tone])}>{value}</p>
-            {sub && <p className="relative truncate text-xs font-light text-muted-foreground">{sub}</p>}
         </div>
     );
 }

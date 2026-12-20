@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Clock } from "lucide-react";
-import { InfoChip, type InfoChipGraph } from "@/components/features/geode-panel/chips/info-chip";
+import { StatChip } from "@/components/admin/stat-chip.tsx";
 import {useGetGuildPlaytimeV1GuildsMePlaytimeGet} from "@/api/nexuscore/guilds/guilds.ts";
 
 export function HoursChip() {
@@ -28,31 +28,26 @@ export function HoursChip() {
         return formatPlaytime(playtime.total_playtime);
     }, [playtime?.total_playtime]);
 
-    const graph: InfoChipGraph | undefined = useMemo(() => {
+    // Hours played so far, month by month, so the trend only ever climbs.
+    const graph = useMemo(() => {
         if (!playtime?.monthly_playtime?.length) return undefined;
 
         let cumulative = 0;
-        return {
-            data: playtime.monthly_playtime.map((d) => {
-                cumulative += Math.round(d.total / 3600);
-                return { hours: cumulative };
-            }),
-            dataKey: "hours",
-            color: "#f7dc55",
-            config: { hours: { label: "Total Hours Played", color: "#F7DC55" } },
-        };
+        return playtime.monthly_playtime.map((d) => {
+            cumulative += Math.round((d.total ?? 0) / 3600);
+            return cumulative;
+        });
     }, [playtime?.monthly_playtime]);
 
     return (
-        <InfoChip
+        <StatChip
             label="Playtime"
             value={formattedValue}
             subtext={subtext}
             icon={<Clock className="h-3.5 w-3.5" />}
-            colorClass="bg-yellow-500/10"
-            textClass="text-yellow-500"
-            iconColorClass="text-yellow-400/60"
+            tone="yellow"
             graph={graph}
+            graphLabel="Total hours played"
         />
     );
 }

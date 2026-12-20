@@ -23,8 +23,11 @@ Coming Up reads events from the site config until request 07.
 | [players.jpg](players.jpg) | Directory: stat chips, search, All/Online/Patrons/Left, filters; Top Playtime, Birthdays, New members |
 | [player-profile.jpg](player-profile.jpg) | Profile: header, chips, playtime charts, live map with activity feed, Recent Sessions, Quests, Projects, Character, Account |
 
-Works with today's user endpoints. Past sessions and Joined/Left markers need
-request 04; the weekly Top Playtime switch needs request 05.
+Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
+endpoints. Past sessions and Joined/Left markers need request 04; the weekly
+Top Playtime switch needs request 05. Until the Map & pins step builds the
+shared map parts, "Where they are" shows the position as text with a link to
+the live map instead of a map that follows the player.
 
 ## Projects
 

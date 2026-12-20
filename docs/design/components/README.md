@@ -69,7 +69,6 @@ screens.
 | `PlayerAvatar` (coloured initials) | `features/quests/hub/` | Player head | Quests |
 | `ProgressStatus`, `PlayerStatusPill` | `features/quests/hub/` | `Tag` by tone | Quests |
 | `StatTile` (bordered, with a trend) | `features/quests/board/board-stats.tsx` | Removed by the design (no chips on the board) | Quests |
-| `QuestSectionsNav` | `features/quests/board/` | Sidebar items Quests and Daily quests | Sidebar |
 | Avatar in `InteractionCard` | `features/interactions/` | Player name | Activity log |
 
 `QuestTypeBadge` and `ProjectStatusBadge` stay for the public site. The admin

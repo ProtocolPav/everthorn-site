@@ -121,14 +121,19 @@ are the same height as everyone else's.
 
 ## Layout
 
-- **Shell:** sidebar 232px on the left; top bar 56px with the page title (or
-  breadcrumb) on the left and at most a few actions on the right; content
-  padded `p-6` with `gap-2` between cards.
+- **Shell:** shadcn `Sidebar` (232px, `collapsible="icon"`, a sheet on
+  phones) on the left; top bar 56px with the page title (or breadcrumb) on
+  the left and at most a few actions on the right; content padded `p-6`
+  with `gap-2` between cards. Built in `components/layout/admin-sidebar/`.
 - **Sidebar groups:** Overview · Community (Players, Projects, Events) ·
   Quests (Quests, Daily quests) · World (Map & pins, Activity log) ·
-  Server (Server) · Team (Handbook) · Links. Amber counts mark work waiting
-  on staff; a green dot marks something live. The account row at the bottom
-  is one menu trigger with the player head.
+  Server (Geode panel) · Team (Guidelines) · Links. The list lives in
+  `config/admin-navigation.ts`. Amber counts mark work waiting on staff
+  (pending projects, quests needing attention); a green or red dot shows
+  whether the server is up. Counts come from `useAdminNavBadges`.
+- **Account row:** the player head, name and role, and nothing else. It is
+  a link back to the public site, the way out of the dashboard; signing out
+  happens there. No menu.
 - **Grids:** cards sit in CSS grid columns (`2fr 1fr`, three equal columns,
   and so on), 8px apart. A right-hand column holds reference material that
   stays visible whichever tab is open (Quest details, Right now, a pins list).

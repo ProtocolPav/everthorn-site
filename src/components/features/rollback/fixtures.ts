@@ -36,8 +36,8 @@ const FIXTURE_ROLLBACK: MyRollback = {
     hidden: [],
     title: {
         key: "lantern_bearer",
-        name: "The Lantern-Bearer",
-        reason: "You played after dark more than almost anyone.",
+        name: "Moonwatcher",
+        reason: "Spent 61% of your playtime under the moon, more than 96% of Everthorn",
         metric: "night_share",
         value: 0.61,
         percentile: 0.96,
@@ -46,12 +46,13 @@ const FIXTURE_ROLLBACK: MyRollback = {
     },
     banner: {
         base: "blue",
+        name: "Moonrise",
         layers: [
-            { slot: "field", pattern: "gradient", color: "black", reason: "61% of your hours were after dark" },
-            { slot: "bend", pattern: "bricks", color: "gray", reason: "You mined 84,213 blocks" },
-            { slot: "chief", pattern: "triangles_top", color: "yellow", reason: "142 quests completed" },
-            { slot: "bordure", pattern: "curly_border", color: "light_blue", reason: "Your crew of five" },
-            { slot: "charge", pattern: "flower", color: "orange", reason: "The Lantern-Bearer" },
+            { slot: "field", pattern: "gradient", color: "black", reason: "413 hours in Everthorn" },
+            { slot: "bend", pattern: "circle", color: "white", reason: "You mined 84,213 blocks" },
+            { slot: "chief", pattern: "stripe_bottom", color: "black", reason: "142 quests completed" },
+            { slot: "bordure", pattern: "triangles_bottom", color: "black", reason: "Your crew of 5" },
+            { slot: "charge", pattern: "border", color: "black", reason: "Spent 61% of your playtime under the moon" },
         ],
     },
     data: {
@@ -204,10 +205,10 @@ const FIXTURE_SERVER: RollbackServerOut = {
         { key: "respawner", count: 12 },
     ],
     hall: [
-        { thorny_id: 51, gamertag: "Ondrejko", title_key: "deepslate_warden", banner: { base: "gray", layers: [{ slot: "field", pattern: "bricks", color: "black", reason: "" }, { slot: "charge", pattern: "skull", color: "white", reason: "" }] } },
-        { thorny_id: 77, gamertag: "Kitty Tamer", title_key: "hearthkeeper", banner: { base: "pink", layers: [{ slot: "field", pattern: "gradient_up", color: "magenta", reason: "" }, { slot: "charge", pattern: "flower", color: "white", reason: "" }] } },
-        { thorny_id: 63, gamertag: "Viossa", title_key: "cartographer", banner: { base: "light_blue", layers: [{ slot: "field", pattern: "globe", color: "green", reason: "" }, { slot: "bordure", pattern: "border", color: "white", reason: "" }] } },
-        { thorny_id: 12, gamertag: "Blackfeathers", title_key: "bladesong", banner: { base: "black", layers: [{ slot: "bend", pattern: "diagonal_left", color: "red", reason: "" }, { slot: "charge", pattern: "mojang", color: "light_gray", reason: "" }] } },
+        { thorny_id: 51, gamertag: "Ondrejko", title_key: "deepslate_warden", banner: { base: "gray", name: "Diamond Vein", layers: [{ slot: "field", pattern: "bricks", color: "black", reason: "" }, { slot: "bend", pattern: "gradient", color: "black", reason: "" }, { slot: "chief", pattern: "rhombus", color: "light_blue", reason: "" }, { slot: "bordure", pattern: "circle", color: "white", reason: "" }, { slot: "charge", pattern: "border", color: "black", reason: "" }] } },
+        { thorny_id: 77, gamertag: "Kitty Tamer", title_key: "hearthkeeper", banner: { base: "black", name: "Hourglass", layers: [{ slot: "field", pattern: "triangle_top", color: "yellow", reason: "" }, { slot: "bend", pattern: "triangle_bottom", color: "yellow", reason: "" }, { slot: "chief", pattern: "stripe_top", color: "brown", reason: "" }, { slot: "bordure", pattern: "stripe_bottom", color: "brown", reason: "" }, { slot: "charge", pattern: "border", color: "brown", reason: "" }] } },
+        { thorny_id: 63, gamertag: "Viossa", title_key: "cartographer", banner: { base: "white", name: "Compass Rose", layers: [{ slot: "field", pattern: "cross", color: "light_gray", reason: "" }, { slot: "bend", pattern: "straight_cross", color: "black", reason: "" }, { slot: "chief", pattern: "rhombus", color: "red", reason: "" }, { slot: "bordure", pattern: "circle", color: "white", reason: "" }, { slot: "charge", pattern: "border", color: "brown", reason: "" }] } },
+        { thorny_id: 12, gamertag: "Blackfeathers", title_key: "bladesong", banner: { base: "black", name: "Mob Bane", layers: [{ slot: "field", pattern: "gradient_up", color: "red", reason: "" }, { slot: "bend", pattern: "skull", color: "white", reason: "" }, { slot: "chief", pattern: "triangles_top", color: "black", reason: "" }, { slot: "charge", pattern: "border", color: "black", reason: "" }] } },
     ],
 };
 

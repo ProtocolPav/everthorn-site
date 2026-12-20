@@ -7,7 +7,7 @@ import {MonthlyPlaytimeBarChart} from "@/components/features/charts/monthly-bar-
 import {WeeklyPlaytimeAreaChart} from "@/components/features/charts/weekly-area-chart.tsx";
 import ServerOverview from "@/components/features/geode-panel/server-overview.tsx";
 import {useGetGuildPlaytimeV1GuildsMePlaytimeGet} from "@/api/nexuscore/guilds/guilds.ts";
-import {RecentPlayersCard} from "@/components/features/admin-panel/recent-players-card.tsx";
+import {RecentPlayersCard} from "@/components/features/overview/recent-players-card.tsx";
 
 export const Route = createFileRoute('/admin/')({
     staticData: {

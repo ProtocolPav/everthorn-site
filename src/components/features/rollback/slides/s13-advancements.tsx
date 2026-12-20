@@ -1,21 +1,13 @@
 import { motion, useReducedMotion } from "motion/react";
 
 import { McBanner, McToast } from "@/components/common/mc/index.ts";
-import { bannerPattern, dyeHex, mcExtra } from "@/lib/mc-assets.ts";
+import { bannerPattern, bannerPatternName, dyeHex, mcExtra } from "@/lib/mc-assets.ts";
 import type { BannerLayerOut, BannerOut, BannerSlot } from "@/types/rollback";
 
 import { CountUp, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";
 import { Body, Kicker, SlideFrame } from "./slide-frame.tsx";
 import type { SlideProps } from "./types.ts";
-
-const SLOT_NAMES: Record<BannerSlot, string> = {
-    field: "Field",
-    bend: "Bend",
-    chief: "Chief",
-    bordure: "Bordure",
-    charge: "Charge",
-};
 
 function colorName(color: string): string {
     return color
@@ -75,7 +67,7 @@ function PatternToast({ base, layers, slot, delay }: PatternToastProps) {
             <McToast
                 icon={<McBanner banner={{ base, layers: [layer] }} width={16} />}
                 heading="Pattern acquired!"
-                title={`${SLOT_NAMES[slot]}: ${colorName(layer.color)}`}
+                title={`${bannerPatternName(layer.pattern)}: ${colorName(layer.color)}`}
             />
         </motion.div>
     );

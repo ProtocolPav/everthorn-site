@@ -40,7 +40,7 @@ Never mix the two: public pages inspire, admin pages get work done.
 ## Public pages
 
 - **Theme:** dark first, light mode fully supported.
-- **Type:** Lato for body text (weight 300) and UI. Minecraft Ten and
+- **Type:** Lato for body text (weight 400) and UI. Minecraft Ten and
   Minecraft Seven for display headings and labels on public pages only,
   never in the admin. Source Code Pro for code and coordinates.
 - **Colour:** neutral base with selective accents. The rainbow pastel

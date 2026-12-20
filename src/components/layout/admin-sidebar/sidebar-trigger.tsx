@@ -1,26 +1,15 @@
-import {useSidebar} from "@/components/ui/sidebar.tsx";
-import {Button} from "@/components/ui/button.tsx";
-import {SquareHalfIcon} from "@phosphor-icons/react";
-import {cn} from "@/lib/utils.ts";
-import {Separator} from "@/components/ui/separator.tsx";
+import { Separator } from "@/components/ui/separator.tsx";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar.tsx";
 
+/** Opens the sidebar from the top bar, on phones and while it is collapsed. */
 export function AdminSidebarTrigger() {
-    const { toggleSidebar, isMobile } = useSidebar()
+    const { isMobile, state } = useSidebar();
+    if (!isMobile && state === "expanded") return null;
 
     return (
-        <div className={cn(!isMobile ? "hidden" : "flex items-center gap-2")}>
-            <Button
-                size={'icon'}
-                variant={'ghost'}
-                onClick={toggleSidebar}
-            >
-                <SquareHalfIcon weight={'bold'} />
-            </Button>
-
-            <Separator
-                orientation="vertical"
-                className="mr-2 data-[orientation=vertical]:h-4"
-            />
+        <div className="flex items-center gap-2">
+            <SidebarTrigger className="text-muted-foreground" />
+            <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
         </div>
-    )
+    );
 }

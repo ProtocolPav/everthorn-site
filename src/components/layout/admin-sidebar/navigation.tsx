@@ -1,103 +1,107 @@
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { Link, useRouterState } from "@tanstack/react-router";
+
 import {
     SidebarGroup,
     SidebarGroupLabel,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
-import { Link, useRouterState } from "@tanstack/react-router";
-import { adminNavigationItems } from "@/config/admin-navigation.ts";
-import { ChevronRight } from "lucide-react";
+} from "@/components/ui/sidebar.tsx";
+import {
+    adminExternalLinks,
+    adminNavigation,
+    type AdminNavBadge,
+    type AdminNavItem,
+} from "@/config/admin-navigation.ts";
+import { useAdminNavBadges, type AdminNavBadges } from "@/hooks/use-admin-nav-badges.ts";
 
-/** A section stays highlighted on its nested pages (e.g. /admin/quests/12), except Home. */
-function isSectionActive(pathname: string, href?: string) {
-    if (!href) return false;
-    if (href === '/admin') return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
-}
+const ALL_HREFS = adminNavigation.flatMap((group) => group.items.map((item) => item.href));
 
 /**
- * The sub-link to highlight: the most specific one whose section contains the path,
- * so /admin/quests/daily/templates highlights "Daily quests", not "All quests".
+ * The item to highlight: the most specific one whose section contains the
+ * path, so /admin/quests/daily/templates highlights Daily quests, not Quests.
+ * Overview only matches itself.
  */
-function getActiveSubHref(pathname: string, subLinks: { href: string }[] = []) {
-    return subLinks
-        .filter((sub) => isSectionActive(pathname, sub.href))
-        .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+function getActiveHref(pathname: string): string | undefined {
+    return ALL_HREFS.filter((href) =>
+        href === "/admin" ? pathname === href || pathname === `${href}/` : pathname === href || pathname.startsWith(`${href}/`),
+    ).sort((a, b) => b.length - a.length)[0];
 }
 
+/** An amber count for work waiting on staff, or a green dot for something live. */
+function NavBadge({ kind, badges }: { kind: AdminNavBadge; badges: AdminNavBadges }) {
+
+    if (kind === "serverStatus") {
+        if (badges.serverUp === null) return null;
+        return (
+            <SidebarMenuBadge aria-label={badges.serverUp ? "Server online" : "Server offline"}>
+                <span className={badges.serverUp ? "size-2 rounded-full bg-green-500" : "size-2 rounded-full bg-red-500"} />
+            </SidebarMenuBadge>
+        );
+    }
+
+    const count = kind === "pendingProjects" ? badges.pendingProjects : badges.questsNeedingAttention;
+    if (count === 0) return null;
+    return (
+        <SidebarMenuBadge className="rounded-sm bg-amber-500/10 text-amber-500 tabular-nums peer-hover/menu-button:text-amber-500 peer-data-[active=true]/menu-button:text-amber-500">
+            {count}
+        </SidebarMenuBadge>
+    );
+}
+
+function NavItem({ item, active, badges }: { item: AdminNavItem; active: boolean; badges: AdminNavBadges }) {
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+                <Link to={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                </Link>
+            </SidebarMenuButton>
+            {item.badge && <NavBadge kind={item.badge} badges={badges} />}
+        </SidebarMenuItem>
+    );
+}
+
+/** The sidebar's groups, from config/admin-navigation.ts. */
 export function Navigation() {
-    const pathname = useRouterState({ select: (s) => s.location.pathname });
+    const pathname = useRouterState({ select: (state) => state.location.pathname });
+    const activeHref = getActiveHref(pathname);
+    const badges = useAdminNavBadges();
 
     return (
-        <SidebarGroup>
-            <SidebarGroupLabel>Platform</SidebarGroupLabel>
+        <>
+            {adminNavigation.map((group, index) => (
+                <SidebarGroup key={group.label ?? index} className="py-1">
+                    {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+                    <SidebarMenu>
+                        {group.items.map((item) => (
+                            <NavItem key={item.href} item={item} active={item.href === activeHref} badges={badges} />
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroup>
+            ))}
+        </>
+    );
+}
+
+/** Links to other Everthorn tools, at the bottom of the sidebar. */
+export function ExternalLinks() {
+    return (
+        <SidebarGroup className="mt-auto py-1">
+            <SidebarGroupLabel>Links</SidebarGroupLabel>
             <SidebarMenu>
-                {adminNavigationItems.map((item) => {
-                    const hasSubLinks = item.sub_links && item.sub_links.length > 0;
-
-                    if (!hasSubLinks) {
-                        return (
-                            <SidebarMenuItem key={item.label}>
-                                <SidebarMenuButton
-                                    tooltip={item.label}
-                                    asChild
-                                    isActive={isSectionActive(pathname, item.href)}
-                                >
-                                    <Link to={item.href}>
-                                        {item.icon && <item.icon />}
-                                        <span>{item.label}</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        );
-                    }
-
-                    const activeSubHref = getActiveSubHref(pathname, item.sub_links);
-
-                    return (
-                        <Collapsible
-                            key={item.label}
-                            asChild
-                            defaultOpen={activeSubHref !== undefined}
-                            className="group/collapsible"
-                        >
-                            <SidebarMenuItem>
-                                <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton tooltip={item.label}>
-                                        {item.icon && <item.icon />}
-                                        <span>{item.label}</span>
-                                        <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                                    </SidebarMenuButton>
-                                </CollapsibleTrigger>
-                                <CollapsibleContent>
-                                    <SidebarMenuSub>
-                                        {item.sub_links?.map((subItem) => (
-                                            <SidebarMenuSubItem key={subItem.label}>
-                                                <SidebarMenuSubButton
-                                                    asChild
-                                                    isActive={subItem.href === activeSubHref}
-                                                >
-                                                    <Link to={subItem.href}>
-                                                        <span>{subItem.label}</span>
-                                                    </Link>
-                                                </SidebarMenuSubButton>
-                                            </SidebarMenuSubItem>
-                                        ))}
-                                    </SidebarMenuSub>
-                                </CollapsibleContent>
-                            </SidebarMenuItem>
-                        </Collapsible>
-                    );
-                })}
+                {adminExternalLinks.map((item) => (
+                    <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton asChild tooltip={item.label} className="text-muted-foreground">
+                            <a href={item.href} target="_blank" rel="noreferrer">
+                                <item.icon />
+                                <span>{item.label}</span>
+                            </a>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                ))}
             </SidebarMenu>
         </SidebarGroup>
     );

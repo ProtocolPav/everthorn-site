@@ -1,44 +1,50 @@
+import { Link } from "@tanstack/react-router";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+
 import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    useSidebar
-} from "@/components/ui/sidebar"
-import {SquareHalfIcon} from "@phosphor-icons/react";
+    SidebarTrigger,
+} from "@/components/ui/sidebar.tsx";
+import { Kbd } from "@/components/ui/kbd.tsx";
+import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 
+/** Logo, the collapse button and search. */
 export function AdminHeader() {
-    const { toggleSidebar } = useSidebar()
+    const { openSearch } = useQuestSearch();
 
     return (
         <SidebarMenu>
+            <SidebarMenuItem className="flex items-center gap-1">
+                <SidebarMenuButton size="lg" asChild className="flex-1">
+                    <Link to="/admin">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg">
+                            <img
+                                src="https://cdn.everthorn.net/img/everthorn-logo-2026.png"
+                                alt=""
+                                className="size-6"
+                            />
+                        </span>
+                        <span className="grid flex-1 text-left leading-tight">
+                            <span className="truncate text-sm font-bold">Everthorn</span>
+                            <span className="truncate text-xs font-light text-muted-foreground">Admin Dashboard</span>
+                        </span>
+                    </Link>
+                </SidebarMenuButton>
+                <SidebarTrigger className="text-muted-foreground group-data-[collapsible=icon]:hidden" />
+            </SidebarMenuItem>
             <SidebarMenuItem>
                 <SidebarMenuButton
-                    size="lg"
-                    onClick={toggleSidebar}
-                    className={'group/header'}
+                    tooltip="Search"
+                    onClick={openSearch}
+                    className="bg-sidebar-accent/50 font-light text-muted-foreground"
                 >
-                    <div className="text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                        {/* Show logo when expanded, or when collapsed but NOT hovered */}
-                        <img
-                            src={"https://cdn.everthorn.net/img/everthorn-logo-2026.png"}
-                            alt="Everthorn Logo"
-                            className="size-6 group-data-[state=collapsed]:group-hover/header:hidden"
-                        />
-                        {/* Show icon only when collapsed AND hovered */}
-                        <SquareHalfIcon
-                            weight="bold"
-                            className="size-4 hidden group-data-[state=collapsed]:group-hover/header:block"
-                        />
-                    </div>
-
-                    <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium">Everthorn</span>
-                        <span className="truncate text-xs">Admin Dashboard</span>
-                    </div>
-
-                    <SquareHalfIcon className={'mr-1'} weight={'bold'} />
+                    <MagnifyingGlassIcon />
+                    <span>Search…</span>
+                    <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">⌘K</Kbd>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
-    )
+    );
 }

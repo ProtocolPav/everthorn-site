@@ -26,6 +26,7 @@ import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
+import { RangeTabs } from "@/components/admin/range-tabs.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag } from "@/components/admin/coming-soon.tsx";
@@ -161,13 +162,16 @@ function DataSection() {
                         title="Daily Playtime"
                         description="Last 7 days"
                         action={
-                            <Tabs value={range} onValueChange={setRange}>
-                                <TabsList aria-label="Range">
-                                    <TabsTrigger value="7d">7D</TabsTrigger>
-                                    <TabsTrigger value="14d">14D</TabsTrigger>
-                                    <TabsTrigger value="30d">30D</TabsTrigger>
-                                </TabsList>
-                            </Tabs>
+                            <RangeTabs
+                                label="Range"
+                                value={range}
+                                onValueChange={setRange}
+                                options={[
+                                    { value: "7d", label: "7D" },
+                                    { value: "14d", label: "14D" },
+                                    { value: "30d", label: "30D", comingSoon: true },
+                                ]}
+                            />
                         }
                     />
                 </div>

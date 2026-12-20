@@ -56,3 +56,33 @@ export const toneProgress: Record<Tone, string> = {
     grey: "[&>[data-slot=progress-indicator]]:bg-muted-foreground",
     patron: "[&>[data-slot=progress-indicator]]:bg-patron",
 };
+
+/** Quest types: Story violet, Weekly yellow, Side sky, Daily pink, Minor grey. */
+export function questTypeTone(type: string | null | undefined): Tone {
+    switch (type) {
+        case "story":
+            return "violet";
+        case "weekly":
+            return "yellow";
+        case "side":
+            return "sky";
+        case "daily":
+            return "pink";
+        default:
+            return "grey";
+    }
+}
+
+/** Project statuses: Pending amber, Ongoing sky, Completed green, the rest grey. */
+export function projectStatusTone(status: string | null | undefined): Tone {
+    switch (status) {
+        case "pending":
+            return "amber";
+        case "ongoing":
+            return "sky";
+        case "completed":
+            return "green";
+        default:
+            return "grey";
+    }
+}

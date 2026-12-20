@@ -34,7 +34,7 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
                         className="object-cover w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
                     />
                 ) : (
-                    <WikiPaperMesh slug={article.slug} category={article.category} />
+                    <WikiPaperMesh slug={article.slug} category={article.category} snapshot />
                 )}
 
                 {/* Gradient overlays */}

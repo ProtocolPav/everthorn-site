@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { SegmentedControl } from "@/components/common/segmented-control.tsx";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
 import { PlayerStatusPill } from "@/components/features/quests/hub/quest-progress-status.tsx";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
@@ -138,24 +138,24 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
         <section aria-label="Players" data-slot="quest-players-table" className="@container overflow-hidden rounded-xl border bg-card">
             {selectedIds.length === 0 ? (
                 <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-                    <SegmentedControl
-                        label="Player status"
-                        value={filter}
-                        onChange={setFilter}
-                        options={(
-                            [
-                                ["all", "All"],
-                                ["playing", "Playing"],
-                                ["completed", "Finished"],
-                                ["failed", "Failed"],
-                                ["abandoned", "Dropped"],
-                            ] as const
-                        ).map(([value, label]) => ({
-                            value,
-                            label,
-                            suffix: <span className="font-normal tabular-nums text-muted-foreground">{counts[value]}</span>,
-                        }))}
-                    />
+                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
+                        <TabsList aria-label="Player status">
+                            {(
+                                [
+                                    ["all", "All"],
+                                    ["playing", "Playing"],
+                                    ["completed", "Finished"],
+                                    ["failed", "Failed"],
+                                    ["abandoned", "Dropped"],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <TabsTrigger key={value} value={value}>
+                                    {label}
+                                    <span className="tabular-nums text-muted-foreground">{counts[value]}</span>
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </Tabs>
                     <InputGroup className="h-8 flex-[1_1_12rem]">
                         <InputGroupAddon>
                             <MagnifyingGlassIcon />

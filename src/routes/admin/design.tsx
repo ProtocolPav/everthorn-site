@@ -20,8 +20,12 @@ import {
     UsersIcon,
 } from "@phosphor-icons/react";
 
+import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { SegmentedControl } from "@/components/common/segmented-control.tsx";
+import { FilterMenu } from "@/components/common/filter-menu.tsx";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag } from "@/components/admin/coming-soon.tsx";
@@ -42,6 +46,7 @@ import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { StatChip } from "@/components/admin/stat-chip.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
 import { adminToast } from "@/components/admin/toast.tsx";
+import { toneProgress } from "@/components/admin/tone.ts";
 
 export const Route = createFileRoute("/admin/design")({
     staticData: {
@@ -58,7 +63,7 @@ const pixelbirch: AdminPlayer = { name: "pixelbirch", gamertag: "pixelbirch", pa
 const tamsin: AdminPlayer = { name: "Tamsin", gamertag: null };
 
 const HEAD_SIZES: PlayerHeadSize[] = [24, 32, 40, 56, 72];
-const SPARK = [4, 6, 5, 7, 9, 8, 11, 10, 13, 12, 15, 17];
+const TREND = [4, 6, 5, 7, 9, 8, 11, 10, 13, 12, 15, 17];
 
 /**
  * The admin design language, built from the real components in
@@ -139,14 +144,14 @@ function DataSection() {
         <AdminCard>
             <AdminCardHeader title="Data and rows" description="Stat chips, card headers, tags and the rows that sit inside cards." />
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                <StatChip tone="sky" label="Players" value="412" sub="Members" icon={<UsersIcon />} />
-                <StatChip tone="yellow" label="Playtime" value="48h" sub="This week" icon={<ClockIcon />} />
-                <StatChip tone="green" label="Completed" value="61" sub="Projects" icon={<BuildingsIcon />} />
-                <StatChip tone="violet" label="Level" value="34" sub="1,280 XP to 35" icon={<StarIcon />} />
-                <StatChip tone="amber" label="Waiting on you" value="2" sub="Applications" icon={<BuildingsIcon />} />
-                <StatChip tone="pink" label="Server" value="Online" sub="Uptime 12d" icon={<HardDrivesIcon />} />
-                <StatChip tone="patron" label="Patrons" value="37" sub="Supporting" icon={<StarIcon />} />
-                <StatChip tone="violet" label="New" value="9" sub="This month" icon={<UserPlusIcon />} spark={SPARK} />
+                <StatChip tone="sky" label="Players" value="412" subtext="Members" icon={<UsersIcon />} />
+                <StatChip tone="yellow" label="Playtime" value="48h" subtext="This week" icon={<ClockIcon />} />
+                <StatChip tone="green" label="Completed" value="61" subtext="Projects" icon={<BuildingsIcon />} />
+                <StatChip tone="violet" label="Level" value="34" subtext="1,280 XP to 35" icon={<StarIcon />} />
+                <StatChip tone="amber" label="Waiting on you" value="2" subtext="Applications" icon={<BuildingsIcon />} />
+                <StatChip tone="pink" label="Server" value="Online" subtext="Uptime 12d" icon={<HardDrivesIcon />} />
+                <StatChip tone="patron" label="Patrons" value="37" subtext="Supporting" icon={<StarIcon />} />
+                <StatChip tone="violet" label="New" value="9" subtext="This month" icon={<UserPlusIcon />} graph={TREND} />
             </div>
 
             <Label>Card header</Label>
@@ -156,16 +161,13 @@ function DataSection() {
                         title="Daily Playtime"
                         description="Last 7 days"
                         action={
-                            <SegmentedControl
-                                label="Range"
-                                value={range}
-                                onChange={setRange}
-                                options={[
-                                    { value: "7d", label: "7D" },
-                                    { value: "14d", label: "14D" },
-                                    { value: "30d", label: "30D" },
-                                ]}
-                            />
+                            <Tabs value={range} onValueChange={setRange}>
+                                <TabsList aria-label="Range">
+                                    <TabsTrigger value="7d">7D</TabsTrigger>
+                                    <TabsTrigger value="14d">14D</TabsTrigger>
+                                    <TabsTrigger value="30d">30D</TabsTrigger>
+                                </TabsList>
+                            </Tabs>
                         }
                     />
                 </div>
@@ -214,9 +216,11 @@ function DataSection() {
                         value={<>12 <span className="text-muted-foreground">/ 31</span></>}
                         valueMeta="ends in 2d"
                     >
-                        <div className="mt-1.5 h-1 w-full max-w-64 overflow-hidden rounded-full bg-muted">
-                            <div className="h-full w-2/5 rounded-full bg-violet-400" />
-                        </div>
+                        <Progress
+                            value={39}
+                            aria-label="12 of 31 finished"
+                            className={cn("mt-1.5 h-1 max-w-64 bg-muted", toneProgress.violet)}
+                        />
                     </ItemRow>
                     <ItemRow
                         leading={<IconTile tone="yellow"><DiamondIcon /></IconTile>}
@@ -264,6 +268,8 @@ function DataSection() {
 
 function ControlsSection() {
     const [filter, setFilter] = useState("all");
+    const [role, setRole] = useState("all");
+    const [sort, setSort] = useState("newest");
 
     return (
         <AdminCard>
@@ -278,22 +284,43 @@ function ControlsSection() {
                         <Button size="sm" variant="destructive">Force kill</Button>
                     </div>
                     <Label>Search and filters</Label>
-                    <div className="flex h-8 max-w-72 items-center gap-2 rounded-md bg-row px-2.5 text-sm font-light text-muted-foreground">
-                        <MagnifyingGlassIcon className="size-4" /> Search players…
+                    <div className="flex flex-wrap items-center gap-2">
+                        <InputGroup className="h-8 max-w-72">
+                            <InputGroupAddon>
+                                <MagnifyingGlassIcon />
+                            </InputGroupAddon>
+                            <InputGroupInput type="search" placeholder="Search players…" aria-label="Search players" />
+                        </InputGroup>
+                        <FilterMenu
+                            label="Role"
+                            value={role}
+                            onChange={setRole}
+                            options={[
+                                { value: "all", label: "All" },
+                                { value: "cm", label: "Community Manager" },
+                                { value: "member", label: "Member" },
+                            ]}
+                        />
+                        <FilterMenu
+                            label="Sort"
+                            value={sort}
+                            onChange={setSort}
+                            options={[
+                                { value: "newest", label: "Newest" },
+                                { value: "level", label: "Level" },
+                            ]}
+                        />
                     </div>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label>Pill tabs with counts</Label>
-                    <SegmentedControl
-                        label="Players"
-                        value={filter}
-                        onChange={setFilter}
-                        options={[
-                            { value: "all", label: "All", suffix: 412 },
-                            { value: "online", label: "Online", suffix: 4 },
-                            { value: "patrons", label: "Patrons", suffix: 37 },
-                        ]}
-                    />
+                    <Label>Pill tabs (shadcn Tabs) with counts</Label>
+                    <Tabs value={filter} onValueChange={setFilter}>
+                        <TabsList aria-label="Players">
+                            <TabsTrigger value="all">All <span className="text-muted-foreground tabular-nums">412</span></TabsTrigger>
+                            <TabsTrigger value="online">Online <span className="text-muted-foreground tabular-nums">4</span></TabsTrigger>
+                            <TabsTrigger value="patrons">Patrons <span className="text-muted-foreground tabular-nums">37</span></TabsTrigger>
+                        </TabsList>
+                    </Tabs>
                     <Label>Problems and fixes</Label>
                     <div className="flex flex-col gap-1.5">
                         <ProblemNote tone="red" problem="Ends in 2 days, nobody has finished" fix="Extend 7 days" />

@@ -4,7 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, CheckIcon, MinusIcon, PlusIcon } from "@
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { SegmentedControl } from "@/components/common/segmented-control.tsx";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
 import { PLAYER_STATUS_LABELS } from "@/components/features/quests/hub/quest-progress-status.tsx";
 import {
@@ -168,13 +168,23 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 )}
                                 <div className="flex flex-col gap-2">
                                     <span className="font-bold">Quest status</span>
-                                    <SegmentedControl
-                                        label="Quest status"
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        size="sm"
+                                        aria-label="Quest status"
                                         value={draft.status}
-                                        onChange={(status) => edit((progress) => setProgressStatus(quest, progress, status, now()))}
-                                        options={STATUS_ORDER.map((status) => ({ value: status, label: PLAYER_STATUS_LABELS[status] }))}
-                                        className="w-fit"
-                                    />
+                                        // A single ToggleGroup lets you unselect; a status is always set.
+                                        onValueChange={(status) =>
+                                            status && edit((progress) => setProgressStatus(quest, progress, status as typeof draft.status, now()))
+                                        }
+                                    >
+                                        {STATUS_ORDER.map((status) => (
+                                            <ToggleGroupItem key={status} value={status}>
+                                                {PLAYER_STATUS_LABELS[status]}
+                                            </ToggleGroupItem>
+                                        ))}
+                                    </ToggleGroup>
                                     <p className="text-[13px] text-muted-foreground">{STATUS_HELP[draft.status]}</p>
                                 </div>
 

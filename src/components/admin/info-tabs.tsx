@@ -1,7 +1,6 @@
-import { useId, useRef } from "react";
-
 import { cn } from "@/lib/utils.ts";
 import { Sparkline } from "@/components/common/sparkline.tsx";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { ComingSoonTag } from "./coming-soon.tsx";
 import { toneFill, toneText, type Tone } from "./tone.ts";
 
@@ -19,7 +18,7 @@ interface InfoTab<T extends string> {
     comingSoon?: boolean;
 }
 
-interface InfoTabsProps<T extends string> extends Omit<React.ComponentProps<"div">, "onChange"> {
+interface InfoTabsProps<T extends string> extends Omit<React.ComponentProps<typeof Tabs>, "value" | "onValueChange" | "defaultValue"> {
     /** Accessible name for the tab list, e.g. "Quest board sections". */
     label: string;
     tabs: InfoTab<T>[];
@@ -35,9 +34,9 @@ interface InfoTabsProps<T extends string> extends Omit<React.ComponentProps<"div
 
 /**
  * Tabs for the 2–4 stages of work on a page (what waits on you, the main list,
- * the archive). Each tab says what is inside. The tabs sit on the page and the
- * selected one is the card's grey, joined to the card it opens. Use pill tabs
- * for filters inside a section.
+ * the archive), built on shadcn Tabs. Each tab says what is inside. The tabs
+ * sit on the page and the selected one is the card's grey, joined to the card
+ * it opens. Use pill tabs for filters inside a section.
  */
 function InfoTabs<T extends string>({
     label,
@@ -50,96 +49,57 @@ function InfoTabs<T extends string>({
     panelClassName,
     ...props
 }: InfoTabsProps<T>) {
-    const id = useId();
-    const listRef = useRef<HTMLDivElement>(null);
     const selectedIndex = Math.max(0, tabs.findIndex((tab) => tab.value === value));
-
-    function focusTab(index: number) {
-        const next = tabs[(index + tabs.length) % tabs.length];
-        onValueChange(next.value);
-        listRef.current?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
-    }
-
-    function onKeyDown(event: React.KeyboardEvent) {
-        if (event.key === "ArrowRight") focusTab(selectedIndex + 1);
-        else if (event.key === "ArrowLeft") focusTab(selectedIndex - 1);
-        else if (event.key === "Home") focusTab(0);
-        else if (event.key === "End") focusTab(tabs.length - 1);
-        else return;
-        event.preventDefault();
-    }
-
     const first = selectedIndex === 0;
     const last = selectedIndex === tabs.length - 1 && layout === "fill";
 
     return (
-        <div data-slot="info-tabs" className={cn("flex min-w-0 flex-col", className)} {...props}>
-            <div
-                ref={listRef}
-                role="tablist"
+        <Tabs
+            value={value}
+            onValueChange={(next) => onValueChange(next as T)}
+            className={cn("min-w-0 gap-0", className)}
+            {...props}
+        >
+            <TabsList
                 aria-label={label}
-                onKeyDown={onKeyDown}
                 className={cn(
-                    "flex min-w-0 overflow-x-auto [scrollbar-width:none]",
+                    "h-auto w-full justify-start overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none]",
                     layout === "fill" && "grid auto-cols-fr grid-flow-col",
                 )}
             >
-                {tabs.map((tab) => {
-                    const selected = tab.value === value;
-                    return (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            role="tab"
-                            id={`${id}-tab-${tab.value}`}
-                            data-value={tab.value}
-                            data-state={selected ? "active" : "inactive"}
-                            aria-selected={selected}
-                            aria-controls={`${id}-panel`}
-                            tabIndex={selected ? 0 : -1}
-                            onClick={() => onValueChange(tab.value)}
-                            className={cn(
-                                "group/info-tab flex min-w-0 flex-col gap-1 rounded-t-xl px-4 pt-3 pb-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                                layout === "fit" && "w-60 shrink-0",
-                                selected ? "bg-card" : "hover:bg-card/50",
+                {tabs.map((tab) => (
+                    <TabsTrigger
+                        key={tab.value}
+                        value={tab.value}
+                        className={cn(
+                            "group/info-tab h-auto min-w-0 flex-col items-stretch justify-start gap-1 rounded-none rounded-t-xl border-0 px-4 pt-3 pb-3 text-left font-normal whitespace-normal text-muted-foreground shadow-none",
+                            "hover:bg-card/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none",
+                            "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground",
+                            layout === "fit" ? "w-60 flex-none shrink-0" : "flex-1",
+                        )}
+                    >
+                        <span className="flex min-w-0 items-center gap-2 text-sm leading-5">
+                            {tab.icon && <span className="shrink-0 [&_svg]:size-4">{tab.icon}</span>}
+                            <span className="truncate font-bold">{tab.label}</span>
+                            {tab.count != null && (
+                                <span className="font-light text-muted-foreground tabular-nums">{tab.count}</span>
                             )}
+                        </span>
+                        <span className="flex min-h-4 min-w-0 items-center gap-2 text-xs leading-4 font-light text-muted-foreground">
+                            {tab.comingSoon && <ComingSoonTag />}
+                            <span className="truncate">{tab.summary}</span>
+                        </span>
+                        <span
+                            data-slot="info-tab-indicator"
+                            className="mt-2 flex h-4 items-end opacity-50 transition-opacity group-data-[state=active]/info-tab:opacity-100"
                         >
-                            <span className="flex min-w-0 items-center gap-2 text-sm leading-5">
-                                {tab.icon && (
-                                    <span
-                                        className={cn(
-                                            "shrink-0 [&_svg]:size-4",
-                                            selected ? "text-foreground" : "text-muted-foreground",
-                                        )}
-                                    >
-                                        {tab.icon}
-                                    </span>
-                                )}
-                                <span className={cn("truncate font-bold", !selected && "text-muted-foreground")}>
-                                    {tab.label}
-                                </span>
-                                {tab.count != null && (
-                                    <span className="font-light text-muted-foreground tabular-nums">{tab.count}</span>
-                                )}
-                            </span>
-                            <span className="flex min-h-4 min-w-0 items-center gap-2 text-xs leading-4 font-light text-muted-foreground">
-                                {tab.comingSoon && <ComingSoonTag />}
-                                <span className="truncate">{tab.summary}</span>
-                            </span>
-                            <span
-                                data-slot="info-tab-indicator"
-                                className={cn("mt-2 flex h-4 items-end transition-opacity", !selected && "opacity-50")}
-                            >
-                                {tab.indicator ?? <TabLine />}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-            <div
-                role="tabpanel"
-                id={`${id}-panel`}
-                aria-labelledby={`${id}-tab-${value}`}
+                            {tab.indicator ?? <TabLine />}
+                        </span>
+                    </TabsTrigger>
+                ))}
+            </TabsList>
+            <TabsContent
+                value={value}
                 className={cn(
                     "flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2 [--surface:var(--card)]",
                     first && "rounded-tl-none",
@@ -148,8 +108,8 @@ function InfoTabs<T extends string>({
                 )}
             >
                 {children}
-            </div>
-        </div>
+            </TabsContent>
+        </Tabs>
     );
 }
 

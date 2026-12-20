@@ -1,23 +1,25 @@
 import { TrendDownIcon, TrendUpIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils.ts";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Tag } from "./tag.tsx";
 
 /**
- * The only container in the admin: a borderless card one step lighter than
- * the page. It holds a header and rows, 8px apart.
+ * The only container in the admin: a shadcn Card without its border and
+ * shadow, one step lighter than the page. It holds a header and rows, 8px
+ * apart.
  */
-function AdminCard({ className, ...props }: React.ComponentProps<"section">) {
+function AdminCard({ className, ...props }: React.ComponentProps<typeof Card>) {
     return (
-        <section
-            data-slot="admin-card"
-            className={cn("flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2 [--surface:var(--card)]", className)}
+        <Card
+            data-variant="admin"
+            className={cn("min-w-0 gap-2 rounded-xl border-0 p-2 shadow-none [--surface:var(--card)]", className)}
             {...props}
         />
     );
 }
 
-interface AdminCardHeaderProps extends Omit<React.ComponentProps<"header">, "title"> {
+interface AdminCardHeaderProps extends Omit<React.ComponentProps<typeof CardHeader>, "title"> {
     title: React.ReactNode;
     /** One line that says the range or scope, e.g. "Last 7 days". */
     description?: React.ReactNode;
@@ -30,20 +32,14 @@ interface AdminCardHeaderProps extends Omit<React.ComponentProps<"header">, "tit
 /** Title, one line of description and at most one action on the right. */
 function AdminCardHeader({ title, description, trend, action, className, ...props }: AdminCardHeaderProps) {
     return (
-        <header data-slot="admin-card-header" className={cn("flex items-start gap-3 px-1 pt-1", className)} {...props}>
-            <div className="min-w-0 flex-1">
-                <h2 className="flex items-center gap-2 text-base leading-6 font-bold">
-                    {title}
-                    {trend != null && Number.isFinite(trend) && <TrendTag value={trend} />}
-                </h2>
-                {description && (
-                    <p data-slot="admin-card-description" className="truncate text-sm font-light text-muted-foreground">
-                        {description}
-                    </p>
-                )}
-            </div>
-            {action && <div data-slot="admin-card-action" className="flex shrink-0 items-center">{action}</div>}
-        </header>
+        <CardHeader className={cn("gap-0 px-1 pt-1", className)} {...props}>
+            <CardTitle className="flex items-center gap-2 text-base leading-6 font-bold">
+                {title}
+                {trend != null && Number.isFinite(trend) && <TrendTag value={trend} />}
+            </CardTitle>
+            {description && <CardDescription className="truncate font-light">{description}</CardDescription>}
+            {action && <CardAction className="flex items-center">{action}</CardAction>}
+        </CardHeader>
     );
 }
 

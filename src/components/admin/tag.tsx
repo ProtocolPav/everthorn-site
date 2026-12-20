@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils.ts";
+import { Badge } from "@/components/ui/badge.tsx";
 import { toneTint, type Tone } from "./tone.ts";
 
-interface TagProps extends React.ComponentProps<"span"> {
+interface TagProps extends React.ComponentProps<typeof Badge> {
     tone?: Tone;
     /** A small leading icon, e.g. a trend arrow. */
     icon?: React.ReactNode;
@@ -9,13 +10,13 @@ interface TagProps extends React.ComponentProps<"span"> {
     dot?: boolean;
 }
 
-/** A status or label in the tint recipe, 20px high. One colour, one meaning. */
+/** A shadcn Badge in the tint recipe, 20px high. One colour, one meaning. */
 function Tag({ tone = "grey", icon, dot = false, className, children, ...props }: TagProps) {
     return (
-        <span
-            data-slot="tag"
+        <Badge
+            data-tone={tone}
             className={cn(
-                "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-xs leading-none font-normal whitespace-nowrap [&_svg]:size-3",
+                "h-5 gap-1 rounded-sm border-transparent px-1.5 py-0 text-xs leading-none font-normal",
                 toneTint[tone],
                 className,
             )}
@@ -24,7 +25,7 @@ function Tag({ tone = "grey", icon, dot = false, className, children, ...props }
             {dot && <span data-slot="tag-dot" className="size-1.5 rounded-full bg-current" />}
             {icon}
             {children}
-        </span>
+        </Badge>
     );
 }
 

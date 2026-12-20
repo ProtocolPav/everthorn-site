@@ -1,7 +1,23 @@
 import { cn } from "@/lib/utils.ts";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item.tsx";
 import { toneTint, type Tone } from "./tone.ts";
 
-interface ItemRowProps extends Omit<React.ComponentProps<"div">, "title"> {
+/**
+ * The shadcn Item restyled as an admin row: the row grey (or the live grey),
+ * the card's 14px radius, and a `--surface` for player heads inside it.
+ */
+function rowClasses(live: boolean) {
+    return cn(
+        "min-h-14 flex-nowrap gap-3 rounded-xl border-0 px-3 py-2",
+        live ? "bg-row-live [--surface:var(--row-live)]" : "bg-row [--surface:var(--row)]",
+    );
+}
+
+/** Title and meta lines, sized for rows. */
+const rowTitle = "w-full min-w-0 gap-2 leading-5 font-normal [&>span:first-child]:truncate";
+const rowMeta = "line-clamp-1 text-xs leading-4 font-light text-wrap";
+
+interface ItemRowProps extends Omit<React.ComponentProps<typeof Item>, "title"> {
     /** An icon tile, a date tile or a player head. */
     leading?: React.ReactNode;
     title: React.ReactNode;
@@ -23,32 +39,23 @@ interface ItemRowProps extends Omit<React.ComponentProps<"div">, "title"> {
  */
 function ItemRow({ leading, title, badge, meta, value, valueMeta, live = false, className, children, ...props }: ItemRowProps) {
     return (
-        <div
-            data-slot="item-row"
-            data-live={live || undefined}
-            className={cn(
-                "flex min-h-14 items-center gap-3 rounded-xl px-3 py-2",
-                live ? "bg-row-live [--surface:var(--row-live)]" : "bg-row [--surface:var(--row)]",
-                className,
-            )}
-            {...props}
-        >
-            {leading}
-            <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate text-sm leading-5">{title}</p>
+        <Item data-live={live || undefined} className={cn(rowClasses(live), className)} {...props}>
+            {leading && <ItemMedia>{leading}</ItemMedia>}
+            <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className={rowTitle}>
+                    <span>{title}</span>
                     {badge}
-                </div>
-                {meta && <p className="truncate text-xs leading-4 font-light text-muted-foreground">{meta}</p>}
+                </ItemTitle>
+                {meta && <ItemDescription className={rowMeta}>{meta}</ItemDescription>}
                 {children}
-            </div>
+            </ItemContent>
             {(value != null || valueMeta != null) && (
-                <div data-slot="item-row-value" className="flex shrink-0 flex-col items-end">
+                <ItemActions className="shrink-0 flex-col items-end gap-0">
                     {value != null && <div className="text-sm leading-5 tabular-nums">{value}</div>}
                     {valueMeta != null && <p className="text-xs leading-4 font-light text-muted-foreground">{valueMeta}</p>}
-                </div>
+                </ItemActions>
             )}
-        </div>
+        </Item>
     );
 }
 
@@ -84,5 +91,5 @@ function DateTile({ date, className, ...props }: { date: Date | string } & React
     );
 }
 
-export { DateTile, IconTile, ItemRow };
+export { DateTile, IconTile, ItemRow, rowClasses, rowMeta, rowTitle };
 export type { IconTileProps, ItemRowProps };

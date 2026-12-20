@@ -2,10 +2,13 @@ import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Separator } from "@/components/ui/separator.tsx";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item.tsx";
+import { rowClasses, rowMeta } from "./item-row.tsx";
 import { Tag } from "./tag.tsx";
 import { toneTint, type Tone } from "./tone.ts";
 
-interface FeedRowProps extends Omit<React.ComponentProps<"div">, "title"> {
+interface FeedRowProps extends Omit<React.ComponentProps<typeof Item>, "title"> {
     icon: React.ReactNode;
     /** Grey for everyday things; red for deaths, violet for quest and script events. */
     tone?: Tone;
@@ -19,36 +22,32 @@ interface FeedRowProps extends Omit<React.ComponentProps<"div">, "title"> {
     fresh?: boolean;
 }
 
-/** One thing that happened, in a live feed. Repeats within a minute are grouped into one row by the caller. */
+/**
+ * One thing that happened, in a live feed, on a shadcn Item. Repeats within a
+ * minute are grouped into one row by the caller.
+ */
 function FeedRow({ icon, tone = "grey", title, meta, time, fresh = false, className, ...props }: FeedRowProps) {
     return (
-        <div
-            data-slot="feed-row"
-            data-fresh={fresh || undefined}
-            className={cn(
-                "flex items-center gap-3 rounded-xl px-2.5 py-2",
-                fresh ? "bg-row-live [--surface:var(--row-live)]" : "bg-row [--surface:var(--row)]",
-                className,
-            )}
-            {...props}
-        >
-            <span
+        <Item data-fresh={fresh || undefined} className={cn(rowClasses(fresh), "min-h-0 px-2.5", className)} {...props}>
+            <ItemMedia
                 className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-md [&_svg]:size-3.5",
+                    "size-7 rounded-md [&_svg]:size-3.5",
                     tone === "grey" ? "bg-muted text-foreground" : toneTint[tone],
                 )}
             >
                 {icon}
-            </span>
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm leading-5 [&_b]:font-bold">{title}</p>
-                {meta && <p className="truncate text-xs leading-4 font-light text-muted-foreground">{meta}</p>}
-            </div>
-            <span className="flex shrink-0 items-center gap-1.5 text-xs font-light text-muted-foreground tabular-nums">
+            </ItemMedia>
+            <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="w-full min-w-0 leading-5 font-normal [&_b]:font-bold">
+                    <span className="truncate">{title}</span>
+                </ItemTitle>
+                {meta && <ItemDescription className={rowMeta}>{meta}</ItemDescription>}
+            </ItemContent>
+            <ItemActions className="shrink-0 gap-1.5 text-xs font-light text-muted-foreground tabular-nums">
                 {fresh && <span aria-label="New" className="size-1.5 rounded-full bg-green-500" />}
                 {time}
-            </span>
-        </div>
+            </ItemActions>
+        </Item>
     );
 }
 
@@ -70,7 +69,7 @@ function SessionDivider({ kind, className, children, ...props }: SessionDividerP
         >
             <span className={cn("size-1.5 shrink-0 rounded-full", kind === "joined" ? "bg-green-500" : "bg-muted-foreground")} />
             <span className="shrink-0">{children}</span>
-            <span className="h-px flex-1 bg-border" />
+            <Separator className="flex-1 data-[orientation=horizontal]:w-auto" />
         </div>
     );
 }

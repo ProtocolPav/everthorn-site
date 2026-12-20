@@ -1,7 +1,6 @@
-import { useState } from "react";
-
 import { cn } from "@/lib/utils.ts";
 import { DEFAULT_PLAYER_HEAD, playerHeadUrl } from "@/lib/player-head.ts";
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar.tsx";
 
 type PlayerHeadSize = 24 | 32 | 40 | 56 | 72;
 
@@ -23,39 +22,31 @@ interface PlayerHeadProps extends Omit<React.ComponentProps<"span">, "children">
 }
 
 /**
- * The one way to picture a player: their Minecraft head. Online players get a
- * green dot; patrons get the &c red ring, drawn outside the head so it never
- * changes the layout.
+ * The one way to picture a player: their Minecraft head, on a shadcn Avatar,
+ * with Steve while it loads or when there is none. Online players get a green
+ * dot; patrons get the &c red ring, drawn outside the head so it never changes
+ * the layout.
  *
  * The dot's outline matches the surface behind it: set `--surface` on the
  * parent (rows do this) or it falls back to the card grey.
  */
 function PlayerHead({ xuid, name, size = 40, online = false, patron = false, className, ...props }: PlayerHeadProps) {
-    const [failed, setFailed] = useState(false);
     const s = sizes[size];
+    const pixelated = "object-cover [image-rendering:pixelated]";
 
     return (
         <span data-slot="player-head" className={cn("relative inline-flex shrink-0", className)} {...props}>
-            <img
-                src={failed ? DEFAULT_PLAYER_HEAD : playerHeadUrl(xuid)}
-                alt={`${name}'s head`}
-                loading="lazy"
-                draggable={false}
-                onError={() => setFailed(true)}
-                className={cn(
-                    "bg-muted object-cover [image-rendering:pixelated]",
-                    s.head,
-                    patron && cn("outline-solid outline-patron", s.ring),
-                )}
-            />
+            <Avatar className={cn("bg-muted", s.head, patron && cn("outline-solid outline-patron", s.ring))}>
+                {xuid && <AvatarImage src={playerHeadUrl(xuid)} alt={`${name}'s head`} className={pixelated} />}
+                <AvatarFallback delayMs={xuid ? 600 : 0} className="rounded-none bg-muted">
+                    <img src={DEFAULT_PLAYER_HEAD} alt={`${name}'s head`} className={cn("size-full", pixelated)} />
+                </AvatarFallback>
+            </Avatar>
             {online && (
-                <span
+                <AvatarBadge
                     data-slot="player-head-online"
                     aria-label="Online"
-                    className={cn(
-                        "absolute -right-0.5 -bottom-0.5 rounded-full bg-green-500 ring-[color:var(--surface,var(--card))]",
-                        s.dot,
-                    )}
+                    className={cn("-right-0.5 -bottom-0.5 bg-green-500 ring-[color:var(--surface,var(--card))]", s.dot)}
                 />
             )}
         </span>

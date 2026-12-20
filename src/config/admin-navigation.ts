@@ -6,10 +6,10 @@ import {
     BuildingsIcon,
     CalendarBlankIcon,
     DatabaseIcon,
-    DiamondIcon,
     Icon as PhosphorIcon,
     MapTrifoldIcon,
     PulseIcon,
+    ScrollIcon,
     SquaresFourIcon,
     SunIcon,
     UsersIcon,
@@ -48,20 +48,17 @@ export const adminNavigation: AdminNavGroup[] = [
     {
         label: "Quests",
         items: [
-            { href: "/admin/quests", icon: DiamondIcon, label: "Quests", badge: "questsNeedingAttention" },
+            { href: "/admin/quests", icon: ScrollIcon, label: "Quests", badge: "questsNeedingAttention" },
             { href: "/admin/quests/daily", icon: SunIcon, label: "Daily quests" },
         ],
     },
     {
-        label: "World",
+        label: "World & server",
         items: [
             { href: "/admin/map", icon: MapTrifoldIcon, label: "Map & pins" },
             { href: "/admin/activity", icon: PulseIcon, label: "Activity log" },
+            { href: "/admin/geode", icon: BroadcastIcon, label: "Geode panel", badge: "serverStatus" },
         ],
-    },
-    {
-        label: "Server",
-        items: [{ href: "/admin/geode", icon: BroadcastIcon, label: "Geode panel", badge: "serverStatus" }],
     },
     {
         label: "Team",

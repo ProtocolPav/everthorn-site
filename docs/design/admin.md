@@ -126,8 +126,10 @@ are the same height as everyone else's.
   the left and at most a few actions on the right; content padded `p-6`
   with `gap-2` between cards. Built in `components/layout/admin-sidebar/`.
 - **Sidebar groups:** Overview · Community (Players, Projects, Events) ·
-  Quests (Quests, Daily quests) · World (Map & pins, Activity log) ·
-  Server (Geode panel) · Team (Guidelines) · Links. The list lives in
+  Quests (Quests, Daily quests) · World & server (Map & pins, Activity log,
+  Geode panel) · Team (Guidelines), in a scroll area, then Links (closed by
+  default) pinned under it. The logo row is the collapse button, so the
+  toggle never moves; on phones a trigger sits in the top bar. The list lives in
   `config/admin-navigation.ts`. Amber counts mark work waiting on staff
   (pending projects, quests needing attention); a green or red dot shows
   whether the server is up. Counts come from `useAdminNavBadges`.

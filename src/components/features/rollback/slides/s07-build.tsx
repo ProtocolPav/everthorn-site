@@ -43,7 +43,7 @@ function BuildSlide({ rollback, play }: SlideProps) {
                 <Reveal>
                     <Kicker className="text-[14px] text-[#FFD9A0] normal-case">Blocks placed</Kicker>
                 </Reveal>
-                <p className="mt-1 font-minecraft-ten text-[clamp(56px,19vw,84px)] leading-[0.9] [text-shadow:5px_5px_0_#000]">
+                <p className="mt-1 font-minecraft-ten text-[clamp(56px,19cqw,84px)] leading-[0.9] [text-shadow:5px_5px_0_#000]">
                     <CountUp value={building.blocks_placed} duration={1.4} />
                 </p>
                 <Reveal delay={0.5}>
@@ -65,7 +65,7 @@ function BuildSlide({ rollback, play }: SlideProps) {
                     top.map((entry, i) => (
                         <motion.div
                             key={entry.reference}
-                            className="flex items-center gap-3 border-t-2 border-[#eadfc8] py-[clamp(4px,1vh,9px)]"
+                            className="flex items-center gap-3 border-t-2 border-[#eadfc8] py-[clamp(4px,1cqh,9px)]"
                             initial={reduced ? false : { opacity: 0, y: -18, scale: 1.08 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             transition={{ ...SNAP, delay: stagger(i, 0.7) * 2 }}

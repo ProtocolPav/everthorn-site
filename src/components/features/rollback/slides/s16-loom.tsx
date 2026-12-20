@@ -100,103 +100,105 @@ function LoomSlide({ rollback, onNext, play }: SlideProps) {
             />
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(0,0,0,0.1),rgba(0,0,0,0.75)_80%)]" />
 
-            <div className="absolute inset-x-6 top-[64px]">
-                <Reveal>
-                    <Kicker className="text-[#E3B341]">Act IV · The Loom</Kicker>
+            <div className="absolute inset-x-5 top-[64px] bottom-[40px] flex flex-col gap-4">
+                <div className="px-1">
+                    <Reveal>
+                        <Kicker className="text-[#E3B341]">Act IV · The Loom</Kicker>
+                    </Reveal>
+                    <Stamp delay={0.1}>
+                        <Headline className="mt-1 text-[34px]">Remember those patterns?</Headline>
+                    </Stamp>
+                </div>
+
+                <Reveal delay={0.25} className="shrink-0">
+                    <McPanel variant="panel" scale={3} className="p-3" data-interactive>
+                        <p className="mb-2 font-minecraft-seven text-[14px] text-[#3f3f3f]">Loom</p>
+                        <div className="flex justify-between gap-3">
+                            <div className="grid max-w-[180px] flex-1 grid-cols-3 content-start gap-1.5">
+                                {banner.layers.map((layer, i) => (
+                                    <PatternSlot
+                                        key={`${i}-${layer.pattern}`}
+                                        pattern={layer.pattern}
+                                        color={dyeHex(layer.color)}
+                                        state={i < woven ? "woven" : i === woven ? "next" : "waiting"}
+                                    />
+                                ))}
+                            </div>
+                            <div
+                                className="relative grid place-items-center p-2 [image-rendering:pixelated]"
+                                style={{ backgroundImage: loomFront ? `url(${loomFront})` : undefined, backgroundSize: "48px 48px" }}
+                            >
+                                <motion.div
+                                    key={woven}
+                                    initial={reduced || woven === 0 ? false : { y: -4, rotate: -1.5 }}
+                                    animate={{ y: 0, rotate: 0 }}
+                                    transition={POP}
+                                    className="shadow-[4px_4px_0_rgba(0,0,0,0.5)]"
+                                >
+                                    <McBanner banner={banner} width={78} visibleLayers={woven} animated />
+                                </motion.div>
+                            </div>
+                        </div>
+                    </McPanel>
                 </Reveal>
-                <Stamp delay={0.1}>
-                    <Headline className="mt-1 text-[34px]">Remember those patterns?</Headline>
-                </Stamp>
-            </div>
 
-            <Reveal delay={0.25} className="absolute inset-x-5 top-[25%]">
-                <McPanel variant="panel" scale={3} className="p-3" data-interactive>
-                    <p className="mb-2 font-minecraft-seven text-[14px] text-[#3f3f3f]">Loom</p>
-                    <div className="flex gap-3">
-                        <div className="grid flex-1 grid-cols-3 content-start gap-1.5">
-                            {banner.layers.map((layer, i) => (
-                                <PatternSlot
-                                    key={`${i}-${layer.pattern}`}
-                                    pattern={layer.pattern}
-                                    color={dyeHex(layer.color)}
-                                    state={i < woven ? "woven" : i === woven ? "next" : "waiting"}
-                                />
-                            ))}
-                        </div>
-                        <div
-                            className="relative grid place-items-center p-2 [image-rendering:pixelated]"
-                            style={{ backgroundImage: loomFront ? `url(${loomFront})` : undefined, backgroundSize: "48px 48px" }}
-                        >
+                {/* The weaving log: one line per layer, with the reason it earned. */}
+                <div className="flex min-h-[112px] flex-1 flex-col justify-end space-y-1.5 overflow-hidden px-1 font-minecraft-seven text-[13px]">
+                    <AnimatePresence initial={false}>
+                        {banner.layers.slice(0, woven).map((layer, i) => (
                             <motion.div
-                                key={woven}
-                                initial={reduced || woven === 0 ? false : { y: -4, rotate: -1.5 }}
-                                animate={{ y: 0, rotate: 0 }}
-                                transition={POP}
-                                className="shadow-[4px_4px_0_rgba(0,0,0,0.5)]"
+                                key={`${i}-${layer.pattern}`}
+                                className="flex items-baseline justify-between gap-3"
+                                initial={{ opacity: 0, x: -14 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ ...SNAP, delay: STAGGER }}
                             >
-                                <McBanner banner={banner} width={78} visibleLayers={woven} animated />
+                                <span className="shrink-0 text-[#FFFF55]">
+                                    {i + 1}. {patternName(layer.pattern)}
+                                    <span className="text-[#8f8577]"> · {SLOT_NAMES[layer.slot] ?? layer.slot}</span>
+                                </span>
+                                <span className="truncate text-right text-[#d8cfbd]">{layer.reason}</span>
                             </motion.div>
-                        </div>
-                    </div>
-                </McPanel>
-            </Reveal>
+                        ))}
+                    </AnimatePresence>
+                    {woven === 0 ? (
+                        <motion.p className="text-[#a89c88]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ ...FAST, delay: 0.6 }}>
+                            Every layer is something you did this year. Weave them in.
+                        </motion.p>
+                    ) : null}
+                </div>
 
-            {/* The weaving log: one line per layer, with the reason it earned. */}
-            <div className="absolute inset-x-6 bottom-[150px] space-y-1.5 font-minecraft-seven text-[13px]">
-                <AnimatePresence initial={false}>
-                    {banner.layers.slice(0, woven).map((layer, i) => (
-                        <motion.div
-                            key={`${i}-${layer.pattern}`}
-                            className="flex items-baseline justify-between gap-3"
-                            initial={{ opacity: 0, x: -14 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ ...SNAP, delay: STAGGER }}
-                        >
-                            <span className="shrink-0 text-[#FFFF55]">
-                                {i + 1}. {patternName(layer.pattern)}
-                                <span className="text-[#8f8577]"> · {SLOT_NAMES[layer.slot] ?? layer.slot}</span>
-                            </span>
-                            <span className="truncate text-right text-[#d8cfbd]">{layer.reason}</span>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-                {woven === 0 ? (
-                    <motion.p className="text-[#a89c88]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ ...FAST, delay: 0.6 }}>
-                        Every layer is something you did this year. Weave them in.
-                    </motion.p>
-                ) : null}
-            </div>
-
-            <div className="absolute inset-x-6 bottom-[56px] space-y-2" data-interactive>
-                <AnimatePresence mode="wait" initial={false}>
-                    {done ? (
-                        <PopIn key="take">
-                            <McButton
-                                className="h-[50px] w-full text-[16px] text-[#3a2600]"
-                                style={{ filter: "sepia(1) saturate(4) hue-rotate(-8deg) brightness(1.05)" }}
-                                onPress={() => play("ui.levelup", { volume: 0.6 })}
-                                onClick={onNext}
-                            >
-                                Take your banner
-                            </McButton>
-                        </PopIn>
-                    ) : (
-                        <motion.div key="weave" exit={{ opacity: 0, scale: 0.95 }} transition={FAST}>
-                            <McButton className="h-[50px] w-full text-[16px]" onClick={weave}>
-                                Weave next layer ({woven + 1}/{total})
-                            </McButton>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-                <button
-                    type="button"
-                    onClick={reset}
-                    className="block w-full py-1 text-center font-minecraft-seven text-[12px] text-[#a89c88] underline-offset-2 hover:underline disabled:opacity-0"
-                    disabled={woven === 0}
-                >
-                    Start over
-                </button>
+                <div className="shrink-0 space-y-2" data-interactive>
+                    <AnimatePresence mode="wait" initial={false}>
+                        {done ? (
+                            <PopIn key="take">
+                                <McButton
+                                    className="h-[50px] w-full text-[16px] text-[#3a2600]"
+                                    style={{ filter: "sepia(1) saturate(4) hue-rotate(-8deg) brightness(1.05)" }}
+                                    onPress={() => play("ui.levelup", { volume: 0.6 })}
+                                    onClick={onNext}
+                                >
+                                    Take your banner
+                                </McButton>
+                            </PopIn>
+                        ) : (
+                            <motion.div key="weave" exit={{ opacity: 0, scale: 0.95 }} transition={FAST}>
+                                <McButton className="h-[50px] w-full text-[16px]" onClick={weave}>
+                                    Weave next layer ({woven + 1}/{total})
+                                </McButton>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                    <button
+                        type="button"
+                        onClick={reset}
+                        className="block w-full py-1 text-center font-minecraft-seven text-[12px] text-[#a89c88] underline-offset-2 hover:underline disabled:opacity-0"
+                        disabled={woven === 0}
+                    >
+                        Start over
+                    </button>
+                </div>
             </div>
         </SlideFrame>
     );

@@ -101,7 +101,6 @@ function ClockSlide({ rollback, play }: SlideProps) {
                 <Reveal delay={1.9}>
                     <Body className="mt-3">{flavour(peak, playtime.night_share)}</Body>
                 </Reveal>
-                <p className="mt-2 font-minecraft-seven text-[11px] text-[#8a93b3]">Shown in your local time.</p>
             </div>
 
             <motion.div

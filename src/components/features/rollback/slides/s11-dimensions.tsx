@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { mcGround } from "@/lib/mc-assets.ts";
 
 import { CountUp, PopIn, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
-import { POP, SNAP } from "../motion.ts";
+import { SNAP } from "../motion.ts";
 import { Body, Headline, Kicker, SlideFrame } from "./slide-frame.tsx";
 import type { SlideProps } from "./types.ts";
 
@@ -13,7 +13,8 @@ interface Portal {
     frame: string;
     inside: string;
     tone: string;
-    seconds: number;
+    /** Share of the player's actions in this dimension (0..1). */
+    actions: number;
 }
 
 function share(part: number, total: number): number {
@@ -25,11 +26,6 @@ function headlineFor(nether: number, end: number): string {
     if (nether >= 0.1) return "One foot in the Nether";
     if (nether + end < 0.02) return "A true Overworlder";
     return "Mostly above ground";
-}
-
-function hours(seconds: number): string {
-    const value = seconds / 3600;
-    return value >= 10 ? Math.round(value).toLocaleString("en-GB") : value.toFixed(1);
 }
 
 function texture(name: string): string {
@@ -92,9 +88,9 @@ function DimensionsSlide({ rollback, play }: SlideProps) {
     const { overworld, nether, the_end } = rollback.data.dimensions;
     const total = overworld + nether + the_end;
     const portals: Portal[] = [
-        { key: "overworld", label: "Overworld", frame: "planks_oak", inside: "grass_top", tone: "#7EFC20", seconds: overworld },
-        { key: "nether", label: "The Nether", frame: "obsidian", inside: "portal", tone: "#C77DFF", seconds: nether },
-        { key: "the_end", label: "The End", frame: "end_stone", inside: "end_portal", tone: "#E3E19A", seconds: the_end },
+        { key: "overworld", label: "Overworld", frame: "planks_oak", inside: "grass_top", tone: "#7EFC20", actions: overworld },
+        { key: "nether", label: "The Nether", frame: "obsidian", inside: "portal", tone: "#C77DFF", actions: nether },
+        { key: "the_end", label: "The End", frame: "end_stone", inside: "end_portal", tone: "#E3E19A", actions: the_end },
     ];
     const netherShare = share(nether, total);
     const endShare = share(the_end, total);
@@ -119,7 +115,7 @@ function DimensionsSlide({ rollback, play }: SlideProps) {
                 <Reveal delay={0.35} className="mt-3">
                     <Body>
                         {total > 0
-                            ? `${below}% of your time was spent beyond the Overworld.`
+                            ? `${below}% of everything you did was beyond the Overworld.`
                             : "No dimension hopping recorded this year."}
                     </Body>
                 </Reveal>
@@ -127,22 +123,10 @@ function DimensionsSlide({ rollback, play }: SlideProps) {
 
             <div className="absolute inset-x-6 top-[38%] flex items-end gap-4">
                 {portals.map((portal, index) => (
-                    <PortalColumn key={portal.key} portal={portal} fraction={share(portal.seconds, total)} index={index} />
+                    <PortalColumn key={portal.key} portal={portal} fraction={share(portal.actions, total)} index={index} />
                 ))}
             </div>
 
-            <motion.div
-                className="absolute inset-x-6 bottom-[7%] flex justify-between border-t-2 border-white/15 pt-3 font-minecraft-seven text-[12px] text-[#bdb3a0]"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...POP, delay: 1.7 }}
-            >
-                {portals.map((portal) => (
-                    <span key={portal.key}>
-                        <span className="text-[#F4EDDF]">{hours(portal.seconds)} h</span> {portal.key === "the_end" ? "End" : portal.label.replace("The ", "")}
-                    </span>
-                ))}
-            </motion.div>
         </SlideFrame>
     );
 }

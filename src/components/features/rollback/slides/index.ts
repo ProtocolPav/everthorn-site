@@ -39,10 +39,10 @@ const ROLLBACK_SLIDES: SlideDef[] = [
     { key: "territory", act: 3, title: "Territory", component: TerritorySlide, tint: "#2d4a5a" },
     { key: "quests", act: 3, title: "Quests", component: QuestsSlide, hideKey: "quests", tint: "#5a4a1d" },
     { key: "crew", act: 3, title: "Crew", component: CrewSlide, hideKey: "crew", tint: "#1d3a5a" },
-    { key: "server", act: 3, title: "Everthorn's year", component: ServerSlide, duration: SLIDE_DURATION + 2000, tint: "#4a2d1d" },
+    { key: "server", act: 3, title: "Everthorn's year", component: ServerSlide, duration: SLIDE_DURATION + 3000, tint: "#4a2d1d" },
     // Act IV: the loom.
     { key: "loom", act: 4, title: "The loom", component: LoomSlide, duration: SLIDE_DURATION_INTERACTIVE, waitForAction: true, tint: "#5a4524" },
-    { key: "reveal", act: 4, title: "Your banner", component: RevealSlide, duration: 9000, tint: "#7f5604" },
+    { key: "reveal", act: 4, title: "Your banner", component: RevealSlide, duration: 13_000, tint: "#7f5604" },
     { key: "share", act: 4, title: "Share", component: ShareSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#8e1e1e" },
     { key: "hall", act: 4, title: "Hall of Banners", component: HallSlide, duration: SLIDE_DURATION_INTERACTIVE, tint: "#2a2a30" },
 ];

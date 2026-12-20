@@ -9,7 +9,6 @@ import type { ContentIn } from './contentIn.ts';
 
 export interface PageUpdate {
   title?: string | null;
-  project_id?: string | null;
   summary?: string | null;
   category?: string | null;
   tags?: string[] | null;

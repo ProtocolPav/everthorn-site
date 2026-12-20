@@ -16,12 +16,13 @@ import {ButtonGroup} from "@/components/ui/button-group.tsx";
 import {AnimatePresence, motion} from "motion/react";
 import {toast} from "sonner";
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from "@/components/ui/empty.tsx";
-import {useGetProjectV1GuildsMeProjectsProjectIdGet} from "@/api/nexuscore/projects/projects.ts";
+import {useGetWikiPageV1GuildsMeWikiSlugGet} from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import {ProjectOut} from "@/api/nexuscore/model";
 
 interface ProjectCardProps {
     project?: ProjectOut
-    projectId?: string
+    /** The slug of the project's wiki page, to fetch the project when it isn't given */
+    wikiSlug?: string
     className?: string
     onClick: (project: ProjectOut) => void
 }
@@ -51,18 +52,18 @@ const getNoiseStyle = (coordinates: number[]) => {
     };
 };
 
-export function ProjectCard({ project, projectId, className, onClick }: ProjectCardProps) {
-    // Only fetch when we were given an id and not the project itself. The generated hook only
-    // disables itself for null/undefined, so an empty id would still fire a request.
-    const shouldFetch = !project && !!projectId
-    const { data: fetchedProject, isLoading: isFetching, error: fetchError } = useGetProjectV1GuildsMeProjectsProjectIdGet(
-        projectId ?? "",
+export function ProjectCard({ project, wikiSlug, className, onClick }: ProjectCardProps) {
+    // Only fetch when we were given a slug and not the project itself. The generated hook only
+    // disables itself for null/undefined, so an empty slug would still fire a request.
+    const shouldFetch = !project && !!wikiSlug
+    const { data: fetchedPage, isLoading: isFetching, error: fetchError } = useGetWikiPageV1GuildsMeWikiSlugGet(
+        wikiSlug ?? "",
         { query: { enabled: shouldFetch } },
     )
     const [copied, setCopied] = useState(false)
 
-    // Use provided project or fetched project
-    const projectData = project || fetchedProject
+    // Use provided project or the project of the fetched wiki page
+    const projectData = project || fetchedPage?.project
     const isLoading = shouldFetch && isFetching
     const error = shouldFetch ? fetchError : null
 
@@ -108,24 +109,20 @@ export function ProjectCard({ project, projectId, className, onClick }: ProjectC
         >
             <div className="relative aspect-video overflow-hidden bg-black">
 
-                {/* Image or Gradient */}
-                {/*{projectData.image_url ? (*/}
-                {/*    <img*/}
-                {/*        src={projectData.image_url}*/}
-                {/*        alt={projectData.name}*/}
-                {/*        className="object-cover w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"*/}
-                {/*    />*/}
-                {/*) : (*/}
-                {/*    <div*/}
-                {/*        className="w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"*/}
-                {/*        style={getNoiseStyle(projectData.coordinates)}*/}
-                {/*    />*/}
-                {/*)}*/}
-
-                <div
-                    className="w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
-                    style={getNoiseStyle(projectData.coordinates)}
-                />
+                {/* Cover image from the project's wiki page, or a gradient from its coordinates */}
+                {projectData.cover_image ? (
+                    <img
+                        src={projectData.cover_image}
+                        alt={projectData.name}
+                        loading="lazy"
+                        className="object-cover w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
+                    />
+                ) : (
+                    <div
+                        className="w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
+                        style={getNoiseStyle(projectData.coordinates)}
+                    />
+                )}
 
                 {/* Gradient overlay */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/70 dark:from-black/95 via-black/50 to-transparent opacity-90 group-hover:opacity-95 transition-opacity duration-300" />

@@ -24,12 +24,13 @@ import {
     UserIcon,
     HashIcon,
     ClockIcon,
-    ArrowSquareOutIcon
+    ArrowSquareOutIcon,
+    BookOpenIcon
 } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { STATUS_OPTIONS, DIMENSION_OPTIONS } from '@/config/project-form-options.ts'
-import {useNavigate} from "@tanstack/react-router";
+import {Link, useNavigate} from "@tanstack/react-router";
 import {ProjectOut, ProjectUpdate, StatusIn} from "@/api/nexuscore/model";
 import {
     invalidateListProjectsV1GuildsMeProjectsGet,
@@ -164,6 +165,16 @@ export function ProjectEditForm({ project, onSuccess }: ProjectEditFormProps) {
                         <ClockIcon weight="fill" className="text-primary/40" />
                         <span>{project.started_on ? format(new Date(project.started_on), 'MMM d, yyyy') : 'No Date'}</span>
                     </div>
+                    <Separator orientation="vertical" className="h-4" />
+                    <Link
+                        to="/wiki/$slug"
+                        params={{ slug: project.wiki_slug }}
+                        className="flex items-center gap-2 hover:text-foreground transition-colors"
+                    >
+                        <BookOpenIcon weight="fill" className="text-primary/40" />
+                        <span>Wiki page</span>
+                        <ArrowSquareOutIcon className="h-3 w-3" />
+                    </Link>
                 </div>
             </div>
 

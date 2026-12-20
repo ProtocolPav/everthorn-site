@@ -9,8 +9,8 @@ import type { StatusEnum } from './statusEnum.ts';
 import type { UserOut } from './userOut.ts';
 
 export interface ProjectOut {
-  /** The string ID of the project */
-  project_id: string;
+  /** The ID of the project */
+  project_id: number;
   /** The name of the project */
   name: string;
   thread_id: number | null;
@@ -29,4 +29,7 @@ export interface ProjectOut {
   status_since: string;
   /** The owner of the project, in the form of a User object */
   owner: UserOut;
+  /** The slug of the project's wiki page */
+  wiki_slug: string;
+  cover_image: string | null;
 }

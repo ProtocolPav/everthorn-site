@@ -115,7 +115,7 @@ function CrewSlide({ rollback, play }: SlideProps) {
                         animate={{ x: 0, opacity: 1 }}
                         transition={{ ...SNAP, delay: 0.75 }}
                     >
-                        <PlayerHead name={mateName(duo)} size={44} />
+                        <PlayerHead name={mateName(duo)} xuid={duo.xuid} size={44} />
                     </motion.div>
                 </div>
                 <div className="min-w-0">
@@ -148,7 +148,7 @@ function CrewSlide({ rollback, play }: SlideProps) {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ ...SNAP, delay: rowsStart + stagger(i) }}
                         >
-                            <PlayerHead name={mateName(mate)} size={18} />
+                            <PlayerHead name={mateName(mate)} xuid={mate.xuid} size={18} />
                             <span className={isDuo ? "flex-1 truncate text-[14px] text-[#FFFF55]" : "flex-1 truncate text-[14px] text-white"}>
                                 {mateName(mate)}
                             </span>
@@ -162,7 +162,7 @@ function CrewSlide({ rollback, play }: SlideProps) {
                 <Body className="text-[13px] text-[#bdb3a0]">Hours online at the same time as you.</Body>
             </PopIn>
 
-            <PatternToast layers={rollback.banner.layers} slot="bordure" delay={rowsStart + stagger(rows.length) + 0.5} />
+            <PatternToast base={rollback.banner.base} layers={rollback.banner.layers} slot="bordure" delay={rowsStart + stagger(rows.length) + 0.5} />
         </SlideFrame>
     );
 }

@@ -7,6 +7,7 @@ import type { MyRollback } from "@/lib/rollback-server.ts";
 import type { RollbackServerOut } from "@/types/rollback";
 
 import { rollbackAudio } from "./audio.ts";
+import { FitStage } from "./fit-stage.tsx";
 import { ChunkLoad, Cracks } from "./motion-kit.tsx";
 import { FAST, SLIDE_DURATION, SNAP } from "./motion.ts";
 import { ACT_LAYERS } from "./theme.ts";
@@ -185,16 +186,22 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     // Pause while the tab is hidden.
     useEffect(() => {
         function onVisibility() {
-            if (document.hidden) setPaused(true);
+            if (document.hidden) {
+                setPaused(true);
+                rollbackAudio.suspend();
+            } else if (rollbackAudio.isUnlocked) {
+                rollbackAudio.unlock();
+            }
         }
         document.addEventListener("visibilitychange", onVisibility);
         return () => document.removeEventListener("visibilitychange", onVisibility);
     }, []);
 
     function unlockAudio() {
-        if (rollbackAudio.isUnlocked) return;
+        const first = !rollbackAudio.isUnlocked;
+        // Every gesture, not just the first: iOS can leave or put the audio back to sleep.
         rollbackAudio.unlock();
-        rollbackAudio.setThemeLayers(ACT_LAYERS[slide.act]);
+        if (first) rollbackAudio.setThemeLayers(ACT_LAYERS[slide.act]);
     }
 
     function clearHold() {
@@ -225,6 +232,8 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     }
 
     function onPointerUp(event: React.PointerEvent) {
+        // iOS counts the release of a tap as the gesture that may start audio, not the press.
+        unlockAudio();
         clearHold();
         const start = press.current;
         press.current = null;
@@ -292,7 +301,9 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
                         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                         transition={FAST}
                     >
-                        <Slide rollback={rollback} server={server} active paused={stopped} onNext={next} restart={restart} play={play} preview={preview} />
+                        <FitStage>
+                            <Slide rollback={rollback} server={server} active paused={stopped} onNext={next} restart={restart} play={play} preview={preview} />
+                        </FitStage>
                         <ChunkLoad seed={index + 1} />
                     </motion.div>
                 </AnimatePresence>

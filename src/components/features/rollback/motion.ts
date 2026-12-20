@@ -26,7 +26,7 @@ function blocky(steps: number): (t: number) => number {
 }
 
 /** How long each slide stays before moving on by itself, in ms. */
-const SLIDE_DURATION = 7000;
+const SLIDE_DURATION = 11_000;
 /** Slides with something to do (the loom, the death screen) wait for the player. */
 const SLIDE_DURATION_INTERACTIVE = Number.POSITIVE_INFINITY;
 

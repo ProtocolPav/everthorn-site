@@ -1,4 +1,40 @@
+import { useEffect, useRef, useState } from "react";
 import { StaticMeshGradient } from "@paper-design/shaders-react";
+
+// ─── Snapshot support — one WebGL context per card would hit the browser's
+// live-context limit (~16) on long lists. In snapshot mode each gradient is
+// drawn once, saved as an image (cached per slug) and its context released.
+
+const snapshotCache = new Map<string, string>();
+const MAX_LIVE_SHADERS = 4;
+let liveShaders = 0;
+const shaderQueue: Array<() => void> = [];
+
+function acquireShaderSlot(onGranted: () => void): () => void {
+    let granted = false;
+    let released = false;
+    const grant = () => {
+        granted = true;
+        liveShaders++;
+        onGranted();
+    };
+    if (liveShaders < MAX_LIVE_SHADERS) grant();
+    else shaderQueue.push(grant);
+
+    return () => {
+        if (released) return;
+        released = true;
+        if (!granted) {
+            const i = shaderQueue.indexOf(grant);
+            if (i >= 0) shaderQueue.splice(i, 1);
+            return;
+        }
+        liveShaders--;
+        shaderQueue.shift()?.();
+    };
+}
+
+type PaperShaderElement = HTMLElement & { paperShaderMount?: { render: (time: number) => void } };
 
 // ─── Hash helper — deterministic per slug ──────────────────────────
 
@@ -87,6 +123,8 @@ export interface PaperMeshProps {
     slug: string;
     category: string;
     className?: string;
+    /** Draw once, keep an image and free the WebGL context. Use for lists of cards. */
+    snapshot?: boolean;
 }
 
 /**
@@ -96,7 +134,7 @@ export interface PaperMeshProps {
  * its own tapestry (warm, jewel, triadic) while staying dark enough for
  * white card text. Geometry (rotation, scale, offset, wave) also varies.
  */
-export function WikiPaperMesh({ slug, category, className }: PaperMeshProps) {
+export function WikiPaperMesh({ slug, category, className, snapshot = false }: PaperMeshProps) {
     const key = `${slug}::${category}`;
     const h = hashString(key);
 
@@ -114,9 +152,82 @@ export function WikiPaperMesh({ slug, category, className }: PaperMeshProps) {
     // Per-page palette — genuinely varied, not just ±20° shifts of a single muted preset
     const colors = generatePalette(h);
 
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const [image, setImage] = useState<string | undefined>(() => snapshotCache.get(key));
+    const [hasSlot, setHasSlot] = useState(false);
+
+    useEffect(() => {
+        if (!snapshot) return;
+        const cached = snapshotCache.get(key);
+        setImage(cached);
+        if (cached) return;
+
+        let cancelled = false;
+        let frame = 0;
+        let canvas: HTMLCanvasElement | null = null;
+        let lastSize = "";
+        const release = acquireShaderSlot(() => {
+            if (!cancelled) setHasSlot(true);
+        });
+        let finished = false;
+        // Free the context and the slot once the image exists, or when the card unmounts.
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            const gl = canvas?.getContext("webgl2");
+            setTimeout(() => gl?.getExtension("WEBGL_lose_context")?.loseContext(), 0);
+            release();
+        };
+
+        const capture = () => {
+            if (cancelled) return;
+            const mountEl = wrapperRef.current?.querySelector<PaperShaderElement>("[data-paper-shader]");
+            canvas = mountEl?.querySelector("canvas") ?? null;
+            // Wait until the canvas has been sized to the card and has held that size for a frame.
+            const wanted = (wrapperRef.current?.clientWidth ?? 0) * window.devicePixelRatio;
+            const size = canvas ? `${canvas.width}x${canvas.height}` : "";
+            const ready = !!mountEl?.paperShaderMount && !!canvas && wanted > 0
+                && canvas.width >= Math.floor(wanted) && size === lastSize;
+            lastSize = size;
+            if (!ready) {
+                frame = requestAnimationFrame(capture);
+                return;
+            }
+            mountEl!.paperShaderMount!.render(performance.now());
+            try {
+                const url = canvas!.toDataURL("image/webp", 0.9);
+                snapshotCache.set(key, url);
+                setImage(url);
+                finish();
+            } catch {
+                // Leave the live shader in place if the canvas can't be read.
+            }
+        };
+        frame = requestAnimationFrame(capture);
+
+        return () => {
+            cancelled = true;
+            cancelAnimationFrame(frame);
+            setHasSlot(false);
+            finish();
+        };
+    }, [snapshot, key]);
+
+    // Once the image exists, drop the shader (the effect cleanup frees its slot and context).
+    const showShader = !snapshot || (!image && hasSlot);
+    const fallback = `linear-gradient(${rotation}deg, ${colors[0]}, ${colors[1]} 40%, ${colors[3]} 75%, ${colors[2]})`;
+
     return (
-        <div className={className ?? "absolute inset-0 overflow-hidden"} aria-hidden>
-            <StaticMeshGradient
+        <div
+            ref={wrapperRef}
+            className={className ?? "absolute inset-0 overflow-hidden"}
+            style={snapshot ? { background: fallback } : undefined}
+            aria-hidden
+        >
+            {snapshot && image && (
+                <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+            {showShader && <StaticMeshGradient
                 colors={colors}
                 positions={positions}
                 waveX={waveX}
@@ -135,7 +246,8 @@ export function WikiPaperMesh({ slug, category, className }: PaperMeshProps) {
                 height="100%"
                 fit="cover"
                 style={{ width: "100%", height: "100%" }}
-            />
+                webGlContextAttributes={snapshot ? { preserveDrawingBuffer: true } : undefined}
+            />}
             {/* Subtle paper grain already handled by shader's grainMixer/grainOverlay, but keep a faint overlay for depth when shader is still hydrating */}
             <div
                 className="absolute inset-0 pointer-events-none opacity-[0.04] mix-blend-soft-light"

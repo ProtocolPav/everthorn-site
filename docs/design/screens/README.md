@@ -12,9 +12,9 @@ The quest editor is not here: it keeps its own design.
 |---|---|
 | [overview.jpg](overview.jpg) | Today's home, plus range tabs on each chart and three new cards: Active Quests, Coming Up, Projects |
 
-Chart ranges: Daily 7/14/30 days, Weekly 4/12/26/52 weeks, Monthly 6/12/24
-months. Weekly labels need request 06; Coming Up reads events from the site
-config until request 07.
+Chart ranges: Daily 7/14/30 days, Weekly 4/8/26/52 weeks, Monthly 6/12/24
+months. The longest of each waits on request 06 and shows as Coming soon.
+Coming Up reads events from the site config until request 07.
 
 ## Players
 

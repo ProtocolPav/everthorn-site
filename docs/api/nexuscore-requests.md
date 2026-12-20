@@ -16,7 +16,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 03 | [Delete and restore](#03-delete-and-restore) | Designed | Everything |
 | 04 | [Sessions for one player](#04-sessions-for-one-player) | Proposed · part of 13 | Players |
 | 05 | [Weekly playtime leaderboard](#05-weekly-playtime-leaderboard) | Proposed | Players |
-| 06 | [Year on weekly playtime](#06-year-on-weekly-playtime) | Proposed | Home |
+| 06 | [Longer playtime history](#06-longer-playtime-history) | Designed | Home |
 | 07 | [Events](#07-events) | Proposed | Community |
 | 08 | [Players on one quest](#08-players-on-one-quest) | Designed | Quests |
 | 09 | [Hourly quest statistics](#09-hourly-quest-statistics) | Designed | Dailies |
@@ -228,16 +228,20 @@ has a Week and Month switch.
   list for one ISO week, e.g. `2026-W51`.
 - **Until then:** the switch shows Month only.
 
-### 06 Year on weekly playtime
+### 06 Longer playtime history
 
-Weekly playtime has a week number but no year, so the chart guesses the year.
-In early January the last weeks of December get labelled a year ahead.
+The guild playtime endpoint returns a fixed window: 14 days, 8 weeks and 13
+months. The home charts have range tabs that go further back.
 
-- **Used on:** Home · Weekly Playtime.
-- `GET /v1/guilds/me/playtime` — **Changed.** Add `year` (or `week_start`) to
-  each `weekly_playtime` entry.
-- **Until then:** the chart works out the year itself, which is wrong for a
-  few days each January.
+- **Used on:** Home · Daily, Weekly and Monthly Playtime range tabs.
+- `GET /v1/guilds/me/playtime?days=30&weeks=52&months=24` — **Changed.** How
+  far back each series goes, with today's window as the default.
+- Add `week_start` (the Monday, as a date) to each `weekly_playtime` entry.
+  The SQL already selects a `year`, but the response model drops it, and the
+  calendar year of a week's start isn't the ISO year anyway.
+- **Until then:** 30D, 26W, 52W and 24M show greyed out with "Coming soon".
+  The site dates weekly points by counting back from this week, which is right
+  as long as the API keeps sending one entry per week, newest first.
 
 ---
 

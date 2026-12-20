@@ -33,7 +33,7 @@ each new part there too.
 | Player head | `player-head.tsx` | Built | On shadcn `Avatar`. Minecraft head by XUID, Steve when missing; 24/32/40/56/72; `online`, `patron` |
 | Player row | `player-row.tsx` | Built | On shadcn `Item`. `PlayerRow` (lists), `PlayerName` (tables, mentions), `playerFromUser` maps a NexusCore user |
 | Tag | `tag.tsx` | Built | On shadcn `Badge`. `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
-| Tones | `tone.ts` | Built | The status colours as text, tint, fill and `Progress` classes |
+| Tones | `tone.ts` | Built | The status colours as text, tint, fill and `Progress` classes, plus `questTypeTone` and `projectStatusTone` |
 | Stat chip | `stat-chip.tsx` | Built | The home page's server chip (was `features/geode-panel/chips/info-chip.tsx`), now by `tone`. Optional `graph` drawn with Mini chart |
 | Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
 | Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
@@ -44,6 +44,7 @@ each new part there too.
 | Empty state | `empty-state.tsx` | Built | On shadcn `Empty`. Icon, title, one line, at most one action |
 | Toast | `toast.tsx` | Built | On Sonner. `adminToast`: icon, what happened, one line, Undo or one action |
 | Pill tabs | `ui/tabs.tsx` | Built | shadcn `Tabs` with `TabsList` and `TabsTrigger` as they are, no wrapper. Put a count in a muted `span` inside the trigger |
+| Range tabs | `range-tabs.tsx` | Built | Pill tabs for how far back a chart looks, in a card header. Ranges the API can't serve yet stay greyed out with a "Coming soon" tooltip |
 | Filter menu | `common/filter-menu.tsx` | Built | "Role: All ▾" on shadcn `DropdownMenu` |
 | Search | `ui/input-group.tsx` | Built | shadcn `InputGroup` with a magnifying glass addon |
 | Progress | `ui/progress.tsx` | Built | shadcn `Progress`; colour it with `toneProgress` |
@@ -63,9 +64,6 @@ screens.
 
 | Existing | Where | Replace with | When |
 |---|---|---|---|
-| `SessionUserCard` | `features/admin-panel/` | Player row | Home |
-| `RecentPlayersCard` | `features/admin-panel/` | Admin card with player rows | Home |
-| Chart cards' header and trend badge | `features/charts/` | Admin card header and `TrendTag` (keep the comparison tooltip) | Home |
 | `PlayerAvatar` (coloured initials) | `features/quests/hub/` | Player head | Quests |
 | `ProgressStatus`, `PlayerStatusPill` | `features/quests/hub/` | `Tag` by tone | Quests |
 | `StatTile` (bordered, with a trend) | `features/quests/board/board-stats.tsx` | Removed by the design (no chips on the board) | Quests |

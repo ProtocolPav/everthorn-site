@@ -1,10 +1,13 @@
 import { Separator } from "@/components/ui/separator.tsx";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar.tsx";
 
-/** Opens the sidebar from the top bar, on phones and while it is collapsed. */
+/**
+ * Opens the sidebar from the top bar on phones, where it is a sheet. On
+ * desktop the logo row in the sidebar is the toggle.
+ */
 export function AdminSidebarTrigger() {
-    const { isMobile, state } = useSidebar();
-    if (!isMobile && state === "expanded") return null;
+    const { isMobile } = useSidebar();
+    if (!isMobile) return null;
 
     return (
         <div className="flex items-center gap-2">

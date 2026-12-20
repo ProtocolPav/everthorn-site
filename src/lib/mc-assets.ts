@@ -55,7 +55,6 @@ function mcIcon(id: string | null | undefined): string | null {
     return getItemTexture(full) ?? blocks[full] ?? items[full] ?? null;
 }
 
-/** A mob's face, falling back to its spawn egg icon. */
 /** Bedrock mob ids that Java (and so the spawn egg icons) names differently. */
 const BEDROCK_MOBS: Record<string, string> = {
     "minecraft:zombie_pigman": "minecraft:zombified_piglin",
@@ -63,8 +62,6 @@ const BEDROCK_MOBS: Record<string, string> = {
     "minecraft:villager_v2": "minecraft:villager",
     "minecraft:zombie_villager_v2": "minecraft:zombie_villager",
     "minecraft:tropicalfish": "minecraft:tropical_fish",
-    "minecraft:snow_golem": "minecraft:snow_golem",
-    "minecraft:mooshroom": "minecraft:mooshroom",
 };
 
 /** A Bedrock mob id in the name Java uses, e.g. zombie_pigman -> zombified_piglin. */
@@ -73,6 +70,7 @@ function javaMobId(id: string): string {
     return BEDROCK_MOBS[full] ?? full;
 }
 
+/** A mob's face, falling back to its spawn egg icon. */
 function mcMobFace(id: string | null | undefined): string | null {
     if (!id) return null;
     const full = withNamespace(id);

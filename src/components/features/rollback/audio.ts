@@ -27,6 +27,8 @@ class RollbackAudio {
     private context: AudioContext | null = null;
     private master: GainNode | null = null;
     private buffers = new Map<string, Promise<AudioBuffer | null>>();
+    /** When each failed sound may be tried again. */
+    private retryAt = new Map<string, number>();
     private muted = false;
     private themeTimer: number | null = null;
     private themeStep = 0;
@@ -92,6 +94,8 @@ class RollbackAudio {
     private load(key: string): Promise<AudioBuffer | null> {
         const cached = this.buffers.get(key);
         if (cached) return cached;
+        // A sound that just failed stays silent for a while instead of being refetched on every beat.
+        if ((this.retryAt.get(key) ?? 0) > Date.now()) return Promise.resolve(null);
         const url = mcSound(key);
         const context = this.context;
         const promise = url && context
@@ -102,8 +106,9 @@ class RollbackAudio {
                 })
                 .then((bytes) => context.decodeAudioData(bytes))
                 .catch(() => {
-                    // Forget the failure, so a flaky connection doesn't silence this sound for good.
+                    // Try again in 30 seconds, so a flaky connection doesn't silence this sound for good.
                     this.buffers.delete(key);
+                    this.retryAt.set(key, Date.now() + 30_000);
                     return null;
                 })
             : Promise.resolve(null);

@@ -4,7 +4,10 @@ The building blocks every admin screen is made from. Each image shows a
 component with its variants, as designed.
 
 New shared admin components go in `src/components/admin/`, one file per
-component, kebab-case (`player-head.tsx`), named exports. Update the
+component, kebab-case (`player-head.tsx`), named exports. Build each one on
+the shadcn component that does the job (`src/components/ui/`) and restyle it
+with classes; only write plain markup when shadcn has nothing for it (the
+stat chip, the tiles). Update the
 **Status** column when one is built, and add a new row (and its image) when a
 new reusable part appears. Screen-specific layouts don't belong here.
 
@@ -25,22 +28,22 @@ each new part there too.
 
 | Component | File | Status | Notes |
 |---|---|---|---|
-| Card | `card.tsx` | Built | `AdminCard` (the borderless card), `AdminCardHeader` (title, trend, description, one action), `TrendTag` |
-| Player head | `player-head.tsx` | Built | Minecraft head by XUID, Steve when missing; 24/32/40/56/72; `online`, `patron` |
-| Player row | `player-row.tsx` | Built | `PlayerRow` (lists), `PlayerName` (tables, mentions), `playerFromUser` maps a NexusCore user |
-| Tag | `tag.tsx` | Built | `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
+| Card | `card.tsx` | Built | On shadcn `Card`. `AdminCard` (the borderless card), `AdminCardHeader` (title, trend, description, one action), `TrendTag` |
+| Player head | `player-head.tsx` | Built | On shadcn `Avatar`. Minecraft head by XUID, Steve when missing; 24/32/40/56/72; `online`, `patron` |
+| Player row | `player-row.tsx` | Built | On shadcn `Item`. `PlayerRow` (lists), `PlayerName` (tables, mentions), `playerFromUser` maps a NexusCore user |
+| Tag | `tag.tsx` | Built | On shadcn `Badge`. `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
 | Tones | `tone.ts` | Built | The status colours as text, tint and fill classes |
 | Stat chip | `stat-chip.tsx` | Built | Tinted tile; tone, icon, label, value, sub, optional `spark` |
-| Item row | `item-row.tsx` | Built | `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
-| Info tabs | `info-tabs.tsx` | Built | `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar`, `TabStacked`, `TabSpark` |
-| Coming soon | `coming-soon.tsx` | Built | `ComingSoonTag`, `ComingSoonBanner` with a link to the request |
+| Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
+| Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar`, `TabStacked`, `TabSpark` |
+| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge` and `Item`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request |
 | Problem note | `problem-note.tsx` | Built | Amber or red note with a fix button |
-| Feed row | `feed-row.tsx` | Built | `FeedRow`, `SessionDivider`, `LiveToggle` |
-| Empty state | `empty-state.tsx` | Built | Icon, title, one line, at most one action |
-| Toast | `toast.tsx` | Built | `adminToast`: icon, what happened, one line, Undo or one action |
-| Pill tabs | `common/segmented-control.tsx` | Built | Filters and ranges inside a card, optional counts |
+| Feed row | `feed-row.tsx` | Built | On shadcn `Item` and `Separator`. `FeedRow`, `SessionDivider`, `LiveToggle` |
+| Empty state | `empty-state.tsx` | Built | On shadcn `Empty`. Icon, title, one line, at most one action |
+| Toast | `toast.tsx` | Built | On Sonner. `adminToast`: icon, what happened, one line, Undo or one action |
+| Pill tabs | `common/segmented-control.tsx` | Built | On shadcn `ToggleGroup`. Filters and ranges inside a card, optional counts |
 | Spark line | `common/sparkline.tsx` | Built | Fixed size, or `stretch` and `area` for chips and tabs |
-| Confirm dialog | `common/confirm-dialog.tsx` | Built | Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |
+| Confirm dialog | `common/confirm-dialog.tsx` | Built | On shadcn `AlertDialog`. Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |
 | Map markers | `map/markers.tsx` | To build | Pin (by icon), project (by status), player, cluster. Built with the Map & pins screen |
 | Map controls | `map/controls.tsx` | To build | Glass dimension switch, coordinates, zoom, layers and right-click menus |
 

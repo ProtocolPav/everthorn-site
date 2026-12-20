@@ -138,7 +138,8 @@ are the same height as everyone else's.
 The shared parts live in `src/components/admin/`, are drawn in
 [`components/`](components/README.md) and run live on the `/admin/design`
 page. Always use them instead of rebuilding. Status is tracked in that
-README.
+README. Each one is a thin wrapper around a shadcn component (`src/components/ui/`)
+restyled with classes, so behaviour and accessibility come from shadcn.
 
 - **Card header:** title (with an optional trend badge), one line of
   description that says the range or scope, and at most one action on the

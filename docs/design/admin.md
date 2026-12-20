@@ -149,13 +149,15 @@ restyled with classes, so behaviour and accessibility come from shadcn.
   Discord picture.
 - **Player row:** head, whitelist name, @gamertag under it, a value on the
   right with meta under it. Lighter when online.
-- **Stat chip:** tinted tile with a caps label, a big number, one line under
-  it, an icon, and optionally a spark line.
+- **Stat chip:** the home page's server chip: tinted tile with a caps label,
+  a big number, one line under it, an icon, and optionally a recharts trend
+  behind it.
 - **Item row:** icon tile or date tile, title, meta, value or tag on the
   right. Used for quests, events, projects, sessions and feed items.
 - **Tag:** the tint recipe at 20px high.
-- **Pill tabs:** a grey track with the selected pill raised; optional counts.
-  For filters and ranges inside a card.
+- **Pill tabs:** shadcn `Tabs` (`TabsList` and `TabsTrigger`) as they are:
+  a grey track with the selected pill raised; optional counts. For filters
+  and ranges inside a card.
 - **Info tabs:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
 - **Live feed row, session divider, Live tag.**

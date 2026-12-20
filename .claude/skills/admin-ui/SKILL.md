@@ -32,10 +32,15 @@ components) keeps its own design. Don't restyle it.
 - Compose screens from shared parts. A screen file arranges components; it
   doesn't define new visual styles inline.
 - Build on shadcn (`src/components/ui/`, Radix-based): Card, Badge, Avatar,
-  Item, Tabs, ToggleGroup, Empty, AlertDialog, Dialog, Sheet, DropdownMenu
-  and so on. Restyle them with classes in an admin wrapper; don't rebuild
+  Item, Tabs (also for pill tabs), Progress, InputGroup, Empty, AlertDialog,
+  Dialog, Sheet, DropdownMenu and so on. Charts, small ones included, use
+  recharts through `ChartContainer` (`MiniChart` for trends). Restyle them with classes in an admin wrapper; don't rebuild
   their behaviour in plain markup, and don't edit `ui/` for admin-only looks
   (the public site uses it too).
+- Before building something, look in `src/components/features/` and
+  `src/components/common/` too: an existing part may already do it (the stat
+  chip came from the home page). The components README lists older parts
+  that are being replaced; don't copy those.
 - If you need a part that another screen could use, build it in
   `src/components/admin/` (kebab-case file, function declaration, named
   export, `data-slot` attributes), then add it to the `/admin/design` page

@@ -18,6 +18,12 @@ import {
 } from "@/config/admin-navigation.ts";
 import { useAdminNavBadges, type AdminNavBadges } from "@/hooks/use-admin-nav-badges.ts";
 
+/**
+ * Collapsed to icons, shadcn fades group labels out and slides them up over
+ * the item above; without this they would still catch that item's clicks.
+ */
+const hiddenLabel = "group-data-[collapsible=icon]:pointer-events-none";
+
 const ALL_HREFS = adminNavigation.flatMap((group) => group.items.map((item) => item.href));
 
 /**
@@ -76,7 +82,7 @@ export function Navigation() {
         <>
             {adminNavigation.map((group, index) => (
                 <SidebarGroup key={group.label ?? index} className="py-1">
-                    {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+                    {group.label && <SidebarGroupLabel className={hiddenLabel}>{group.label}</SidebarGroupLabel>}
                     <SidebarMenu>
                         {group.items.map((item) => (
                             <NavItem key={item.href} item={item} active={item.href === activeHref} badges={badges} />
@@ -96,13 +102,13 @@ export function ExternalLinks() {
     return (
         <Collapsible asChild className="group/links">
             <SidebarGroup className="shrink-0 py-1">
-                <SidebarGroupLabel asChild>
+                <SidebarGroupLabel asChild className={hiddenLabel}>
                     <CollapsibleTrigger className="w-full hover:text-sidebar-foreground">
                         Links
                         <CaretRightIcon className="ml-auto transition-transform group-data-[state=open]/links:rotate-90" />
                     </CollapsibleTrigger>
                 </SidebarGroupLabel>
-                <CollapsibleContent forceMount className="data-[state=closed]:hidden group-data-[collapsible=icon]:block">
+                <CollapsibleContent forceMount className="data-[state=closed]:hidden group-data-[collapsible=icon]:!block">
                     <SidebarMenu>
                         {adminExternalLinks.map((item) => (
                             <SidebarMenuItem key={item.href}>

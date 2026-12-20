@@ -179,7 +179,9 @@ function RevealSlide({ rollback, play }: SlideProps) {
             {reduced ? null : <Fireworks colors={colors} seed={rollback.thorny_id} />}
 
             <Reveal delay={0.2} className="absolute inset-x-0 top-[64px] text-center">
-                <Kicker className="text-[#E3B341]">Your {rollback.year} Sigil</Kicker>
+                <Kicker className="text-[#E3B341]">
+                    Your {rollback.year} Sigil{banner.name ? ` · ${banner.name}` : ""}
+                </Kicker>
             </Reveal>
 
             {/* The banner: drops on its pole, then unfurls in blocky steps. */}
@@ -221,16 +223,18 @@ function RevealSlide({ rollback, play }: SlideProps) {
             </div>
 
             <div className="absolute inset-x-6 bottom-[64px] z-20 flex flex-col items-center gap-2">
-                <PopIn delay={3.3}>
-                    <div className="border-2 border-[#E3B341] bg-[#3a2a08]/80 px-3 py-1.5 text-center shadow-[3px_3px_0_#000]">
-                        <p className="font-minecraft-seven text-[11px] tracking-wider text-[#E3B341] uppercase">
-                            {title.rarity <= 5 ? "Rare title" : "Your title"}
-                        </p>
-                        <p className="font-minecraft-seven text-[14px] text-[#fff8ea]">
-                            {rarityLine(title.rarity, title.players, title.name)}
-                        </p>
-                    </div>
-                </PopIn>
+                {title.key === "fresh_spawn" ? null : (
+                    <PopIn delay={3.3}>
+                        <div className="border-2 border-[#E3B341] bg-[#3a2a08]/80 px-3 py-1.5 text-center shadow-[3px_3px_0_#000]">
+                            <p className="font-minecraft-seven text-[11px] tracking-wider text-[#E3B341] uppercase">
+                                {title.rarity <= 5 ? "Rare title" : "Your title"}
+                            </p>
+                            <p className="font-minecraft-seven text-[14px] text-[#fff8ea]">
+                                {rarityLine(title.rarity, title.players, title.name)}
+                            </p>
+                        </div>
+                    </PopIn>
+                )}
                 {percentile > 0 && percentile <= 50 ? (
                     <motion.p
                         className="font-minecraft-seven text-[12px] text-[#a89c88]"

@@ -103,7 +103,11 @@ function ShareCard({ gamertag, xuid, title, banner, stats, year = ROLLBACK_YEAR,
                     </div>
                     <p className="mt-1 font-minecraft-ten text-[22px] leading-none text-[#FFFF55] [text-shadow:2px_2px_0_#3f2a00]">{title.name}</p>
                     <p className="mt-1 font-minecraft-seven text-[12px] text-[#E3B341]">
-                        {title.rarity <= 1 ? "The only one in Everthorn" : `1 of ${title.rarity} in Everthorn`}
+                        {title.key === "fresh_spawn"
+                            ? "See you in Everthorn"
+                            : title.rarity <= 1
+                              ? "The only one in Everthorn"
+                              : `1 of ${title.rarity} in Everthorn`}
                     </p>
                 </div>
             </div>

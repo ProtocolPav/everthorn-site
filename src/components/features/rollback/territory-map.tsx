@@ -110,6 +110,8 @@ function frameExtent(heatmap: TerritoryOut["heatmap"], home: { x: number; z: num
 
 interface HeatLayerProps {
     cells: Cell[];
+    /** How wide to draw each chunk, in blocks: at least a chunk, more when zoomed far out. */
+    cellSize: number;
     home: Coordinate | null;
     furthest: Coordinate | null;
     startedAt: number;
@@ -117,21 +119,26 @@ interface HeatLayerProps {
 }
 
 /** The chunk squares and the line to the furthest point, drawn by one animation clock. */
-function HeatLayer({ cells, home, furthest, startedAt, reduced }: HeatLayerProps) {
+function HeatLayer({ cells, cellSize, home, furthest, startedAt, reduced }: HeatLayerProps) {
     const { map } = useOL();
 
     useEffect(() => {
         let clock = reduced ? DONE : (performance.now() - startedAt) / 1000;
 
-        const features = cells.map((cell) => {
+        // Drawn bigger than a chunk when zoomed out, centred on it. Quietest first, so where
+        // squares overlap the busiest chunks stay on top.
+        const half = cellSize / 2;
+        const features = [...cells].reverse().map((cell) => {
+            const cx = (cell.x + 0.5) * CHUNK;
+            const cz = (cell.z + 0.5) * CHUNK;
             const feature = new Feature(
                 new Polygon([
                     [
-                        [cell.x * CHUNK, cell.z * CHUNK],
-                        [(cell.x + 1) * CHUNK, cell.z * CHUNK],
-                        [(cell.x + 1) * CHUNK, (cell.z + 1) * CHUNK],
-                        [cell.x * CHUNK, (cell.z + 1) * CHUNK],
-                        [cell.x * CHUNK, cell.z * CHUNK],
+                        [cx - half, cz - half],
+                        [cx + half, cz - half],
+                        [cx + half, cz + half],
+                        [cx - half, cz + half],
+                        [cx - half, cz - half],
                     ],
                 ]),
             );
@@ -215,7 +222,7 @@ function HeatLayer({ cells, home, furthest, startedAt, reduced }: HeatLayerProps
             map.removeLayer(layer);
             map.removeLayer(dimLayer);
         };
-    }, [map, cells, home, furthest, startedAt, reduced]);
+    }, [map, cells, cellSize, home, furthest, startedAt, reduced]);
 
     return null;
 }
@@ -268,6 +275,8 @@ function TerritoryMap({ territory, startedAt, homeDelay }: TerritoryMapProps) {
 
     const cells = useMemo(() => buildCells(heatmap), [heatmap]);
     const [fit] = useState<Extent | undefined>(() => (heatmap.length > 0 ? frameExtent(heatmap, homeChunk) : undefined));
+    // At least 1/36 of the frame across, so chunks read as squares however far out the map is.
+    const cellSize = fit ? Math.max(CHUNK, (fit[2] - fit[0]) / 36) : CHUNK;
     const home = useMemo<Coordinate | null>(
         () => (homeChunk ? [(homeChunk.x + 0.5) * CHUNK, (homeChunk.z + 0.5) * CHUNK] : null),
         [homeChunk?.x, homeChunk?.z],
@@ -288,7 +297,7 @@ function TerritoryMap({ territory, startedAt, homeDelay }: TerritoryMapProps) {
         >
             <MapViewSetup center={center} zoom={zoom} fit={fit} />
             <WorldTileLayer layer={LAYER} />
-            <HeatLayer cells={cells} home={home} furthest={end} startedAt={startedAt} reduced={reduced} />
+            <HeatLayer cells={cells} cellSize={cellSize} home={home} furthest={end} startedAt={startedAt} reduced={reduced} />
             {home ? <HomeMarker position={home} delay={homeDelay} /> : null}
         </RMap>
     );

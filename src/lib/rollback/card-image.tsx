@@ -148,7 +148,11 @@ async function renderCardPng(card: SharedRollback): Promise<Uint8Array> {
                             {card.title.reason}
                         </span>
                         <span style={{ fontFamily: "MinecraftSeven", fontSize: 28, color: GOLD, marginTop: 20 }}>
-                            1 of {n(card.title.rarity)} in Everthorn
+                            {card.title.key === "fresh_spawn"
+                                ? "See you in Everthorn"
+                                : card.title.rarity <= 1
+                                  ? "The only one in Everthorn"
+                                  : `1 of ${n(card.title.rarity)} in Everthorn`}
                         </span>
                     </div>
                 </div>

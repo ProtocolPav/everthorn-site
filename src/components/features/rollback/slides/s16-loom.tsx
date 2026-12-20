@@ -2,27 +2,12 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { McBanner, McButton, McPanel } from "@/components/common/mc/index.ts";
-import { bannerPattern, dyeHex, mcGround } from "@/lib/mc-assets.ts";
+import { bannerPattern, bannerPatternName, dyeHex, mcGround } from "@/lib/mc-assets.ts";
 
 import { PopIn, Reveal, Stamp } from "../motion-kit.tsx";
 import { FAST, POP, SNAP, STAGGER } from "../motion.ts";
 import { Headline, Kicker, SlideFrame } from "./slide-frame.tsx";
 import type { SlideProps } from "./types.ts";
-
-const SLOT_NAMES: Record<string, string> = {
-    field: "Field",
-    bend: "Bend",
-    chief: "Chief",
-    bordure: "Bordure",
-    charge: "Charge",
-};
-
-function patternName(pattern: string): string {
-    return pattern
-        .split("_")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ");
-}
 
 interface PatternSlotProps {
     pattern: string;
@@ -155,8 +140,7 @@ function LoomSlide({ rollback, onNext, play }: SlideProps) {
                                 transition={{ ...SNAP, delay: STAGGER }}
                             >
                                 <span className="shrink-0 text-[#FFFF55]">
-                                    {i + 1}. {patternName(layer.pattern)}
-                                    <span className="text-[#8f8577]"> · {SLOT_NAMES[layer.slot] ?? layer.slot}</span>
+                                    {i + 1}. {bannerPatternName(layer.pattern)}
                                 </span>
                                 <span className="truncate text-right text-[#d8cfbd]">{layer.reason}</span>
                             </motion.div>

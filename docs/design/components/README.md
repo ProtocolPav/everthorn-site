@@ -19,20 +19,31 @@ new reusable part appears. Screen-specific layouts don't belong here.
 
 ## Components
 
+All of them are shown with sample data on the **`/admin/design`** page
+(`src/routes/admin/design.tsx`). Look there before building a screen, and add
+each new part there too.
+
 | Component | File | Status | Notes |
 |---|---|---|---|
-| Player head | `player-head.tsx` | To build | Minecraft head by player; 24/32/40/56/72; `online`, `patron` |
-| Player row | `player-row.tsx` | To build | Head, name, @gamertag, value and meta; live when online |
-| Stat chip | `stat-chip.tsx` | To build | Tinted tile; tone, icon, label, value, sub, optional spark |
-| Card header | `card-header.tsx` | To build | Title, trend badge, description, one action |
-| Item row | `item-row.tsx` | To build | Icon or date tile, title, meta, right side |
-| Tag | `tag.tsx` | To build | Tint recipe by tone |
-| Info tabs | `info-tabs.tsx` | To build | Tabs that join their card; indicators: line, segments, bar, stacked, spark |
-| Pill tabs | `common/segmented-control.tsx` | Exists, restyle | Filters and ranges inside a card, optional counts |
-| Spark line | `common/sparkline.tsx` | Exists, check | Used by stat chips and info tabs |
-| Confirm dialog | `common/confirm-dialog.tsx` | Exists, restyle | Red icon, what happens, type to confirm |
-| Coming soon | `coming-soon.tsx` | To build | Violet tag and banner |
-| Problem note | `problem-note.tsx` | To build | Amber/red note with a fix button |
-| Feed row | `feed-row.tsx` | To build | Live feed item, session divider, Live tag |
-| Map markers | `map/markers.tsx` | To build | Pin (by icon), project (by status), player, cluster |
+| Card | `card.tsx` | Built | `AdminCard` (the borderless card), `AdminCardHeader` (title, trend, description, one action), `TrendTag` |
+| Player head | `player-head.tsx` | Built | Minecraft head by XUID, Steve when missing; 24/32/40/56/72; `online`, `patron` |
+| Player row | `player-row.tsx` | Built | `PlayerRow` (lists), `PlayerName` (tables, mentions), `playerFromUser` maps a NexusCore user |
+| Tag | `tag.tsx` | Built | `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
+| Tones | `tone.ts` | Built | The status colours as text, tint and fill classes |
+| Stat chip | `stat-chip.tsx` | Built | Tinted tile; tone, icon, label, value, sub, optional `spark` |
+| Item row | `item-row.tsx` | Built | `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
+| Info tabs | `info-tabs.tsx` | Built | `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar`, `TabStacked`, `TabSpark` |
+| Coming soon | `coming-soon.tsx` | Built | `ComingSoonTag`, `ComingSoonBanner` with a link to the request |
+| Problem note | `problem-note.tsx` | Built | Amber or red note with a fix button |
+| Feed row | `feed-row.tsx` | Built | `FeedRow`, `SessionDivider`, `LiveToggle` |
+| Empty state | `empty-state.tsx` | Built | Icon, title, one line, at most one action |
+| Toast | `toast.tsx` | Built | `adminToast`: icon, what happened, one line, Undo or one action |
+| Pill tabs | `common/segmented-control.tsx` | Built | Filters and ranges inside a card, optional counts |
+| Spark line | `common/sparkline.tsx` | Built | Fixed size, or `stretch` and `area` for chips and tabs |
+| Confirm dialog | `common/confirm-dialog.tsx` | Built | Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |
+| Map markers | `map/markers.tsx` | To build | Pin (by icon), project (by status), player, cluster. Built with the Map & pins screen |
 | Map controls | `map/controls.tsx` | To build | Glass dimension switch, coordinates, zoom, layers and right-click menus |
+
+Rows set `--surface` to their own grey, so a player head's online dot is
+outlined in the colour behind it. Set it yourself if you put a head on a new
+surface.

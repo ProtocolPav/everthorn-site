@@ -135,9 +135,10 @@ are the same height as everyone else's.
 
 ## Building blocks
 
-The shared parts live in `src/components/admin/` and are shown on
-[`components/`](components/README.md). Always use them instead of
-rebuilding. Status is tracked in that README.
+The shared parts live in `src/components/admin/`, are drawn in
+[`components/`](components/README.md) and run live on the `/admin/design`
+page. Always use them instead of rebuilding. Status is tracked in that
+README.
 
 - **Card header:** title (with an optional trend badge), one line of
   description that says the range or scope, and at most one action on the

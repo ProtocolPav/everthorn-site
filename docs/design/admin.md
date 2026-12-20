@@ -133,7 +133,8 @@ are the same height as everyone else's.
   `config/admin-navigation.ts`. Amber counts mark work waiting on staff
   (pending projects, quests needing attention); a green or red dot shows
   whether the server is up. Counts come from `useAdminNavBadges`.
-- **Account row:** the player head, name and role, and nothing else. It is
+- **Account row:** your Discord picture, Discord name and role, and nothing
+  else (the one place that shows a Discord picture: it is you, not a player). It is
   a link back to the public site, the way out of the dashboard; signing out
   happens there. No menu.
 - **Grids:** cards sit in CSS grid columns (`2fr 1fr`, three equal columns,
@@ -269,7 +270,8 @@ Don't:
 
 - Add borders or shadows to cards or rows.
 - Tint the page, cards or sidebar (no blue, no coloured chrome).
-- Use initials or Discord pictures instead of the Minecraft head.
+- Use initials or Discord pictures instead of the Minecraft head (the account
+  row is the one exception).
 - Use hero banners, 30px+ headings, or font weights 500/600.
 - Draw charts with vertical grid lines, a left Y axis or a fixed range.
 - Mark patrons with a tag, a coloured name or a tinted row.

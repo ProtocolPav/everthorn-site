@@ -75,12 +75,12 @@ function ConfirmDialog({
                     )}
                     <div className="grid min-w-0 gap-1">
                         <AlertDialogTitle className="text-base font-bold">{title}</AlertDialogTitle>
-                        <AlertDialogDescription className="font-light">{description}</AlertDialogDescription>
+                        <AlertDialogDescription>{description}</AlertDialogDescription>
                     </div>
                 </AlertDialogHeader>
 
                 {consequences && consequences.length > 0 && (
-                    <ul data-slot="confirm-dialog-consequences" className="grid gap-1.5 rounded-xl bg-row px-3 py-2.5 text-sm font-light">
+                    <ul data-slot="confirm-dialog-consequences" className="grid gap-1.5 rounded-xl bg-row px-3 py-2.5 text-sm">
                         {consequences.map((line) => (
                             <li key={line} className="flex gap-2">
                                 <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
@@ -91,7 +91,7 @@ function ConfirmDialog({
                 )}
 
                 {confirmText !== undefined && (
-                    <label className="grid gap-1.5 text-xs font-light text-muted-foreground">
+                    <label className="grid gap-1.5 text-xs text-muted-foreground">
                         <span>
                             Type <span className="font-bold text-foreground">{confirmText}</span> to confirm
                         </span>

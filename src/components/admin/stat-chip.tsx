@@ -63,7 +63,7 @@ function StatChip({ tone, label, value, subtext, icon, graph, graphLabel, classN
                 <div className={cn("text-2xl leading-none font-bold tabular-nums", toneText[tone])}>{value}</div>
 
                 {(subtext || children) && (
-                    <div className="mt-1 text-[10px] font-light text-muted-foreground">{subtext ?? children}</div>
+                    <div className="mt-1 text-[10px] text-muted-foreground">{subtext ?? children}</div>
                 )}
             </div>
         </div>

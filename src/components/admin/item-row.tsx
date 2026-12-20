@@ -15,7 +15,7 @@ function rowClasses(live: boolean) {
 
 /** Title and meta lines, sized for rows. */
 const rowTitle = "w-full min-w-0 gap-2 leading-5 font-normal [&>span:first-child]:truncate";
-const rowMeta = "line-clamp-1 text-xs leading-4 font-light text-wrap";
+const rowMeta = "line-clamp-1 text-xs leading-4 text-wrap";
 
 interface ItemRowProps extends Omit<React.ComponentProps<typeof Item>, "title"> {
     /** An icon tile, a date tile or a player head. */
@@ -52,7 +52,7 @@ function ItemRow({ leading, title, badge, meta, value, valueMeta, live = false, 
             {(value != null || valueMeta != null) && (
                 <ItemActions className="shrink-0 flex-col items-end gap-0">
                     {value != null && <div className="text-sm leading-5 tabular-nums">{value}</div>}
-                    {valueMeta != null && <p className="text-xs leading-4 font-light text-muted-foreground">{valueMeta}</p>}
+                    {valueMeta != null && <p className="text-xs leading-4 text-muted-foreground">{valueMeta}</p>}
                 </ItemActions>
             )}
         </Item>

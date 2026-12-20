@@ -30,7 +30,7 @@ function adminToast({ title, description, icon, tone = "grey", onUndo, action, d
         classNames: {
             toast: "font-sans",
             title: "font-normal",
-            description: "text-xs! font-light! text-muted-foreground!",
+            description: "text-xs!! text-muted-foreground!",
         },
     });
 }

@@ -43,7 +43,7 @@ function FeedRow({ icon, tone = "grey", title, meta, time, fresh = false, classN
                 </ItemTitle>
                 {meta && <ItemDescription className={rowMeta}>{meta}</ItemDescription>}
             </ItemContent>
-            <ItemActions className="shrink-0 gap-1.5 text-xs font-light text-muted-foreground tabular-nums">
+            <ItemActions className="shrink-0 gap-1.5 text-xs text-muted-foreground tabular-nums">
                 {fresh && <span aria-label="New" className="size-1.5 rounded-full bg-green-500" />}
                 {time}
             </ItemActions>
@@ -61,7 +61,7 @@ function SessionDivider({ kind, className, children, ...props }: SessionDividerP
         <div
             data-slot="session-divider"
             className={cn(
-                "flex items-center gap-2 px-1 py-1 text-xs font-light",
+                "flex items-center gap-2 px-1 py-1 text-xs",
                 kind === "joined" ? "text-green-500" : "text-muted-foreground",
                 className,
             )}

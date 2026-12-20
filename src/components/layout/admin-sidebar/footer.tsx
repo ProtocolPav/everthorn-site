@@ -28,7 +28,7 @@ export function AdminFooter() {
                         </Avatar>
                         <span className="grid flex-1 text-left leading-tight">
                             <span className="truncate text-sm">{name}</span>
-                            <span className="truncate text-xs font-light text-muted-foreground">
+                            <span className="truncate text-xs text-muted-foreground">
                                 {thornyUser?.role ?? "Member"}
                             </span>
                         </span>

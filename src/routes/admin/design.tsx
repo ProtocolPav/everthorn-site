@@ -76,7 +76,7 @@ function DesignPage() {
         <div className="flex flex-col gap-2 p-6">
             <div className="mb-2">
                 <h1 className="text-xl font-bold">Design</h1>
-                <p className="text-sm font-light text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     The building blocks every admin screen is made from. Sample data only.
                 </p>
             </div>
@@ -112,7 +112,7 @@ function PlayersSection() {
                                 <PlayerHead key={size} name="Sample" size={size} online={online} patron={patron} />
                             ))}
                         </div>
-                        <span className="text-xs font-light text-muted-foreground">{label}</span>
+                        <span className="text-xs text-muted-foreground">{label}</span>
                     </div>
                 ))}
             </div>

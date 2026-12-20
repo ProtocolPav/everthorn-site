@@ -194,7 +194,7 @@ function DailyTemplatesPage() {
                         title="Enabled"
                         count={enabled.length}
                         tone="bg-emerald-500"
-                        empty={<p className="text-sm font-light text-muted-foreground">None enabled, so no new days will be generated.</p>}
+                        empty={<p className="text-sm text-muted-foreground">None enabled, so no new days will be generated.</p>}
                     >
                         {enabled.map((template) => (
                             <TemplateCard key={template.template_id} template={template} share={shareOf(template)} actions={templateActions(template)} renderName={(name) => templateLink(template, name)} />

@@ -40,7 +40,7 @@ function ComingSoonBanner({ title = "Coming soon", description, request, classNa
             </ItemMedia>
             <ItemContent className="min-w-0 gap-0">
                 <ItemTitle className="leading-5 font-bold">{title}</ItemTitle>
-                <ItemDescription className="text-xs leading-4 font-light">{description}</ItemDescription>
+                <ItemDescription className="text-xs leading-4">{description}</ItemDescription>
             </ItemContent>
             {request !== undefined && (
                 <ItemActions>

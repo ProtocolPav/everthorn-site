@@ -65,21 +65,22 @@ they sit in, so a card full of rows reads as one block.
 
 ## Type
 
-One family: **Lato**, at three weights only.
+One family: **Lato**, at two weights only.
 
 | Role | Size / weight |
 |---|---|
 | Page greeting or heading | 20 / 700 |
 | Card title | 16 / 700 |
-| Card description | 14 / 300, muted |
+| Card description | 14 / 400, muted |
 | Row name | 14 / 400 |
-| Row meta | 12 / 300, muted |
+| Row meta | 12 / 400, muted |
 | Chip label | 10 / 700, uppercase, 0.1em tracking |
 | Chip value | 24 / 700, tabular numbers |
-| Chart axis | 11 / 300, muted |
+| Chart axis | 11 / 400, muted |
 
-- Body text is 300. Emphasis is 400, titles and numbers are 700. Never
-  500 or 600 (Lato has none; the browser fakes them).
+- Body text is 400; muted colour, not a thinner weight, makes secondary text
+  quieter. Titles and numbers are 700. Never 300 (too thin on dark), 500 or
+  600 (Lato has none; the browser fakes them).
 - **Source Code Pro** only for coordinates, IDs, versions and template
   placeholders.
 - Numbers that update or line up use `tabular-nums`.

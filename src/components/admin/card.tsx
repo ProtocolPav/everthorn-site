@@ -37,7 +37,7 @@ function AdminCardHeader({ title, description, trend, action, className, ...prop
                 {title}
                 {trend != null && Number.isFinite(trend) && <TrendTag value={trend} />}
             </CardTitle>
-            {description && <CardDescription className="truncate font-light">{description}</CardDescription>}
+            {description && <CardDescription className="truncate">{description}</CardDescription>}
             {action && <CardAction className="flex items-center">{action}</CardAction>}
         </CardHeader>
     );

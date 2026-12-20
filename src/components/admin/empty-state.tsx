@@ -19,7 +19,7 @@ function EmptyState({ icon, title, description, action, className, ...props }: E
                     {icon}
                 </EmptyMedia>
                 <EmptyTitle className="text-sm font-bold tracking-normal">{title}</EmptyTitle>
-                {description && <EmptyDescription className="text-xs font-light">{description}</EmptyDescription>}
+                {description && <EmptyDescription className="text-xs">{description}</EmptyDescription>}
             </EmptyHeader>
             {action && <EmptyContent>{action}</EmptyContent>}
         </Empty>

@@ -67,7 +67,7 @@ components) keeps its own design. Don't restyle it.
    and screenshot the components in isolation instead.
 3. Run the checklist:
    - [ ] No borders or shadows on cards or rows
-   - [ ] Only Lato 300/400/700; no headings over 20px
+   - [ ] Only Lato 400/700 (no `font-light`); no headings over 20px
    - [ ] Every colour is a status or data colour from admin.md, as a tint
    - [ ] Every player shown with the shared head; patrons only by the ring
    - [ ] Each card: title, one-line description, at most one action

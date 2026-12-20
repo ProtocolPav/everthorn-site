@@ -83,10 +83,10 @@ function InfoTabs<T extends string>({
                             {tab.icon && <span className="shrink-0 [&_svg]:size-4">{tab.icon}</span>}
                             <span className="truncate font-bold">{tab.label}</span>
                             {tab.count != null && (
-                                <span className="font-light text-muted-foreground tabular-nums">{tab.count}</span>
+                                <span className="text-muted-foreground tabular-nums">{tab.count}</span>
                             )}
                         </span>
-                        <span className="flex min-h-4 min-w-0 items-center gap-2 text-xs leading-4 font-light text-muted-foreground">
+                        <span className="flex min-h-4 min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground">
                             {tab.comingSoon && <ComingSoonTag />}
                             <span className="truncate">{tab.summary}</span>
                         </span>

@@ -34,7 +34,7 @@ function RoleTag({ role, className }: { role: string | null | undefined; classNa
     if (!role) return null;
     if (role === "Community Manager") return <Tag tone="violet" className={className}>{role}</Tag>;
     if (role === "Owner") return <Tag className={cn("text-foreground", className)}>{role}</Tag>;
-    return <span data-slot="role" className={cn("text-xs font-light text-muted-foreground", className)}>{role}</span>;
+    return <span data-slot="role" className={cn("text-xs text-muted-foreground", className)}>{role}</span>;
 }
 
 export { RoleTag, Tag };

@@ -47,7 +47,7 @@ function PlayerName({ player, online, size = 24, withGamertag = false, className
             <span className="min-w-0">
                 <span className="block truncate text-sm leading-5">{player.name}</span>
                 {withGamertag && (
-                    <span className="block truncate text-xs leading-4 font-light text-muted-foreground">
+                    <span className="block truncate text-xs leading-4 text-muted-foreground">
                         {gamertagText(player.gamertag)}
                     </span>
                 )}
@@ -88,7 +88,7 @@ function PlayerRow({ player, online = false, value, meta, leading, className, ch
             {(value != null || meta != null) && (
                 <ItemActions className="shrink-0 flex-col items-end gap-0">
                     {value != null && <p className="text-sm leading-5 tabular-nums">{value}</p>}
-                    {meta != null && <p className="text-xs leading-4 font-light text-muted-foreground">{meta}</p>}
+                    {meta != null && <p className="text-xs leading-4 text-muted-foreground">{meta}</p>}
                 </ItemActions>
             )}
         </Item>

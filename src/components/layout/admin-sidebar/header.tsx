@@ -41,7 +41,7 @@ export function AdminHeader() {
                     </span>
                     <span className="grid flex-1 text-left leading-tight">
                         <span className="truncate text-sm font-bold">Everthorn</span>
-                        <span className="truncate text-xs font-light text-muted-foreground">Admin Dashboard</span>
+                        <span className="truncate text-xs text-muted-foreground">Admin Dashboard</span>
                     </span>
                     <SquareHalfIcon weight="bold" className="mr-1 text-muted-foreground" />
                 </SidebarMenuButton>
@@ -50,7 +50,7 @@ export function AdminHeader() {
                 <SidebarMenuButton
                     tooltip="Search"
                     onClick={openSearch}
-                    className="bg-sidebar-accent/50 font-light text-muted-foreground"
+                    className="bg-sidebar-accent/50 text-muted-foreground"
                 >
                     <MagnifyingGlassIcon />
                     <span>Search…</span>

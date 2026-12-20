@@ -1,5 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { CaretRightIcon } from "@phosphor-icons/react";
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible.tsx";
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -86,23 +88,35 @@ export function Navigation() {
     );
 }
 
-/** Links to other Everthorn tools, at the bottom of the sidebar. */
+/**
+ * Links to other Everthorn tools, pinned under the menu and closed by
+ * default. Collapsed to icons, the links show without the label.
+ */
 export function ExternalLinks() {
     return (
-        <SidebarGroup className="mt-auto py-1">
-            <SidebarGroupLabel>Links</SidebarGroupLabel>
-            <SidebarMenu>
-                {adminExternalLinks.map((item) => (
-                    <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton asChild tooltip={item.label} className="text-muted-foreground">
-                            <a href={item.href} target="_blank" rel="noreferrer">
-                                <item.icon />
-                                <span>{item.label}</span>
-                            </a>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
+        <Collapsible asChild className="group/links">
+            <SidebarGroup className="shrink-0 py-1">
+                <SidebarGroupLabel asChild>
+                    <CollapsibleTrigger className="w-full hover:text-sidebar-foreground">
+                        Links
+                        <CaretRightIcon className="ml-auto transition-transform group-data-[state=open]/links:rotate-90" />
+                    </CollapsibleTrigger>
+                </SidebarGroupLabel>
+                <CollapsibleContent forceMount className="data-[state=closed]:hidden group-data-[collapsible=icon]:block">
+                    <SidebarMenu>
+                        {adminExternalLinks.map((item) => (
+                            <SidebarMenuItem key={item.href}>
+                                <SidebarMenuButton asChild tooltip={item.label} className="text-muted-foreground">
+                                    <a href={item.href} target="_blank" rel="noreferrer">
+                                        <item.icon />
+                                        <span>{item.label}</span>
+                                    </a>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </CollapsibleContent>
+            </SidebarGroup>
+        </Collapsible>
     );
 }

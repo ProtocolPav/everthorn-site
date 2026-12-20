@@ -12,13 +12,15 @@ export type TitleKey =
     | "questsworn"
     | "hearthkeeper"
     | "bladesong"
-    | "respawner";
+    | "respawner"
+    /** Nothing on record this year. */
+    | "fresh_spawn";
 
 export type DyeColorName =
     | "white" | "orange" | "magenta" | "light_blue" | "yellow" | "lime" | "pink" | "gray"
     | "light_gray" | "cyan" | "purple" | "blue" | "brown" | "green" | "red" | "black";
 
-export type BannerSlot = "field" | "bend" | "chief" | "bordure" | "charge";
+export type BannerSlot = "field" | "bend" | "chief" | "bordure" | "accent" | "charge";
 
 /** Slide keys NexusCore can mark as hidden when there's too little data. */
 export type HideableSlide = "bestiary" | "dimensions" | "crew" | "quests" | "projects";
@@ -61,6 +63,8 @@ export interface BannerLayerOut {
 
 export interface BannerOut {
     base: DyeColorName;
+    /** The design's name, e.g. "Moonrise". */
+    name?: string | null;
     layers: BannerLayerOut[];
 }
 

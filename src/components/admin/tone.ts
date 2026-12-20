@@ -43,3 +43,16 @@ export const toneFill: Record<Tone, string> = {
     grey: "bg-muted-foreground/40",
     patron: "bg-patron",
 };
+
+/** Indicator colour for a shadcn Progress, set from its root. */
+export const toneProgress: Record<Tone, string> = {
+    green: "[&>[data-slot=progress-indicator]]:bg-green-500",
+    red: "[&>[data-slot=progress-indicator]]:bg-red-500",
+    amber: "[&>[data-slot=progress-indicator]]:bg-amber-500",
+    sky: "[&>[data-slot=progress-indicator]]:bg-sky-500",
+    violet: "[&>[data-slot=progress-indicator]]:bg-violet-400",
+    pink: "[&>[data-slot=progress-indicator]]:bg-pink-500",
+    yellow: "[&>[data-slot=progress-indicator]]:bg-yellow-500",
+    grey: "[&>[data-slot=progress-indicator]]:bg-muted-foreground",
+    patron: "[&>[data-slot=progress-indicator]]:bg-patron",
+};

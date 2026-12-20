@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils.ts";
-import { Sparkline } from "@/components/common/sparkline.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { ComingSoonTag } from "./coming-soon.tsx";
-import { toneFill, toneText, type Tone } from "./tone.ts";
+import { MiniChart } from "./mini-chart.tsx";
+import { toneFill, toneProgress, toneText, type Tone } from "./tone.ts";
 
 interface InfoTab<T extends string> {
     value: T;
@@ -172,13 +173,14 @@ function TodayTick() {
     return <span aria-hidden="true" className="h-3 w-0.5 shrink-0 rounded-full bg-foreground" />;
 }
 
-/** Progress towards something, 0 to 1. */
-function TabBar({ value, tone = "sky" }: { value: number; tone?: Tone }) {
-    const width = `${Math.min(1, Math.max(0, value)) * 100}%`;
+/** Progress towards something, 0 to 1, on a shadcn Progress. */
+function TabBar({ value, tone = "sky", label }: { value: number; tone?: Tone; label?: string }) {
     return (
-        <span data-slot="tab-bar" className="h-[3px] w-full overflow-hidden rounded-full bg-muted">
-            <span className={cn("block h-full rounded-full", toneFill[tone])} style={{ width }} />
-        </span>
+        <Progress
+            value={Math.min(1, Math.max(0, value)) * 100}
+            aria-label={label}
+            className={cn("h-[3px] bg-muted", toneProgress[tone])}
+        />
     );
 }
 
@@ -201,9 +203,9 @@ function TabStacked({ parts }: { parts: { value: number; tone: Tone; label?: str
     );
 }
 
-/** A trend, e.g. playtime this week. */
+/** A trend, e.g. playtime this week, as a small recharts line. */
 function TabSpark({ values, tone = "sky", label }: { values: number[]; tone?: Tone; label: string }) {
-    return <Sparkline values={values} label={label} stretch className={cn("h-4 w-full", toneText[tone])} />;
+    return <MiniChart values={values} label={label} variant="line" className={cn("h-4", toneText[tone])} />;
 }
 
 export { InfoTabs, TabBar, TabLine, TabSegments, TabSpark, TabStacked };

@@ -59,8 +59,8 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
                 <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
                 <div className="absolute inset-0 bg-linear-to-r from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-                {/* Category and status share one row, so their tops line up */}
-                <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                {/* Category and status share one row, so their tops line up. Covers are dark in both themes, so the tags are too. */}
+                <div className="dark absolute inset-x-3 top-3 flex items-start justify-between gap-2">
                     <CategoryTag category={article.category} />
                     {project && <StatusTag status={project.status} />}
                 </div>

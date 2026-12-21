@@ -25,6 +25,11 @@ export interface CategoryOption extends SeamlessSelectOption {
     slug: string;
     /** HSL hue for the fallback cover gradient. */
     hue: number;
+    /**
+     * The category's tag colour, in the public tint (see docs/design/public.md):
+     * 15% background, dark text in light mode and light text in dark mode.
+     */
+    tint: string;
     /** When true, only admins (CM / Owner) can see and assign this category. */
     adminOnly?: boolean;
     /** When true, this is a UI-only filter tab, not an assignable category. */
@@ -38,6 +43,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "All",
         icon: ListDashesIcon,
         hue: 240,
+        tint: "bg-muted text-muted-foreground",
         clientOnly: true,
     },
     {
@@ -46,6 +52,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Lore",
         icon: ScrollIcon,
         hue: 38,
+        tint: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
     },
     {
         slug: "history",
@@ -53,6 +60,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "History",
         icon: BookOpenIcon,
         hue: 220,
+        tint: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
     },
     {
         slug: "characters",
@@ -60,6 +68,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Characters",
         icon: UsersThreeIcon,
         hue: 340,
+        tint: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
     },
     {
         slug: "locations",
@@ -67,6 +76,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Locations",
         icon: MapPinIcon,
         hue: 185,
+        tint: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
     },
     {
         slug: "projects",
@@ -74,6 +84,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Projects",
         icon: CastleTurretIcon,
         hue: 155,
+        tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
         adminOnly: true,
     },
     {
@@ -82,6 +93,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Guides",
         icon: SwordIcon,
         hue: 270,
+        tint: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
     },
     {
         slug: "drafts",
@@ -89,6 +101,7 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "My Drafts",
         icon: NotePencilIcon,
         hue: 45,
+        tint: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
         clientOnly: true,
     },
 ];

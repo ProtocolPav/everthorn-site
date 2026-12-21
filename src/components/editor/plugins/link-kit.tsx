@@ -4,7 +4,7 @@ import { LinkRules, upsertLink, validateUrl } from '@platejs/link';
 import { LinkPlugin } from '@platejs/link/react';
 
 import { LinkElement } from '@/components/ui/link-node';
-import { LinkFloatingToolbar } from '@/components/ui/link-toolbar';
+import { LinkFloatingToolbar } from '@/components/features/wiki/editor/link-toolbar.tsx';
 
 /**
  * Extract a URL from pasted clipboard data. Handles both a plain-text URL and

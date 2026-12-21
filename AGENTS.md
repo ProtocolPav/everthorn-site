@@ -22,9 +22,18 @@ bun run serve        # Preview production build
 bun run test         # Run all tests
 bunx vitest run tests/lib/format.test.ts   # Run single test file
 bunx vitest run -t "test name"         # Run tests matching name
+bun run check        # The three checks below (CI runs them on every PR)
+bun run check:deps   # Import rules from "Where code goes" (.dependency-cruiser.cjs)
+bun run check:dead   # Unused files and packages (knip.json)
+bun run check:dupes  # Copied code; fails above 1% duplication (.jscpd.json)
+bun run check:exports  # Unused exports; report only for now
 ```
 
-No lint, typecheck, or format scripts are configured. To typecheck manually: `bunx tsc --noEmit`.
+Run `bun run test` and `bun run check` before you commit. CI
+(`.github/workflows/checks.yml`) runs the same on every pull request. When a
+check fails, its message says what to move where. No lint or format scripts
+are configured. To typecheck manually: `bunx tsc --noEmit` (older errors
+remain, so compare against the base branch rather than expecting zero).
 
 ## Project Structure
 
@@ -41,8 +50,8 @@ src/
 │   ├── layout/       # Layout components (header, footer, admin sidebar, page header)
 │   └── errors/       # Error boundary components
 ├── api/nexuscore/    # Orval-generated NexusCore client (don't edit by hand)
-├── hooks/            # Shared React hooks used by more than one feature (use-*.ts)
-├── lib/              # Shared utilities, auth, theme provider
+├── hooks/            # Generic React hooks, not tied to one feature (use-*.ts)
+├── lib/              # Generic utilities, auth, theme provider
 ├── config/           # Shared static config (navigation, events, Minecraft options)
 ├── routes/           # TanStack Router file-based routes
 ├── styles/           # Global CSS and Tailwind v4 @theme config
@@ -52,22 +61,46 @@ tests/                # Vitest tests: tests/<feature>/ or tests/lib/, tests/hook
 
 ### Where code goes
 
-Code that only one feature uses lives inside that feature, not in the shared
-folders. A feature folder holds its components plus whichever of these it needs:
+Code that knows about one domain (quests, projects, players, wiki, ...) lives
+inside that feature. Generic code (forms, formatting, debounce, pointer and
+haptics helpers) lives in the shared folders, even if only one feature uses it
+today. A feature folder holds its components plus whichever of these it needs:
 
 ```
 src/components/features/<feature>/
-├── hooks/            # Hooks only this feature uses
-├── lib/              # Helpers only this feature uses
-├── config/           # Static config only this feature uses
+├── hooks/            # The feature's hooks
+├── lib/              # The feature's helpers
+├── config/           # The feature's constants and option lists
 ├── schemas/          # Zod form schemas (.tsx, use TanStack Form field components)
-└── types.d.ts        # Types only this feature uses
+├── overview/         # Its cards for the admin Overview page
+└── types.d.ts        # The feature's types
 ```
 
 Group a big feature's components into sub-folders by screen or part (for
-example `quests/board`, `quests/editor`, `map/layers`, `map/controls`). Only
-move something to `src/hooks`, `src/lib`, `src/config` or `components/common`
-once a second feature needs it.
+example `quests/board`, `quests/editor`, `map/layers`, `map/controls`).
+
+Import rules (`bun run check:deps` enforces them):
+
+- Shared code (`src/lib`, `src/hooks`, `src/config`, `components/common`,
+  `components/ui`, `components/admin`) never imports a feature.
+- A feature never imports another feature's `lib/`, `hooks/`, `config/`,
+  `schemas/` or types. If it needs them, either the code is about the other
+  feature, so it moves into that feature (as the Overview cards did), or it is
+  generic, so it moves to shared code. Using another feature's components is
+  fine.
+- Screens that combine several features (the admin Overview, the sidebar)
+  live in `routes/` or `components/layout/` and import each feature's parts
+  there.
+
+### Before you write a hook, helper or option list
+
+Search first, so the same thing isn't written twice:
+
+- Glob `src/**/hooks/use-*.ts`, `src/**/lib/*.ts` and `src/**/config/*.ts`.
+- Grep for the API hook or endpoint you are about to call, and for the domain
+  word (`quest`, `project`, `dimension`, ...).
+- Reuse or extend what you find. If it lives in another feature, follow the
+  import rules above instead of copying it.
 
 ### Rollback is temporary
 
@@ -174,7 +207,7 @@ Use dialogs frequently for: menus, preview panels (center peek, like Notion), co
 
 ## Data Fetching
 
-Place hooks in the feature's `hooks/` folder, or in `src/hooks/` when several features share them. Pattern:
+Place hooks in the feature's `hooks/` folder, or in `src/hooks/` when they are generic (see "Where code goes"). Pattern:
 
 ```tsx
 const API_URL = import.meta.env.VITE_NEXUSCORE_API_URL;

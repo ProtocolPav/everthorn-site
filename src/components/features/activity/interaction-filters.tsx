@@ -194,6 +194,11 @@ function AreaPill({ filters, onChange, open, onOpenChange }: { filters: Interact
 /** A date with a time, as an ISO string. New dates start at `defaultTime`. */
 function DateTimeInput({ label, value, onChange, defaultTime }: { label: string; value: string; onChange: (value: string) => void; defaultTime: [number, number] }) {
     const date = value ? new Date(value) : undefined;
+    // "To" covers its whole minute, so 23:59 includes events at 23:59:30.
+    const endOfMinute = label === "To";
+    function setTime(next: Date, hours: number, minutes: number) {
+        next.setHours(hours, minutes, endOfMinute ? 59 : 0, endOfMinute ? 999 : 0);
+    }
     return (
         <div className="flex min-w-0 flex-col gap-1.5">
             <span className="text-xs text-muted-foreground">{label}</span>
@@ -211,8 +216,8 @@ function DateTimeInput({ label, value, onChange, defaultTime }: { label: string;
                         onSelect={(day) => {
                             if (!day) return onChange("");
                             const next = new Date(day);
-                            if (date) next.setHours(date.getHours(), date.getMinutes(), 0, 0);
-                            else next.setHours(defaultTime[0], defaultTime[1], 0, 0);
+                            if (date) setTime(next, date.getHours(), date.getMinutes());
+                            else setTime(next, defaultTime[0], defaultTime[1]);
                             onChange(next.toISOString());
                         }}
                     />
@@ -227,7 +232,7 @@ function DateTimeInput({ label, value, onChange, defaultTime }: { label: string;
                                 if (!date || !event.target.value) return;
                                 const [hours, minutes] = event.target.value.split(":").map(Number);
                                 const next = new Date(date);
-                                next.setHours(hours, minutes, 0, 0);
+                                setTime(next, hours, minutes);
                                 onChange(next.toISOString());
                             }}
                         />
@@ -288,6 +293,9 @@ function TimePill({ filters, onChange, open, onOpenChange }: { filters: Interact
                         <DateTimeInput label="From" value={filters.after} onChange={(after) => onChange({ since: "", after })} defaultTime={[0, 0]} />
                         <DateTimeInput label="To" value={filters.before} onChange={(before) => onChange({ since: "", before })} defaultTime={[23, 59]} />
                     </div>
+                    {filters.after && filters.before && filters.after > filters.before && (
+                        <p className="text-xs text-amber-500">From is after To, so nothing can match. Swap them.</p>
+                    )}
                 </div>
             </div>
         </FilterPill>

@@ -67,11 +67,13 @@ const SHOW_LABEL: Record<Show, string> = { all: "Members", online: "Online", pat
 /** Grid columns shared by the header and every row. */
 const COLUMNS = "grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-center gap-3";
 
+/** Local calendar days: toISOString() would shift them a day back anywhere east of UTC. */
 function joinedRange(filter: JoinedFilter | undefined): Pick<PlayerFilters, "joined_after" | "joined_before"> {
     const now = new Date();
-    if (filter === "30d") return { joined_after: subDays(now, 30).toISOString().slice(0, 10) };
-    if (filter === "year") return { joined_after: startOfYear(now).toISOString().slice(0, 10) };
-    if (filter === "before") return { joined_before: startOfYear(now).toISOString().slice(0, 10) };
+    const day = (date: Date) => formatDate(date, "yyyy-MM-dd");
+    if (filter === "30d") return { joined_after: day(subDays(now, 30)) };
+    if (filter === "year") return { joined_after: day(startOfYear(now)) };
+    if (filter === "before") return { joined_before: day(startOfYear(now)) };
     return {};
 }
 

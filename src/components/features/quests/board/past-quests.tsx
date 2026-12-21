@@ -4,7 +4,6 @@ import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
 import { ArrowClockwiseIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import { Progress } from "@/components/ui/progress.tsx";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,8 +15,8 @@ import { useQuestSearch } from "@/components/features/quests/search/quest-search
 import { Kbd } from "@/components/ui/kbd.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { toneProgress } from "@/components/admin/tone.ts";
 import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
 import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
@@ -49,9 +48,9 @@ interface PastQuestsProps {
 
 const PAGE_SIZE = 20;
 /** Same columns as Now and next, so the two tables line up. */
-/** Five columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
+/** Four columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(10rem,1.2fr)_4.5rem] @4xl:gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "all", label: "All types" },
@@ -103,7 +102,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                     <QuestTypeTag type={quest.quest_type} />
                     <QuestTags tags={quest.tags} className="flex-nowrap" />
                 </span>
-                {/* The Ran, Accepted and Finished columns don't fit in a narrow card. */}
+                {/* The Ran and Players columns don't fit in a narrow card. */}
                 <span className="truncate text-xs tabular-nums text-muted-foreground @4xl:hidden">
                     {formatDate(start, "MMM d")} – {formatDate(end, "MMM d")}
                     {accepted ? `, ${accepted.toLocaleString()} accepted` : ""}
@@ -118,16 +117,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 <span className="text-xs text-muted-foreground">{pluralDays(days)}</span>
             </div>
 
-            <span className={cn("text-right text-sm tabular-nums @max-4xl:hidden", !accepted && "text-muted-foreground")}>
-                {accepted ? accepted.toLocaleString() : "—"}
-            </span>
-
-            <div className="flex items-center gap-2 @max-4xl:hidden">
-                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-track", toneProgress.green)} />
-                <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
-                    {rate === null ? "—" : `${rate}%`}
-                </span>
-            </div>
+            <QuestPlayersCell stats={stats} className="@max-4xl:hidden" />
 
             <div className="flex justify-end gap-0.5 @max-4xl:self-start">
                 <Button
@@ -266,8 +256,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                     <div className={cn(ROW_GRID, "px-3 pt-1 text-xs text-muted-foreground @max-4xl:hidden")}>
                         <span>Quest</span>
                         <span>Ran</span>
-                        <span className="text-right">Accepted</span>
-                        <span>Finished</span>
+                        <span>Players</span>
                         <span className="sr-only">Actions</span>
                     </div>
 

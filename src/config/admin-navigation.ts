@@ -1,79 +1,73 @@
 // @/config/admin-navigation.ts
 
 import {
-    HouseIcon,
-    ShieldCheckIcon,
+    BookOpenTextIcon,
+    BroadcastIcon,
+    BuildingsIcon,
+    CalendarBlankIcon,
+    DatabaseIcon,
     Icon as PhosphorIcon,
-    ConfettiIcon,
-    CastleTurretIcon,
-    SketchLogoIcon, SunIcon, MapTrifoldIcon, ShovelIcon, BroadcastIcon, ArrowSquareOutIcon, DatabaseIcon, WebhooksLogoIcon, ClockCounterClockwiseIcon
+    MapTrifoldIcon,
+    PulseIcon,
+    ScrollIcon,
+    SquaresFourIcon,
+    SunIcon,
+    UsersIcon,
+    WebhooksLogoIcon,
 } from "@phosphor-icons/react"
 
-type adminNavItem = {
-    href?: string,
-    icon: PhosphorIcon,
-    label: string,
-    sub_links?: {
-        href: string,
-        icon: PhosphorIcon,
-        label: string,
-    }[]
+/** What the sidebar can show next to an item; filled in by useAdminNavBadges. */
+export type AdminNavBadge = "pendingProjects" | "questsNeedingAttention" | "serverStatus"
+
+export interface AdminNavItem {
+    href: string
+    icon: PhosphorIcon
+    label: string
+    badge?: AdminNavBadge
 }
 
-export const adminNavigationItems: adminNavItem[] = [
-    { href: '/admin', icon: HouseIcon, label: 'Home' },
-    { href: '/admin/guidelines', icon: ShieldCheckIcon, label: 'Guidelines' },
-    { href: '/admin/events', icon: ConfettiIcon, label: 'Events' },
-    { icon: SketchLogoIcon, label: 'Quests',
-        sub_links: [
-            {
-                href: '/admin/quests',
-                icon: SketchLogoIcon,
-                label: 'All quests',
-            },
-            {
-                href: '/admin/quests/daily',
-                icon: SunIcon,
-                label: 'Daily quests',
-            },
-        ]
-    },
-    { href: '/admin/interactions', icon: ShovelIcon, label: 'Interactions' },
-    { icon: CastleTurretIcon, label: 'Projects & Pins',
-        sub_links: [
-            {
-                href: '/admin/projects',
-                icon: CastleTurretIcon,
-                label: 'Projects',
-            },
-            {
-                href: '/admin/pins',
-                icon: CastleTurretIcon,
-                label: 'Pins',
-            },
-            {
-                href: '/admin/projects/review',
-                icon: CastleTurretIcon,
-                label: 'Project Applications',
-            }
-        ]
-    },
-    { href: '/admin/map', icon: MapTrifoldIcon, label: 'Map Editor' },
-    { href: '/admin/geode', icon: BroadcastIcon, label: 'Geode Control Panel' },
-    { href: '/admin/rollback', icon: ClockCounterClockwiseIcon, label: 'Rollback 2026' },
+export interface AdminNavGroup {
+    /** Shown above the group; the first group has none. */
+    label?: string
+    items: AdminNavItem[]
+}
 
-    { icon: ArrowSquareOutIcon, label: 'External Links',
-        sub_links: [
-            {
-                href: 'https://databasus.everthorn.net',
-                icon: DatabaseIcon,
-                label: 'Databasus Portal',
-            },
-            {
-                href: 'https://api.everthorn.net/docs',
-                icon: WebhooksLogoIcon,
-                label: 'API Docs',
-            }
-        ]
+/** The admin sidebar, top to bottom. See docs/design/admin.md, Layout. */
+export const adminNavigation: AdminNavGroup[] = [
+    {
+        items: [{ href: "/admin", icon: SquaresFourIcon, label: "Overview" }],
     },
+    {
+        label: "Community",
+        items: [
+            { href: "/admin/players", icon: UsersIcon, label: "Players" },
+            { href: "/admin/projects", icon: BuildingsIcon, label: "Projects", badge: "pendingProjects" },
+            { href: "/admin/events", icon: CalendarBlankIcon, label: "Events" },
+        ],
+    },
+    {
+        label: "Quests",
+        items: [
+            { href: "/admin/quests", icon: ScrollIcon, label: "Quests", badge: "questsNeedingAttention" },
+            { href: "/admin/quests/daily", icon: SunIcon, label: "Daily quests" },
+        ],
+    },
+    {
+        label: "World & server",
+        items: [
+            { href: "/admin/map", icon: MapTrifoldIcon, label: "Map & pins" },
+            { href: "/admin/activity", icon: PulseIcon, label: "Activity log" },
+            { href: "/admin/geode", icon: BroadcastIcon, label: "Geode panel", badge: "serverStatus" },
+        ],
+    },
+    {
+        label: "Team",
+        items: [{ href: "/admin/guidelines", icon: BookOpenTextIcon, label: "Guidelines" }],
+    },
+]
+
+/** External links, pinned to the bottom of the sidebar. */
+export const adminExternalLinks: AdminNavItem[] = [
+    { href: "https://databasus.everthorn.net", icon: DatabaseIcon, label: "Databasus" },
+    { href: "https://api.everthorn.net/docs", icon: WebhooksLogoIcon, label: "API docs" },
 ]

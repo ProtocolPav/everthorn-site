@@ -1,7 +1,7 @@
 /* Import Google Fonts first */
 
 @plugin "tailwind-scrollbar-hide";
-@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Jim+Nightshade&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Almendra+SC&display=swap');
@@ -46,7 +46,7 @@
 body {
     @apply m-0;
     font-family: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 300; /* Optional: set lighter default weight */
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -99,6 +99,11 @@ code {
     --color-lapis-soft: var(--lapis-soft);
     --color-gold: var(--gold);
     --color-gold-ink: var(--gold-ink);
+    /* Admin surfaces (docs/design/admin.md): rows sit inside cards, live rows are one step lighter. */
+    --color-row: var(--row);
+    --color-row-live: var(--row-live);
+    /* Patron ring around a player's head: Minecraft's &c red. */
+    --color-patron: var(--patron);
 }
 
 :root {
@@ -141,6 +146,9 @@ code {
     --lapis-soft: #E6ECF6;
     --gold: #C8921A;
     --gold-ink: #7F5604;
+    --row: oklch(0.935 0.022 85);
+    --row-live: oklch(0.905 0.025 82);
+    --patron: #D93636;
 }
 
 .dark {
@@ -181,6 +189,9 @@ code {
     --lapis-soft: #18212F;
     --gold: #E3B341;
     --gold-ink: #EBC468;
+    --row: oklch(0.173 0 0);
+    --row-live: oklch(0.209 0 0);
+    --patron: #FF5555;
 }
 
 @layer base {

@@ -1,56 +1,41 @@
-import {
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    useSidebar
-} from "@/components/ui/sidebar"
-import {SignOutIcon} from "@phosphor-icons/react";
-import {Link} from "@tanstack/react-router";
-import {DiscordButton} from "@/components/features/discord-button/discord.tsx";
-import {useEverthornMember} from "@/hooks/use-everthorn-member.ts";
+import { Link } from "@tanstack/react-router";
+import { SignOutIcon } from "@phosphor-icons/react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.tsx";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar.tsx";
+import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
+import { authClient } from "@/lib/auth-client.ts";
+
+/**
+ * The signed-in staff member, as the way out of the admin back to the main
+ * site. Signing out happens on the main site. This is the one place that
+ * shows a Discord picture instead of the Minecraft head: it is you, signed in
+ * with Discord, not a player in a list.
+ */
 export function AdminFooter() {
-    const { state } = useSidebar()
-    const everthornMember = useEverthornMember()
-
-    if (state === "collapsed") {
-        return (
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <Link to={'/'}>
-                        <SidebarMenuButton
-                            size="lg"
-                            variant={'default'}
-                        >
-                            <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
-                                <SignOutIcon weight={'bold'} />
-                            </div>
-                        </SidebarMenuButton>
-                    </Link>
-                </SidebarMenuItem>
-            </SidebarMenu>
-        )
-    }
+    const { data: session } = authClient.useSession();
+    const { thornyUser } = useEverthornMember();
+    const name = thornyUser?.username ?? session?.user?.name ?? "…";
 
     return (
         <SidebarMenu>
             <SidebarMenuItem>
-                <Link to={'/'}>
-                    <SidebarMenuButton
-                        size="lg"
-                        variant={'default'}
-                    >
-                        <DiscordButton />
-                        <div className="grid flex-1 text-left text-sm leading-tight">
-                            <span className="truncate font-medium">{everthornMember.thornyUser?.username}</span>
-                            <span className="truncate text-xs text-muted-foreground">{everthornMember.thornyUser?.role || 'No Role'}</span>
-                        </div>
-                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
-                            <SignOutIcon weight={'bold'} />
-                        </div>
-                    </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton size="lg" asChild tooltip="Back to everthorn.net">
+                    <Link to="/">
+                        <Avatar className="size-8 rounded-full">
+                            <AvatarImage src={session?.user?.image ?? undefined} alt="" />
+                            <AvatarFallback className="text-xs">{name.slice(0, 1).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <span className="grid flex-1 text-left leading-tight">
+                            <span className="truncate text-sm">{name}</span>
+                            <span className="truncate text-xs text-muted-foreground">
+                                {thornyUser?.role ?? "Member"}
+                            </span>
+                        </span>
+                        <SignOutIcon className="text-muted-foreground" aria-label="Leave the admin" />
+                    </Link>
+                </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
-    )
+    );
 }

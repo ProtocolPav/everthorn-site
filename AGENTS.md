@@ -11,7 +11,7 @@ Guidelines for AI agents working in the Everthorn TanStack codebase.
 - **Styling:** Tailwind CSS v4 (CSS-based config in `src/styles/globals.css`), shadcn/ui (New York style)
 - **Icons:** Phosphor Icons (`@phosphor-icons/react`) — preferred. Lucide (`lucide-react`) — secondary, only in shadcn defaults.
 - **Build:** Vite 7, TypeScript 5.7 (strict mode), bun as package manager
-- **Testing:** Vitest with React Testing Library (configured, no tests written yet)
+- **Testing:** Vitest with React Testing Library (unit tests next to the code they test, `*.test.ts`)
 
 ## Commands
 
@@ -29,9 +29,13 @@ No lint, typecheck, or format scripts are configured. To typecheck manually: `bu
 ## Project Structure
 
 ```
+docs/
+├── design/           # Design language, brand, reference screens and components (start at README.md)
+└── api/              # Requests for the NexusCore API
 src/
 ├── components/
 │   ├── ui/           # shadcn/ui primitives (45+ files, managed via shadcn CLI)
+│   ├── admin/        # Shared admin dashboard parts; what exists is tracked in docs/design/components/
 │   ├── common/       # Custom reusable components (our own library: SeamlessInput, VirtualizedCombobox, etc.)
 │   ├── features/     # Feature-specific components (quest-card, project-card, map, etc.)
 │   ├── layout/       # Layout components (header, footer)
@@ -78,6 +82,16 @@ Order: external packages → `@/` alias imports → relative imports. Include `.
 | API fields | snake_case (from backend) | `quest_type`, `created_by` |
 
 ## UI/UX Guidelines
+
+### Design docs
+
+- **Admin dashboard:** follow `docs/design/admin.md`, with the screen and
+  component references in `docs/design/`. The `admin-ui` skill
+  (`.claude/skills/admin-ui/`) walks through building admin UI. The quest
+  editor keeps its own design.
+- **Public pages and brand:** `docs/design/brand.md`.
+- **API gaps:** design against them with a Coming soon state and record them
+  in `docs/api/nexuscore-requests.md`.
 
 ### Visual Coherence (Critical)
 

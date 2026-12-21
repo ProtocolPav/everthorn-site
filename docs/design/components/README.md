@@ -1,0 +1,74 @@
+# Admin components
+
+The building blocks every admin screen is made from. Each image shows a
+component with its variants, as designed.
+
+New shared admin components go in `src/components/admin/`, one file per
+component, kebab-case (`player-head.tsx`), named exports. Build each one on
+the shadcn component that does the job (`src/components/ui/`) and restyle it
+with classes; only write plain markup when shadcn has nothing for it (the
+stat chip, the tiles). Small trend charts use Mini chart (recharts), never
+a hand-drawn SVG. Update the
+**Status** column when one is built, and add a new row (and its image) when a
+new reusable part appears. Screen-specific layouts don't belong here.
+
+| Image | What it shows |
+|---|---|
+| [players.jpg](players.jpg) | Player head (sizes, online, patron), player row, directory row, rank row, rail row |
+| [data-and-rows.jpg](data-and-rows.jpg) | Stat chips, card header, tags, item rows, live feed rows, session dividers |
+| [controls-and-tabs.jpg](controls-and-tabs.jpg) | Buttons, search and filters, pill tabs, switch, info tabs and their five indicators |
+| [states-and-dialogs.jpg](states-and-dialogs.jpg) | Project card, application row, empty states, confirm dialog, toasts, Coming soon |
+| [quests.jpg](quests.jpg) | Quest tags, board rows, player progress rows, objective cards, daily live card, template cards |
+| [map.jpg](map.jpg) | Pin markers and states, project/player/cluster markers, glass controls, right-click and layers menus |
+
+## Components
+
+All of them are shown with sample data on the **`/admin/design`** page
+(`src/routes/admin/design.tsx`). Look there before building a screen, and add
+each new part there too.
+
+| Component | File | Status | Notes |
+|---|---|---|---|
+| Card | `card.tsx` | Built | On shadcn `Card`. `AdminCard` (the borderless card), `AdminCardHeader` (title, trend, description, one action), `TrendTag` |
+| Player head | `player-head.tsx` | Built | On shadcn `Avatar`. Minecraft head by XUID, Steve when missing; 24/32/40/56/72; `online`, `patron` |
+| Player row | `player-row.tsx` | Built | On shadcn `Item`. `PlayerRow` (lists), `PlayerName` (tables, mentions), `playerFromUser` maps a NexusCore user |
+| Tag | `tag.tsx` | Built | On shadcn `Badge`. `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
+| Tones | `tone.ts` | Built | The status colours as text, tint, fill and `Progress` classes, plus `questTypeTone` and `projectStatusTone` |
+| Stat chip | `stat-chip.tsx` | Built | The home page's server chip (was `features/geode-panel/chips/info-chip.tsx`), now by `tone`. Optional `graph` drawn with Mini chart |
+| Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
+| Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
+| Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar` (shadcn `Progress`), `TabStacked`, `TabSpark` (Mini chart) |
+| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge` and `Item`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request |
+| Problem note | `problem-note.tsx` | Built | Amber or red note with a fix button |
+| Feed row | `feed-row.tsx` | Built | On shadcn `Item` and `Separator`. `FeedRow`, `SessionDivider`, `LiveToggle` |
+| Empty state | `empty-state.tsx` | Built | On shadcn `Empty`. Icon, title, one line, at most one action |
+| Toast | `toast.tsx` | Built | On Sonner. `adminToast`: icon, what happened, one line, Undo or one action |
+| Pill tabs | `ui/tabs.tsx` | Built | shadcn `Tabs` with `TabsList` and `TabsTrigger` as they are, no wrapper. Put a count in a muted `span` inside the trigger |
+| Range tabs | `range-tabs.tsx` | Built | Pill tabs for how far back a chart looks, in a card header. Ranges the API can't serve yet stay greyed out with a "Coming soon" tooltip |
+| Filter menu | `common/filter-menu.tsx` | Built | "Role: All ▾" on shadcn `DropdownMenu` |
+| Search | `ui/input-group.tsx` | Built | shadcn `InputGroup` with a magnifying glass addon |
+| Progress | `ui/progress.tsx` | Built | shadcn `Progress`; colour it with `toneProgress` |
+| Confirm dialog | `common/confirm-dialog.tsx` | Built | On shadcn `AlertDialog`. Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |
+| Map markers | `map/markers.tsx` | To build | Pin (by icon), project (by status), player, cluster. Built with the Map & pins screen |
+| Map controls | `map/controls.tsx` | To build | Glass dimension switch, coordinates, zoom, layers and right-click menus |
+
+Rows set `--surface` to their own grey, so a player head's online dot is
+outlined in the colour behind it. Set it yourself if you put a head on a new
+surface.
+
+## Existing parts to replace
+
+Parts built before this design that do the same job as a shared component.
+Each one moves over when its screen is rebuilt; don't copy them into new
+screens.
+
+| Existing | Where | Replace with | When |
+|---|---|---|---|
+| `PlayerAvatar` (coloured initials) | `features/quests/hub/` | Player head | Quests |
+| `ProgressStatus`, `PlayerStatusPill` | `features/quests/hub/` | `Tag` by tone | Quests |
+| `StatTile` (bordered, with a trend) | `features/quests/board/board-stats.tsx` | Removed by the design (no chips on the board) | Quests |
+| Avatar in `InteractionCard` | `features/interactions/` | Player name | Activity log |
+
+`QuestTypeBadge` and `ProjectStatusBadge` stay for the public site. The admin
+uses `Tag` with the colours in [`admin.md`](../admin.md).
+

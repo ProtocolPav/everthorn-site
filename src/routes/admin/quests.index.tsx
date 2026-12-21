@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
 import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { BoardStats } from '@/components/features/quests/board/board-stats.tsx'
-import { QuestSectionsNav } from '@/components/features/quests/board/quest-sections-nav.tsx'
 import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
@@ -18,7 +17,7 @@ import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
-import { findRerunSuggestion, findScheduleGap, getQuestFlags, isLongRunning } from '@/lib/quest-board.ts'
+import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getRotationQuests, isLongRunning } from '@/lib/quest-board.ts'
 
 const boardSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
@@ -33,7 +32,7 @@ type BoardSearch = z.infer<typeof boardSearchSchema>
 export const Route = createFileRoute('/admin/quests/')({
     validateSearch: (search) => boardSearchSchema.parse(search),
     staticData: {
-        pageTitle: <QuestSectionsNav />,
+        pageTitle: 'Quests',
         headerActions: (
             <>
                 <QuestSearch />
@@ -78,7 +77,7 @@ function QuestBoardPage() {
         const list = quests ?? []
         const notEnded = list.filter((quest) => getQuestLifecycle(quest) !== 'expired')
         // Long-running quests are always available; the timeline, attention count and gap check are for the rotation.
-        const current = notEnded.filter((quest) => !isLongRunning(quest))
+        const current = getRotationQuests(list)
         return {
             current,
             longRunning: notEnded.filter(isLongRunning),
@@ -90,8 +89,7 @@ function QuestBoardPage() {
 
     const gap = useMemo(() => findScheduleGap(current), [current])
     const suggestion = useMemo(() => (gap ? findRerunSuggestion(quests ?? [], gap.from) : null), [gap, quests])
-    const flagged = current.filter((quest) => getQuestFlags(quest, statsById.get(quest.quest_id)).length > 0).length
-    const attention = flagged + (gap ? 1 : 0)
+    const attention = countNeedingAttention(current, statsById)
     const show = search.show ?? 'all'
 
     const pastState: PastQuestsState = {

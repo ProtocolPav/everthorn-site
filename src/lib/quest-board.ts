@@ -165,6 +165,25 @@ export function findScheduleGap(quests: QuestOut[], now: Date = new Date()): Sch
     return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - origin) / DAY_MS / TIMELINE_SPAN) };
 }
 
+/** The quests in the rotation: live or scheduled, and not long-running. */
+export function getRotationQuests(quests: QuestOut[], now: Date = new Date()): QuestOut[] {
+    return quests.filter((quest) => getQuestLifecycle(quest, now) !== "expired" && !isLongRunning(quest));
+}
+
+/**
+ * How many things on the quest board need an admin: each rotation quest with a
+ * problem, plus a gap in the schedule. Quests without loaded stats only count
+ * their setup problems.
+ */
+export function countNeedingAttention(
+    rotation: QuestOut[],
+    statsById: Map<number, QuestStatisticsOut>,
+    now: Date = new Date(),
+): number {
+    const flagged = rotation.filter((quest) => getQuestFlags(quest, statsById.get(quest.quest_id), now).length > 0).length;
+    return flagged + (findScheduleGap(rotation, now) ? 1 : 0);
+}
+
 /**
  * A past quest worth rerunning to fill a gap: the most recent one that ran in
  * the same month of an earlier year (holiday events, seasonal quests).

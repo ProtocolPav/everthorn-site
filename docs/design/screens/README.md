@@ -1,0 +1,96 @@
+# Admin screens
+
+The designed admin screens, one image per state. Names, numbers and map
+terrain are sample data. Each section notes what works with today's API and
+which [feature request](../../api/nexuscore-requests.md) the rest waits on.
+
+The quest editor is not here: it keeps its own design.
+
+## Overview
+
+| Image | State |
+|---|---|
+| [overview.jpg](overview.jpg) | Today's home, plus range tabs on each chart and three new cards: Active Quests, Coming Up, Projects |
+
+Chart ranges: Daily 7/14/30 days, Weekly 4/8/26/52 weeks, Monthly 6/12/24
+months. The longest of each waits on request 06 and shows as Coming soon.
+Coming Up reads events from the site config until request 07.
+
+## Players
+
+| Image | State |
+|---|---|
+| [players.jpg](players.jpg) | Directory: stat chips, search, All/Online/Patrons/Left, filters; Top Playtime, Birthdays, New members |
+| [player-profile.jpg](player-profile.jpg) | Profile: header, chips, playtime charts, live map with activity feed, Recent Sessions, Quests, Projects, Character, Account |
+
+Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
+endpoints. Past sessions and Joined/Left markers need request 04; the weekly
+Top Playtime switch needs request 05. Until the Map & pins step builds the
+shared map parts, "Where they are" shows the position as text with a link to
+the live map instead of a map that follows the player.
+
+## Projects
+
+| Image | State |
+|---|---|
+| [projects.jpg](projects.jpg) | Info tabs Applications · Projects · Declined; Projects tab with pill filters and the card grid |
+| [projects-applications.jpg](projects-applications.jpg) | Applications tab: Review, Decline, Approve |
+| [projects-declined.jpg](projects-declined.jpg) | Declined tab: who declined, the reason, Reopen |
+| [project-dialog.jpg](project-dialog.jpg) | Project dialog with the approval bar, details and Delete |
+| [project-decline-dialog.jpg](project-decline-dialog.jpg) | Decline with an optional reason |
+| [project-delete-dialog.jpg](project-delete-dialog.jpg) | Delete with type-to-confirm |
+| [project-toasts.jpg](project-toasts.jpg) | Toasts with Undo |
+
+Declined needs request 02; Delete and Undo need request 03.
+
+## Quests
+
+| Image | State |
+|---|---|
+| [quests-now-and-next.jpg](quests-now-and-next.jpg) | Quest board, Now and next: timeline rows with problem notes, the "nothing planned" gap |
+| [quests-long-running.jpg](quests-long-running.jpg) | Long-running quests |
+| [quests-past.jpg](quests-past.jpg) | Past quests grouped by month |
+| [quest-players.jpg](quest-players.jpg) | Single quest, Players tab |
+| [quest-results.jpg](quest-results.jpg) | Single quest, Results tab: where players stop, per day, time to finish |
+| [quest-activity.jpg](quest-activity.jpg) | Single quest, Activity tab (Coming soon) |
+| [quest-player-panel.jpg](quest-player-panel.jpg) | One player's progress in a side panel |
+
+The Players tab works today but loads every member (request 08 fixes it).
+Activity needs request 01 (part of 13).
+
+## Daily quests
+
+| Image | State |
+|---|---|
+| [daily-now-and-next.jpg](daily-now-and-next.jpg) | Live cards, overlap timeline, this week with fixes, further ahead |
+| [daily-past.jpg](daily-past.jpg) | Closed dailies with finish rates and a 30-day chart |
+| [daily-templates.jpg](daily-templates.jpg) | Templates with weight and finish rate |
+
+Finishes per hour need request 09, finisher heads request 08, the Past chart
+request 10, template finish rates request 11, "Edited by" request 12.
+Everything else works today.
+
+## Map and pins
+
+| Image | State |
+|---|---|
+| [map-pins.jpg](map-pins.jpg) | Map with the pins panel and the Layers menu open |
+| [map-pin-edit.jpg](map-pin-edit.jpg) | Editing a pin while dragging it |
+| [map-right-click.jpg](map-right-click.jpg) | Right-click menu |
+| [map-new-pin.jpg](map-new-pin.jpg) | New pin from the right-click spot |
+
+Works with today's pin endpoints. Delete needs request 03.
+
+## Activity log
+
+| Image | State |
+|---|---|
+| [activity-highlights.jpg](activity-highlights.jpg) | Highlights tab, a Coming soon concept |
+| [activity-interactions.jpg](activity-interactions.jpg) | Interactions tab, live |
+| [activity-filtered.jpg](activity-filtered.jpg) | Interactions tab with filters open |
+
+Interactions works today. Highlights and Server and staff need request 13.
+
+## Not designed yet
+
+Server (waits on Geode), Events (waits on request 07), Handbook.

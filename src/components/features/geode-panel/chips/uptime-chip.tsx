@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timer } from "lucide-react";
-import { InfoChip } from "@/components/features/geode-panel/chips/info-chip.tsx";
+import { StatChip } from "@/components/admin/stat-chip.tsx";
 import { useServerInfo } from "@/hooks/use-info";
 import { useServerStatus } from "@/hooks/use-info";
 
@@ -46,14 +46,12 @@ export function UptimeChip() {
     );
 
     return (
-        <InfoChip
+        <StatChip
             label="Uptime"
             value={value}
             subtext="Since last start"
             icon={<Timer className="h-3.5 w-3.5" />}
-            colorClass="bg-green-500/10"
-            textClass="text-green-500"
-            iconColorClass="text-green-400/60"
+            tone="green"
         />
     );
 }

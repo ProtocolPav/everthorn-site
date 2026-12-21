@@ -124,7 +124,7 @@ function UpcomingDailiesPage() {
                         title="Live"
                         count={live.length + (stillRunning ? 1 : 0)}
                         tone="bg-emerald-500"
-                        empty={<p className="text-sm font-light text-muted-foreground">Not generated yet.</p>}
+                        empty={<p className="text-sm text-muted-foreground">Not generated yet.</p>}
                     >
                         {live.map((daily) => (
                             <DailyQuestCard

@@ -1,4 +1,4 @@
-import { Sparkline } from "@/components/common/sparkline.tsx";
+import { MiniChart } from "@/components/admin/mini-chart.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { BoardSummary } from "@/hooks/use-quest-board-stats.ts";
@@ -45,7 +45,7 @@ function StatTile({ label, period, value, delta, positive, trend, trendClassName
                 </dd>
             </div>
             {/* The tiles share the width in a grid below lg, which leaves no room for the trend. */}
-            <Sparkline values={trend} label={`${label}, last 30 days`} className={cn(trendClassName, "max-lg:hidden")} />
+            <MiniChart values={trend} label={`${label}, last 30 days`} variant="line" className={cn("h-7 w-18 shrink-0", trendClassName, "max-lg:hidden")} />
         </div>
     );
 }

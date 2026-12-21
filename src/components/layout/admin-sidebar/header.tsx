@@ -1,13 +1,22 @@
+import { MagnifyingGlassIcon, SquareHalfIcon } from "@phosphor-icons/react";
+
 import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    useSidebar
-} from "@/components/ui/sidebar"
-import {SquareHalfIcon} from "@phosphor-icons/react";
+    useSidebar,
+} from "@/components/ui/sidebar.tsx";
+import { Kbd } from "@/components/ui/kbd.tsx";
+import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 
+/**
+ * The logo row is the collapse button, so the toggle stays in one place
+ * whether the sidebar is open or not. Collapsed, the logo turns into the
+ * toggle icon on hover. Then search.
+ */
 export function AdminHeader() {
-    const { toggleSidebar } = useSidebar()
+    const { toggleSidebar, state } = useSidebar();
+    const { openSearch } = useQuestSearch();
 
     return (
         <SidebarMenu>
@@ -15,30 +24,39 @@ export function AdminHeader() {
                 <SidebarMenuButton
                     size="lg"
                     onClick={toggleSidebar}
-                    className={'group/header'}
+                    tooltip={state === "collapsed" ? "Expand sidebar" : undefined}
+                    aria-label={state === "collapsed" ? "Expand sidebar" : "Collapse sidebar"}
+                    className="group/header"
                 >
-                    <div className="text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                        {/* Show logo when expanded, or when collapsed but NOT hovered */}
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg">
                         <img
-                            src={"https://cdn.everthorn.net/img/everthorn-logo-2026.png"}
-                            alt="Everthorn Logo"
-                            className="size-6 group-data-[state=collapsed]:group-hover/header:hidden"
+                            src="https://cdn.everthorn.net/img/everthorn-logo-2026.png"
+                            alt=""
+                            className="size-6 group-data-[collapsible=icon]:group-hover/header:hidden"
                         />
-                        {/* Show icon only when collapsed AND hovered */}
                         <SquareHalfIcon
                             weight="bold"
-                            className="size-4 hidden group-data-[state=collapsed]:group-hover/header:block"
+                            className="hidden group-data-[collapsible=icon]:group-hover/header:block"
                         />
-                    </div>
-
-                    <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium">Everthorn</span>
-                        <span className="truncate text-xs">Admin Dashboard</span>
-                    </div>
-
-                    <SquareHalfIcon className={'mr-1'} weight={'bold'} />
+                    </span>
+                    <span className="grid flex-1 text-left leading-tight">
+                        <span className="truncate text-sm font-bold">Everthorn</span>
+                        <span className="truncate text-xs text-muted-foreground">Admin Dashboard</span>
+                    </span>
+                    <SquareHalfIcon weight="bold" className="mr-1 text-muted-foreground" />
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+                <SidebarMenuButton
+                    tooltip="Search"
+                    onClick={openSearch}
+                    className="bg-sidebar-accent/50 text-muted-foreground"
+                >
+                    <MagnifyingGlassIcon />
+                    <span>Search…</span>
+                    <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">⌘K</Kbd>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
-    )
+    );
 }

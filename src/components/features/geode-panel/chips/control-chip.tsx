@@ -328,7 +328,7 @@ export function ControlChip({ className }: { className?: string }) {
     return (
         <div className={cn("w-full rounded-lg relative overflow-hidden min-w-0 bg-pink-500/10", className)}>
             <div className="relative z-10 p-3 h-full flex flex-col justify-between">
-                {/* Top row — mirrors InfoChip: label left, icon right */}
+                {/* Top row — mirrors StatChip: label left, icon right */}
                 <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold uppercase tracking-widest opacity-70 text-pink-900 dark:text-pink-100">
                         Everthorn

@@ -1,0 +1,280 @@
+# Admin design language
+
+The rules every admin dashboard screen follows. The admin is dark only and
+inspired by Vercel: grey surfaces, no borders, colour only where it carries
+meaning.
+
+The current admin home page (`src/routes/admin/index.tsx`) is where this
+language comes from. When something here and the code disagree, fix one of
+them; don't add a third way.
+
+- Reference screens: [`screens/`](screens/README.md)
+- Reference components: [`components/`](components/README.md)
+- The quest editor (`src/routes/admin/quests.editor.$id.tsx`) has its own
+  design and is **not** restyled.
+
+## Principles
+
+1. **Grey does the layout, colour does the meaning.** Page, card and row are
+   three greys. Colour appears only on small things: tags, chips, tiles,
+   chart marks, indicators.
+2. **Cards hold rows.** Every list is rows inside a card. No borders around
+   cards or rows; the step in grey separates them.
+3. **One way to show a thing.** A player is always the same head and name, a
+   status is always the same tag, a section switch is always info tabs.
+4. **Say what needs doing.** When something needs staff attention, show it in
+   place with the fix next to it ("Ends in 2 days, nobody has finished ·
+   Extend 7 days"), not on a separate page.
+5. **Design ahead of the API, honestly.** Parts that wait on the API are shown
+   with a Coming soon tag or banner and sample data, and listed in
+   [`docs/api/nexuscore-requests.md`](../api/nexuscore-requests.md).
+
+## Surfaces
+
+| Surface | Hex | Class | Use |
+|---|---|---|---|
+| Page | `#040404` | `bg-background` | Everything sits on it |
+| Card | `#090909` | `bg-card` | The only container. No border, no shadow |
+| Row | `#101010` | `bg-row` | An item inside a card |
+| Live row | `#181818` | `bg-row-live` | A row that is live, online or selected |
+| Muted | `#1b1b1b` | `bg-muted` | Active nav item, pill tab track, icon tiles |
+| Hairline | `#1a1a1a` | `border-border` | Top bar, sidebar edge, popovers, tooltips only |
+| Popover | `#101010` | `bg-popover` | Menus, popovers, the dialog body |
+
+All greys are pure neutral (no hue). The lift from page to card is only a few
+steps of grey, and that is the whole effect: cards read as separate without
+a line.
+
+## Shape and spacing
+
+| Radius | Class | Use |
+|---|---|---|
+| 14px | `rounded-xl` | Cards and rows |
+| 10px | `rounded-lg` | Player heads, icon tiles, stat chips, pill tab track |
+| 8px | `rounded-md` | Buttons, inputs, nav items, menu items |
+| 6px | `rounded-sm` | Tags and badges |
+
+| Space | Class | Use |
+|---|---|---|
+| 8px | `gap-2`, `p-2` | Between cards, between rows, card padding |
+| 12px | `gap-3`, `px-3` | Inside a row: head to text; row padding |
+| 24px | `p-6` | Page padding under the top bar |
+
+Everything is on an 8px rhythm. Rows use the same 14px radius as the card
+they sit in, so a card full of rows reads as one block.
+
+## Type
+
+One family: **Lato**, at two weights only.
+
+| Role | Size / weight |
+|---|---|
+| Page greeting or heading | 20 / 700 |
+| Card title | 16 / 700 |
+| Card description | 14 / 400, muted |
+| Row name | 14 / 400 |
+| Row meta | 12 / 400, muted |
+| Chip label | 10 / 700, uppercase, 0.1em tracking |
+| Chip value | 24 / 700, tabular numbers |
+| Chart axis | 11 / 400, muted |
+
+- Body text is 400; muted colour, not a thinner weight, makes secondary text
+  quieter. Titles and numbers are 700. Never 300 (too thin on dark), 500 or
+  600 (Lato has none; the browser fakes them).
+- **Source Code Pro** only for coordinates, IDs, versions and template
+  placeholders.
+- Numbers that update or line up use `tabular-nums`.
+- No 30px+ headings and no hero banners. The greeting is the biggest text.
+
+## Colour
+
+Colour is for data and status. The interface chrome stays grey.
+
+**The tint recipe:** background is the colour at 10%, text and icon are the
+colour at full strength (`bg-sky-500/10 text-sky-500`). One colour per
+element.
+
+| Colour | Class | Means |
+|---|---|---|
+| Green | `green-500` | Online, live, up, finished, completed, approve |
+| Red | `red-500` | Down, failed, died, destructive actions |
+| Amber | `amber-500` | Waiting on staff: pending, needs attention, a problem with a fix |
+| Sky | `sky-500` | Ongoing, playing, current step, edited, hover/selected on the map |
+| Violet | `violet-400` | Story quests, Available projects, Coming soon, quest and script events |
+| Pink | `pink-500` | Daily quests, events, the Server chip |
+| Yellow | `yellow-500` | Weekly quests, playtime |
+| Grey | `muted` | Minor quests, Declined, not started, dropped, neutral tags |
+
+Quest types: Story violet · Weekly yellow · Side sky · Minor grey · Daily pink.
+Project status: Ongoing sky · Completed green · Available violet ·
+Pending amber · Declined grey.
+
+Charts: Daily is a blue area (`chart-1`), Weekly purple (`chart-4`), Monthly
+green bars (`chart-2`), predicted values amber and hatched (`chart-3`).
+Dashed horizontal grid lines, axis on the right, no vertical grid lines.
+
+### Patrons
+
+A patron gets a **ring in Minecraft's &c red (`#FF5555`, `ring-patron`)
+around their head, at every size, and nothing else**. No Patron tag, no
+coloured name, no tinted row. The ring sits outside the head, so patron rows
+are the same height as everyone else's.
+
+## Layout
+
+- **Shell:** shadcn `Sidebar` (232px, `collapsible="icon"`, a sheet on
+  phones) on the left; top bar 56px with the page title (or breadcrumb) on
+  the left and at most a few actions on the right; content padded `p-6`
+  with `gap-2` between cards. Built in `components/layout/admin-sidebar/`.
+- **Sidebar groups:** Overview · Community (Players, Projects, Events) ·
+  Quests (Quests, Daily quests) · World & server (Map & pins, Activity log,
+  Geode panel) · Team (Guidelines), in a scroll area, then Links (closed by
+  default) pinned under it. The logo row is the collapse button, so the
+  toggle never moves; on phones a trigger sits in the top bar. The list lives in
+  `config/admin-navigation.ts`. Amber counts mark work waiting on staff
+  (pending projects, quests needing attention); a green or red dot shows
+  whether the server is up. Counts come from `useAdminNavBadges`.
+- **Account row:** your Discord picture, Discord name and role, and nothing
+  else (the one place that shows a Discord picture: it is you, not a player). It is
+  a link back to the public site, the way out of the dashboard; signing out
+  happens there. No menu.
+- **Grids:** cards sit in CSS grid columns (`2fr 1fr`, three equal columns,
+  and so on), 8px apart. A right-hand column holds reference material that
+  stays visible whichever tab is open (Quest details, Right now, a pins list).
+
+## Building blocks
+
+The shared parts live in `src/components/admin/`, are drawn in
+[`components/`](components/README.md) and run live on the `/admin/design`
+page. Always use them instead of rebuilding. Status is tracked in that
+README. Each one is a thin wrapper around a shadcn component (`src/components/ui/`)
+restyled with classes, so behaviour and accessibility come from shadcn.
+
+- **Card header:** title (with an optional trend badge), one line of
+  description that says the range or scope, and at most one action on the
+  right (range tabs or "View all").
+- **Player head:** the Minecraft head, by player, at 24, 32, 40, 56 or 72px.
+  Green dot when online, patron ring when a patron. Never initials or a
+  Discord picture.
+- **Player row:** head, whitelist name, @gamertag under it, a value on the
+  right with meta under it. Lighter when online.
+- **Stat chip:** the home page's server chip: tinted tile with a caps label,
+  a big number, one line under it, an icon, and optionally a recharts trend
+  behind it.
+- **Item row:** icon tile or date tile, title, meta, value or tag on the
+  right. Used for quests, events, projects, sessions and feed items.
+- **Tag:** the tint recipe at 20px high.
+- **Pill tabs:** shadcn `Tabs` (`TabsList` and `TabsTrigger`) as they are:
+  a grey track with the selected pill raised; optional counts. For filters
+  and ranges inside a card.
+- **Info tabs:** see below.
+- **Progress:** thin bars; objectives as one segment per objective.
+- **Live feed row, session divider, Live tag.**
+- **Map parts:** pin markers, project and player markers, clusters, glass
+  controls, the right-click and layers menus.
+- **Dialogs and toasts:** one confirm dialog and one toast pattern.
+- **Coming soon:** a violet tag and a violet banner.
+
+## Patterns
+
+### Info tabs vs pill tabs
+
+- **Info tabs** split a page into 2–4 **stages of work**: what is waiting on
+  you, the main list, the archive. Each tab has an icon, a label, a count, a
+  one-line summary and an indicator (line, segments, bar, stacked bar or
+  spark). The tabs sit on the page; the selected tab is the card's grey and
+  joins the top of the card it opens.
+- **Pill tabs** narrow things down inside one tab: statuses, types, ranges.
+- Never make a status a tab. Projects is *Applications · Projects · Declined*,
+  with Ongoing, Available and Completed as pill filters inside Projects.
+- If info tabs show a count, don't repeat it in stat chips above them.
+
+### Lists and tables
+
+- Lists are rows in a card, `gap-1.5` to `gap-2` apart.
+- Tables are the same rows laid out with CSS grid columns, under a row of
+  small muted column labels. No table borders, no zebra stripes.
+- Group long lists under small muted headings (by day, by month, In view /
+  Elsewhere).
+- End a list with "Showing 8 of 92" on the left and **Load more** on the
+  right, or load as you scroll.
+
+### Details
+
+- Open a thing in a **centred dialog** that uses the card surface
+  (project dialog).
+- Open a person within a list in a **side panel** from the right, with
+  previous/next buttons (quest player panel).
+- A full page only for things with several sections of their own
+  (player profile, single quest).
+
+### Problems and fixes
+
+Show a problem where it happens, as a small amber (or red) note with the fix
+as a button beside it: "No rewards set · Add rewards", "Same template as
+Thursday · Reroll", "No description · shows blank on the public map".
+
+### Destructive actions
+
+One confirm dialog: red icon, a title that names the thing ("Delete Lantern
+Road?"), a short list of what happens, and "type the name to confirm" for
+things with history. Afterwards a toast with **Undo** (Sonner).
+
+### Coming soon
+
+When a feature waits on the API, design it anyway: a violet **Coming soon**
+tag on its tab, button or menu item, and a violet banner at the top of the
+section with a "Feature request" link. Sample data below the banner is
+labelled as sample. Add the request to `docs/api/nexuscore-requests.md`.
+
+### Live data
+
+A green dot and **Live** tag for data that updates by itself, with a Pause
+button. New rows arrive lighter with a small green dot. Times are relative
+("4m", "2 days ago") in feeds and absolute ("14:03:21") in logs.
+
+### Map
+
+- Pin types are shown by **icon**, never by colour: flag for landmarks,
+  sprout for farms, shopfront for shops.
+- Projects are castle markers outlined in their status colour; players are
+  heads with names; nearby pins cluster into a count.
+- Controls float on the map as dark glass: dimension switch top-left,
+  Layers and the main action top-right, coordinates and scale bottom-left,
+  zoom bottom-right.
+- Right-click opens a menu with the coordinates and actions for that spot.
+
+### Numbers, time and words
+
+- Durations as `1d 7h`, `3h 32m`, `45m`, not `31h 13m 12s`.
+- Dates as `Dec 14`, ranges as `Dec 14 – Dec 29`; add the year only when it
+  isn't this year. Daily quest times are UTC and say so.
+- Currency is **nugs**.
+- Sentence case everywhere ("New pin", not "New Pin"). Buttons say what
+  they do ("Extend 7 days", "Add rewards").
+
+## Do and don't
+
+Do:
+
+- Put everything in borderless `bg-card` cards on `bg-background`, 8px apart.
+- List things as `bg-row` rows inside a card; `bg-row-live` when live or
+  selected.
+- Show every player with the player row (lists) or head and name (tables,
+  24 or 32px).
+- Give each card a title, a one-line description and at most one action.
+- Use the tint recipe for status; one colour per element.
+- Reuse a component from `src/components/admin/`; when a new pattern will be
+  reused, add it there and to the components reference.
+
+Don't:
+
+- Add borders or shadows to cards or rows.
+- Tint the page, cards or sidebar (no blue, no coloured chrome).
+- Use initials or Discord pictures instead of the Minecraft head (the account
+  row is the one exception).
+- Use hero banners, 30px+ headings, or font weights 500/600.
+- Draw charts with vertical grid lines, a left Y axis or a fixed range.
+- Mark patrons with a tag, a coloured name or a tinted row.
+- Make statuses into tabs, or repeat tab counts in stat chips.
+- Colour map pins by type.

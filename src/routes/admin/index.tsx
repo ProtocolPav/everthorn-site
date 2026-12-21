@@ -1,20 +1,50 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { HandWavingIcon } from '@phosphor-icons/react'
-import {DailyPlaytimeAreaChart} from "@/components/features/charts/daily-area-chart.tsx";
-import {authClient} from "@/lib/auth-client.ts";
-//import WorldMap from "@/components/features/map/world-map.tsx";
-import {MonthlyPlaytimeBarChart} from "@/components/features/charts/monthly-bar-chart.tsx";
-import {WeeklyPlaytimeAreaChart} from "@/components/features/charts/weekly-area-chart.tsx";
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowClockwiseIcon, HandWavingIcon } from '@phosphor-icons/react'
+
+import { useGetGuildPlaytimeV1GuildsMePlaytimeGet } from "@/api/nexuscore/guilds/guilds.ts";
+import { authClient } from "@/lib/auth-client.ts";
+import { cn } from "@/lib/utils.ts";
+import { Button } from "@/components/ui/button.tsx";
+import { DailyPlaytimeAreaChart } from "@/components/features/charts/daily-area-chart.tsx";
+import { MonthlyPlaytimeBarChart } from "@/components/features/charts/monthly-bar-chart.tsx";
+import { WeeklyPlaytimeAreaChart } from "@/components/features/charts/weekly-area-chart.tsx";
 import ServerOverview from "@/components/features/geode-panel/server-overview.tsx";
-import {useGetGuildPlaytimeV1GuildsMePlaytimeGet} from "@/api/nexuscore/guilds/guilds.ts";
-import {RecentPlayersCard} from "@/components/features/admin-panel/recent-players-card.tsx";
+import { ActiveQuestsCard } from "@/components/features/overview/active-quests-card.tsx";
+import { ComingUpCard } from "@/components/features/overview/coming-up-card.tsx";
+import { ProjectsCard } from "@/components/features/overview/projects-card.tsx";
+import { RecentPlayersCard } from "@/components/features/overview/recent-players-card.tsx";
 
 export const Route = createFileRoute('/admin/')({
     staticData: {
-        pageTitle: "Admin Home"
+        pageTitle: "Overview",
+        headerActions: <RefreshButton />,
     },
     component: RouteComponent,
 })
+
+/** Refetches every query on the page. */
+function RefreshButton() {
+    const queryClient = useQueryClient()
+    const [refreshing, setRefreshing] = useState(false)
+
+    async function refresh() {
+        setRefreshing(true)
+        try {
+            await queryClient.refetchQueries({ type: 'active' })
+        } finally {
+            setRefreshing(false)
+        }
+    }
+
+    return (
+        <Button variant="outline" size="sm" onClick={refresh} aria-busy={refreshing}>
+            <ArrowClockwiseIcon className={cn(refreshing && 'animate-spin')} />
+            Refresh
+        </Button>
+    )
+}
 
 function RouteComponent() {
     const { data: playtime } = useGetGuildPlaytimeV1GuildsMePlaytimeGet({
@@ -28,43 +58,31 @@ function RouteComponent() {
     const { data: session } = authClient.useSession();
 
     return (
-        <div className="h-full flex flex-col gap-2 p-6">
-            <div className={'flex gap-2 text-xl font-bold items-center'}>
-                <HandWavingIcon className="h-6 w-6 text-yellow-500" weight="fill" />
+        <div className="flex flex-col gap-2 p-6">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+                <HandWavingIcon className="size-6 text-yellow-500" weight="fill" />
                 Hi, {session?.user.name}
-            </div>
+            </h2>
 
-            <div className={'flex gap-2 w-full'}>
-                <RecentPlayersCard className={'hidden md:flex h-100 w-1/3'}/>
+            <div className="grid gap-2 lg:grid-cols-[1fr_2fr]">
+                <RecentPlayersCard className="h-100 lg:h-auto" />
 
-                <div className={'flex flex-col gap-2 w-full'}>
-                    <div className="grid md:flex w-full items-center gap-2">
-                        <DailyPlaytimeAreaChart className={'w-full'} chartData={playtime}/>
-                        <MonthlyPlaytimeBarChart className={'w-full'} chartData={playtime}/>
+                <div className="flex min-w-0 flex-col gap-2">
+                    <div className="grid gap-2 md:grid-cols-2">
+                        <DailyPlaytimeAreaChart chartData={playtime} />
+                        <MonthlyPlaytimeBarChart chartData={playtime} />
                     </div>
-
-                    <RecentPlayersCard className={'md:hidden h-100'}/>
-                    <ServerOverview/>
+                    <ServerOverview />
                 </div>
             </div>
 
-            <div className={'grid md:flex gap-2 w-full'}>
-                {/*<div className={'w-full h-90 rounded-xl bg-card p-2'}>*/}
-                {/*    <div className={'rounded-lg overflow-hidden size-full border'}>*/}
-                {/*        <WorldMap />*/}
-                {/*    </div>*/}
-                {/*</div>*/}
+            <WeeklyPlaytimeAreaChart chartData={playtime} />
 
-                <WeeklyPlaytimeAreaChart className={'w-full'} chartData={playtime}/>
+            <div className="grid gap-2 lg:grid-cols-3">
+                <ActiveQuestsCard />
+                <ComingUpCard />
+                <ProjectsCard />
             </div>
-
-            {/*
-            Upcoming Quests, Events. List of recently active players (with current ones on top).
-            Cards with recently active projects (like ppl who built there, maybe thats too hard)
-            Mini world map
-            Small graphs for monthly playtime, weekly and daily.
-            Each card has a link to view more, going to it's dashboard page.
-            */}
         </div>
     )
 }

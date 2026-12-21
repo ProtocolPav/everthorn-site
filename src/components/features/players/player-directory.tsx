@@ -12,6 +12,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { FilterMenu } from "@/components/common/filter-menu.tsx";
+import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
@@ -223,8 +224,10 @@ function DirectoryRow({ user, online }: { user: UserOut; online: boolean }) {
                     className={cn("h-1 max-w-20 bg-muted", toneProgress.violet)}
                 />
             </span>
-            <span className="text-sm tabular-nums">
-                {user.balance.toLocaleString()} <span className="text-xs text-muted-foreground">nugs</span>
+            <span className="inline-flex items-center gap-1.5 text-sm tabular-nums">
+                <NugIcon className="h-4" />
+                {user.balance.toLocaleString()}
+                <span className="sr-only">nugs</span>
             </span>
             <span className="truncate text-sm">
                 {online ? (

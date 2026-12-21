@@ -6,3 +6,4 @@ export type { McPanelVariant } from "./mc-panel.tsx";
 export { McSlot } from "./mc-slot.tsx";
 export { McToast } from "./mc-toast.tsx";
 export { McTooltip } from "./mc-tooltip.tsx";
+export { NugIcon } from "./nug-icon.tsx";

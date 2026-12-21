@@ -32,6 +32,7 @@ import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { DimensionName } from "@/components/admin/dimension.tsx";
+import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {
@@ -346,6 +347,11 @@ function ControlsSection() {
                         <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
                             <Button size="sm" variant="outline" disabled>Decline</Button>
                         </ComingSoonTooltip>
+                    </div>
+                    <Label>Nugs</Label>
+                    <div className="flex items-center gap-4 text-sm tabular-nums">
+                        <span className="inline-flex items-center gap-1.5"><NugIcon className="h-3.5" />1,240</span>
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold"><NugIcon className="h-5" />550</span>
                     </div>
                     <Label>Dimensions, with the map's blocks</Label>
                     <div className="flex flex-wrap items-center gap-4 text-sm">

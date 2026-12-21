@@ -252,7 +252,7 @@ button. New rows arrive lighter with a small green dot. Times are relative
 - Durations as `1d 7h`, `3h 32m`, `45m`, not `31h 13m 12s`.
 - Dates as `Dec 14`, ranges as `Dec 14 – Dec 29`; add the year only when it
   isn't this year. Daily quest times are UTC and say so.
-- Currency is **nugs**.
+- Currency is **nugs**. Show amounts with the nug icon (`NugIcon`) before the number, never a coin icon.
 - Sentence case everywhere ("New pin", not "New Pin"). Buttons say what
   they do ("Extend 7 days", "Add rewards").
 

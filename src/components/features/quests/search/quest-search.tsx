@@ -12,8 +12,8 @@ import {
     CommandItem,
     CommandList,
 } from "@/components/ui/command.tsx";
-import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/hub/quest-progress-status.tsx";
+import { PlayerHead } from "@/components/admin/player-head.tsx";
+import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQueries } from "@tanstack/react-query";
 import {
@@ -25,7 +25,7 @@ import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
 import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
 import { cn } from "@/lib/utils.ts";
 import { getRerunWindow } from "@/lib/quest-board.ts";
-import { questTypeName } from "@/components/features/quests/quest-type-badge.tsx";
+import { questTypeLabel } from "@/components/features/quests/quest-type-tag.tsx";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 interface QuestSearchContextValue {
@@ -176,7 +176,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                         <span className="truncate font-almendra text-lg leading-tight">{quest.title}</span>
                                         <span className="truncate text-[13px] text-muted-foreground">
-                                            {questTypeName(quest.quest_type)}, {when}
+                                            {questTypeLabel(quest.quest_type)}, {when}
                                         </span>
                                     </span>
                                     {/* Quick actions hide on phones to leave the title room; the quest page has both. */}
@@ -224,7 +224,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                         )
                                     }
                                 >
-                                    <PlayerAvatar name={name} />
+                                    <PlayerHead xuid={user.xuid} name={name} size={32} patron={user.patron} />
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="truncate font-bold">
                                             {name}{" "}

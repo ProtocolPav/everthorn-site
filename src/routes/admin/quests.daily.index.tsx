@@ -18,11 +18,11 @@ import {
     useListDailyTemplatesV1GuildsMeQuestsDailyTemplatesGet,
     useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet,
 } from '@/api/nexuscore/daily-quests/daily-quests.ts'
-import { useAllQuests } from '@/hooks/use-all-quests.ts'
+import { useAllQuests } from '@/components/features/quests/hooks/use-all-quests.ts'
 import { useNow } from '@/hooks/use-now.ts'
-import { DAILY_QUEST_TYPE } from '@/config/quests/constants.ts'
-import { addUtcDays, toUtcDateString } from '@/lib/daily-quests.ts'
-import { getFurtherAhead, getWeekDays, isDailyOpen } from '@/lib/daily-board.ts'
+import { DAILY_QUEST_TYPE } from '@/components/features/quests/config/constants.ts'
+import { addUtcDays, toUtcDateString } from '@/components/features/quests/daily/lib/daily-quests.ts'
+import { getFurtherAhead, getWeekDays, isDailyOpen } from '@/components/features/quests/daily/lib/daily-board.ts'
 import type { DailyQuestOut, DailyTemplateOut } from '@/api/nexuscore/model'
 
 const dailySearchSchema = z.object({

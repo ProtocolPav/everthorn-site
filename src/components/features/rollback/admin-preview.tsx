@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
-import { getRollbackPreview, getRollbackServer } from "@/lib/rollback-server.ts";
+import { getRollbackPreview, getRollbackServer } from "@/components/features/rollback/server/rollback-server.ts";
 import type { UserOut } from "@/api/nexuscore/model";
 
 import { GateScreen, LoadingScreen } from "./loading-screen.tsx";

@@ -440,5 +440,5 @@ function FilterThisButton({ label, onClick, className }: { label: string; onClic
     );
 }
 
-export { AddFilterButton, ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, SortPill, useFilterShortcut };
+export { AddFilterButton, ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, SortPill };
 export type { AddableFilter, FilterOption };

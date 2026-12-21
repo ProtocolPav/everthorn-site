@@ -8,7 +8,7 @@ import { withTemplateForm } from "@/components/features/quests/daily/template-fo
 import { useGetUserV1GuildsMeUsersThornyIdGet } from "@/api/nexuscore/users/users.ts";
 import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import { cn } from "@/lib/utils.ts";
-import type { DailyTemplateFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import type { DailyTemplateFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 
 /** Same size and shape as the quest editor's SeamlessSelect badges. */
 const badgeTrigger = "h-7 px-2.5 py-0.5 rounded-md border text-xs font-medium shadow-none gap-1.5";

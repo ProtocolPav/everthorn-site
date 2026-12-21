@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
-import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/player-status.ts";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/config/player-status.ts";
 import {
     advanceProgress,
     getLastActivity,
@@ -19,12 +19,12 @@ import {
     setTargetCount,
     sortedObjectives,
     targetLabel,
-} from "@/lib/quest-progress-edit.ts";
+} from "@/components/features/quests/lib/quest-progress-edit.ts";
 import { formatDuration, formatShortDuration } from "@/lib/format.ts";
-import { OBJECTIVE_TYPES } from "@/config/quests/form-options.ts";
+import { OBJECTIVE_TYPES } from "@/components/features/quests/config/form-options.ts";
 import { cn } from "@/lib/utils.ts";
-import { isProgressFinished } from "@/lib/quest-lifecycle.ts";
-import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
+import { isProgressFinished } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import type { QuestPlayer } from "@/components/features/quests/hooks/use-quest-players.ts";
 import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut, QuestProgressOutStatus } from "@/api/nexuscore/model";
 
 interface PlayerProgressSheetProps {

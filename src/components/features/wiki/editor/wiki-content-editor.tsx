@@ -34,7 +34,7 @@ import { BasicBlocksKit } from "@/components/editor/plugins/basic-blocks-kit.tsx
 import { BasicMarksKit } from "@/components/editor/plugins/basic-marks-kit.tsx";
 import { ListKit } from "@/components/editor/plugins/list-kit.tsx";
 import { TableKit } from "@/components/editor/plugins/table-kit.tsx";
-import { LinkKit } from "@/components/editor/plugins/link-kit.tsx";
+import { LinkKit } from "@/components/features/wiki/editor/wiki-link-kit.tsx";
 import { HeadingIdKit } from "@/components/editor/plugins/heading-id-kit.tsx";
 import { MediaKit } from "@/components/editor/plugins/media-kit.tsx";
 import { CodeBlockKit } from "@/components/editor/plugins/code-block-kit.tsx";

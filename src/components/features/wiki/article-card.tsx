@@ -1,10 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import { getCategoryBadge } from "@/config/wiki-options";
+import { getCategoryBadge } from "@/components/features/wiki/config/wiki-options";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import {formatDate} from "date-fns";
 import {PageOut} from "@/api/nexuscore/model";
@@ -79,21 +78,4 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
             </Card>
         </Link>
     )
-}
-
-export function WikiArticleCardSkeleton({ variant = "default", className }: { variant?: "default" | "compact"; className?: string }) {
-    if (variant === "compact") {
-        return (
-            <Card className="flex gap-3 p-2.5">
-                <Skeleton className="w-14 h-14 rounded flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3.5 w-16" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-full" />
-                </div>
-            </Card>
-        );
-    }
-
-    return <Skeleton className={cn("aspect-[3/2] w-full rounded-xl", className)} />;
 }

@@ -1,5 +1,5 @@
 import { SplitBar } from "@/components/admin/split-bar.tsx";
-import { getPlayingCount } from "@/lib/quest-board.ts";
+import { getPlayingCount } from "@/components/features/quests/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestStatisticsOut } from "@/api/nexuscore/model";
 

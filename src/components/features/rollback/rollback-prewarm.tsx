@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-import { ROLLBACK_OPENS_AT, ROLLBACK_SEASON_ENDS_AT } from "@/config/rollback.ts";
+import { ROLLBACK_OPENS_AT, ROLLBACK_SEASON_ENDS_AT } from "@/components/features/rollback/config.ts";
 import { authClient } from "@/lib/auth-client.ts";
-import { prewarmRollback } from "@/lib/rollback-server.ts";
+import { prewarmRollback } from "@/components/features/rollback/server/rollback-server.ts";
 
 const PREWARM_KEY = "rollback-prewarmed";
 /** Staff can preview a week early, so prewarm for them too. */

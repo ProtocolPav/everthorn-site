@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { RerollDailyDialog } from "@/components/features/quests/daily/reroll-daily-dialog.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { isDailyEdited } from "@/lib/daily-quests.ts";
+import { isDailyEdited } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import type { DailyQuestOut } from "@/api/nexuscore/model";
 
 interface DailyActionsMenuProps {

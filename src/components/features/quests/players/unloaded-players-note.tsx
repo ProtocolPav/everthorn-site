@@ -1,6 +1,6 @@
 import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import type { UnloadedPlayer } from "@/hooks/use-quest-players.ts";
+import type { UnloadedPlayer } from "@/components/features/quests/hooks/use-quest-players.ts";
 
 /** Most names listed before the rest fold into "and N more". */
 const NAMES_SHOWN = 4;

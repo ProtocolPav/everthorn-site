@@ -2,14 +2,10 @@ import GuidelineItem from "../guideline-item";
 import {Alert, AlertDescription} from "@/components/ui/alert";
 import {
     FolderPlusIcon,
-    GlobeIcon,
     HardDrivesIcon,
-    HeartIcon,
     ImageBrokenIcon,
-    InfoIcon, NewspaperIcon,
+    InfoIcon,
     QuestionMarkIcon,
-    WrenchIcon,
-    XCircleIcon
 } from "@phosphor-icons/react";
 import {Badge} from "@/components/ui/badge";
 

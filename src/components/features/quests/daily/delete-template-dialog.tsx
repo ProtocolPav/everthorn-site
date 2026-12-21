@@ -18,7 +18,7 @@ import {
     invalidateListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet,
     useDeleteDailyTemplateV1GuildsMeQuestsDailyTemplatesTemplateIdDelete,
 } from "@/api/nexuscore/daily-quests/daily-quests.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import type { DailyTemplateOut } from "@/api/nexuscore/model";
 
 interface DeleteTemplateDialogProps {

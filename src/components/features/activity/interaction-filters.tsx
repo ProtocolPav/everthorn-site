@@ -29,14 +29,10 @@ import {
     type InteractionFilters,
     type InteractionType,
     type TimePreset,
-} from "@/lib/interaction-filters.ts";
+} from "@/components/features/activity/lib/interaction-filters.ts";
 import { cn } from "@/lib/utils.ts";
+import { DIMENSIONS } from "@/lib/dimensions.ts";
 
-const DIMENSIONS = [
-    { value: "minecraft:overworld", label: "Overworld" },
-    { value: "minecraft:nether", label: "Nether" },
-    { value: "minecraft:the_end", label: "The End" },
-];
 
 const ACTION_OPTIONS = (Object.entries(INTERACTION_ACTIONS) as [InteractionType, (typeof INTERACTION_ACTIONS)[InteractionType]][]).map(
     ([value, action]) => ({ value, label: action.label, icon: action.icon }),

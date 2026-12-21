@@ -1,5 +1,5 @@
 import {createFileRoute} from '@tanstack/react-router'
-import {PageHeader} from "@/components/features/page-header.tsx";
+import {PageHeader} from "@/components/layout/page-header.tsx";
 import {BookIcon} from "@phosphor-icons/react";
 import {Accordion} from "@/components/ui/accordion.tsx";
 import ConnectionRules from "@/components/features/guidelines/connection.tsx";

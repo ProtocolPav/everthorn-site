@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { McItemIcon, McSlot, McTooltip, mcName } from "@/components/common/mc/index.ts";
+import { McItemIcon, McSlot, McTooltip, mcName } from "@/components/features/rollback/mc/index.ts";
 
 import { PopIn, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP } from "../motion.ts";

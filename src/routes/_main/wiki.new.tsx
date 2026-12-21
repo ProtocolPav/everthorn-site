@@ -16,7 +16,7 @@ import {
 } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import { useGetPresignedUploadUrlV1ImagesPresignPost } from "@/api/nexuscore/images/images.ts";
-import { getAssignableCategories } from "@/config/wiki-options.ts";
+import { getAssignableCategories } from "@/components/features/wiki/config/wiki-options.ts";
 import { WikiAccessDeniedScreen } from "@/components/errors/wiki-access-denied.tsx";
 import { WikiPageForm, type WikiPageFormData } from "@/components/features/wiki/editor/wiki-page-form.tsx";
 import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";

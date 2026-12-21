@@ -4,7 +4,7 @@ import View from "ol/View";
 import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
 
-import { MAP_ZOOM, VIEW_EXTENT, VIEW_RESOLUTIONS, minecraftViewProjection } from "@/lib/map-projections.ts";
+import { MAP_ZOOM, VIEW_EXTENT, VIEW_RESOLUTIONS, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 
 interface MapViewSetupProps {
     /** Minecraft `[x, z]` to open on. */

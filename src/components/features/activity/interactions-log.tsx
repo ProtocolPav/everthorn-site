@@ -19,16 +19,16 @@ import { useUrlSearchText } from "@/hooks/use-url-search-text.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
 import { useNow } from "@/hooks/use-now.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
+import { isDimension } from "@/lib/dimensions.ts";
 import {
     dayHeading,
     groupByDay,
     hasInteractionFilters,
-    KNOWN_DIMENSIONS,
     TIME_PRESETS,
     dedupeInteractions,
     toInteractionParams,
     type InteractionFilters,
-} from "@/lib/interaction-filters.ts";
+} from "@/components/features/activity/lib/interaction-filters.ts";
 
 const PAGE_SIZE = 40;
 /** A row from the last two minutes gets the lighter background and a green dot. */
@@ -92,7 +92,7 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
         if (by === "player" && !filters.thornyIds.includes(interaction.thorny_id)) change({ thornyIds: [...filters.thornyIds, interaction.thorny_id] });
         if (by === "reference") change({ search: interaction.reference });
         // Only the three dimensions the Dimension pill knows; anything else couldn't be shown or removed there.
-        if (by === "dimension" && KNOWN_DIMENSIONS.includes(interaction.dimension)) change({ dimensions: [interaction.dimension] });
+        if (by === "dimension" && isDimension(interaction.dimension)) change({ dimensions: [interaction.dimension] });
     }
 
     // Day headings stick just under the controls, whose height changes as filters wrap.

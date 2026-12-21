@@ -11,7 +11,7 @@ import { useOnlinePlayers, usePlayerCount, usePlayerDirectory, type PlayerFilter
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
-import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
+import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ClearFiltersButton, FilterBar, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";

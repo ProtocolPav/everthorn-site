@@ -30,7 +30,7 @@ import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { DimensionName } from "@/components/admin/dimension.tsx";
-import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
+import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {

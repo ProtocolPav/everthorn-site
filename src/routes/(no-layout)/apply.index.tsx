@@ -1,14 +1,14 @@
 // routes/(no-layout)/apply/index.tsx
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { applicationFormSchema } from "@/lib/schemas/application-form";
+import { applicationFormSchema } from "@/components/features/application-form/schema";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
-import { ApplicationFormValues, StepType } from "@/types/application-step";
+import { ApplicationFormValues, StepType } from "@/components/features/application-form/types";
 import { useEverthornMember } from "@/hooks/use-everthorn-member";
-import { BASE_STEPS, FINAL_STEPS, getDynamicSteps } from "@/config/application-form-steps";
+import { BASE_STEPS, FINAL_STEPS, getDynamicSteps } from "@/components/features/application-form/config/steps";
 import { GenericStep } from "@/components/features/application-form/generic-step";
 import { FormHeader } from "@/components/features/application-form/form-header";
 import { FormFooter } from "@/components/features/application-form/form-footer";
@@ -16,7 +16,7 @@ import { motion, AnimatePresence } from "motion/react";
 import useEmblaCarousel from 'embla-carousel-react';
 import Fade from 'embla-carousel-fade';
 import { hero_images } from "@/config/hero-images";
-import webhook_content from "@/components/features/application-form/webhook_content.tsx";
+import webhook_content from "@/components/features/application-form/webhook-content.tsx";
 
 export const Route = createFileRoute('/(no-layout)/apply/')({
     component: ApplicationForm,

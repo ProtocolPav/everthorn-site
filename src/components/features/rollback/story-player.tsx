@@ -3,8 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PauseIcon, PlayIcon, Volume2Icon, VolumeXIcon, XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils.ts";
-import type { MyRollback } from "@/lib/rollback-server.ts";
-import type { RollbackServerOut } from "@/types/rollback";
+import type { MyRollback } from "@/components/features/rollback/server/rollback-server.ts";
+import type { RollbackServerOut } from "@/components/features/rollback/types";
 
 import { rollbackAudio } from "./audio.ts";
 import { FitStage } from "./fit-stage.tsx";
@@ -376,4 +376,4 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     );
 }
 
-export { StoryPlayer, visibleSlides };
+export { StoryPlayer };

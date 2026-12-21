@@ -1,10 +1,10 @@
 import {createFileRoute} from '@tanstack/react-router'
 import {HeroCarousel} from "@/components/features/landing-page/hero.tsx";
 import {AboutSection} from "@/components/features/landing-page/about.tsx";
-import {WorldMapSection} from "@/components/features/landing-page/world-map.tsx";
+import {WorldMapSection} from "@/components/features/landing-page/world-map-section.tsx";
 import {ProjectsSection} from "@/components/features/landing-page/projects-section.tsx";
 import {QuestsSection} from "@/components/features/landing-page/quests-section.tsx";
-import {RollbackSection} from "@/components/features/landing-page/rollback-section.tsx";
+import {RollbackSection} from "@/components/features/rollback/landing-section.tsx";
 
 export const Route = createFileRoute('/_main/')({
     component: IndexPage,

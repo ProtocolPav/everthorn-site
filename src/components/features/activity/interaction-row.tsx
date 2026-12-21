@@ -5,7 +5,7 @@ import type { InteractionOut } from "@/api/nexuscore/model";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { ItemTextureIcon } from "@/components/common/mc/item-texture-icon.tsx";
+import { ItemTextureIcon } from "@/components/common/item-texture-icon.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { PlayerName, type AdminPlayer } from "@/components/admin/player-row.tsx";
@@ -13,8 +13,7 @@ import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { FilterThisButton } from "@/components/admin/filter-bar.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
-import { dimensionLabel } from "@/lib/projects.ts";
-import { KNOWN_DIMENSIONS } from "@/lib/interaction-filters.ts";
+import { dimensionLabel, isDimension } from "@/lib/dimensions.ts";
 import { cn } from "@/lib/utils.ts";
 
 /** Each action's tag. Grey for the everyday ones; only deaths and script events stand out. */
@@ -142,7 +141,7 @@ function InteractionRow({ interaction, player, online, fresh, onFilter }: Intera
                         <MapTrifoldIcon />
                     </a>
                 </Button>
-                {onFilter && KNOWN_DIMENSIONS.includes(interaction.dimension) && <FilterThisButton label={`Only ${dimensionLabel(interaction.dimension)}`} onClick={() => onFilter("dimension")} />}
+                {onFilter && isDimension(interaction.dimension) && <FilterThisButton label={`Only ${dimensionLabel(interaction.dimension)}`} onClick={() => onFilter("dimension")} />}
             </div>
 
             <span

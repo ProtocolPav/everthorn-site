@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { NOW_AND_NEXT_ROW_GRID, TimelineTrack } from "@/components/features/quests/board/now-and-next.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { getRerunWindow, type ScheduleGap } from "@/lib/quest-board.ts";
+import { getRerunWindow, type ScheduleGap } from "@/components/features/quests/lib/quest-board.ts";
 import { useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet } from "@/api/nexuscore/quests/quests.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 

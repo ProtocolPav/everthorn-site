@@ -8,7 +8,7 @@ import {
     UserIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils.ts";
-import { getCategoryBadge } from "@/config/wiki-options.ts";
+import { getCategoryBadge } from "@/components/features/wiki/config/wiki-options.ts";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { formatDate } from "date-fns";
 import {PageOut} from "@/api/nexuscore/model";

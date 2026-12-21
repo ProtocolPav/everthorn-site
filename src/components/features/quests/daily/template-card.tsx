@@ -5,13 +5,13 @@ import { ScalesIcon, TrophyIcon } from "@phosphor-icons/react";
 import { Switch } from "@/components/ui/switch.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { TemplateSummary } from "@/components/features/quests/daily/template-summary.tsx";
-import { CUSTOMIZATIONS, type CustomizationId } from "@/config/quests/customization-options.ts";
-import { OBJECTIVE_TYPES } from "@/config/quests/form-options.ts";
+import { CUSTOMIZATIONS, type CustomizationId } from "@/components/features/quests/config/customization-options.ts";
+import { OBJECTIVE_TYPES } from "@/components/features/quests/config/form-options.ts";
 import {
     invalidateListDailyTemplatesV1GuildsMeQuestsDailyTemplatesGet,
     useUpdateDailyTemplateV1GuildsMeQuestsDailyTemplatesTemplateIdPatch,
 } from "@/api/nexuscore/daily-quests/daily-quests.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import { cn } from "@/lib/utils.ts";
 import type { DailyTemplateOut } from "@/api/nexuscore/model";
 

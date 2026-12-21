@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils.ts";
-import { getObjectiveVerb, getTargetLabel } from "@/lib/daily-quests.ts";
+import { getObjectiveVerb, getTargetLabel } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import type { ObjectiveIn, ObjectiveOut } from "@/api/nexuscore/model";
 
 interface ObjectiveSummaryProps {

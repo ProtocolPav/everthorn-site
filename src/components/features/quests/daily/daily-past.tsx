@@ -14,7 +14,7 @@ import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
-import { toUtcDateString } from "@/lib/daily-quests.ts";
+import { toUtcDateString } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";

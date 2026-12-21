@@ -8,7 +8,7 @@ import { TemplateCard } from "@/components/features/quests/daily/template-card.t
 import { DeleteTemplateDialog } from "@/components/features/quests/daily/delete-template-dialog.tsx";
 import { PreviewTemplateDialog } from "@/components/features/quests/daily/preview-template-dialog.tsx";
 import { SectionLabel } from "@/components/features/quests/daily/daily-schedule.tsx";
-import { getTargetLabel, templateToInput } from "@/lib/daily-quests.ts";
+import { getTargetLabel, templateToInput } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import type { DailyTemplateOut } from "@/api/nexuscore/model";
 
 const GRID = "grid grid-cols-1 gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3";
@@ -22,7 +22,7 @@ function matchesTemplate(template: DailyTemplateOut, query: string): boolean {
 }
 
 /** The share of days each enabled template gets, by weight. */
-export function templateShares(templates: DailyTemplateOut[]): Map<number, number> {
+function templateShares(templates: DailyTemplateOut[]): Map<number, number> {
     const enabled = templates.filter((template) => template.enabled ?? true);
     const total = enabled.reduce((sum, template) => sum + (template.weight ?? 1), 0);
     return new Map(enabled.map((template) => [template.template_id, total > 0 ? (template.weight ?? 1) / total : 0]));

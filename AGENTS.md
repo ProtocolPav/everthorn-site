@@ -11,7 +11,7 @@ Guidelines for AI agents working in the Everthorn TanStack codebase.
 - **Styling:** Tailwind CSS v4 (CSS-based config in `src/styles/globals.css`), shadcn/ui (New York style)
 - **Icons:** Phosphor Icons (`@phosphor-icons/react`) — preferred. Lucide (`lucide-react`) — secondary, only in shadcn defaults.
 - **Build:** Vite 7, TypeScript 5.7 (strict mode), bun as package manager
-- **Testing:** Vitest (`vitest.config.ts`). Tests live in `tests/`, mirroring the path of the code they test (`src/lib/format.ts` → `tests/lib/format.test.ts`), and import it with `@/`
+- **Testing:** Vitest (`vitest.config.ts`). Tests live in `tests/`, one folder per feature or shared folder, one level deep: `features/quests/lib/quest-board.ts` → `tests/quests/quest-board.test.ts`, `src/lib/format.ts` → `tests/lib/format.test.ts`. They import the code with `@/`, so a test stays put when its source moves inside the feature
 
 ## Commands
 
@@ -47,7 +47,7 @@ src/
 ├── routes/           # TanStack Router file-based routes
 ├── styles/           # Global CSS and Tailwind v4 @theme config
 └── types/            # Global type declarations only (router.d.ts)
-tests/                # Vitest tests, mirroring src/ (src/lib/format.ts → tests/lib/format.test.ts)
+tests/                # Vitest tests: tests/<feature>/ or tests/lib/, tests/hooks/ (one level deep)
 ```
 
 ### Where code goes
@@ -93,7 +93,7 @@ misses nothing. Keep this list current when you add an entry point:
   `src/routes/_main/index.tsx`
 - The `mc-ui.css` import in `src/styles/globals.css`
 - `public/mc/` (served by URL, so it can't live in the feature folder)
-- Tests: `tests/components/features/rollback/`
+- Tests: `tests/rollback/`
 - `package.json`: the `sync:mc` script and the `pngjs` dependency (`satori`
   and `@resvg/resvg-js` stay: the quest overview image uses them)
 - README: the "Minecraft assets" section

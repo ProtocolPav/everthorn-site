@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import { ArrowClockwiseIcon, CalendarBlankIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon, TagIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CalendarBlankIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, PencilSimpleIcon, TagIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import {
     DropdownMenu,
@@ -11,8 +11,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
-import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
-import { Kbd } from "@/components/ui/kbd.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
@@ -201,7 +199,6 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
 
 /** Every quest that has ended, by year and month, ready to open or rerun. */
 function PastQuests({ quests, state, onChange }: PastQuestsProps) {
-    const { openSearch } = useQuestSearch();
     const [limit, setLimit] = useState(PAGE_SIZE);
 
     // New filters start the list from the top again.
@@ -307,11 +304,6 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                     selected={state.type === "all" ? [] : [state.type]}
                     onSelectedChange={(next) => onChange({ type: next[0] ?? "all" })}
                 />
-                <Button variant="ghost" size="sm" className="h-8 gap-2 font-normal text-muted-foreground" onClick={openSearch}>
-                    <MagnifyingGlassIcon />
-                    All quests
-                    <Kbd className="@max-4xl:hidden">⌘K</Kbd>
-                </Button>
             </FilterBar>
 
             <div className="overflow-x-auto">
@@ -342,7 +334,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                         <EmptyState
                             icon={<ClockCounterClockwiseIcon />}
                             title="No past quests match"
-                            description="Try another year or type, or search every quest with ⌘K."
+                            description="Try another word, year or type."
                             action={
                                 narrowed ? (
                                     <Button variant="outline" size="sm" onClick={() => onChange({ year: "all", type: "all", q: "" })}>

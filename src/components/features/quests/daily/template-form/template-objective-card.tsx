@@ -10,10 +10,10 @@ import { TemplateCustomizations } from "@/components/features/quests/daily/templ
 import { TemplateRewards } from "@/components/features/quests/daily/template-form/template-rewards.tsx";
 import { PlaceholderExample } from "@/components/features/quests/daily/template-form/placeholder-example.tsx";
 import { TemplateSummary } from "@/components/features/quests/daily/template-summary.tsx";
-import { CUSTOMIZATIONS, type CustomizationId } from "@/config/quests/customization-options.ts";
-import { fieldMetaHasErrors } from "@/lib/form-utils.ts";
+import { CUSTOMIZATIONS, type CustomizationId } from "@/components/features/quests/config/customization-options.ts";
+import { fieldMetaHasErrors } from "@/components/features/quests/lib/form-utils.ts";
 import { cn } from "@/lib/utils.ts";
-import type { DailyTemplateFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import type { DailyTemplateFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 
 function QuickLookIcon({ icon: Icon, hint, badge }: { icon: ElementType; hint: string; badge?: number }) {
     return (

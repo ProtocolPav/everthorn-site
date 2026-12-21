@@ -17,7 +17,7 @@ import { ItemTextureIcon } from "@/components/common/item-texture-icon.tsx";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { objectiveShortLabel, sortedObjectives } from "@/lib/quest-progress-edit.ts";
+import { objectiveShortLabel, sortedObjectives } from "@/components/features/quests/lib/quest-progress-edit.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ObjectiveOut, QuestOut, RewardOut } from "@/api/nexuscore/model";

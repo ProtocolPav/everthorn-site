@@ -1,6 +1,6 @@
 import { withTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
-import { fillTemplatePlaceholders } from "@/lib/daily-quests.ts";
-import type { DailyTemplateFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import { fillTemplatePlaceholders } from "@/components/features/quests/daily/lib/daily-quests.ts";
+import type { DailyTemplateFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 
 export type PlaceholderFieldName = "title" | "description" | "objective_description" | "objective_display";
 

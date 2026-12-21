@@ -26,13 +26,13 @@ import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useGetQuestV1GuildsMeQuestsQuestIdGet } from "@/api/nexuscore/quests/quests.ts";
-import { useQuestActions } from "@/hooks/use-quest-actions.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { daysFromNow, getQuestFlags, pluralDays, type QuestFlagFix } from "@/lib/quest-board.ts";
-import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
+import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import { daysFromNow, getQuestFlags, pluralDays, type QuestFlagFix } from "@/components/features/quests/lib/quest-board.ts";
+import { QUEST_EXTENSION_DAYS } from "@/components/features/quests/config/constants.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 

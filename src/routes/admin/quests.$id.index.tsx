@@ -7,9 +7,9 @@ import {
     useGetQuestV1GuildsMeQuestsQuestIdGet,
     useListQuestsV1GuildsMeQuestsGet,
 } from '@/api/nexuscore/quests/quests'
-import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
-import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
-import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
+import { REGULAR_QUEST_LIST_PARAMS } from '@/components/features/quests/config/constants.ts'
+import { useQuestBoardStats } from '@/components/features/quests/hooks/use-quest-board-stats.ts'
+import { QuestBreadcrumb } from '@/components/features/quests/page/quest-breadcrumb'
 import { QuestPageActions, QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
@@ -22,18 +22,18 @@ import { useQuestEditor } from '@/components/features/quests/editor/quest-editor
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useQuestActions } from '@/hooks/use-quest-actions.ts'
-import { useQuestPlayers, type BatchResult } from '@/hooks/use-quest-players.ts'
-import { getQuestLifecycle } from '@/lib/quest-lifecycle'
-import { completeProgress, endProgress, resetProgress } from '@/lib/quest-progress-edit.ts'
+import { useQuestActions } from '@/components/features/quests/hooks/use-quest-actions.ts'
+import { useQuestPlayers, type BatchResult } from '@/components/features/quests/hooks/use-quest-players.ts'
+import { getQuestLifecycle } from '@/components/features/quests/lib/quest-lifecycle'
+import { completeProgress, endProgress, resetProgress } from '@/components/features/quests/lib/quest-progress-edit.ts'
 import { getApiErrorMessage } from '@/lib/nexuscore-errors.ts'
 import { formatShortDuration } from '@/lib/format.ts'
-import { objectiveShortLabel } from '@/lib/quest-progress-edit.ts'
+import { objectiveShortLabel } from '@/components/features/quests/lib/quest-progress-edit.ts'
 import { ComingSoonBanner } from '@/components/admin/coming-soon.tsx'
 import { InfoTabs, TabLine, TabSegments, TabStacked, type TabSegment } from '@/components/admin/info-tabs.tsx'
-import type { QuestFlagFix } from '@/lib/quest-board.ts'
+import type { QuestFlagFix } from '@/components/features/quests/lib/quest-board.ts'
 import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
-import type { QuestPlayer } from '@/hooks/use-quest-players.ts'
+import type { QuestPlayer } from '@/components/features/quests/hooks/use-quest-players.ts'
 
 const questSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.

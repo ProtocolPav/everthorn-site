@@ -13,18 +13,18 @@ import {
 import { ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
 import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
-import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
+import { QuestTags } from "@/components/features/quests/board/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
     getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
-import { useQuestActions } from "@/hooks/use-quest-actions.ts";
-import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
-import { getRerunWindow, getYearStripBar, pluralDays } from "@/lib/quest-board.ts";
+import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";
+import { QUEST_EXTENSION_DAYS } from "@/components/features/quests/config/constants.ts";
+import { getRerunWindow, getYearStripBar, pluralDays } from "@/components/features/quests/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 

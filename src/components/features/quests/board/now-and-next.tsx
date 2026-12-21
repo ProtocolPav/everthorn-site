@@ -13,11 +13,11 @@ import {
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
 import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { useQuestActions } from "@/hooks/use-quest-actions.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
+import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
 import {
     daysFromNow,
     ENDING_SOON_DAYS,
@@ -30,8 +30,8 @@ import {
     type QuestFlag,
     type TimelineWeek,
     type TimelineWindow,
-} from "@/lib/quest-board.ts";
-import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
+} from "@/components/features/quests/lib/quest-board.ts";
+import { QUEST_EXTENSION_DAYS } from "@/components/features/quests/config/constants.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 

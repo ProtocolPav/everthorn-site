@@ -8,7 +8,7 @@ import { TemplateCard } from "@/components/features/quests/daily/template-card.t
 import { DeleteTemplateDialog } from "@/components/features/quests/daily/delete-template-dialog.tsx";
 import { PreviewTemplateDialog } from "@/components/features/quests/daily/preview-template-dialog.tsx";
 import { SectionLabel } from "@/components/features/quests/daily/daily-schedule.tsx";
-import { getTargetLabel, templateToInput } from "@/lib/daily-quests.ts";
+import { getTargetLabel, templateToInput } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import type { DailyTemplateOut } from "@/api/nexuscore/model";
 
 const GRID = "grid grid-cols-1 gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3";

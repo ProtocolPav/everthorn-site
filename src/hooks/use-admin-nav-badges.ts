@@ -11,12 +11,12 @@ import {
     useListQuestsV1GuildsMeQuestsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import type { QuestStatisticsOut } from "@/api/nexuscore/model";
-import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
+import { REGULAR_QUEST_LIST_PARAMS } from "@/components/features/quests/config/constants.ts";
 import { useServerStatus } from "@/hooks/use-info.ts";
-import { countNeedingAttention, getRotationQuests } from "@/lib/quest-board.ts";
-import { countDailyIssues } from "@/lib/daily-board.ts";
-import { toUtcDateString } from "@/lib/daily-quests.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
+import { countNeedingAttention, getRotationQuests } from "@/components/features/quests/lib/quest-board.ts";
+import { countDailyIssues } from "@/components/features/quests/daily/lib/daily-board.ts";
+import { toUtcDateString } from "@/components/features/quests/daily/lib/daily-quests.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
 
 interface AdminNavBadges {
     /** Project applications waiting for approval. */

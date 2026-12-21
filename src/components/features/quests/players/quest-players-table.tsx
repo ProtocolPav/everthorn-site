@@ -8,12 +8,12 @@ import { PlayerName } from "@/components/admin/player-row.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/player-status.ts";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/shared/player-status.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatShortDuration } from "@/lib/format.ts";
-import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
+import { getLastActivity, getProgressSummary, sortedObjectives } from "@/components/features/quests/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
-import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
+import type { QuestPlayer } from "@/components/features/quests/hooks/use-quest-players.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 export const PLAYER_STATUS_FILTERS = ["all", "active", "pending", "completed", "failed", "abandoned"] as const;

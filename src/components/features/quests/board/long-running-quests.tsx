@@ -14,11 +14,11 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { toneProgress } from "@/components/admin/tone.ts";
-import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
-import { useQuestActions } from "@/hooks/use-quest-actions.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { getPlayingCount, LONG_RUNNING_DAYS } from "@/lib/quest-board.ts";
+import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import { getPlayingCount, LONG_RUNNING_DAYS } from "@/components/features/quests/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 

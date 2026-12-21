@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import { formatRandomCount } from "@/lib/random-count.ts";
+import { formatRandomCount } from "@/components/features/quests/daily/lib/random-count.ts";
 import { cn } from "@/lib/utils.ts";
 import type { RandomCount } from "@/api/nexuscore/model";
 

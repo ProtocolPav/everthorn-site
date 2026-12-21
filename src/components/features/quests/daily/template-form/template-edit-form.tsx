@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
-import { QuestFormFooter, type SubmitStatus } from "@/components/features/quests/footer/quest-form-footer.tsx";
+import { QuestFormFooter, type SubmitStatus } from "@/components/features/quests/editor/footer/quest-form-footer.tsx";
 import { collectObjectiveReferences, MapReferencesProvider } from "@/components/features/map/picker/map-references.tsx";
 import { useTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
 import { TemplateMetaBadges } from "@/components/features/quests/daily/template-form/template-meta-badges.tsx";
@@ -16,14 +16,14 @@ import {
     PlaceholderExample,
     type PlaceholderFieldName,
 } from "@/components/features/quests/daily/template-form/placeholder-example.tsx";
-import { dailyTemplateFormSchema, type DailyTemplateFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import { dailyTemplateFormSchema, type DailyTemplateFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 import { PreviewTemplateDialog } from "@/components/features/quests/daily/preview-template-dialog.tsx";
 import { DeleteTemplateDialog } from "@/components/features/quests/daily/delete-template-dialog.tsx";
-import { formValuesToTemplate } from "@/lib/daily-template-conversion.ts";
+import { formValuesToTemplate } from "@/components/features/quests/daily/lib/daily-template-conversion.ts";
 import { DiceFiveIcon, TrashIcon } from "@phosphor-icons/react";
 import type { DailyTemplateIn } from "@/api/nexuscore/model";
-import { getValidationErrors } from "@/lib/quest-form-errors.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { getValidationErrors } from "@/components/features/quests/lib/quest-form-errors.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import { useFieldValidity } from "@/hooks/use-field-validity.ts";
 import { useFieldContext } from "@/hooks/use-form-context.ts";
 import { cn } from "@/lib/utils.ts";

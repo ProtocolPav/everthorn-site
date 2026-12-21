@@ -18,8 +18,8 @@ import {
     formValuesToTemplate,
     newTemplateFormValues,
     templateToFormValues,
-} from '@/lib/daily-template-conversion.ts'
-import type { DailyTemplateFormValues } from '@/lib/schemas/daily-template-form.tsx'
+} from '@/components/features/quests/daily/lib/daily-template-conversion.ts'
+import type { DailyTemplateFormValues } from '@/components/features/quests/schemas/daily-template-form.tsx'
 
 export const Route = createFileRoute('/admin/quests/daily/templates/$templateId')({
     component: TemplateEditorPage,

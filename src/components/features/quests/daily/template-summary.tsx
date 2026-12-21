@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils.ts";
-import { getObjectiveVerb, getTargetLabel } from "@/lib/daily-quests.ts";
-import { formatRandomCount } from "@/lib/random-count.ts";
+import { getObjectiveVerb, getTargetLabel } from "@/components/features/quests/daily/lib/daily-quests.ts";
+import { formatRandomCount } from "@/components/features/quests/daily/lib/random-count.ts";
 import type { DailyTemplateIn } from "@/api/nexuscore/model";
 
 type TemplateSummarySource = Pick<DailyTemplateIn, "objective_type" | "logic" | "targets" | "target_count" | "target_picks">;

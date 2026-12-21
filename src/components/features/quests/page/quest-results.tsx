@@ -1,7 +1,7 @@
 import { formatDate } from "date-fns";
 import { formatShortDuration as formatDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
-import { objectiveShortLabel } from "@/lib/quest-progress-edit.ts";
+import { objectiveShortLabel } from "@/components/features/quests/lib/quest-progress-edit.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
 /** A stop that loses at least this share of the step before it is drawn in red. */

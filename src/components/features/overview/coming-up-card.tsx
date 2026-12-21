@@ -4,9 +4,9 @@ import { addDays, differenceInCalendarDays, formatDate } from "date-fns";
 
 import { useListQuestsV1GuildsMeQuestsGet } from "@/api/nexuscore/quests/quests.ts";
 import { events } from "@/config/events.ts";
-import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
-import { getRotationQuests } from "@/lib/quest-board.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
+import { REGULAR_QUEST_LIST_PARAMS } from "@/components/features/quests/config/constants.ts";
+import { getRotationQuests } from "@/components/features/quests/lib/quest-board.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { DateTile, ItemRow } from "@/components/admin/item-row.tsx";

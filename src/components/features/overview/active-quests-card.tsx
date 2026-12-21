@@ -8,9 +8,9 @@ import {
     getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
     useListQuestsV1GuildsMeQuestsGet,
 } from "@/api/nexuscore/quests/quests.ts";
-import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
-import { getRotationQuests } from "@/lib/quest-board.ts";
-import { formatCountdown, getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
+import { REGULAR_QUEST_LIST_PARAMS } from "@/components/features/quests/config/constants.ts";
+import { getRotationQuests } from "@/components/features/quests/lib/quest-board.ts";
+import { formatCountdown, getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";

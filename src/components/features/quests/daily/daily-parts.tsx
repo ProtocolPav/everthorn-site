@@ -5,7 +5,7 @@ import { ItemTextureIcon } from "@/components/common/item-texture-icon.tsx";
 import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { formatShortDuration } from "@/lib/format.ts";
-import { getTargetLabel } from "@/lib/daily-quests.ts";
+import { getTargetLabel } from "@/components/features/quests/daily/lib/daily-quests.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ObjectiveOut, QuestOut } from "@/api/nexuscore/model";
 

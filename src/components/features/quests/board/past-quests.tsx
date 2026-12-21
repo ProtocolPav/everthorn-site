@@ -4,7 +4,7 @@ import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
 import { ArrowClockwiseIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import { ScrollArea } from "@/components/ui/scroll-area.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,7 +14,10 @@ import {
 import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
-import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { EmptyState } from "@/components/admin/empty-state.tsx";
+import { rowClasses } from "@/components/admin/item-row.tsx";
+import { toneProgress } from "@/components/admin/tone.ts";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
@@ -55,6 +58,7 @@ const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "story", label: "Story" },
     { value: "minor", label: "Minor" },
     { value: "weekly", label: "Weekly" },
+    { value: "side", label: "Side" },
 ];
 
 const SORT_OPTIONS: { value: PastQuestSort; label: string }[] = [
@@ -90,13 +94,13 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
     }
 
     return (
-        <div data-slot="past-quest-row" className={cn(ROW_GRID, "min-h-[3.25rem] border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30")}>
+        <div data-slot="past-quest-row" className={cn(ROW_GRID, rowClasses(false), "min-h-14 py-2.5")}>
             <div className="flex min-w-0 flex-col gap-0.5">
-                <Link to="/admin/quests/$id" params={{ id }} className="w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline">
+                <Link to="/admin/quests/$id" params={{ id }} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:underline">
                     {quest.title}
                 </Link>
                 <span className="flex min-w-0 items-center gap-2">
-                    <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
+                    <QuestTypeTag type={quest.quest_type} />
                     <QuestTags tags={quest.tags} className="flex-nowrap" />
                 </span>
                 {/* The Ran, Accepted and Finished columns don't fit in a narrow card. */}
@@ -108,20 +112,18 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5 @max-4xl:hidden">
-                <span className="truncate text-[13px] tabular-nums">
+                <span className="truncate text-sm tabular-nums">
                     {formatDate(start, "MMM d")} – {formatDate(end, start.getFullYear() === end.getFullYear() ? "MMM d" : "MMM d, yyyy")}
                 </span>
                 <span className="text-xs text-muted-foreground">{pluralDays(days)}</span>
             </div>
 
-            <span className={cn("text-right text-sm font-semibold tabular-nums @max-4xl:hidden", !accepted && "font-normal text-muted-foreground")}>
+            <span className={cn("text-right text-sm tabular-nums @max-4xl:hidden", !accepted && "text-muted-foreground")}>
                 {accepted ? accepted.toLocaleString() : "—"}
             </span>
 
             <div className="flex items-center gap-2 @max-4xl:hidden">
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full bg-gold" style={{ width: `${rate ?? 0}%` }} />
-                </span>
+                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-muted", toneProgress.green)} />
                 <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
                     {rate === null ? "—" : `${rate}%`}
                 </span>
@@ -131,7 +133,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                    className="text-muted-foreground"
                     aria-label={`Rerun ${quest.title} as a new quest`}
                     title="Rerun as new quest"
                     onClick={rerun}
@@ -140,7 +142,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 </Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${quest.title}`}>
+                        <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`More actions for ${quest.title}`}>
                             <DotsThreeIcon weight="bold" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -235,9 +237,17 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
     }, [shown, state.sort]);
 
     return (
-        <section aria-labelledby="past-quests-heading" data-slot="past-quests" className="@container overflow-hidden rounded-xl border bg-card">
-            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-                <h2 id="past-quests-heading" className="mr-1 text-sm font-semibold tracking-normal">Past quests</h2>
+        <div data-slot="past-quests" className="@container flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
+                <p className="mr-auto text-xs text-muted-foreground">
+                    {filtered.length.toLocaleString()} ended{state.year === "all" ? "" : ` in ${state.year}`}
+                    {state.sort === "newest" ? ", newest first" : ""}
+                </p>
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={openSearch}>
+                    <MagnifyingGlassIcon />
+                    Search all quests
+                    <Kbd className="@max-4xl:hidden">⌘K</Kbd>
+                </Button>
                 <FilterMenu
                     label="Year"
                     value={state.year}
@@ -249,27 +259,22 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                 />
                 <FilterMenu label="Type" value={state.type} onChange={(type) => onChange({ type })} options={TYPE_OPTIONS} />
                 <FilterMenu label="Sort" value={state.sort} onChange={(sort) => onChange({ sort })} options={SORT_OPTIONS} />
-                <Button variant="ghost" size="sm" className="ml-auto gap-2 text-muted-foreground" onClick={openSearch}>
-                    <MagnifyingGlassIcon />
-                    Search all quests
-                    <Kbd className="@max-4xl:hidden">⌘K</Kbd>
-                </Button>
             </div>
 
-            <ScrollArea horizontal viewportClassName="max-h-[min(36rem,65vh)]">
-                <div className="@4xl:min-w-[54rem]">
-                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground @max-4xl:hidden")}>
+            <div className="overflow-x-auto">
+                <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
+                    <div className={cn(ROW_GRID, "px-3 pt-1 text-xs text-muted-foreground @max-4xl:hidden")}>
                         <span>Quest</span>
                         <span>Ran</span>
                         <span className="text-right">Accepted</span>
                         <span>Finished</span>
-                        <span className="text-right">Actions</span>
+                        <span className="sr-only">Actions</span>
                     </div>
 
                     {groups.map((group) => (
-                        <div key={group.label ?? "all"}>
+                        <div key={group.label ?? "all"} className="flex flex-col gap-2">
                             {group.label && (
-                                <h3 className="border-b bg-muted/40 px-4 py-1 text-[11px] font-medium tracking-normal text-muted-foreground">
+                                <h3 className="px-3 pt-2 text-[11px] leading-4 font-bold tracking-wider text-muted-foreground uppercase">
                                     {group.label}
                                 </h3>
                             )}
@@ -279,21 +284,23 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                         </div>
                     ))}
 
-                    {rankingLoading && (
-                        <p className="px-4 py-2 text-xs text-muted-foreground">Loading results to sort by…</p>
-                    )}
+                    {rankingLoading && <p className="px-3 py-2 text-xs text-muted-foreground">Loading results to sort by…</p>}
 
                     {filtered.length === 0 && (
-                        <div className="px-5 py-10 text-center">
-                            <p className="font-semibold">No past quests match.</p>
-                            <p className="mt-1 text-sm text-muted-foreground">Try another year or type, or search every quest with ⌘K.</p>
-                        </div>
+                        <EmptyState
+                            icon={<ClockCounterClockwiseIcon />}
+                            title="No past quests match"
+                            description="Try another year or type, or search every quest with ⌘K."
+                        />
                     )}
 
-                    {hasMore && <div ref={sentinelRef} className="h-8" aria-hidden="true" />}
+                    {/* Scrolling near this shows the next batch. */}
+                    <div ref={sentinelRef} className="px-1 pb-1 text-xs text-muted-foreground">
+                        {filtered.length > 0 && `Showing ${shown.length.toLocaleString()} of ${filtered.length.toLocaleString()}`}
+                    </div>
                 </div>
-            </ScrollArea>
-        </section>
+            </div>
+        </div>
     );
 }
 

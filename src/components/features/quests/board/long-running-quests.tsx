@@ -11,7 +11,10 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
+import { rowClasses } from "@/components/admin/item-row.tsx";
+import { toneProgress } from "@/components/admin/tone.ts";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
@@ -48,13 +51,13 @@ function LongRunningRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatis
     const rate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     return (
-        <div data-slot="long-running-row" className={cn(ROW_GRID, "min-h-[3.25rem] border-b px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30")}>
+        <div data-slot="long-running-row" className={cn(ROW_GRID, rowClasses(live), "min-h-14 py-2.5")}>
             <div className="flex min-w-0 flex-col gap-0.5">
-                <Link to="/admin/quests/$id" params={{ id }} className="w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline">
+                <Link to="/admin/quests/$id" params={{ id }} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:underline">
                     {quest.title}
                 </Link>
                 <span className="flex min-w-0 items-center gap-2 text-xs">
-                    <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
+                    <QuestTypeTag type={quest.quest_type} />
                     <span className="truncate tabular-nums text-muted-foreground">{runText(quest)}</span>
                 </span>
                 {/* The Playing and Finished columns don't fit in a narrow card. */}
@@ -64,12 +67,10 @@ function LongRunningRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatis
                 </span>
             </div>
 
-            <span className="text-right text-sm font-semibold tabular-nums @max-3xl:hidden">{playing === null ? "—" : playing.toLocaleString()}</span>
+            <span className="text-right text-sm tabular-nums @max-3xl:hidden">{playing === null ? "—" : playing.toLocaleString()}</span>
 
             <div className="flex items-center gap-2 @max-3xl:hidden">
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full bg-gold" style={{ width: `${rate ?? 0}%` }} />
-                </span>
+                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-muted", toneProgress.green)} />
                 <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
                     {rate === null ? "—" : `${rate}%`}
                 </span>
@@ -79,7 +80,7 @@ function LongRunningRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatis
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                    className="text-muted-foreground"
                     aria-label={`Edit ${quest.title}`}
                     title="Edit"
                     onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
@@ -88,7 +89,7 @@ function LongRunningRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatis
                 </Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${quest.title}`}>
+                        <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`More actions for ${quest.title}`}>
                             <DotsThreeIcon weight="bold" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -142,27 +143,25 @@ function LongRunningQuests({ quests, statsById }: LongRunningQuestsProps) {
     const rows = [...quests].sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
 
     return (
-        <section aria-labelledby="long-running-heading" data-slot="long-running-quests" className="@container overflow-hidden rounded-xl border bg-card">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-4 py-2.5">
-                <h2 id="long-running-heading" className="text-sm font-semibold tracking-normal">
-                    Long-running <span className="font-normal tabular-nums text-muted-foreground">{rows.length}</span>
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                    Quests that run longer than {LONG_RUNNING_DAYS} days. They stay off the timeline and out of Needs attention.
-                </p>
-            </div>
-
-            <div className={cn(ROW_GRID, "border-b px-4 py-2 text-xs text-muted-foreground @max-3xl:hidden")}>
+        <div data-slot="long-running-quests" className="@container flex flex-col gap-2">
+            <p className="px-1 pt-1 text-xs text-muted-foreground">
+                Quests that run longer than {LONG_RUNNING_DAYS} days. They stay off the timeline and out of Needs attention.
+            </p>
+            <div className={cn(ROW_GRID, "px-3 pt-1 text-xs text-muted-foreground @max-3xl:hidden")}>
                 <span>Quest</span>
                 <span className="text-right">Playing</span>
                 <span>Finished</span>
-                <span className="text-right">Actions</span>
+                <span className="sr-only">Actions</span>
             </div>
 
             {rows.map((quest) => (
                 <LongRunningRow key={quest.quest_id} quest={quest} stats={statsById.get(quest.quest_id)} />
             ))}
-        </section>
+
+            {rows.length === 0 && (
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">No long-running quests.</p>
+            )}
+        </div>
     );
 }
 

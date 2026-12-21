@@ -45,12 +45,13 @@ src/
 │   ├── ui/           # shadcn/ui primitives (45+ files, managed via shadcn CLI)
 │   ├── admin/        # Shared admin dashboard parts; what exists is tracked in docs/design/components/
 │   ├── common/       # Custom reusable components (our own library: SeamlessSelect, VirtualizedCombobox, etc.)
+│   ├── editor/       # Plate rich-text editor kits (shared; the wiki combines them, plus its own link kit)
 │   ├── features/     # One folder per feature (quests, map, projects, players, wiki, ...; rollback is temporary)
 │   ├── layout/       # Layout components (header, footer, admin sidebar, page header)
 │   └── errors/       # Error boundary components
 ├── api/nexuscore/    # Orval-generated NexusCore client (don't edit by hand)
-├── hooks/            # Generic React hooks, not tied to one feature (use-*.ts)
-├── lib/              # Generic utilities, auth, theme provider
+├── hooks/            # Hooks that are generic or used by several features (use-*.ts)
+├── lib/              # Helpers that are generic or used by several features, auth, theme provider
 ├── config/           # Shared static config (navigation, events, Minecraft options)
 ├── routes/           # TanStack Router file-based routes
 ├── styles/           # Global CSS and Tailwind v4 @theme config
@@ -60,10 +61,18 @@ tests/                # Vitest tests: tests/<feature>/ or tests/lib/, tests/hook
 
 ### Where code goes
 
-Code that knows about one domain (quests, projects, players, wiki, ...) lives
-inside that feature. Generic code (forms, formatting, debounce, pointer and
-haptics helpers) lives in the shared folders, even if only one feature uses it
-today. A feature folder holds its components plus whichever of these it needs:
+- **Domain code one feature uses** (quests, projects, players, wiki, ...)
+  lives inside that feature.
+- **Domain code several features use** lives in the shared folders, because
+  features can't import each other's helpers (see the import rules below).
+  For example `lib/projects.ts`, `lib/dimensions.ts`, `hooks/use-players.ts`
+  and `config/events.ts`.
+- **Generic code** (forms, formatting, debounce, pointer and haptics helpers)
+  lives in the shared folders, even if only one feature uses it today.
+
+When a second feature needs a feature's helper, move the helper to the shared
+folders. A feature folder holds its components plus whichever of these it
+needs:
 
 ```
 src/components/features/<feature>/
@@ -81,11 +90,12 @@ example `quests/board`, `quests/editor`, `map/layers`, `map/controls`).
 Import rules (`bun run check:deps` enforces them):
 
 - Shared code (`src/lib`, `src/hooks`, `src/config`, `components/common`,
-  `components/ui`, `components/admin`) never imports a feature.
+  `components/ui`, `components/admin`, `components/editor`) never imports a
+  feature.
 - A feature never imports another feature's `lib/`, `hooks/`, `config/`,
   `schemas/` or types. If it needs them, either the code is about the other
-  feature, so it moves into that feature (as the Overview cards did), or it is
-  generic, so it moves to shared code. Using another feature's components is
+  feature, so it moves into that feature (as the Overview cards did), or
+  several features need it, so it moves to shared code. Using another feature's components is
   fine.
 - Screens that combine several features (the admin Overview, the sidebar)
   live in `routes/` or `components/layout/` and import each feature's parts

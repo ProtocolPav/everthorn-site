@@ -1,3 +1,6 @@
+// Only the Geode panel uses this hook, so it belongs in features/geode-panel/hooks/
+// (AGENTS.md, "Where code goes"). Move it there with the next Geode work.
+
 import { useEffect, useRef, useState } from "react";
 
 const MAX_LINES = 2000;

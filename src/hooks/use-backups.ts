@@ -1,3 +1,6 @@
+// Only the Geode panel uses this hook, so it belongs in features/geode-panel/hooks/
+// (AGENTS.md, "Where code goes"). Move it there with the next Geode work.
+
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 

@@ -2,7 +2,7 @@
 // Run with `bun run check:deps`. Each rule's comment is the message you see when it fails.
 
 const FEATURE = "^src/components/features/";
-const SHARED = "^src/(lib|hooks|config|types)/|^src/components/(common|ui|admin)/";
+const SHARED = "^src/(lib|hooks|config|types)/|^src/components/(common|ui|admin|editor)/";
 
 /** Files outside features/rollback that may import it. Keep in step with AGENTS.md "Rollback is temporary". */
 const ROLLBACK_ENTRY_POINTS = [
@@ -22,7 +22,7 @@ module.exports = {
             name: "shared-imports-feature",
             severity: "error",
             comment:
-                "Shared code (src/lib, src/hooks, src/config, components/common, ui, admin) must not import a feature. " +
+                "Shared code (src/lib, src/hooks, src/config, components/common, ui, admin, editor) must not import a feature. " +
                 "Move the shared file into that feature, or move what it needs out of the feature into shared code.",
             from: { path: SHARED },
             to: { path: FEATURE },

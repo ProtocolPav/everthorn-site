@@ -142,24 +142,6 @@ export function getCategoryBadge(category: string): string {
     return categoryBySlug.get(category.toLowerCase())?.badge ?? DEFAULT_BADGE;
 }
 
-export function getFallbackCoverStyle(pageId: string, category: string) {
-    const hue = categoryBySlug.get(category.toLowerCase())?.hue ?? 240;
-
-    let hash = 0;
-    for (let i = 0; i < pageId.length; i++) {
-        hash = ((hash << 5) - hash + pageId.charCodeAt(i)) | 0;
-    }
-    const angle = (Math.abs(hash) % 40) + 140;
-    const shift = (Math.abs(hash) % 16) - 8;
-
-    return {
-        background: `
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E"),
-      linear-gradient(${angle}deg, hsl(${hue + shift}, 18%, 18%) 0%, hsl(${hue}, 20%, 14%) 50%, hsl(${hue - shift}, 15%, 11%) 100%)`,
-        backgroundBlendMode: "overlay, normal" as const,
-    };
-}
-
 export function formatViewCount(count: number) {
     if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
     return String(count);

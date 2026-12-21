@@ -36,7 +36,7 @@ src/
 ├── components/
 │   ├── ui/           # shadcn/ui primitives (45+ files, managed via shadcn CLI)
 │   ├── admin/        # Shared admin dashboard parts; what exists is tracked in docs/design/components/
-│   ├── common/       # Custom reusable components (our own library: SeamlessInput, VirtualizedCombobox, etc.)
+│   ├── common/       # Custom reusable components (our own library: SeamlessSelect, VirtualizedCombobox, etc.)
 │   ├── features/     # Feature-specific components (quest-card, project-card, map, etc.)
 │   ├── layout/       # Layout components (header, footer)
 │   └── errors/       # Error boundary components

@@ -70,11 +70,6 @@ export function fromLegacyZoom(zoom: number): number {
     return zoom + LEGACY_ZOOM_OFFSET;
 }
 
-/** Converts an OL zoom to a legacy Leaflet zoom (used by the `?zoom=` URL param). */
-export function toLegacyZoom(zoom: number): number {
-    return zoom - LEGACY_ZOOM_OFFSET;
-}
-
 function resolutionForZoom(zoom: number): number {
     return 2 ** (LEGACY_ZOOM_OFFSET - zoom);
 }

@@ -1,6 +1,6 @@
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { lowestRandomCount } from "@/lib/random-count.ts";
-import type { DailyQuestOut, DailyTemplateIn, DailyTemplateOut, ObjectiveOut, QuestOut } from "@/api/nexuscore/model";
+import type { DailyQuestOut, DailyTemplateIn, DailyTemplateOut, ObjectiveOut } from "@/api/nexuscore/model";
 
 /**
  * Helpers for daily quests. Dailies are keyed by a UTC date ("YYYY-MM-DD")
@@ -33,11 +33,6 @@ export function formatQuestDate(questDate: string): string {
 
 export function isDailyEdited(daily: DailyQuestOut): boolean {
     return Boolean(daily.quest.last_edited_at);
-}
-
-/** Total rewards across the quest's objectives. */
-export function countQuestRewards(quest: QuestOut): number {
-    return quest.objectives.reduce((total, objective) => total + objective.rewards.length, 0);
 }
 
 export function getObjectiveVerb(objectiveType: ObjectiveOut["objective_type"]): string {

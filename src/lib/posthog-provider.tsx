@@ -1,6 +1,5 @@
 import * as React from 'react'
 import posthog from 'posthog-js'
-import { useRouterState } from '@tanstack/react-router'
 import {authClient} from "@/lib/auth-client.ts";
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
@@ -11,16 +10,6 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     }, [])
 
     return <>{children}</>
-}
-
-export function PostHogPageviewTracker() {
-    const location = useRouterState({ select: (s) => s.location })
-
-    React.useEffect(() => {
-        posthog.capture('$pageview', { $current_url: window.location.href })
-    }, [location.pathname, location.search])
-
-    return null
 }
 
 export function PostHogAuthSync() {

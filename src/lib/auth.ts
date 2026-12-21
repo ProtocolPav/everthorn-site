@@ -2,6 +2,16 @@ import { betterAuth } from "better-auth";
 import {tanstackStartCookies} from "better-auth/tanstack-start";
 import {Pool} from "pg";
 
+/** The site's own database, where sign-ins (and their Discord avatars) are kept. */
+export const authDatabase = new Pool({
+    host: process.env.POSTGRES_HOST,
+    port: process.env.POSTGRES_PORT as unknown as number,
+    user: process.env.POSTGRES_USER,
+    password: process.env.POSTGRES_PASSWORD,
+    database: process.env.POSTGRES_DATABASE,
+    options: "-c search_path=better_auth",
+});
+
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
     trustedOrigins: [process.env.BETTER_AUTH_URL as string],
@@ -10,14 +20,7 @@ export const auth = betterAuth({
         trustedProxyHeaders: true,
     },
 
-    database: new Pool({
-        host: process.env.POSTGRES_HOST,
-        port: process.env.POSTGRES_PORT as unknown as number,
-        user: process.env.POSTGRES_USER,
-        password: process.env.POSTGRES_PASSWORD,
-        database: process.env.POSTGRES_DATABASE,
-        options: "-c search_path=better_auth",
-    }),
+    database: authDatabase,
 
     socialProviders: {
         discord: {

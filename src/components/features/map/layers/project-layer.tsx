@@ -4,7 +4,7 @@ import projectPin from "/map/pins/project.png";
 import abandonedPin from "/map/pins/abandoned.png";
 import completedPin from "/map/pins/completed.png";
 import type { Toggle } from "@/components/features/map/types";
-import { ProjectCard } from "@/components/features/projects/project-card.tsx";
+import { WikiArticleCardBySlug } from "@/components/features/wiki/article-card.tsx";
 import type { ProjectOut } from "@/api/nexuscore/model";
 import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
 import { MapMarker } from "@/components/features/map/core/map-marker.tsx";
@@ -42,7 +42,7 @@ const ProjectMarker = React.memo(function ProjectMarker({
             style={get_style(project)}
             label={project.name}
             labelVisible={labelVisible}
-            popup={<ProjectCard className="w-84" project={project} onClick={() => {}} />}
+            popup={<div className="w-84"><WikiArticleCardBySlug slug={project.wiki_slug} /></div>}
         />
     );
 });

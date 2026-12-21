@@ -25,6 +25,28 @@ export function projectDate(project: Pick<ProjectOut, "started_on" | "status_sin
     return new Date(project.started_on ?? project.status_since);
 }
 
+/**
+ * The date that best describes where a project is: when it was applied for
+ * while pending, when it was completed once done, otherwise when it started.
+ */
+export interface ProjectMilestone {
+    kind: "applied" | "started" | "completed";
+    date: Date;
+}
+
+export function projectMilestone(
+    project: Pick<ProjectOut, "status" | "status_since" | "started_on" | "completed_on">,
+): ProjectMilestone {
+    if (project.status === "pending") return { kind: "applied", date: new Date(project.status_since) };
+    if (project.status === "completed" && project.completed_on) return { kind: "completed", date: new Date(project.completed_on) };
+    return { kind: "started", date: projectDate(project) };
+}
+
+/** Where the world map opens on these coordinates. */
+export function projectMapUrl(coordinates: number[]): string {
+    return `/map?x=${Math.round(coordinates[0])}&z=${Math.round(coordinates[2])}&zoom=3`;
+}
+
 export type ProjectSort = "newest" | "oldest" | "name";
 
 export function sortProjects<T extends Pick<ProjectOut, "name" | "started_on" | "status_since">>(projects: T[], sort: ProjectSort): T[] {

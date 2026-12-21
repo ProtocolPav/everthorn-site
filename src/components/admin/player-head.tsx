@@ -2,9 +2,10 @@ import { cn } from "@/lib/utils.ts";
 import { DEFAULT_PLAYER_HEAD, playerHeadUrl } from "@/lib/player-head.ts";
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar.tsx";
 
-type PlayerHeadSize = 24 | 32 | 40 | 56 | 72;
+type PlayerHeadSize = 16 | 24 | 32 | 40 | 56 | 72;
 
 const sizes: Record<PlayerHeadSize, { head: string; dot: string; ring: string }> = {
+    16: { head: "size-4 rounded-[3px]", dot: "size-1.5 ring-1", ring: "outline-1 outline-offset-1" },
     24: { head: "size-6 rounded-[5px]", dot: "size-2 ring-[1.5px]", ring: "outline-[1.5px] outline-offset-[1.5px]" },
     32: { head: "size-8 rounded-md", dot: "size-2.5 ring-2", ring: "outline-2 outline-offset-2" },
     40: { head: "size-10 rounded-lg", dot: "size-3 ring-2", ring: "outline-2 outline-offset-2" },

@@ -227,7 +227,7 @@ function DataSection() {
                         <Progress
                             value={39}
                             aria-label="12 of 31 finished"
-                            className={cn("mt-1.5 h-1 max-w-64 bg-muted", toneProgress.violet)}
+                            className={cn("mt-1.5 h-1 max-w-64 bg-track", toneProgress.violet)}
                         />
                     </ItemRow>
                     <ItemRow

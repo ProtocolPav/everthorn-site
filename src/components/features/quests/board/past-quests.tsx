@@ -123,7 +123,7 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
             </span>
 
             <div className="flex items-center gap-2 @max-4xl:hidden">
-                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-muted", toneProgress.green)} />
+                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-track", toneProgress.green)} />
                 <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
                     {rate === null ? "—" : `${rate}%`}
                 </span>

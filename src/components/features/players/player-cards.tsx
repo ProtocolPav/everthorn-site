@@ -133,7 +133,7 @@ function QuestRow({ entry, quest }: { entry: QuestProgressOut; quest?: { quest_i
             className="transition-colors hover:bg-row-live"
         >
             {(entry.status === "active" || entry.status === "pending") && (
-                <Progress value={total ? (done / total) * 100 : 0} aria-hidden className={`mt-1.5 h-1 bg-muted ${toneProgress[tone]}`} />
+                <Progress value={total ? (done / total) * 100 : 0} aria-hidden className={`mt-1.5 h-1 bg-track ${toneProgress[tone]}`} />
             )}
         </ItemRow>
     );

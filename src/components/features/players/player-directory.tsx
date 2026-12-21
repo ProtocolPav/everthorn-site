@@ -221,7 +221,7 @@ function DirectoryRow({ user, online }: { user: UserOut; online: boolean }) {
                 <Progress
                     value={xp}
                     aria-label={`${user.xp} of ${user.required_xp} XP to level ${user.level + 1}`}
-                    className={cn("h-1 max-w-20 bg-muted", toneProgress.violet)}
+                    className={cn("h-1 max-w-20 bg-track", toneProgress.violet)}
                 />
             </span>
             <span className="inline-flex items-center gap-1.5 text-sm tabular-nums">

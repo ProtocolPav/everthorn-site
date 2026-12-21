@@ -91,7 +91,7 @@ export function ActiveQuestsCard({ className }: { className?: string }) {
                             <Progress
                                 value={accepted ? (finished / accepted) * 100 : 0}
                                 aria-label={`${finished} of ${accepted} finished`}
-                                className={`mt-1.5 h-1 bg-muted ${toneProgress[tone]}`}
+                                className={`mt-1.5 h-1 bg-track ${toneProgress[tone]}`}
                             />
                         </ItemRow>
                         </Link>

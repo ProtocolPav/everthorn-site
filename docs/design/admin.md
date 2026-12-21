@@ -37,6 +37,7 @@ them; don't add a third way.
 | Card | `#090909` | `bg-card` | The only container. No border, no shadow |
 | Row | `#101010` | `bg-row` | An item inside a card |
 | Live row | `#181818` | `bg-row-live` | A row that is live, online or selected |
+| Track | `#2b2b2b` | `bg-track` | The empty part of a progress bar or timeline, on either row grey |
 | Muted | `#1b1b1b` | `bg-muted` | Active nav item, pill tab track, icon tiles |
 | Hairline | `#1a1a1a` | `border-border` | Top bar, sidebar edge, popovers, tooltips only |
 | Popover | `#101010` | `bg-popover` | Menus, popovers, the dialog body |

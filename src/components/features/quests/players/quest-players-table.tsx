@@ -97,7 +97,7 @@ function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgres
                     <span
                         key={objective.objective_id}
                         className={cn(
-                            "h-1 flex-1 rounded-full bg-background",
+                            "h-1 flex-1 rounded-full bg-track",
                             status === "completed" && "bg-green-500",
                             status === "active" && "ring-1 ring-sky-500 ring-inset",
                             status === "failed" && "bg-red-500",

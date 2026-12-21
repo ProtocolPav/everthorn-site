@@ -179,7 +179,7 @@ function TabBar({ value, tone = "sky", label }: { value: number; tone?: Tone; la
         <Progress
             value={Math.min(1, Math.max(0, value)) * 100}
             aria-label={label}
-            className={cn("h-[3px] bg-muted", toneProgress[tone])}
+            className={cn("h-[3px] bg-track", toneProgress[tone])}
         />
     );
 }

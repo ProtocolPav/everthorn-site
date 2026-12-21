@@ -313,7 +313,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                                         <div key={targetIndex} className="ml-[38px] flex flex-col gap-1">
                                                             {objective.targets.length > 1 && <span className="text-xs text-muted-foreground">{label}</span>}
                                                             <div className="flex items-center gap-2.5">
-                                                                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-background">
+                                                                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
                                                                     <span
                                                                         className={cn("block h-full", done ? "bg-green-500" : "bg-sky-500")}
                                                                         style={{ width: `${Math.min(100, (count / Math.max(target.count, 1)) * 100)}%` }}

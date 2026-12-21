@@ -70,7 +70,7 @@ function LongRunningRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatis
             <span className="text-right text-sm tabular-nums @max-3xl:hidden">{playing === null ? "—" : playing.toLocaleString()}</span>
 
             <div className="flex items-center gap-2 @max-3xl:hidden">
-                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-muted", toneProgress.green)} />
+                <Progress value={rate ?? 0} aria-label="Finished" className={cn("h-1 flex-1 bg-track", toneProgress.green)} />
                 <span className={cn("w-9 text-right text-sm tabular-nums", rate === null && "text-muted-foreground")}>
                     {rate === null ? "—" : `${rate}%`}
                 </span>

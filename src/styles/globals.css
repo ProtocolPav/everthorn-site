@@ -102,6 +102,7 @@ code {
     /* Admin surfaces (docs/design/admin.md): rows sit inside cards, live rows are one step lighter. */
     --color-row: var(--row);
     --color-row-live: var(--row-live);
+    --color-track: var(--track);
     /* Patron ring around a player's head: Minecraft's &c red. */
     --color-patron: var(--patron);
     /* Project statuses, taken from the map's project pins so a status looks the same on the map. */
@@ -152,6 +153,8 @@ code {
     --gold-ink: #7F5604;
     --row: oklch(0.935 0.022 85);
     --row-live: oklch(0.905 0.025 82);
+    /* The empty part of a bar or timeline: visible on both row greys. */
+    --track: oklch(0.86 0.025 82);
     --patron: #D93636;
 }
 
@@ -195,6 +198,8 @@ code {
     --gold-ink: #EBC468;
     --row: oklch(0.173 0 0);
     --row-live: oklch(0.209 0 0);
+    /* The empty part of a bar or timeline: visible on both row greys. */
+    --track: oklch(0.28 0 0);
     --patron: #FF5555;
 }
 

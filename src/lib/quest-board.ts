@@ -57,10 +57,8 @@ export function countQuestRewards(quest: Pick<QuestOut, "objectives">): number {
 }
 
 /** Players who have started and not yet finished, failed or dropped the quest. */
-export function getPlayingCount(
-    stats: Pick<QuestStatisticsOut, "total_started" | "total_completed" | "total_failed" | "total_abandoned">,
-): number {
-    return Math.max(0, stats.total_started - stats.total_completed - stats.total_failed - stats.total_abandoned);
+export function getPlayingCount(stats: Pick<QuestStatisticsOut, "total_playing">): number {
+    return stats.total_playing;
 }
 
 /**

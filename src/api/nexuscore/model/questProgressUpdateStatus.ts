@@ -11,7 +11,6 @@ export type QuestProgressUpdateStatus = typeof QuestProgressUpdateStatus[keyof t
 
 export const QuestProgressUpdateStatus = {
   active: 'active',
-  pending: 'pending',
   completed: 'completed',
   failed: 'failed',
   abandoned: 'abandoned',

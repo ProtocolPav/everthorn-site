@@ -127,12 +127,8 @@ describe("getRerunWindow", () => {
 });
 
 describe("getPlayingCount", () => {
-    it("counts players still working on the quest", () => {
-        expect(getPlayingCount({ total_started: 50, total_completed: 20, total_failed: 5, total_abandoned: 10 })).toBe(15);
-    });
-
-    it("never goes below zero", () => {
-        expect(getPlayingCount({ total_started: 1, total_completed: 2, total_failed: 0, total_abandoned: 0 })).toBe(0);
+    it("counts players who started and haven't finished", () => {
+        expect(getPlayingCount({ total_playing: 15 })).toBe(15);
     });
 });
 

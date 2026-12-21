@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useQuestActions } from '@/hooks/use-quest-actions.ts'
 import { useQuestPlayers, type BatchResult } from '@/hooks/use-quest-players.ts'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle'
-import { completeProgress, endProgress, resetProgress } from '@/lib/quest-progress-edit.ts'
+import { completeProgress, endProgress, getPlayerQuestState, resetProgress, type PlayerQuestState } from '@/lib/quest-progress-edit.ts'
 import { getApiErrorMessage } from '@/lib/nexuscore-errors.ts'
 import { formatShortDuration } from '@/lib/format.ts'
 import { objectiveShortLabel } from '@/lib/quest-progress-edit.ts'
@@ -274,7 +274,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
 
 /** "9 playing · 12 finished · 4 failed or dropped", with a dot in each group's colour. */
 function PlayersSummary({ players }: { players: QuestPlayer[] }) {
-    const count = (status: string) => players.filter((player) => player.progress.status === status).length
+    const count = (state: PlayerQuestState) => players.filter((player) => getPlayerQuestState(player.progress) === state).length
     const ended = count('failed') + count('abandoned')
     if (players.length === 0) return <>Nobody yet</>
     return (
@@ -293,7 +293,7 @@ function PlayersSummary({ players }: { players: QuestPlayer[] }) {
 
 /** How everyone on the quest splits: finished, playing, not started, failed and dropped. */
 function PlayersLine({ players }: { players: QuestPlayer[] }) {
-    const count = (status: string) => players.filter((player) => player.progress.status === status).length
+    const count = (state: PlayerQuestState) => players.filter((player) => getPlayerQuestState(player.progress) === state).length
     if (players.length === 0) return <TabLine />
     return (
         <TabStacked

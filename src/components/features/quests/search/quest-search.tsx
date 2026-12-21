@@ -19,6 +19,7 @@ import { getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions
 import { useAllQuests } from "@/hooks/use-all-quests.ts";
 import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
+import { getPlayerQuestState } from "@/lib/quest-progress-edit.ts";
 import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
 import { cn } from "@/lib/utils.ts";
 import { getRerunWindow } from "@/lib/quest-board.ts";
@@ -209,7 +210,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
                                             {user.username && <span className="font-normal text-muted-foreground">{user.gamertag}</span>}
                                         </span>
                                         <span className="truncate text-[13px] text-muted-foreground">
-                                            {PLAYER_STATUS_LABELS[progress.status]} on {quest.title}
+                                            {PLAYER_STATUS_LABELS[getPlayerQuestState(progress)]} on {quest.title}
                                         </span>
                                     </span>
                                     <span className="shrink-0 text-[13px] font-bold text-lapis-ink max-sm:hidden">Edit progress</span>

@@ -8,6 +8,8 @@
 
 /**
  * The status of the quest.
+ * - `active`: accepted and not finished. The player has started it once `start_time` is set
+ * - `completed`: the player finished every objective
  * - `failed`: the player genuinely failed (e.g. died, ran out of time)
  * - `abandoned`: the player chose to drop the quest, or the quest expired while unfinished
  */
@@ -16,7 +18,6 @@ export type QuestProgressOutStatus = typeof QuestProgressOutStatus[keyof typeof 
 
 export const QuestProgressOutStatus = {
   active: 'active',
-  pending: 'pending',
   completed: 'completed',
   failed: 'failed',
   abandoned: 'abandoned',

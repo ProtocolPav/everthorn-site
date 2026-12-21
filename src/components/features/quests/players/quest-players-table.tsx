@@ -13,14 +13,14 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatShortDuration } from "@/lib/format.ts";
-import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
+import { getLastActivity, getPlayerQuestState, getProgressSummary, sortedObjectives, type PlayerQuestState } from "@/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 type StatusFilter = "all" | "active" | "pending" | "completed" | "failed" | "abandoned";
 
-const STATUS_TONE: Record<QuestProgressOut["status"], Tone> = {
+const STATUS_TONE: Record<PlayerQuestState, Tone> = {
     active: "sky",
     pending: "grey",
     completed: "green",
@@ -58,7 +58,7 @@ interface QuestPlayersTableProps {
 const ROW_GRID =
     "grid grid-cols-[1.375rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-3 gap-y-1.5 @3xl:grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] @3xl:gap-3";
 
-function matchesFilter(status: QuestProgressOut["status"], filter: StatusFilter): boolean {
+function matchesFilter(status: PlayerQuestState, filter: StatusFilter): boolean {
     return filter === "all" || status === filter;
 }
 
@@ -71,7 +71,7 @@ function currentText(quest: QuestOut, progress: QuestProgressOut): string {
                 : "";
         return `Finished all ${summary.total} objectives${took}`;
     }
-    if (progress.status === "pending") return "Accepted, not started yet";
+    if (getPlayerQuestState(progress) === "pending") return "Accepted, not started yet";
     const objective = summary.currentObjective;
     if (!objective) return "";
     const position = sortedObjectives(quest).findIndex((o) => o.objective_id === objective.objective_id) + 1;
@@ -119,12 +119,12 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
 
     const counts = useMemo(() => {
         const result: Record<StatusFilter, number> = { all: players.length, active: 0, pending: 0, completed: 0, failed: 0, abandoned: 0 };
-        for (const player of players) result[player.progress.status] += 1;
+        for (const player of players) result[getPlayerQuestState(player.progress)] += 1;
         return result;
     }, [players]);
 
     const visible = players.filter((player) => {
-        if (!matchesFilter(player.progress.status, filter)) return false;
+        if (!matchesFilter(getPlayerQuestState(player.progress), filter)) return false;
         const q = query.trim().toLowerCase();
         return !q || player.username.toLowerCase().includes(q) || (player.gamertag ?? "").toLowerCase().includes(q);
     });
@@ -213,6 +213,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
             <div className="flex flex-col gap-1.5">
                 {visible.map((player) => {
                     const isOnline = online.ids.has(player.thorny_id);
+                    const state = getPlayerQuestState(player.progress);
                     return (
                         <div
                             key={player.thorny_id}
@@ -236,8 +237,8 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             >
                                 <PlayerName player={player.player} online={isOnline} size={32} withGamertag />
                             </button>
-                            <Tag tone={STATUS_TONE[player.progress.status]} className="w-fit">
-                                {PLAYER_STATUS_LABELS[player.progress.status]}
+                            <Tag tone={STATUS_TONE[state]} className="w-fit">
+                                {PLAYER_STATUS_LABELS[state]}
                             </Tag>
                             <div className="flex min-w-0 flex-col gap-1.5 @max-3xl:col-span-3 @max-3xl:col-start-2 @max-3xl:row-start-2">
                                 <StepBars quest={quest} progress={player.progress} />

@@ -121,7 +121,7 @@ function QuestRow({ entry, quest }: { entry: QuestProgressOut; quest?: { quest_i
             badge={quest && <Tag tone={tone}>{TYPE_LABEL[quest.quest_type] ?? quest.quest_type}</Tag>}
             meta={meta}
             value={
-                entry.status === "active" || entry.status === "pending" ? (
+                entry.status === "active" ? (
                     `${done} / ${total}`
                 ) : (
                     <Tag tone={entry.status === "completed" ? "green" : entry.status === "failed" ? "red" : "grey"}>
@@ -129,10 +129,10 @@ function QuestRow({ entry, quest }: { entry: QuestProgressOut; quest?: { quest_i
                     </Tag>
                 )
             }
-            valueMeta={entry.status === "active" || entry.status === "pending" ? "objectives" : undefined}
+            valueMeta={entry.status === "active" ? "objectives" : undefined}
             className="transition-colors hover:bg-row-live"
         >
-            {(entry.status === "active" || entry.status === "pending") && (
+            {entry.status === "active" && (
                 <Progress value={total ? (done / total) * 100 : 0} aria-hidden className={`mt-1.5 h-1 bg-track ${toneProgress[tone]}`} />
             )}
         </ItemRow>

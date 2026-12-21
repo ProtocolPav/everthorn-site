@@ -1,7 +1,7 @@
-import type { QuestProgressOutStatus } from "@/api/nexuscore/model";
+import type { PlayerQuestState } from "@/lib/quest-progress-edit.ts";
 
-/** Plain-language names for a player's quest status, as admins talk about it. */
-export const PLAYER_STATUS_LABELS: Record<QuestProgressOutStatus, string> = {
+/** Plain-language names for where a player is on a quest, as admins talk about it. */
+export const PLAYER_STATUS_LABELS: Record<PlayerQuestState, string> = {
     pending: "Not started",
     active: "Playing",
     completed: "Finished",

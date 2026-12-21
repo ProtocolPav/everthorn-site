@@ -117,17 +117,25 @@ describe("objectiveShortLabel", () => {
         ).toBe("Kill 20 blaze");
     });
 
-    it("names places for visit objectives and counts extra targets", () => {
+    it("names the place for a single visit target", () => {
         expect(
             objectiveShortLabel({
                 objective_type: "visit",
                 description: "",
-                targets: [
-                    { target_type: "visit", helper_text: "Coral Point", count: 1 } as never,
-                    { target_type: "visit", helper_text: "Spawn harbour", count: 1 } as never,
-                ],
+                targets: [{ target_type: "visit", helper_text: "Coral Point", count: 1 } as never],
             }),
-        ).toBe("Reach Coral Point +1 more");
+        ).toBe("Reach Coral Point");
+    });
+
+    it("counts the places when a visit objective has several", () => {
+        const targets = [
+            { target_type: "visit", helper_text: "Coral Point", count: 1 } as never,
+            { target_type: "visit", helper_text: "Spawn harbour", count: 1 } as never,
+        ];
+        expect(objectiveShortLabel({ objective_type: "visit", description: "", targets })).toBe("Reach 2 places");
+        expect(objectiveShortLabel({ objective_type: "visit", description: "", logic: "sequential", targets })).toBe(
+            "Reach 2 places in order",
+        );
     });
 
     it("falls back to the description without targets", () => {

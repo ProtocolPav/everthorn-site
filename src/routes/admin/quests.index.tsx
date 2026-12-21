@@ -25,6 +25,7 @@ const boardSearchSchema = z.object({
     year: z.string().optional().catch(undefined),
     type: z.string().optional().catch(undefined),
     sort: z.enum(['newest', 'rate', 'accepts']).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
 })
 
 type BoardSearch = z.infer<typeof boardSearchSchema>
@@ -86,6 +87,7 @@ function QuestBoardPage() {
         year: search.year ?? (past.length > 0 ? String(Math.max(...past.map((quest) => new Date(quest.start_time).getFullYear()))) : 'all'),
         type: search.type ?? 'all',
         sort: search.sort ?? 'newest',
+        q: search.q ?? '',
     }
 
     if (isError) {
@@ -184,6 +186,7 @@ function QuestBoardPage() {
                                 // Keep the URL short: defaults are left out.
                                 ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
                                 ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
+                                ...(updates.q !== undefined && { q: updates.q || undefined }),
                             })
                         }
                     />

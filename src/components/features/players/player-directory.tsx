@@ -1,30 +1,46 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
-import { MagnifyingGlassIcon, UsersIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, IdentificationBadgeIcon, StairsIcon, UserCircleIcon, UsersIcon } from "@phosphor-icons/react";
 import { formatDate, formatDistanceToNowStrict, startOfYear, subDays } from "date-fns";
+import { z } from "zod";
 
 import type { UserOut, UserSortBy } from "@/api/nexuscore/model";
-import { useDebounce } from "@/hooks/use-debounce.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
+import { useUrlSearchText } from "@/hooks/use-url-search-text.ts";
 import { useOnlinePlayers, usePlayerCount, usePlayerDirectory, type PlayerFilters } from "@/hooks/use-players.ts";
 import { cn } from "@/lib/utils.ts";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
+import { ClearFiltersButton, FilterBar, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { RoleTag } from "@/components/admin/tag.tsx";
 import { toneProgress } from "@/components/admin/tone.ts";
 
-type Show = "all" | "online" | "patrons" | "left";
-type Sort = "last_active" | "level" | "balance" | "joined" | "name";
-type RoleFilter = "any" | "Owner" | "Community Manager" | "Member";
-type LevelFilter = "any" | "low" | "mid" | "high";
-type JoinedFilter = "any" | "30d" | "year" | "before";
+const SHOWS = ["all", "online", "patrons", "left"] as const;
+const SORTS_KEYS = ["last_active", "level", "balance", "joined", "name"] as const;
+const ROLES = ["Owner", "Community Manager", "Member"] as const;
+const LEVEL_KEYS = ["low", "mid", "high"] as const;
+const JOINED_KEYS = ["30d", "year", "before"] as const;
+
+type Show = (typeof SHOWS)[number];
+type Sort = (typeof SORTS_KEYS)[number];
+type LevelFilter = (typeof LEVEL_KEYS)[number];
+type JoinedFilter = (typeof JOINED_KEYS)[number];
+
+/** The directory's state in the page address; empty values are left out. */
+export const playerDirectorySearchSchema = z.object({
+    q: z.string().optional().catch(undefined),
+    show: z.enum(SHOWS).optional().catch(undefined),
+    role: z.array(z.enum(ROLES)).optional().catch(undefined),
+    level: z.enum(LEVEL_KEYS).optional().catch(undefined),
+    joined: z.enum(JOINED_KEYS).optional().catch(undefined),
+    sort: z.enum(SORTS_KEYS).optional().catch(undefined),
+});
+export type PlayerDirectorySearch = z.infer<typeof playerDirectorySearchSchema>;
 
 const SORTS: Record<Sort, { label: string; by: UserSortBy; order: "asc" | "desc"; describe: string }> = {
     last_active: { label: "Last active", by: "last_message", order: "desc", describe: "sorted by last active" },
@@ -35,44 +51,58 @@ const SORTS: Record<Sort, { label: string; by: UserSortBy; order: "asc" | "desc"
 };
 
 const LEVELS: Record<LevelFilter, { label: string; min?: number; max?: number }> = {
-    any: { label: "Any" },
     low: { label: "1–9", max: 9 },
     mid: { label: "10–24", min: 10, max: 24 },
     high: { label: "25+", min: 25 },
 };
 
+const JOINED: Record<JoinedFilter, string> = {
+    "30d": "Last 30 days",
+    year: "This year",
+    before: "Before this year",
+};
+
+const SHOW_LABEL: Record<Show, string> = { all: "Members", online: "Online", patrons: "Patrons", left: "Left the server" };
+
 /** Grid columns shared by the header and every row. */
 const COLUMNS = "grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-center gap-3";
 
-function joinedRange(filter: JoinedFilter): Pick<PlayerFilters, "joined_after" | "joined_before"> {
+/** Local calendar days: toISOString() would shift them a day back anywhere east of UTC. */
+function joinedRange(filter: JoinedFilter | undefined): Pick<PlayerFilters, "joined_after" | "joined_before"> {
     const now = new Date();
-    if (filter === "30d") return { joined_after: subDays(now, 30).toISOString().slice(0, 10) };
-    if (filter === "year") return { joined_after: startOfYear(now).toISOString().slice(0, 10) };
-    if (filter === "before") return { joined_before: startOfYear(now).toISOString().slice(0, 10) };
+    const day = (date: Date) => formatDate(date, "yyyy-MM-dd");
+    if (filter === "30d") return { joined_after: day(subDays(now, 30)) };
+    if (filter === "year") return { joined_after: day(startOfYear(now)) };
+    if (filter === "before") return { joined_before: day(startOfYear(now)) };
     return {};
 }
 
+interface PlayerDirectoryProps {
+    search: PlayerDirectorySearch;
+    onSearchChange: (updates: Partial<PlayerDirectorySearch>) => void;
+    className?: string;
+}
+
 /**
- * Every member: search, the All / Online / Patrons / Left tabs, filters and a
- * sort. More rows load as you scroll; each row opens the player's profile.
+ * Every member: the filter bar (search, Status, Role,
+ * Level, Joined and a sort), kept in the page address. More rows load as you
+ * scroll; each row opens the player's profile.
  */
-export function PlayerDirectory({ className }: { className?: string }) {
-    const [search, setSearch] = useState("");
-    const [show, setShow] = useState<Show>("all");
-    const [sort, setSort] = useState<Sort>("last_active");
-    const [role, setRole] = useState<RoleFilter>("any");
-    const [level, setLevel] = useState<LevelFilter>("any");
-    const [joined, setJoined] = useState<JoinedFilter>("any");
-    const term = useDebounce(search.trim(), 300);
+export function PlayerDirectory({ search, onSearchChange, className }: PlayerDirectoryProps) {
+    const show = search.show ?? "all";
+    const sort = search.sort ?? "last_active";
+    const roles = search.role ?? [];
+    const [text, setText] = useUrlSearchText(search.q ?? "", (q) => onSearchChange({ q: q || undefined }), 300);
+    const term = (search.q ?? "").trim();
     const online = useOnlinePlayers();
     const onlineIds = useMemo(() => [...online.ids].sort((a, b) => a - b), [online.ids]);
 
     const shared: PlayerFilters = {
         search: term || undefined,
-        roles: role === "any" ? undefined : [role],
-        level_min: LEVELS[level].min,
-        level_max: LEVELS[level].max,
-        ...joinedRange(joined),
+        roles: roles.length ? [...roles] : undefined,
+        level_min: search.level ? LEVELS[search.level].min : undefined,
+        level_max: search.level ? LEVELS[search.level].max : undefined,
+        ...joinedRange(search.joined),
     };
     const byShow: Record<Show, PlayerFilters> = {
         all: { ...shared, active: true },
@@ -95,77 +125,76 @@ export function PlayerDirectory({ className }: { className?: string }) {
         () => directory.fetchNextPage(),
         players.length,
     );
-    const filtered = Boolean(term) || role !== "any" || level !== "any" || joined !== "any";
+    const filtered = show !== "all" || Boolean(term) || roles.length > 0 || Boolean(search.level) || Boolean(search.joined);
+
+    function clearAll() {
+        setText("", true);
+        onSearchChange({ q: undefined, show: undefined, role: undefined, level: undefined, joined: undefined });
+    }
+
+    function removeLast() {
+        if (search.joined) onSearchChange({ joined: undefined });
+        else if (search.level) onSearchChange({ level: undefined });
+        else if (roles.length) onSearchChange({ role: roles.slice(0, -1).length ? roles.slice(0, -1) : undefined });
+        else if (show !== "all") onSearchChange({ show: undefined });
+    }
 
     return (
         <AdminCard className={className}>
-            <AdminCardHeader
-                title="Directory"
-                description={`${(counts.all ?? 0).toLocaleString()} members, ${SORTS[sort].describe}`}
-                action={
-                    <FilterMenu
-                        label="Sort"
-                        value={sort}
-                        onChange={setSort}
-                        options={(Object.keys(SORTS) as Sort[]).map((value) => ({ value, label: SORTS[value].label }))}
-                    />
-                }
-            />
+            <AdminCardHeader title="Directory" description={`${(counts.all ?? 0).toLocaleString()} members, ${SORTS[sort].describe}`} />
 
-            <div className="flex flex-wrap items-center gap-2 px-1">
-                <InputGroup className="h-8 w-full sm:max-w-64">
-                    <InputGroupAddon>
-                        <MagnifyingGlassIcon />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                        type="search"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search name, gamertag…"
-                        aria-label="Search players"
-                    />
-                </InputGroup>
-                <Tabs value={show} onValueChange={(value) => setShow(value as Show)}>
-                    <TabsList aria-label="Show">
-                        {(["all", "online", "patrons", "left"] as Show[]).map((value) => (
-                            <TabsTrigger key={value} value={value}>
-                                {{ all: "All", online: "Online", patrons: "Patrons", left: "Left" }[value]}
-                                <span className="text-xs text-muted-foreground tabular-nums">{counts[value] ?? "–"}</span>
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-                <div className="flex flex-wrap gap-2 lg:ml-auto">
-                    <FilterMenu
-                        label="Role"
-                        value={role}
-                        onChange={setRole}
-                        options={[
-                            { value: "any", label: "Any" },
-                            { value: "Owner", label: "Owner" },
-                            { value: "Community Manager", label: "Community Manager" },
-                            { value: "Member", label: "Member" },
-                        ]}
-                    />
-                    <FilterMenu
-                        label="Level"
-                        value={level}
-                        onChange={setLevel}
-                        options={(Object.keys(LEVELS) as LevelFilter[]).map((value) => ({ value, label: LEVELS[value].label }))}
-                    />
-                    <FilterMenu
-                        label="Joined"
-                        value={joined}
-                        onChange={setJoined}
-                        options={[
-                            { value: "any", label: "Any time" },
-                            { value: "30d", label: "Last 30 days" },
-                            { value: "year", label: "This year" },
-                            { value: "before", label: "Before this year" },
-                        ]}
-                    />
-                </div>
-            </div>
+            <FilterBar
+                className="px-1"
+                end={
+                    <>
+                        {filtered && <ClearFiltersButton onClear={clearAll} />}
+                        <SortPill
+                            options={SORTS_KEYS.map((value) => ({ value, label: SORTS[value].label }))}
+                            value={sort}
+                            onChange={(next) => onSearchChange({ sort: next === "last_active" ? undefined : next })}
+                        />
+                    </>
+                }
+            >
+                <FilterSearch
+                    value={text}
+                    onChange={setText}
+                    placeholder="Search name or gamertag…"
+                    loading={directory.isFetching && !directory.isFetchingNextPage}
+                    onBackspaceEmpty={removeLast}
+                />
+                <FilterOptionsPill
+                    label="Status"
+                    icon={<UserCircleIcon />}
+                    single
+                    options={SHOWS.filter((value) => value !== "all").map((value) => ({ value, label: SHOW_LABEL[value], hint: counts[value] ?? "–" }))}
+                    selected={show === "all" ? [] : [show]}
+                    onSelectedChange={(next) => onSearchChange({ show: next[0] })}
+                />
+                <FilterOptionsPill
+                    label="Role"
+                    icon={<IdentificationBadgeIcon />}
+                    options={ROLES.map((value) => ({ value, label: value }))}
+                    selected={roles}
+                    onSelectedChange={(next) => onSearchChange({ role: next.length ? next : undefined })}
+                />
+                <FilterOptionsPill
+                    label="Level"
+                    icon={<StairsIcon />}
+                    single
+                    options={LEVEL_KEYS.map((value) => ({ value, label: LEVELS[value].label }))}
+                    selected={search.level ? [search.level] : []}
+                    onSelectedChange={(next) => onSearchChange({ level: next[0] })}
+                />
+                <FilterOptionsPill
+                    label="Joined"
+                    icon={<CalendarBlankIcon />}
+                    single
+                    options={JOINED_KEYS.map((value) => ({ value, label: JOINED[value] }))}
+                    selected={search.joined ? [search.joined] : []}
+                    onSelectedChange={(next) => onSearchChange({ joined: next[0] })}
+                />
+            </FilterBar>
 
             <div className="overflow-x-auto">
                 <div className="min-w-[760px]">
@@ -190,6 +219,13 @@ export function PlayerDirectory({ className }: { className?: string }) {
                     icon={<UsersIcon />}
                     title={filtered ? "No players match" : "No players here"}
                     description={filtered ? "Try another name or loosen the filters." : undefined}
+                    action={
+                        filtered ? (
+                            <Button variant="outline" size="sm" onClick={clearAll}>
+                                Clear filters
+                            </Button>
+                        ) : undefined
+                    }
                 />
             )}
 

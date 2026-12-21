@@ -24,7 +24,8 @@ Coming Up reads events from the site config until request 07.
 | [player-profile.jpg](player-profile.jpg) | Profile: header, chips, playtime charts, live map with activity feed, Recent Sessions, Quests, Projects, Character, Account |
 
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
-endpoints. Past sessions and Joined/Left markers need request 04; the weekly
+endpoints. The directory uses the filter bar (search, Status, Role, Level,
+Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
 Top Playtime switch needs request 05. Until the Map & pins step builds the
 shared map parts, "Where they are" shows the position as text with a link to
 the live map instead of a map that follows the player.
@@ -41,7 +42,9 @@ the live map instead of a map that follows the player.
 | [project-delete-dialog.jpg](project-delete-dialog.jpg) | Delete with type-to-confirm |
 | [project-toasts.jpg](project-toasts.jpg) | Toasts with Undo |
 
-Built at `/admin/projects`. The tab, filters, view and the open project
+Built at `/admin/projects`. The Projects tab uses the filter bar (search,
+Status with counts, Owner, Dimension, Sort, grid or list); the image still
+shows the older pill filters. The tab, filters, view and the open project
 live in the URL (`?tab=applications`, `?project=42`), so the home Projects
 card and a player's Projects card open the same dialog. Approve, status
 changes and edits (name, description, owner, dimension, coordinates, map pin)
@@ -62,14 +65,23 @@ the wiki page, and projects start as applications in Discord.
 | [quest-activity.jpg](quest-activity.jpg) | Single quest, Activity tab (Coming soon) |
 | [quest-player-panel.jpg](quest-player-panel.jpg) | One player's progress in a side panel |
 
-Built at `/admin/quests` and `/admin/quests/$id`. The board's tab, filters
-and the open player panel live in the URL (`?tab=past`, `?tab=results`,
+Built at `/admin/quests` and `/admin/quests/$id`. Past quests and a quest's
+Players tab use the filter bar (search, Year, Type, Sort; search and Status).
+The board's tab, filters and the open player panel live in the URL (`?tab=past`, `?tab=results`,
 `?player=1002`). The quest's actions (Extend, Edit and the menu) sit in the top
 bar. The four chips stay on the single quest page for now, while we decide
 what the tabs replace. The Players tab works today but loads every member
 (request 08 fixes it). Activity is Coming soon and needs request 01 (part of
 13). The per-day chart still shows accepted and finished only. The quest
 editor is unchanged.
+
+The header shows the run as a strip (filled to today, a mark each week), the
+quest ID on its own with a copy button, and who made it with their head and a
+link to their profile. "How it plays" lists each objective with its block or
+mob icon, its targets, its rules (timer, death limit, item in hand, area) and
+its rewards with item icons. Players with more than one attempt show "Try N";
+their earlier attempts are listed in the progress panel, and edits change the
+newest one.
 
 ## Daily quests
 
@@ -79,9 +91,24 @@ editor is unchanged.
 | [daily-past.jpg](daily-past.jpg) | Closed dailies with finish rates and a 30-day chart |
 | [daily-templates.jpg](daily-templates.jpg) | Templates with weight and finish rate |
 
-Finishes per hour need request 09, finisher heads request 08, the Past chart
-request 10, template finish rates request 11, "Edited by" request 12.
-Everything else works today.
+Built at `/admin/quests/daily`, with the tab in `?tab=` (`past`, `now`,
+`templates`) and Past's and Templates' search on the filter bar in `?q=`; the old `/admin/quests/daily/templates` list redirects to the
+Templates tab. The sidebar count is the coming week's days that need a fix
+(not generated, or the same template as the day before when more than one
+template is on), from
+`countDailyIssues` in `src/lib/daily-board.ts`.
+
+What waits on NexusCore:
+
+- **Finishes per hour** (request 09): shown as Coming soon on the live cards.
+- **Recent finisher heads** (request 08) and **"Edited by"** (request 12): left
+  out; edited days show "Edited" and the date.
+- **Template finish rates** (request 11): left out of the template cards.
+- **Past chart** (request 10): works today by loading each of the last 30
+  dailies' statistics; request 10 would make it one call. Past dailies don't
+  say which template they came from, so the Past list leaves it out.
+- **Yesterday's template**: the single-day endpoint has no `template_id`, so
+  yesterday's live card leaves the template line out.
 
 ## Map and pins
 
@@ -102,7 +129,20 @@ Works with today's pin endpoints. Delete needs request 03.
 | [activity-interactions.jpg](activity-interactions.jpg) | Interactions tab, live |
 | [activity-filtered.jpg](activity-filtered.jpg) | Interactions tab with filters open |
 
-Interactions works today. Highlights and Server and staff need request 13.
+Built at `/admin/activity`, opening on Interactions (`?tab=highlights` and
+`?tab=server` open the others). Interactions works today and is the first
+screen on the shared filter bar: search with the `%` wildcard (`/` to focus),
+Action and Dimension pills, and Player, Area and Time behind **+ Filter** (`F`),
+with time windows (last hour, 24 hours, 7 or 30 days) or a custom range. Every
+filter lives in the address, so a filtered view can be shared. Hovering a row
+shows funnel buttons to filter by that player, block or dimension. Rows are
+grouped by day, live every 10 seconds with Pause, and more rows load as you
+scroll. The
+controls and column headings stay pinned while the list scrolls. Blocks and
+items show their minecraft-textures icon; mobs and script events a Phosphor
+icon. Highlights
+and Server and staff show a Coming soon banner linking to request 13; the
+concept boards above are what they become.
 
 ## Not designed yet
 

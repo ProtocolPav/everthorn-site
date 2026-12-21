@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react"
 
 /** What the sidebar can show next to an item; filled in by useAdminNavBadges. */
-export type AdminNavBadge = "pendingProjects" | "questsNeedingAttention" | "serverStatus"
+export type AdminNavBadge = "pendingProjects" | "questsNeedingAttention" | "dailiesNeedingFix" | "serverStatus"
 
 export interface AdminNavItem {
     href: string
@@ -49,7 +49,7 @@ export const adminNavigation: AdminNavGroup[] = [
         label: "Quests",
         items: [
             { href: "/admin/quests", icon: ScrollIcon, label: "Quests", badge: "questsNeedingAttention" },
-            { href: "/admin/quests/daily", icon: SunIcon, label: "Daily quests" },
+            { href: "/admin/quests/daily", icon: SunIcon, label: "Daily quests", badge: "dailiesNeedingFix" },
         ],
     },
     {

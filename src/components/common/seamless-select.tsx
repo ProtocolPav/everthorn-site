@@ -66,10 +66,9 @@ export function SeamlessSelect({
                     const OptionIcon = option.icon
                     const isSelected = option.value === value
                     return (
-                        <Tooltip>
+                        <Tooltip key={option.value}>
                             <TooltipTrigger asChild>
                                 <SelectItem
-                                    key={option.value}
                                     value={option.value}
                                     disabled={option.disabled}
                                     hidden={option.hidden}

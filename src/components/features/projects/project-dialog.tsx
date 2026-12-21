@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowSquareOutIcon, CheckIcon, ClockIcon, MapTrifoldIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import {
+    ArrowSquareOutIcon,
+    CheckCircleIcon,
+    CheckIcon,
+    ClockIcon,
+    HammerIcon,
+    HandWavingIcon,
+    MapTrifoldIcon,
+    TrashIcon,
+    XIcon,
+} from "@phosphor-icons/react";
 import { formatDate } from "date-fns";
 
 import type { ProjectOut, ProjectUpdate, StatusEnum, UserOut } from "@/api/nexuscore/model";
@@ -12,16 +22,52 @@ import { DIMENSIONS, PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/proj
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
+import { SeamlessSelect, type SeamlessSelectOption } from "@/components/common/seamless-select.tsx";
 import { ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
+import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { IconTile } from "@/components/admin/item-row.tsx";
 import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
+import { projectStatusTone, toneText } from "@/components/admin/tone.ts";
 import { ProjectCover, ProjectStatusTag } from "./project-parts.tsx";
 
-const STATUS_ORDER: StatusEnum[] = ["pending", "ongoing", "completed", "abandoned"];
+const STATUS_ICON: Record<StatusEnum, React.ElementType> = {
+    pending: ClockIcon,
+    ongoing: HammerIcon,
+    completed: CheckCircleIcon,
+    abandoned: HandWavingIcon,
+};
+
+/**
+ * The select trigger's tint per status. Written out with `dark:` because the
+ * shadcn trigger sets its own dark background.
+ */
+const STATUS_TRIGGER: Record<StatusEnum, string> = {
+    pending: "bg-amber-500/10 dark:bg-amber-500/10 dark:hover:bg-amber-500/15",
+    ongoing: "bg-project-ongoing/10 dark:bg-project-ongoing/10 dark:hover:bg-project-ongoing/15",
+    completed: "bg-project-completed/10 dark:bg-project-completed/10 dark:hover:bg-project-completed/15",
+    abandoned: "bg-project-available/10 dark:bg-project-available/10 dark:hover:bg-project-available/15",
+};
+
+/** Status as a badge-like select, each in its status colour. */
+const STATUS_OPTIONS: SeamlessSelectOption[] = (["pending", "ongoing", "completed", "abandoned"] as StatusEnum[]).map((status) => ({
+    value: status,
+    label: PROJECT_STATUS_LABEL[status],
+    icon: STATUS_ICON[status],
+    iconClassName: cn("opacity-100", toneText[projectStatusTone(status)]),
+    triggerClassName: cn("border-transparent", toneText[projectStatusTone(status)], STATUS_TRIGGER[status]),
+}));
+
+/** Dimensions with the blocks the live map uses for them. */
+const DIMENSION_OPTIONS: SeamlessSelectOption[] = DIMENSIONS.map((option) => ({
+    value: option.value,
+    label: option.label,
+    renderIcon: () => <DimensionIcon dimension={option.value} className="size-3.5" />,
+    triggerClassName: "border-transparent bg-muted/50 text-foreground dark:bg-muted/50 dark:hover:bg-muted",
+}));
+
 const NO_PIN = "none";
 
 interface Draft {
@@ -212,29 +258,20 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
                         </PlayerPicker>
                     </DetailRow>
                     <DetailRow label="Status">
-                        <Tabs value={draft.status} onValueChange={(status) => setDraft({ ...draft, status: status as StatusEnum })}>
-                            <TabsList aria-label="Status" className="h-8">
-                                {STATUS_ORDER.map((status) => (
-                                    <TabsTrigger key={status} value={status} className="px-2 text-xs">
-                                        {PROJECT_STATUS_LABEL[status]}
-                                    </TabsTrigger>
-                                ))}
-                            </TabsList>
-                        </Tabs>
+                        <SeamlessSelect
+                            value={draft.status}
+                            onValueChange={(status) => setDraft({ ...draft, status: status as StatusEnum })}
+                            options={STATUS_OPTIONS}
+                            className="h-7 font-normal"
+                        />
                     </DetailRow>
                     <DetailRow label="Dimension">
-                        <Select value={draft.dimension} onValueChange={(dimension) => setDraft({ ...draft, dimension })}>
-                            <SelectTrigger size="sm" className="w-40" aria-label="Dimension">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {DIMENSIONS.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <SeamlessSelect
+                            value={draft.dimension}
+                            onValueChange={(dimension) => setDraft({ ...draft, dimension })}
+                            options={DIMENSION_OPTIONS}
+                            className="h-7 font-normal"
+                        />
                     </DetailRow>
                     <DetailRow label="Coordinates">
                         <CoordinateInput

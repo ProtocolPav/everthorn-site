@@ -75,8 +75,17 @@ function IconTile({ tone = "grey", className, ...props }: IconTileProps) {
 }
 
 /** A 40px tile with the month over the day, for things on a date. */
-function DateTile({ date, className, ...props }: { date: Date | string } & React.ComponentProps<"span">) {
+interface DateTileProps extends React.ComponentProps<"span"> {
+    date: Date | string;
+    /** What sits above the day: the month (default) or the weekday, as dailies use. */
+    top?: "month" | "weekday";
+    /** Read the date in UTC, for things keyed by UTC date like dailies. */
+    utc?: boolean;
+}
+
+function DateTile({ date, top = "month", utc = false, className, ...props }: DateTileProps) {
     const d = typeof date === "string" ? new Date(date) : date;
+    const timeZone = utc ? "UTC" : undefined;
     return (
         <span
             data-slot="date-tile"
@@ -84,9 +93,11 @@ function DateTile({ date, className, ...props }: { date: Date | string } & React
             {...props}
         >
             <span className="text-[9px] font-bold tracking-[0.1em] text-muted-foreground uppercase">
-                {d.toLocaleString("en-GB", { month: "short" })}
+                {d.toLocaleString("en-GB", top === "weekday" ? { weekday: "short", timeZone } : { month: "short", timeZone })}
             </span>
-            <span className="mt-0.5 text-base font-bold tabular-nums">{String(d.getDate()).padStart(2, "0")}</span>
+            <span className="mt-0.5 text-base font-bold tabular-nums">
+                {d.toLocaleString("en-GB", { day: "2-digit", timeZone })}
+            </span>
         </span>
     );
 }

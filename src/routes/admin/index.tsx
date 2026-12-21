@@ -11,10 +11,10 @@ import { DailyPlaytimeAreaChart } from "@/components/features/charts/daily-area-
 import { MonthlyPlaytimeBarChart } from "@/components/features/charts/monthly-bar-chart.tsx";
 import { WeeklyPlaytimeAreaChart } from "@/components/features/charts/weekly-area-chart.tsx";
 import ServerOverview from "@/components/features/geode-panel/server-overview.tsx";
-import { ActiveQuestsCard } from "@/components/features/overview/active-quests-card.tsx";
-import { ComingUpCard } from "@/components/features/overview/coming-up-card.tsx";
-import { ProjectsCard } from "@/components/features/overview/projects-card.tsx";
-import { RecentPlayersCard } from "@/components/features/overview/recent-players-card.tsx";
+import { ActiveQuestsCard } from "@/components/features/quests/overview/active-quests-card.tsx";
+import { ComingUpCard } from "@/components/features/quests/overview/coming-up-card.tsx";
+import { ProjectsCard } from "@/components/features/projects/overview/projects-card.tsx";
+import { RecentPlayersCard } from "@/components/features/players/overview/recent-players-card.tsx";
 
 export const Route = createFileRoute('/admin/')({
     staticData: {

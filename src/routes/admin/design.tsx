@@ -31,6 +31,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
+import { DimensionName } from "@/components/admin/dimension.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {
@@ -345,6 +346,12 @@ function ControlsSection() {
                         <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
                             <Button size="sm" variant="outline" disabled>Decline</Button>
                         </ComingSoonTooltip>
+                    </div>
+                    <Label>Dimensions, with the map's blocks</Label>
+                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <DimensionName dimension="minecraft:overworld" />
+                        <DimensionName dimension="minecraft:nether" />
+                        <DimensionName dimension="minecraft:the_end" />
                     </div>
                 </div>
             </div>

@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils.ts";
 interface FilterOption<T extends string> {
     value: T;
     label: string;
+    /** Shown before the label, in the menu and on the button. */
+    icon?: React.ReactNode;
     /** Shown on the right of the menu item, e.g. a count. */
     hint?: React.ReactNode;
 }
@@ -36,6 +38,7 @@ function FilterMenu<T extends string>({ label, value, options, onChange, badge, 
             <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" data-slot="filter-menu" className={cn("gap-1.5 font-normal", className)}>
                     <span className="text-muted-foreground">{label}:</span>
+                    {current?.icon}
                     <span className="font-bold">{current?.label ?? value}</span>
                     {badge}
                     <CaretDownIcon className="size-3 text-muted-foreground" weight="bold" />
@@ -45,7 +48,10 @@ function FilterMenu<T extends string>({ label, value, options, onChange, badge, 
                 <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
                     {options.map((option) => (
                         <DropdownMenuRadioItem key={option.value} value={option.value} className="justify-between gap-6">
-                            {option.label}
+                            <span className="flex items-center gap-2">
+                                {option.icon}
+                                {option.label}
+                            </span>
                             {option.hint !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{option.hint}</span>}
                         </DropdownMenuRadioItem>
                     ))}

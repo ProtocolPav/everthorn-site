@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx'
 import { FilterMenu } from '@/components/common/filter-menu.tsx'
 import { ComingSoonBanner, ComingSoonTooltip } from '@/components/admin/coming-soon.tsx'
+import { DimensionIcon } from '@/components/admin/dimension.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'
 import { InfoTabs, TabLine, TabSegments, TabStacked } from '@/components/admin/info-tabs.tsx'
 import { appliedAgo, OpenProjectLink, ProjectListRow, ProjectTile } from '@/components/features/projects/project-parts.tsx'
@@ -319,7 +320,10 @@ function ProjectList({ projects, counts, loading, search, setSearch }: ProjectLi
                         label="Dimension"
                         value={search.dimension ?? 'any'}
                         onChange={(value) => setSearch({ dimension: value === 'any' ? undefined : value, shown: undefined })}
-                        options={[{ value: 'any', label: 'Any' }, ...DIMENSIONS.map((option) => ({ value: option.value, label: option.label }))]}
+                        options={[
+                            { value: 'any', label: 'Any' },
+                            ...DIMENSIONS.map((option) => ({ value: option.value, label: option.label, icon: <DimensionIcon dimension={option.value} /> })),
+                        ]}
                     />
                     <FilterMenu
                         label="Sort"

@@ -3,8 +3,9 @@ import { formatDate, formatDistanceToNowStrict } from "date-fns";
 
 import type { ProjectOut } from "@/api/nexuscore/model";
 import { cn } from "@/lib/utils.ts";
-import { dimensionLabel, formatCoordinates, projectCoverStyle, projectDate, projectStatusLabel } from "@/lib/projects.ts";
+import { formatCoordinates, projectCoverStyle, projectDate, projectStatusLabel } from "@/lib/projects.ts";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
+import { DimensionName } from "@/components/admin/dimension.tsx";
 import { ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
@@ -89,7 +90,7 @@ function ProjectTile({ project }: { project: ProjectOut }) {
                 </div>
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-border/50 px-1.5 pt-1.5 text-xs">
-                <span className="text-muted-foreground">{dimensionLabel(project.dimension)}</span>
+                <DimensionName dimension={project.dimension} className="text-muted-foreground" />
                 <ProjectCoordinates coordinates={project.coordinates} />
             </div>
         </article>
@@ -127,7 +128,7 @@ function ProjectListRow({ project, when, actions, showStatus = true }: ProjectLi
                 <PlayerName player={owner} className="text-foreground" />
                 <span>{date}</span>
                 <span aria-hidden="true">·</span>
-                <span>{dimensionLabel(project.dimension)}</span>
+                <DimensionName dimension={project.dimension} />
                 <span aria-hidden="true">·</span>
                 <ProjectCoordinates coordinates={project.coordinates} className="text-muted-foreground" />
             </div>

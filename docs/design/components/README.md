@@ -51,7 +51,8 @@ each new part there too.
 | Toast | `toast.tsx` | Built | On Sonner. `adminToast`: icon, what happened, one line, Undo or one action |
 | Pill tabs | `ui/tabs.tsx` | Built | shadcn `Tabs` with `TabsList` and `TabsTrigger` as they are, no wrapper. Put a count in a muted `span` inside the trigger |
 | Range tabs | `range-tabs.tsx` | Built | Pill tabs for how far back a chart looks, in a card header. Ranges the API can't serve yet stay greyed out with a "Coming soon" tooltip |
-| Filter menu | `common/filter-menu.tsx` | Built | "Role: All ▾" on shadcn `DropdownMenu` |
+| Filter bar | `filter-bar.tsx` | Built | `FilterBar`, `FilterSearch`, `FilterOptionsPill`, `FilterPill`, `AddFilterButton`, `ClearFiltersButton`, `FilterThisButton`; pills on shadcn `Popover` and `Command`. Rules in [admin.md](../admin.md#filter-bar). On the Activity log; other screens move over one at a time |
+| Filter menu | `common/filter-menu.tsx` | Built | "Role: All ▾" on shadcn `DropdownMenu`. Older screens; the filter bar replaces it as they move over |
 | Search | `ui/input-group.tsx` | Built | shadcn `InputGroup` with a magnifying glass addon |
 | Progress | `ui/progress.tsx` | Built | shadcn `Progress`; colour it with `toneProgress` |
 | Confirm dialog | `common/confirm-dialog.tsx` | Built | On shadcn `AlertDialog`. Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |

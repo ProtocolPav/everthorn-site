@@ -172,6 +172,7 @@ restyled with classes, so behaviour and accessibility come from shadcn.
   a grey track with the selected pill raised; optional counts. For filters
   and ranges inside a card.
 - **Info tabs:** see below.
+- **Filter bar:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
 - **Live feed row, session divider, Live tag.**
 - **Map parts:** pin markers, project and player markers, clusters, glass
@@ -283,3 +284,36 @@ Don't:
 - Mark patrons with a tag, a coloured name or a tinted row.
 - Make statuses into tabs, or repeat tab counts in stat chips.
 - Colour map pins by type.
+
+## Filter bar
+
+How a list is searched and filtered (`src/components/admin/filter-bar.tsx`,
+first used on the Activity log's Interactions tab). Screens move over to it
+one at a time; until then they keep their own search and menus.
+
+- **Layout:** search on the left, then one pill per filter, then **+ Filter**.
+  On the right: Clear all (only when something is set), the result count,
+  sort, Live and Refresh. It stays pinned above a long list.
+- **Search:** `FilterSearch`. `/` focuses it, Esc clears it, a spinner
+  replaces the magnifier while results load, and Backspace in an empty box
+  removes the last filter.
+- **Pills:** the pill is the control and the record of what's set, so there
+  is no separate row of chips. Unset, it shows the field in grey with a dashed
+  edge ("Dimension ▾"). Set, it fills and reads like a phrase ("Action · Mine,
+  Place"), past two values a count, with × to remove it.
+  - `FilterOptionsPill` for lists: several values by default, `single` for
+    one, a search box past 7 options.
+  - `FilterPill` with its own editor for anything else: players (the player
+    picker), an area (two corners, applied together), time (quick windows
+    first, then a custom range).
+- **Which pills show:** the 2–3 filters used most are always on the bar. The
+  rest wait behind + Filter (or `F`) and stay on the bar once set; an added
+  pill closed without a value goes back.
+- **From the data:** `FilterThisButton` puts a funnel beside a value in a
+  row, shown on hover, to filter by that value.
+- **URL:** filters live in the page's search params, short and without
+  empties, so refresh, Back and shared links keep them.
+- **No results:** say so and list the set filters as buttons that remove one
+  each.
+- **Not yet:** "is not" operators (NexusCore can't exclude) and typed syntax
+  like `action:place`; the pill is built so both can be added.

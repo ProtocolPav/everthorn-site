@@ -126,10 +126,14 @@ Works with today's pin endpoints. Delete needs request 03.
 | [activity-filtered.jpg](activity-filtered.jpg) | Interactions tab with filters open |
 
 Built at `/admin/activity`, opening on Interactions (`?tab=highlights` and
-`?tab=server` open the others). Interactions works today: search with the `%`
-wildcard, action and dimension menus, More filters for players, an area
-between two corners and a time window, removable filter chips, rows grouped by
-day, live every 10 seconds with Pause, and more rows as you scroll. The
+`?tab=server` open the others). Interactions works today and is the first
+screen on the shared filter bar: search with the `%` wildcard (`/` to focus),
+Action and Dimension pills, and Player, Area and Time behind **+ Filter** (`F`),
+with time windows (last hour, 24 hours, 7 or 30 days) or a custom range. Every
+filter lives in the address, so a filtered view can be shared. Hovering a row
+shows funnel buttons to filter by that player, block or dimension. Rows are
+grouped by day, live every 10 seconds with Pause, and more rows load as you
+scroll. The
 controls and column headings stay pinned while the list scrolls. Blocks and
 items show their minecraft-textures icon; mobs and script events a Phosphor
 icon. Highlights

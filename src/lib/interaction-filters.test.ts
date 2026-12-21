@@ -5,7 +5,9 @@ import {
     dayHeading,
     groupByDay,
     hasInteractionFilters,
+    filtersFromSearch,
     parseCorner,
+    searchFromFilters,
     toInteractionParams,
 } from "./interaction-filters.ts";
 
@@ -67,5 +69,48 @@ describe("day grouping", () => {
             { time: new Date(2026, 11, 19, 21, 0).toISOString() },
         ]);
         expect(groups.map((group) => group.items.length)).toEqual([2, 1]);
+    });
+});
+
+describe("time presets", () => {
+    it("count back from now and win over a custom window", () => {
+        const now = Date.UTC(2026, 11, 21, 12, 0);
+        const params = toInteractionParams({ ...EMPTY_INTERACTION_FILTERS, since: "1h", after: "2020-01-01T00:00:00.000Z" }, 40, now);
+        expect(params.time_start).toBe("2026-12-21T11:00:00.000Z");
+        expect(params.time_end).toBeUndefined();
+    });
+});
+
+describe("URL round trip", () => {
+    it("keeps every filter and leaves out empty ones", () => {
+        const filters = {
+            ...EMPTY_INTERACTION_FILTERS,
+            search: "%planks",
+            types: ["place" as const, "mine" as const],
+            dimensions: ["minecraft:nether"],
+            thornyIds: [1121, 1042],
+            from: ["-900", "60", "1400"] as [string, string, string],
+            to: ["-860", "80", "1450"] as [string, string, string],
+            since: "24h" as const,
+        };
+        const search = searchFromFilters(filters);
+        expect(search).toEqual({
+            q: "%planks",
+            action: ["place", "mine"],
+            dim: ["minecraft:nether"],
+            player: [1121, 1042],
+            from: "-900,60,1400",
+            to: "-860,80,1450",
+            since: "24h",
+            after: undefined,
+            before: undefined,
+        });
+        expect(filtersFromSearch(search)).toEqual(filters);
+        expect(Object.values(searchFromFilters(EMPTY_INTERACTION_FILTERS)).every((value) => value === undefined)).toBe(true);
+    });
+
+    it("drops values it doesn't know", () => {
+        expect(filtersFromSearch({ action: ["fly" as never, "die"], since: "1y" as never }).types).toEqual(["die"]);
+        expect(filtersFromSearch({ since: "1y" as never }).since).toBe("");
     });
 });

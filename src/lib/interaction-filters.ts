@@ -13,9 +13,25 @@ export interface InteractionFilters {
     from: [string, string, string];
     /** The other corner. */
     to: [string, string, string];
-    /** ISO times. */
+    /** A window back from now; when set, `after` and `before` are ignored. */
+    since: TimePreset | "";
+    /** ISO times, for a custom window. */
     after: string;
     before: string;
+}
+
+/** Quick time windows, counted back from when the filter is applied. */
+export const TIME_PRESETS = {
+    "1h": { label: "Last hour", ms: 3_600_000 },
+    "24h": { label: "Last 24 hours", ms: 86_400_000 },
+    "7d": { label: "Last 7 days", ms: 7 * 86_400_000 },
+    "30d": { label: "Last 30 days", ms: 30 * 86_400_000 },
+} as const;
+
+export type TimePreset = keyof typeof TIME_PRESETS;
+
+export function isTimePreset(value: unknown): value is TimePreset {
+    return typeof value === "string" && value in TIME_PRESETS;
 }
 
 export const EMPTY_INTERACTION_FILTERS: InteractionFilters = {
@@ -25,6 +41,7 @@ export const EMPTY_INTERACTION_FILTERS: InteractionFilters = {
     thornyIds: [],
     from: ["", "", ""],
     to: ["", "", ""],
+    since: "",
     after: "",
     before: "",
 };
@@ -37,7 +54,11 @@ export function parseCorner(corner: [string, string, string]): [number, number, 
 }
 
 /** The request params for a set of filters. Leaves out anything empty. */
-export function toInteractionParams(filters: InteractionFilters, pageSize: number): ListInteractionsV1GuildsMeInteractionsGetParams {
+export function toInteractionParams(
+    filters: InteractionFilters,
+    pageSize: number,
+    now: number = Date.now(),
+): ListInteractionsV1GuildsMeInteractionsGetParams {
     const from = parseCorner(filters.from);
     const to = parseCorner(filters.to);
     const search = filters.search.trim();
@@ -49,8 +70,12 @@ export function toInteractionParams(filters: InteractionFilters, pageSize: numbe
         ...(filters.thornyIds.length > 0 && { thorny_ids: filters.thornyIds }),
         // The API wants both corners, or neither.
         ...(from && to && { coordinates: from, coordinates_end: to }),
-        ...(filters.after && { time_start: filters.after }),
-        ...(filters.before && { time_end: filters.before }),
+        ...(filters.since
+            ? { time_start: new Date(now - TIME_PRESETS[filters.since].ms).toISOString() }
+            : {
+                  ...(filters.after && { time_start: filters.after }),
+                  ...(filters.before && { time_end: filters.before }),
+              }),
     };
 }
 
@@ -59,7 +84,7 @@ export function countMoreFilters(filters: InteractionFilters): number {
     return (
         (filters.thornyIds.length > 0 ? 1 : 0) +
         (parseCorner(filters.from) && parseCorner(filters.to) ? 1 : 0) +
-        (filters.after || filters.before ? 1 : 0)
+        (filters.since || filters.after || filters.before ? 1 : 0)
     );
 }
 
@@ -93,4 +118,58 @@ export function groupByDay<T extends { time: string }>(newestFirst: T[]): { key:
         else groups.push({ key, date, items: [item] });
     }
     return groups;
+}
+
+/* ---- URL ---------------------------------------------------------------- */
+
+/** The filters as short search params, leaving out anything empty, so a filtered view can be shared. */
+export interface InteractionSearch {
+    q?: string;
+    action?: InteractionType[];
+    dim?: string[];
+    player?: number[];
+    from?: string;
+    to?: string;
+    since?: TimePreset;
+    after?: string;
+    before?: string;
+}
+
+const TYPES: InteractionType[] = ["kill", "mine", "place", "use", "die", "scriptevent"];
+
+function corner(value: string | undefined): [string, string, string] {
+    const parts = (value ?? "").split(",");
+    return parts.length === 3 ? [parts[0], parts[1], parts[2]] : ["", "", ""];
+}
+
+export function filtersFromSearch(search: InteractionSearch): InteractionFilters {
+    return {
+        search: search.q ?? "",
+        types: (search.action ?? []).filter((type) => TYPES.includes(type)),
+        dimensions: search.dim ?? [],
+        thornyIds: (search.player ?? []).filter(Number.isFinite),
+        from: corner(search.from),
+        to: corner(search.to),
+        since: isTimePreset(search.since) ? search.since : "",
+        after: search.after ?? "",
+        before: search.before ?? "",
+    };
+}
+
+export function searchFromFilters(filters: InteractionFilters): InteractionSearch {
+    const from = parseCorner(filters.from);
+    const to = parseCorner(filters.to);
+    const search = filters.search.trim();
+    return {
+        q: search || undefined,
+        action: filters.types.length > 0 ? filters.types : undefined,
+        dim: filters.dimensions.length > 0 ? filters.dimensions : undefined,
+        player: filters.thornyIds.length > 0 ? filters.thornyIds : undefined,
+        // Half an area isn't a filter; it stays in the editor until both corners are set.
+        from: from && to ? from.join(",") : undefined,
+        to: from && to ? to.join(",") : undefined,
+        since: filters.since || undefined,
+        after: !filters.since && filters.after ? filters.after : undefined,
+        before: !filters.since && filters.before ? filters.before : undefined,
+    };
 }

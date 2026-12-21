@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { comparePeriods, withWeekStarts } from "@/lib/playtime.ts";
+import { comparePeriods, withWeekStarts } from "@/components/features/charts/lib/playtime.ts";
 
 const week = (n: number, total: number) => ({ week: n, total, unique_players: 1, total_sessions: 1, average_playtime_per_session: null });
 

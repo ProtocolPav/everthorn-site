@@ -17,7 +17,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import type { InteractionOut, OnlineMember, UserOut } from "@/api/nexuscore/model";
 import { useListInteractionsV1GuildsMeInteractionsGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
-import { groupInteractions } from "@/lib/activity.ts";
+import { groupInteractions } from "@/components/features/players/lib/activity.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";

@@ -4,7 +4,7 @@ import { formatDate } from "date-fns";
 
 import type { GuildDailyPlaytime, GuildMonthlyPlaytime, GuildPlaytimeAnalysis } from "@/api/nexuscore/model";
 import { formatPlaytime } from "@/lib/format.ts";
-import { comparePeriods } from "@/lib/playtime.ts";
+import { comparePeriods } from "@/components/features/charts/lib/playtime.ts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { RangeTabs, type RangeOption } from "@/components/admin/range-tabs.tsx";

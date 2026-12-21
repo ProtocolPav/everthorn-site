@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { InteractionOut } from "@/api/nexuscore/model";
-import { groupInteractions } from "@/lib/activity.ts";
+import { groupInteractions } from "@/components/features/players/lib/activity.ts";
 
 let id = 0;
 const at = (secondsAgo: number, type: InteractionOut["type"], reference: string): InteractionOut => ({

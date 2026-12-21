@@ -28,7 +28,7 @@ import {
     dedupeInteractions,
     toInteractionParams,
     type InteractionFilters,
-} from "@/lib/interaction-filters.ts";
+} from "@/components/features/activity/lib/interaction-filters.ts";
 
 const PAGE_SIZE = 40;
 /** A row from the last two minutes gets the lighter background and a green dot. */

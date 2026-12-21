@@ -16,7 +16,7 @@ import { formatDate } from "date-fns";
 import type { ProjectOut, ProjectUpdate, StatusEnum, UserOut } from "@/api/nexuscore/model";
 import { useGetGuildV1GuildsMeGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
-import { useProjectActions } from "@/hooks/use-project-actions.ts";
+import { useProjectActions } from "@/components/features/projects/hooks/use-project-actions.ts";
 import { cn } from "@/lib/utils.ts";
 import { DIMENSIONS, PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
 import { Button } from "@/components/ui/button.tsx";

@@ -6,7 +6,7 @@ import { ComingSoonBanner } from '@/components/admin/coming-soon.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'
 import { InfoTabs, TabLine } from '@/components/admin/info-tabs.tsx'
 import { InteractionsLog } from '@/components/features/activity/interactions-log.tsx'
-import { filtersFromSearch, searchFromFilters } from '@/lib/interaction-filters.ts'
+import { filtersFromSearch, searchFromFilters } from '@/components/features/activity/lib/interaction-filters.ts'
 
 // .catch() everywhere, so stale or hand-edited URLs fall back to "no filter" instead of erroring.
 const activitySearchSchema = z.object({

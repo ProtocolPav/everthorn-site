@@ -8,7 +8,7 @@ import {
 } from '@/api/nexuscore/users/users.ts'
 import { useOnlinePlayers } from '@/hooks/use-players.ts'
 import { formatPlaytime } from '@/lib/format.ts'
-import { formatMemberFor } from '@/lib/players.ts'
+import { formatMemberFor } from '@/components/features/players/lib/players.ts'
 import { NugIcon } from '@/components/common/nug-icon.tsx'
 import { StatChip } from '@/components/admin/stat-chip.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'

@@ -14,7 +14,7 @@ import { Tag } from "@/components/admin/tag.tsx";
 import { FilterThisButton } from "@/components/admin/filter-bar.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
 import { dimensionLabel } from "@/lib/projects.ts";
-import { KNOWN_DIMENSIONS } from "@/lib/interaction-filters.ts";
+import { KNOWN_DIMENSIONS } from "@/components/features/activity/lib/interaction-filters.ts";
 import { cn } from "@/lib/utils.ts";
 
 /** Each action's tag. Grey for the everyday ones; only deaths and script events stand out. */

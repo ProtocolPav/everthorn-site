@@ -29,7 +29,7 @@ import {
     type InteractionFilters,
     type InteractionType,
     type TimePreset,
-} from "@/lib/interaction-filters.ts";
+} from "@/components/features/activity/lib/interaction-filters.ts";
 import { cn } from "@/lib/utils.ts";
 
 const DIMENSIONS = [

@@ -50,7 +50,7 @@ const PAGE_SIZE = 20;
 /** Same columns as Now and next, so the two tables line up. */
 /** Four columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(10rem,1.2fr)_4.5rem] @4xl:gap-4";
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_10rem_4.5rem] @4xl:gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
     { value: "all", label: "All types" },

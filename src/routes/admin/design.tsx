@@ -29,7 +29,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { RangeTabs } from "@/components/admin/range-tabs.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
-import { ComingSoonBanner, ComingSoonTag } from "@/components/admin/coming-soon.tsx";
+import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
+import { CopyButton } from "@/components/admin/copy-button.tsx";
+import { DimensionName } from "@/components/admin/dimension.tsx";
+import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {
@@ -43,11 +46,13 @@ import {
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerHead, type PlayerHeadSize } from "@/components/admin/player-head.tsx";
 import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/player-row.tsx";
+import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { StatChip } from "@/components/admin/stat-chip.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
 import { adminToast } from "@/components/admin/toast.tsx";
 import { toneProgress } from "@/components/admin/tone.ts";
+import { SplitBar } from "@/components/admin/split-bar.tsx";
 
 export const Route = createFileRoute("/admin/design")({
     staticData: {
@@ -193,9 +198,9 @@ function DataSection() {
 
             <Label>Tags</Label>
             <div className="flex flex-wrap gap-1.5 px-1">
-                <Tag tone="sky">Ongoing</Tag>
-                <Tag tone="green">Completed</Tag>
-                <Tag tone="violet">Available</Tag>
+                <Tag tone="project-ongoing">Ongoing</Tag>
+                <Tag tone="project-completed">Completed</Tag>
+                <Tag tone="project-available">Available</Tag>
                 <Tag tone="amber">Pending</Tag>
                 <Tag>Declined</Tag>
                 <span className="w-4" />
@@ -208,6 +213,23 @@ function DataSection() {
                 <Tag tone="green" dot>Online</Tag>
                 <Tag tone="amber">Waiting on you</Tag>
                 <Tag tone="red">Failed</Tag>
+            </div>
+
+            <Label>Split bar</Label>
+            <div className="flex max-w-64 flex-col gap-1.5 rounded-xl bg-row p-3">
+                <span className="flex justify-between text-xs tabular-nums">
+                    <span>30 <span className="text-muted-foreground">accepted</span></span>
+                    <span className="text-muted-foreground"><span className="text-foreground">40%</span> done</span>
+                </span>
+                <SplitBar
+                    label="30 accepted"
+                    parts={[
+                        { value: 12, tone: "green", label: "Finished" },
+                        { value: 9, tone: "sky", label: "Playing" },
+                        { value: 5, tone: "grey", label: "Not started" },
+                        { value: 4, tone: "red", label: "Failed or dropped" },
+                    ]}
+                />
             </div>
 
             <Label>Item rows</Label>
@@ -223,7 +245,7 @@ function DataSection() {
                         <Progress
                             value={39}
                             aria-label="12 of 31 finished"
-                            className={cn("mt-1.5 h-1 max-w-64 bg-muted", toneProgress.violet)}
+                            className={cn("mt-1.5 h-1 max-w-64 bg-track", toneProgress.violet)}
                         />
                     </ItemRow>
                     <ItemRow
@@ -331,6 +353,30 @@ function ControlsSection() {
                         <ProblemNote problem="No rewards set" fix="Add rewards" />
                         <ProblemNote problem="No description · shows blank on the public map" />
                     </div>
+                    <Label>Copy, pick a player, not ready yet</Label>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-row py-0.5 pr-0.5 pl-2 font-mono text-xs">
+                            1204, 64, -332
+                            <CopyButton value="1204 64 -332" label="Coordinates" />
+                        </span>
+                        <PlayerPicker onSelect={(user) => adminToast({ title: `Picked ${user.whitelist ?? user.username}` })}>
+                            <Button size="sm" variant="outline">Change owner</Button>
+                        </PlayerPicker>
+                        <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
+                            <Button size="sm" variant="outline" disabled>Decline</Button>
+                        </ComingSoonTooltip>
+                    </div>
+                    <Label>Nugs</Label>
+                    <div className="flex items-center gap-4 text-sm tabular-nums">
+                        <span className="inline-flex items-center gap-1.5"><NugIcon className="h-3.5" />1,240</span>
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold"><NugIcon className="h-5" />550</span>
+                    </div>
+                    <Label>Dimensions, with the map's blocks</Label>
+                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <DimensionName dimension="minecraft:overworld" />
+                        <DimensionName dimension="minecraft:nether" />
+                        <DimensionName dimension="minecraft:the_end" />
+                    </div>
                 </div>
             </div>
         </AdminCard>
@@ -409,9 +455,9 @@ function InfoTabsSection() {
                             indicator: (
                                 <TabStacked
                                     parts={[
-                                        { value: 24, tone: "sky", label: "Ongoing" },
-                                        { value: 7, tone: "violet", label: "Available" },
-                                        { value: 61, tone: "green", label: "Completed" },
+                                        { value: 24, tone: "project-ongoing", label: "Ongoing" },
+                                        { value: 7, tone: "project-available", label: "Available" },
+                                        { value: 61, tone: "project-completed", label: "Completed" },
                                     ]}
                                 />
                             ),

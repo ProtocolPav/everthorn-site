@@ -1,9 +1,6 @@
-import { CopyIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
-
 import type { UserOut } from "@/api/nexuscore/model";
-import { Button } from "@/components/ui/button.tsx";
 import { AdminCard } from "@/components/admin/card.tsx";
+import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { playerFromUser } from "@/components/admin/player-row.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
@@ -11,11 +8,6 @@ import { RoleTag, Tag } from "@/components/admin/tag.tsx";
 /** Name, tags, @gamertag, ThornyID and slogan. Dates live in the chips and Account. */
 export function PlayerHeader({ user, online }: { user: UserOut; online: boolean }) {
     const player = playerFromUser(user);
-
-    async function copyThornyId() {
-        await navigator.clipboard.writeText(String(user.thorny_id));
-        toast.success("ThornyID copied");
-    }
 
     return (
         <AdminCard className="flex-row items-center gap-4 p-4">
@@ -36,9 +28,7 @@ export function PlayerHeader({ user, online }: { user: UserOut; online: boolean 
                     <span className="inline-flex items-center gap-1 rounded-md bg-row py-0.5 pr-0.5 pl-2">
                         ThornyID
                         <span className="font-mono text-foreground">{user.thorny_id}</span>
-                        <Button variant="ghost" size="icon-sm" className="size-5" onClick={copyThornyId} aria-label="Copy ThornyID">
-                            <CopyIcon className="size-3" />
-                        </Button>
+                        <CopyButton value={String(user.thorny_id)} label="ThornyID" className="size-5" />
                     </span>
                 </div>
                 {user.profile?.slogan && <p className="text-sm text-muted-foreground italic">“{user.profile.slogan}”</p>}

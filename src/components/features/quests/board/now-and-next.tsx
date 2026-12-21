@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { formatDate } from "date-fns";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarIcon, ClockIcon, CopyIcon, DotsThreeIcon, PencilSimpleIcon, PlayIcon, StopCircleIcon, UsersIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -11,8 +11,10 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
-import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { ProblemNote } from "@/components/admin/problem-note.tsx";
+import { rowClasses } from "@/components/admin/item-row.tsx";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
@@ -22,28 +24,25 @@ import {
     getQuestFlags,
     getPlayingCount,
     getTimelineBar,
-    getTimelineTicks,
-    getTimelineToday,
+    getTimelineWeeks,
+    getTimelineWindow,
     pluralDays,
     type QuestFlag,
+    type TimelineWeek,
+    type TimelineWindow,
 } from "@/lib/quest-board.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import { cn } from "@/lib/utils.ts";
-import { FIX_LINK } from "@/components/features/quests/quest-styles.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
-
-export type NowAndNextFilter = "all" | "attention" | "live" | "scheduled";
 
 interface NowAndNextProps {
     /** Live and scheduled quests. */
     quests: QuestOut[];
     statsById: Map<number, QuestStatisticsOut>;
-    filter: NowAndNextFilter;
-    onFilterChange: (filter: NowAndNextFilter) => void;
+    /** The stretch of time the timeline covers; long enough for the last scheduled quest. */
+    timeline: TimelineWindow;
     /** Extra rows after the quests, e.g. the schedule gap. */
     footer?: React.ReactNode;
-    /** Problems shown in the footer rather than on a quest, e.g. a schedule gap. They count toward Needs attention. */
-    extraAttention?: number;
 }
 
 /**
@@ -52,7 +51,7 @@ interface NowAndNextProps {
  * the full width. Cells place themselves with @max-4xl:, the card's own width.
  */
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_10rem_4.5rem] @4xl:gap-4";
 
 function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     return [...quests].sort((a, b) => {
@@ -65,43 +64,63 @@ function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     });
 }
 
-function FlagLine({ flag, children }: { flag: QuestFlag; children: React.ReactNode }) {
+/** The stretch of time every row's timeline covers, set by Now and next. */
+const TimelineContext = createContext<TimelineWindow>(getTimelineWindow());
+
+/**
+ * The board timeline's track: the empty bar, a faint mark each week, and a
+ * brighter one for today. The marks sit on top of the bars and overhang the
+ * track, so the weeks read across a quest's bar too.
+ */
+function TimelineTrack({ className, children, ...props }: React.ComponentProps<"div">) {
+    const timeline = useContext(TimelineContext);
+    const weeks = getTimelineWeeks(timeline);
+    // About a dozen marks at most, so a long timeline doesn't turn into a comb.
+    const step = Math.ceil((weeks.length - 1) / 12);
     return (
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span
-                className={cn(
-                    "rounded px-1.5 py-px text-[11px] font-semibold",
-                    flag.kind === "bad"
-                        ? "bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-500/40 dark:text-rose-300"
-                        : "bg-amber-500/10 text-amber-800 dark:text-amber-300",
-                )}
-            >
-                {flag.text}
-            </span>
+        <div data-slot="timeline-track" role="img" className={cn("relative h-1.5 rounded-full bg-track", className)} {...props}>
             {children}
-        </span>
+            {weeks.map((week, index) =>
+                index === 0 || index === weeks.length - 1 || (index - 1) % step !== 0 ? null : (
+                    <span
+                        key={week.position}
+                        aria-hidden="true"
+                        className={cn(
+                            "absolute -inset-y-1 w-px -translate-x-1/2 rounded-full",
+                            index === 1 ? "-inset-y-1.5 w-0.5 bg-foreground/60" : "bg-foreground/20",
+                        )}
+                        style={{ left: `${week.position * 100}%` }}
+                    />
+                ),
+            )}
+        </div>
     );
+}
+
+/** Which weeks get a date above the timeline: today, then evenly spaced, about seven in all. */
+function labelledWeeks(weeks: TimelineWeek[]): { week: TimelineWeek; index: number }[] {
+    const step = Math.ceil((weeks.length - 1) / 7);
+    return weeks
+        .map((week, index) => ({ week, index }))
+        .filter(({ index }) => (index === 0 ? step === 1 : (index - 1) % step === 0));
 }
 
 function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatisticsOut }) {
     const { openEditor } = useQuestEditor();
+    const navigate = useNavigate();
     const { extend, expireNow, startNow } = useQuestActions(quest);
     const [confirm, setConfirm] = useState<"end" | "start" | null>(null);
 
     const id = `${quest.quest_id}`;
     const live = getQuestLifecycle(quest) === "active";
     const flags = getQuestFlags(quest, stats);
-    const bar = getTimelineBar(quest);
+    const bar = getTimelineBar(quest, useContext(TimelineContext));
     const start = new Date(quest.start_time);
     const end = new Date(quest.end_time);
 
     const daysLeft = Math.max(daysFromNow(end), 1);
     const status = live ? `${pluralDays(daysLeft)} left` : `Opens in ${pluralDays(Math.max(daysFromNow(start), 1))}`;
-    const statusTone = live
-        ? daysLeft <= ENDING_SOON_DAYS
-            ? "text-rose-700 dark:text-rose-300"
-            : "text-foreground"
-        : "text-amber-800 dark:text-amber-300";
+    const statusTone = live ? (daysLeft <= ENDING_SOON_DAYS ? "text-red-500" : "text-foreground") : "text-muted-foreground";
     const finishRate = stats && stats.total_accepts > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     function rerun() {
@@ -110,44 +129,37 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
     function fix(flag: QuestFlag) {
         if (flag.fix === "extend") extend();
+        else if (flag.fix === "results") navigate({ to: "/admin/quests/$id", params: { id }, search: { tab: "results" } });
         else openEditor({ kind: "edit", questId: quest.quest_id });
     }
 
     return (
-        <div data-slot="now-and-next-row" className="border-b last:border-b-0">
-            <div className={cn(ROW_GRID, "min-h-[3.25rem] px-4 py-2.5 transition-colors hover:bg-muted/30")}>
+        <div data-slot="now-and-next-row">
+            <div className={cn(ROW_GRID, rowClasses(live), "min-h-14 py-2.5")}>
                 <div className="flex min-w-0 flex-col gap-0.5 @max-4xl:col-start-1 @max-4xl:row-start-1">
                     <Link
                         to="/admin/quests/$id"
                         params={{ id }}
-                        className="w-fit max-w-full truncate text-sm font-semibold hover:underline underline-offset-4"
+                        className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:underline"
                     >
                         {quest.title}
                     </Link>
                     <span className="flex min-w-0 items-center gap-2 text-xs">
-                        <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
-                        <span className={cn("shrink-0 font-semibold", statusTone)}>{status}</span>
+                        <QuestTypeTag type={quest.quest_type} />
+                        <span className={cn("shrink-0", statusTone)}>{status}</span>
                         <span className="truncate tabular-nums text-muted-foreground">
                             {formatDate(start, "MMM d")} – {formatDate(end, "MMM d")}
                         </span>
                     </span>
                     {flags.map((flag) => (
-                        <FlagLine key={flag.text} flag={flag}>
-                            {flag.fix === "results" ? (
-                                <Link
-                                    to="/admin/quests/$id"
-                                    params={{ id }}
-                                    search={{ tab: "results" }}
-                                    className={FIX_LINK}
-                                >
-                                    {flag.fixLabel}
-                                </Link>
-                            ) : (
-                                <button type="button" className={FIX_LINK} onClick={() => fix(flag)}>
-                                    {flag.fixLabel}
-                                </button>
-                            )}
-                        </FlagLine>
+                        <ProblemNote
+                            key={flag.text}
+                            tone={flag.kind === "bad" ? "red" : "amber"}
+                            problem={flag.text}
+                            fix={flag.fixLabel}
+                            onFix={() => fix(flag)}
+                            className="mt-1"
+                        />
                     ))}
                     {/* The Playing and Finished columns don't fit in a narrow card. */}
                     <span className="text-xs tabular-nums text-muted-foreground @4xl:hidden">
@@ -156,41 +168,26 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     </span>
                 </div>
 
-                <div
-                    className="relative h-[18px] rounded-[6px] bg-muted/60 @max-4xl:col-span-2 @max-4xl:row-start-2"
-                    role="img"
+                <TimelineTrack
+                    className="@max-4xl:col-span-2 @max-4xl:row-start-2"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
                 >
-                    <span
-                        aria-hidden="true"
-                        className="absolute -inset-y-1 w-0.5 bg-foreground/40"
-                        style={{ left: `${getTimelineToday() * 100}%` }}
-                    />
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-[3px] rounded-[3px]", live ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400")}
+                            className={cn("absolute inset-y-0 rounded-full", live ? "bg-foreground/85" : "bg-muted-foreground/50")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}
-                </div>
+                </TimelineTrack>
 
-                <span className="text-right text-sm font-semibold tabular-nums @max-4xl:hidden">
-                    {live && stats ? getPlayingCount(stats).toLocaleString() : "—"}
-                </span>
-
-                <div className="flex items-center gap-2 @max-4xl:hidden">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <span className="block h-full bg-gold" style={{ width: `${finishRate ?? 0}%` }} />
-                    </span>
-                    <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
-                </div>
+                <QuestPlayersCell stats={stats} className="@max-4xl:hidden" />
 
                 <div className="flex justify-end gap-0.5 @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:self-start">
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="text-lapis-ink hover:bg-lapis-soft hover:text-lapis-ink"
+                        className="text-muted-foreground"
                         aria-label={`Edit ${quest.title}`}
                         title="Edit"
                         onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}
@@ -199,7 +196,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     </Button>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${quest.title}`}>
+                            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`More actions for ${quest.title}`}>
                                 <DotsThreeIcon weight="bold" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -262,80 +259,36 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 }
 
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
-function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAttention = 0 }: NowAndNextProps) {
-    const ticks = getTimelineTicks();
-    const today = getTimelineToday();
-    // A date label is dropped when "Today" would sit on top of it.
-    const clearOfToday = (position: number) => Math.abs(today - position) > 0.22;
-
-    const groups = useMemo(() => {
-        const live = quests.filter((quest) => getQuestLifecycle(quest) === "active");
-        const scheduled = quests.filter((quest) => getQuestLifecycle(quest) === "scheduled");
-        const attention = quests.filter((quest) => getQuestFlags(quest, statsById.get(quest.quest_id)).length > 0);
-        return { all: quests, live, scheduled, attention };
-    }, [quests, statsById]);
-
-    const rows = sortNowAndNext(groups[filter]);
-    const counts: Record<NowAndNextFilter, number> = {
-        all: groups.all.length,
-        attention: groups.attention.length + extraAttention,
-        live: groups.live.length,
-        scheduled: groups.scheduled.length,
-    };
-    const chips: { value: NowAndNextFilter; label: string }[] = [
-        { value: "all", label: "All" },
-        { value: "attention", label: "Needs attention" },
-        { value: "live", label: "Live" },
-        { value: "scheduled", label: "Scheduled" },
-    ];
+function NowAndNext({ quests, statsById, timeline, footer }: NowAndNextProps) {
+    const weeks = getTimelineWeeks(timeline);
+    const labels = labelledWeeks(weeks);
+    const rows = useMemo(() => sortNowAndNext(quests), [quests]);
 
     return (
-        <section aria-labelledby="now-and-next-heading" data-slot="now-and-next" className="@container overflow-hidden rounded-xl border bg-card">
-            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
-                <h2 id="now-and-next-heading" className="text-sm font-semibold tracking-normal">Now and next</h2>
-                <Tabs value={filter} onValueChange={(value) => onFilterChange(value as NowAndNextFilter)}>
-                    <TabsList aria-label="Show">
-                        {chips.map((chip) => (
-                            <TabsTrigger key={chip.value} value={chip.value}>
-                                {chip.label}
-                                <span
-                                    className={cn(
-                                        "tabular-nums",
-                                        chip.value === "attention" && counts.attention > 0
-                                            ? "text-rose-700 dark:text-rose-300"
-                                            : "text-muted-foreground",
-                                    )}
-                                >
-                                    {counts[chip.value]}
-                                </span>
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-                <span className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />Live</span>
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-amber-500 dark:bg-amber-400" aria-hidden="true" />Scheduled</span>
-                </span>
-            </div>
-
+        <TimelineContext.Provider value={timeline}>
+        <div data-slot="now-and-next" className="@container flex flex-col gap-2 pt-1">
             <div className="overflow-x-auto">
-                <div className="@4xl:min-w-[54rem]">
-                    <div className={cn(ROW_GRID, "items-end border-b px-4 py-2 text-xs text-muted-foreground")}>
+                <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
+                    <div className={cn(ROW_GRID, "items-end px-3 pt-1 text-xs text-muted-foreground")}>
                         <span className="@max-4xl:hidden">Quest</span>
                         {/* In a narrow card only the timeline's dates are labelled, across the full width. */}
                         <div className="relative h-4 @max-4xl:col-span-2">
-                            {clearOfToday(0) && <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>}
-                            <span className="absolute -translate-x-1/2 font-bold text-foreground" style={{ left: `${today * 100}%` }}>
-                                Today
-                            </span>
-                            {clearOfToday(0.5) && (
-                                <span className="absolute left-1/2 -translate-x-1/2">{formatDate(ticks.middle, "MMM d")}</span>
-                            )}
-                            {clearOfToday(1) && <span className="absolute right-0">{formatDate(ticks.end, "MMM d")}</span>}
+                            {labels.map(({ week, index }) => (
+                                <span
+                                    key={week.position}
+                                    className={cn(
+                                        "absolute whitespace-nowrap",
+                                        index === 0 ? "left-0" : index === weeks.length - 1 ? "right-0" : "-translate-x-1/2",
+                                        index === 1 && "font-bold text-foreground",
+                                    )}
+                                    style={index === 0 || index === weeks.length - 1 ? undefined : { left: `${week.position * 100}%` }}
+                                >
+                                    {index === 1 ? "Today" : formatDate(week.date, "MMM d")}
+                                </span>
+                            ))}
                         </div>
-                        <span className="text-right @max-4xl:hidden">Playing</span>
-                        <span className="@max-4xl:hidden">Finished</span>
-                        <span className="text-right @max-4xl:hidden">Actions</span>
+                        <span className="@max-4xl:hidden">Players</span>
+                        <span className="sr-only">Actions</span>
                     </div>
 
                     {rows.map((quest) => (
@@ -344,15 +297,16 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
 
                     {rows.length === 0 && !footer && (
                         <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                            {filter === "attention" ? "Nothing needs your attention right now." : "No quests here yet."}
+                            No live or scheduled quests.
                         </p>
                     )}
 
                     {footer}
                 </div>
             </div>
-        </section>
+        </div>
+        </TimelineContext.Provider>
     );
 }
 
-export { NowAndNext, ROW_GRID as NOW_AND_NEXT_ROW_GRID };
+export { NowAndNext, ROW_GRID as NOW_AND_NEXT_ROW_GRID, TimelineTrack };

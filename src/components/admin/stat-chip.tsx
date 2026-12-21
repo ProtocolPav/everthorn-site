@@ -12,6 +12,9 @@ const chipTint: Record<Tone, string> = {
     yellow: "bg-yellow-500/10",
     grey: "bg-muted",
     patron: "bg-patron/10",
+    "project-ongoing": "bg-project-ongoing/10",
+    "project-completed": "bg-project-completed/10",
+    "project-available": "bg-project-available/10",
 };
 
 interface StatChipProps {
@@ -54,7 +57,13 @@ function StatChip({ tone, label, value, subtext, icon, graph, graphLabel, classN
                         {label}
                     </span>
                     {icon && (
-                        <span className={cn("shrink-0 opacity-60 [&_svg:not([class*='size-'])]:size-3.5", toneText[tone])}>
+                        <span
+                            className={cn(
+                                // Phosphor icons are dimmed; pixel art (the nug) keeps its own colours.
+                                "shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([data-slot=nug-icon])]:opacity-60",
+                                toneText[tone],
+                            )}
+                        >
                             {icon}
                         </span>
                     )}

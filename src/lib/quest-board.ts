@@ -106,6 +106,26 @@ export function getQuestFlags(
     return flags;
 }
 
+/**
+ * The stretch of time the board timeline covers: from a week ago to at least
+ * five weeks ahead, or further when a scheduled quest ends later, in whole weeks.
+ */
+export interface TimelineWindow {
+    /** Start of the timeline, ms since the epoch: midnight a week ago. */
+    origin: number;
+    /** Length in days, a multiple of 7. */
+    span: number;
+}
+
+/** The timeline window that fits every live and scheduled quest in `quests`. */
+export function getTimelineWindow(quests: Pick<QuestOut, "end_time">[] = [], now: Date = new Date()): TimelineWindow {
+    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
+    const lastEnd = quests.reduce((latest, quest) => Math.max(latest, new Date(quest.end_time).getTime()), 0);
+    const needed = Math.ceil((lastEnd - origin) / DAY_MS);
+    const span = Math.max(TIMELINE_SPAN, Math.ceil(needed / 7) * 7);
+    return { origin, span };
+}
+
 export interface TimelineBar {
     /** Left edge as a share of the timeline width, 0–1. */
     left: number;
@@ -116,31 +136,36 @@ export interface TimelineBar {
 /** Where a quest's window sits on the board timeline, or null when it falls outside it. */
 export function getTimelineBar(
     quest: Pick<QuestOut, "start_time" | "end_time">,
-    now: Date = new Date(),
+    window: TimelineWindow = getTimelineWindow(),
 ): TimelineBar | null {
-    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
-    const toDays = (value: string) => (new Date(value).getTime() - origin) / DAY_MS;
+    const toDays = (value: string) => (new Date(value).getTime() - window.origin) / DAY_MS;
 
     const start = Math.max(toDays(quest.start_time), 0);
-    const end = Math.min(toDays(quest.end_time), TIMELINE_SPAN);
-    if (end <= 0 || start >= TIMELINE_SPAN || end <= start) return null;
+    const end = Math.min(toDays(quest.end_time), window.span);
+    if (end <= 0 || start >= window.span || end <= start) return null;
 
-    return { left: start / TIMELINE_SPAN, width: Math.max((end - start) / TIMELINE_SPAN, 0.01) };
+    return { left: start / window.span, width: Math.max((end - start) / window.span, 0.01) };
 }
 
 /** Position of "today" on the timeline, 0–1. */
-export function getTimelineToday(): number {
-    return TIMELINE_DAYS_BEFORE / TIMELINE_SPAN;
+export function getTimelineToday(window: TimelineWindow = getTimelineWindow()): number {
+    return TIMELINE_DAYS_BEFORE / window.span;
 }
 
-/** Date labels for the start, middle and end of the timeline. */
-export function getTimelineTicks(now: Date = new Date()): { start: Date; middle: Date; end: Date } {
-    const today = startOfDay(now).getTime();
-    return {
-        start: new Date(today - TIMELINE_DAYS_BEFORE * DAY_MS),
-        middle: new Date(today + (TIMELINE_SPAN / 2 - TIMELINE_DAYS_BEFORE) * DAY_MS),
-        end: new Date(today + TIMELINE_DAYS_AFTER * DAY_MS),
-    };
+/** A mark on the board timeline: one each week from a week ago. Today is the second. */
+export interface TimelineWeek {
+    date: Date;
+    /** Position on the timeline, 0–1. */
+    position: number;
+}
+
+/** The weekly marks on the board timeline, today included, from its start to its end. */
+export function getTimelineWeeks(window: TimelineWindow = getTimelineWindow()): TimelineWeek[] {
+    const weeks: TimelineWeek[] = [];
+    for (let day = 0; day <= window.span; day += 7) {
+        weeks.push({ date: new Date(window.origin + day * DAY_MS), position: day / window.span });
+    }
+    return weeks;
 }
 
 export interface ScheduleGap {
@@ -150,8 +175,15 @@ export interface ScheduleGap {
     left: number;
 }
 
-/** The stretch at the end of the timeline with no live or scheduled quest, if any. */
-export function findScheduleGap(quests: QuestOut[], now: Date = new Date()): ScheduleGap | null {
+/**
+ * The stretch with no live or scheduled quest, when nothing covers the next
+ * five weeks. `left` places it on the given timeline window.
+ */
+export function findScheduleGap(
+    quests: QuestOut[],
+    now: Date = new Date(),
+    window: TimelineWindow = getTimelineWindow([], now),
+): ScheduleGap | null {
     const upcoming = quests.filter((quest) => getQuestLifecycle(quest, now) !== "expired");
     const lastEnd = upcoming.reduce(
         (latest, quest) => Math.max(latest, new Date(quest.end_time).getTime()),
@@ -161,8 +193,31 @@ export function findScheduleGap(quests: QuestOut[], now: Date = new Date()): Sch
     const horizon = startOfDay(now).getTime() + TIMELINE_DAYS_AFTER * DAY_MS;
     if (lastEnd >= horizon) return null;
 
-    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
-    return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - origin) / DAY_MS / TIMELINE_SPAN) };
+    return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - window.origin) / DAY_MS / window.span) };
+}
+
+/** Where a past quest's run sits in the year it started, for the Ran column's strip. */
+export interface YearStripBar {
+    year: number;
+    /** Left edge as a share of the year, 0–1. */
+    left: number;
+    /** Width as a share of the year, 0–1. Never under about two days, so short runs stay visible. */
+    width: number;
+    /** The run carried on into the next year, past the strip's right edge. */
+    continues: boolean;
+}
+
+/** A quest's run on a January-to-December strip of the year it started in. */
+export function getYearStripBar(quest: Pick<QuestOut, "start_time" | "end_time">): YearStripBar {
+    const start = new Date(quest.start_time);
+    const end = new Date(quest.end_time);
+    const year = start.getFullYear();
+    const yearStart = new Date(year, 0, 1).getTime();
+    const yearLength = new Date(year + 1, 0, 1).getTime() - yearStart;
+
+    const left = (start.getTime() - yearStart) / yearLength;
+    const right = Math.min((end.getTime() - yearStart) / yearLength, 1);
+    return { year, left, width: Math.max(right - left, 0.005), continues: end.getFullYear() > year };
 }
 
 /** The quests in the rotation: live or scheduled, and not long-running. */

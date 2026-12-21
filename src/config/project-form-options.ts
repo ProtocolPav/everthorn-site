@@ -1,44 +1,6 @@
 // --- Configuration Options ---
 import {SeamlessSelectOption} from "@/components/common/seamless-select.tsx";
-import {
-    CheckCircleIcon,
-    ClockCounterClockwiseIcon, FireIcon,
-    GlobeHemisphereWestIcon,
-    HandWavingIcon,
-    SealQuestionIcon,
-    SpiralIcon
-} from "@phosphor-icons/react";
-
-export const STATUS_OPTIONS: SeamlessSelectOption[] = [
-    {
-        value: 'ongoing',
-        label: 'In Progress',
-        icon: ClockCounterClockwiseIcon,
-        triggerClassName: "bg-pink-500/10 text-pink-700 border-pink-500/20 hover:bg-pink-500/20",
-        iconClassName: "text-pink-600 animate-spin-slow"
-    },
-    {
-        value: 'completed',
-        label: 'Completed',
-        icon: CheckCircleIcon,
-        triggerClassName: "bg-orange-500/10 text-orange-700 border-orange-500/20 hover:bg-orange-500/20",
-        iconClassName: "text-orange-600"
-    },
-    {
-        value: 'abandoned',
-        label: 'Available',
-        icon: HandWavingIcon,
-        triggerClassName: "bg-cyan-500/10 text-cyan-700 border-cyan-500/20 hover:bg-cyan-500/20",
-        iconClassName: "text-cyan-500"
-    },
-    {
-        value: 'pending',
-        label: 'Pending Approval',
-        icon: SealQuestionIcon,
-        triggerClassName: "bg-blue-500/10 text-blue-700 border-blue-500/20 hover:bg-blue-500/20",
-        iconClassName: "text-blue-600"
-    }
-];
+import { FireIcon, GlobeHemisphereWestIcon, SpiralIcon } from "@phosphor-icons/react";
 
 // --- Dimension Options ---
 export const DIMENSION_OPTIONS: SeamlessSelectOption[] = [

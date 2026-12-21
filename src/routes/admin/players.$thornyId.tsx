@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CaretRightIcon, ClockIcon, CoinsIcon, StarIcon, TimerIcon, UserIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, ClockIcon, StarIcon, TimerIcon, UserIcon } from '@phosphor-icons/react'
 import { formatDate } from 'date-fns'
 
 import {
@@ -9,6 +9,7 @@ import {
 import { useOnlinePlayers } from '@/hooks/use-players.ts'
 import { formatPlaytime } from '@/lib/format.ts'
 import { formatMemberFor } from '@/lib/players.ts'
+import { NugIcon } from '@/components/common/mc/nug-icon.tsx'
 import { StatChip } from '@/components/admin/stat-chip.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'
 import { playerFromUser } from '@/components/admin/player-row.tsx'
@@ -70,7 +71,7 @@ function PlayerProfilePage() {
                     subtext={`${user.xp.toLocaleString()} / ${user.required_xp.toLocaleString()} XP to level ${user.level + 1}`}
                     icon={<StarIcon />}
                 />
-                <StatChip tone="yellow" label="Balance" value={user.balance.toLocaleString()} subtext="nugs" icon={<CoinsIcon />} />
+                <StatChip tone="yellow" label="Balance" value={user.balance.toLocaleString()} subtext="nugs" icon={<NugIcon className="size-4" />} />
                 <StatChip
                     tone="sky"
                     label="Playtime"

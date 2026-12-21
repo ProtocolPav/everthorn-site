@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/hub/quest-progress-status.tsx";
+import { PlayerHead } from "@/components/admin/player-head.tsx";
+import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
 import {
     advanceProgress,
     getLastActivity,
@@ -130,9 +130,9 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                     {player && draft && summary && (
                         <>
                             <div className="flex items-center gap-3 border-b py-4 pl-5 pr-12">
-                                <PlayerAvatar name={player.username} size="lg" />
+                                <PlayerHead xuid={player.player.xuid} name={player.username} patron={player.player.patron} size={56} />
                                 <div className="min-w-0 flex-1">
-                                    <SheetTitle className="truncate text-xl font-black">{player.username}</SheetTitle>
+                                    <SheetTitle className="truncate text-xl font-bold">{player.username}</SheetTitle>
                                     <SheetDescription className="truncate text-[13px]">
                                         {player.gamertag ?? player.role}, on {quest.title}
                                     </SheetDescription>
@@ -162,7 +162,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 className="m-0 flex min-w-0 flex-1 flex-col gap-[18px] overflow-y-auto border-0 px-5 py-[18px]"
                             >
                                 {locked && (
-                                    <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] text-muted-foreground">
+                                    <p className="rounded-xl bg-row px-3 py-2.5 text-[13px] text-muted-foreground">
                                         {player.username} has finished this quest, so their progress can't be changed.
                                     </p>
                                 )}
@@ -189,15 +189,15 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </div>
 
                                 <dl className="grid grid-cols-3 gap-2">
-                                    <div className="rounded-lg bg-muted/50 px-3 py-2.5">
+                                    <div className="rounded-xl bg-row px-3 py-2.5">
                                         <dt className="text-xs text-muted-foreground">Accepted</dt>
                                         <dd className="mt-0.5 text-sm">{formatDate(new Date(draft.accept_time), "MMM d")}</dd>
                                     </div>
-                                    <div className="rounded-lg bg-muted/50 px-3 py-2.5">
+                                    <div className="rounded-xl bg-row px-3 py-2.5">
                                         <dt className="text-xs text-muted-foreground">Last seen</dt>
                                         <dd className="mt-0.5 text-sm">{formatDistanceToNow(getLastActivity(draft), { addSuffix: true })}</dd>
                                     </div>
-                                    <div className="rounded-lg bg-muted/50 px-3 py-2.5">
+                                    <div className="rounded-xl bg-row px-3 py-2.5">
                                         <dt className="text-xs text-muted-foreground">Deaths</dt>
                                         <dd className="mt-0.5 flex items-center gap-1.5 text-sm">
                                             {deathLimit && currentObjective ? (
@@ -230,7 +230,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 </dl>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 className="text-sm font-semibold tracking-normal">
+                                    <h3 className="text-sm font-bold tracking-normal">
                                         Objectives{" "}
                                         <span className="font-normal text-muted-foreground">
                                             {summary.completed} of {summary.total} done
@@ -274,8 +274,8 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                             <li
                                                 key={objective.objective_id}
                                                 className={cn(
-                                                    "flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3",
-                                                    current && "border-lapis bg-lapis-soft",
+                                                    "flex flex-col gap-2.5 rounded-xl bg-row px-3.5 py-3",
+                                                    current && "bg-row-live ring-1 ring-sky-500/40 ring-inset",
                                                     !done && !current && "opacity-70",
                                                 )}
                                             >
@@ -283,9 +283,9 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                                     <span
                                                         aria-hidden="true"
                                                         className={cn(
-                                                            "grid size-[26px] shrink-0 place-items-center rounded-full bg-muted text-xs font-black text-muted-foreground",
-                                                            done && "bg-emerald-500 text-emerald-950 dark:bg-emerald-400",
-                                                            current && "bg-lapis text-white dark:text-[#0E1626]",
+                                                            "grid size-[26px] shrink-0 place-items-center rounded-full bg-background text-xs font-bold text-muted-foreground",
+                                                            done && "bg-green-500 text-green-950",
+                                                            current && "bg-sky-500 text-sky-950",
                                                         )}
                                                     >
                                                         {done ? <CheckIcon weight="bold" /> : objectiveIndex + 1}
@@ -297,9 +297,9 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                                     <span
                                                         className={cn(
                                                             "text-xs font-bold text-muted-foreground",
-                                                            done && "text-emerald-700 dark:text-emerald-300",
-                                                            current && "text-lapis-ink",
-                                                            failed && "text-rose-700 dark:text-rose-300",
+                                                            done && "text-green-500",
+                                                            current && "text-sky-500",
+                                                            failed && "text-red-500",
                                                         )}
                                                     >
                                                         {state}
@@ -313,9 +313,9 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                                         <div key={targetIndex} className="ml-[38px] flex flex-col gap-1">
                                                             {objective.targets.length > 1 && <span className="text-xs text-muted-foreground">{label}</span>}
                                                             <div className="flex items-center gap-2.5">
-                                                                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                                                                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
                                                                     <span
-                                                                        className={cn("block h-full", done ? "bg-emerald-500 dark:bg-emerald-400" : "bg-lapis")}
+                                                                        className={cn("block h-full", done ? "bg-green-500" : "bg-sky-500")}
                                                                         style={{ width: `${Math.min(100, (count / Math.max(target.count, 1)) * 100)}%` }}
                                                                     />
                                                                 </span>
@@ -327,7 +327,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                                                 >
                                                                     <MinusIcon />
                                                                 </CountButton>
-                                                                <span className="min-w-[54px] text-center text-sm font-black tabular-nums">
+                                                                <span className="min-w-[54px] text-center text-sm font-bold tabular-nums">
                                                                     {count} / {target.count}
                                                                 </span>
                                                                 <CountButton
@@ -356,13 +356,13 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
 
                                 <div className="flex flex-wrap gap-2 border-t pt-3.5">
                                     <Button variant="outline" onClick={() => edit(resetProgress)}>Reset progress</Button>
-                                    <Button variant="outline" className="text-destructive" onClick={() => setConfirmRemove(true)}>
+                                    <Button variant="outline" className="text-red-500" onClick={() => setConfirmRemove(true)}>
                                         Remove from quest…
                                     </Button>
                                 </div>
                             </fieldset>
 
-                            <div className="flex items-center gap-2 border-t bg-muted/30 px-5 py-3.5">
+                            <div className="flex items-center gap-2 border-t bg-card px-5 py-3.5">
                                 <span className="text-[13px] text-muted-foreground">
                                     {saving ? "Saving…" : dirty ? "Unsaved changes" : "No changes"}
                                 </span>

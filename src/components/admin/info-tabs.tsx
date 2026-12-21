@@ -86,7 +86,7 @@ function InfoTabs<T extends string>({
                                 <span className="text-muted-foreground tabular-nums">{tab.count}</span>
                             )}
                         </span>
-                        <span className="flex min-h-4 min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground">
+                        <span className="flex min-h-5 min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground">
                             {tab.comingSoon && <ComingSoonTag />}
                             <span className="truncate">{tab.summary}</span>
                         </span>
@@ -179,7 +179,7 @@ function TabBar({ value, tone = "sky", label }: { value: number; tone?: Tone; la
         <Progress
             value={Math.min(1, Math.max(0, value)) * 100}
             aria-label={label}
-            className={cn("h-[3px] bg-muted", toneProgress[tone])}
+            className={cn("h-[3px] bg-track", toneProgress[tone])}
         />
     );
 }

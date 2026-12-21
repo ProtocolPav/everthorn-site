@@ -90,7 +90,7 @@ export function TopPlaytimeCard({ className }: { className?: string }) {
                                 value={formatPlaytime(entry.value, "hours")}
                                 live={online.ids.has(user.thorny_id)}
                             >
-                                <Progress value={(entry.value / best) * 100} aria-hidden className={cn("mt-1.5 h-1 bg-muted", toneProgress.sky)} />
+                                <Progress value={(entry.value / best) * 100} aria-hidden className={cn("mt-1.5 h-1 bg-track", toneProgress.sky)} />
                             </ItemRow>
                         </ProfileLink>
                     );

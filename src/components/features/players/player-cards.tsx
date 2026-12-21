@@ -11,6 +11,7 @@ import {
     useListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useLiveDuration } from "@/hooks/use-live-duration.ts";
+import { projectStatusLabel } from "@/lib/projects.ts";
 import { Progress } from "@/components/ui/progress.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner } from "@/components/admin/coming-soon.tsx";
@@ -18,6 +19,7 @@ import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { projectStatusTone, questTypeTone, toneProgress } from "@/components/admin/tone.ts";
+import { OpenProjectLink, projectLinkClass } from "@/components/features/projects/project-parts.tsx";
 
 const DIMENSION: Record<string, string> = {
     "minecraft:overworld": "Overworld",
@@ -131,7 +133,7 @@ function QuestRow({ entry, quest }: { entry: QuestProgressOut; quest?: { quest_i
             className="transition-colors hover:bg-row-live"
         >
             {(entry.status === "active" || entry.status === "pending") && (
-                <Progress value={total ? (done / total) * 100 : 0} aria-hidden className={`mt-1.5 h-1 bg-muted ${toneProgress[tone]}`} />
+                <Progress value={total ? (done / total) * 100 : 0} aria-hidden className={`mt-1.5 h-1 bg-track ${toneProgress[tone]}`} />
             )}
         </ItemRow>
     );
@@ -146,8 +148,6 @@ function QuestRow({ entry, quest }: { entry: QuestProgressOut; quest?: { quest_i
         </Link>
     );
 }
-
-const STATUS_LABEL: Record<string, string> = { pending: "Pending", ongoing: "Ongoing", completed: "Completed", abandoned: "Abandoned" };
 
 /** The projects they own, newest change first. */
 export function PlayerProjectsCard({ user, className }: { user: UserOut; className?: string }) {
@@ -167,17 +167,19 @@ export function PlayerProjectsCard({ user, className }: { user: UserOut; classNa
                 <EmptyState icon={<BuildingsIcon />} title="No projects yet" description="Projects this player owns will be listed here." />
             ) : (
                 owned.slice(0, 4).map((project) => (
-                    <ItemRow
-                        key={project.project_id}
-                        leading={
-                            <IconTile>
-                                <BuildingsIcon />
-                            </IconTile>
-                        }
-                        title={project.name}
-                        meta={`${dimensionName(project.dimension)} · since ${formatDate(new Date(project.status_since), "MMM yyyy")}`}
-                        value={<Tag tone={projectStatusTone(project.status)}>{STATUS_LABEL[project.status] ?? project.status}</Tag>}
-                    />
+                    <OpenProjectLink key={project.project_id} project={project} className={projectLinkClass}>
+                        <ItemRow
+                            className="transition-colors hover:bg-row-live"
+                            leading={
+                                <IconTile>
+                                    <BuildingsIcon />
+                                </IconTile>
+                            }
+                            title={project.name}
+                            meta={`${dimensionName(project.dimension)} · since ${formatDate(new Date(project.status_since), "MMM yyyy")}`}
+                            value={<Tag tone={projectStatusTone(project.status)}>{projectStatusLabel(project.status)}</Tag>}
+                        />
+                    </OpenProjectLink>
                 ))
             )}
         </AdminCard>

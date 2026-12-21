@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { WarningCircleIcon } from '@phosphor-icons/react'
+import { ChartBarIcon, ListChecksIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
     useGetQuestV1GuildsMeQuestsQuestIdGet,
@@ -10,14 +10,13 @@ import {
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
-import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
-import { QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
+import { QuestPageActions, QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
 import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
-import { AddPlayerDialog } from '@/components/features/quests/hub/add-player-dialog'
+import { AddPlayerDialog } from '@/components/features/quests/players/add-player-dialog.tsx'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -27,13 +26,17 @@ import { useQuestPlayers, type BatchResult } from '@/hooks/use-quest-players.ts'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle'
 import { completeProgress, endProgress, resetProgress } from '@/lib/quest-progress-edit.ts'
 import { getApiErrorMessage } from '@/lib/nexuscore-errors.ts'
-import { cn } from '@/lib/utils.ts'
+import { formatShortDuration } from '@/lib/format.ts'
+import { objectiveShortLabel } from '@/lib/quest-progress-edit.ts'
+import { ComingSoonBanner } from '@/components/admin/coming-soon.tsx'
+import { InfoTabs, TabLine, TabSegments, TabStacked, type TabSegment } from '@/components/admin/info-tabs.tsx'
 import type { QuestFlagFix } from '@/lib/quest-board.ts'
-import type { QuestOut } from '@/api/nexuscore/model'
+import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
+import type { QuestPlayer } from '@/hooks/use-quest-players.ts'
 
 const questSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
-    tab: z.enum(['players', 'results']).optional().catch(undefined),
+    tab: z.enum(['players', 'results', 'activity']).optional().catch(undefined),
     /** The player whose progress panel is open. */
     player: z.coerce.number().optional().catch(undefined),
 })
@@ -42,7 +45,7 @@ export const Route = createFileRoute('/admin/quests/$id/')({
     validateSearch: (search) => questSearchSchema.parse(search),
     staticData: {
         pageTitle: <QuestBreadcrumb />,
-        headerActions: <QuestSearch />,
+        headerActions: <QuestPageActions />,
     },
     component: QuestPage,
 })
@@ -71,11 +74,10 @@ function QuestPage() {
 
     if (!quest) {
         return (
-            <div className="mx-auto flex max-w-[86rem] flex-col gap-5 px-4 py-7 sm:px-8">
-                <Skeleton className="h-12 w-2/3 max-w-xl" />
-                <Skeleton className="h-5 w-full max-w-2xl" />
-                <Skeleton className="h-[78px] w-full rounded-xl" />
-                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex flex-col gap-2 p-2 md:p-4">
+                <Skeleton className="h-36 w-full rounded-xl" />
+                <Skeleton className="h-[5.5rem] w-full rounded-xl" />
+                <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_22rem]">
                     <Skeleton className="h-96 w-full rounded-xl" />
                     <Skeleton className="h-96 w-full rounded-xl" />
                 </div>
@@ -127,45 +129,52 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
         else toast.success(done(count(saved)), { description: notes || undefined })
     }
 
+    const stats = statsQuery.data
+
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-4 px-4 py-6 sm:px-8">
-            <QuestPageHeader quest={quest} />
+        <div className="flex flex-col gap-2 p-2 md:p-4">
+            <QuestPageHeader quest={quest} stats={stats} onFix={handleFix} />
             <QuestSummary
                 quest={quest}
-                stats={statsQuery.data}
+                stats={stats}
                 isLoading={statsQuery.isLoading}
                 averageRate={summary && summary.current.accepts > 0 ? summary.current.finishRate : null}
-                onFix={handleFix}
             />
 
-            <div className="flex flex-wrap items-start gap-5">
-                <div className="flex min-w-0 flex-[999_1_40rem] flex-col gap-3.5">
-                    <div role="tablist" aria-label="Quest views" className="flex gap-1 border-b">
-                        {(
-                            [
-                                ['players', 'Players', players.length],
-                                ['results', 'Results', null],
-                            ] as const
-                        ).map(([value, label, total]) => (
-                            <button
-                                key={value}
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === value}
-                                onClick={() => setSearch({ tab: value })}
-                                className={cn(
-                                    '-mb-px h-9 border-b-2 border-transparent px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                                    tab === value && 'border-foreground font-semibold text-foreground',
-                                )}
-                            >
-                                {label}
-                                {total !== null && <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{total}</span>}
-                            </button>
-                        ))}
-                    </div>
-
-                    {tab === 'players' ? (
-                        <div role="tabpanel" aria-label="Players" className="flex flex-col gap-3">
+            <div className="grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <InfoTabs
+                    label="Quest sections"
+                    layout="fill"
+                    value={tab}
+                    onValueChange={(value) => setSearch({ tab: value })}
+                    tabs={[
+                        {
+                            value: 'players',
+                            icon: <UsersThreeIcon />,
+                            label: 'Players',
+                            count: players.length,
+                            summary: <PlayersSummary players={players} />,
+                            indicator: <PlayersLine players={players} />,
+                        },
+                        {
+                            value: 'results',
+                            icon: <ChartBarIcon />,
+                            label: 'Results',
+                            summary: <ResultsSummary quest={quest} stats={stats} />,
+                            indicator: <ResultsLine stats={stats} />,
+                        },
+                        {
+                            value: 'activity',
+                            icon: <ListChecksIcon />,
+                            label: 'Activity',
+                            comingSoon: true,
+                            summary: 'Who did what, and when',
+                            indicator: <TabLine />,
+                        },
+                    ]}
+                >
+                    {tab === 'players' && (
+                        <div className="flex flex-col gap-2">
                             {playersQuery.isError && (
                                 <Alert variant="destructive" className="bg-destructive/5">
                                     <WarningCircleIcon />
@@ -181,53 +190,55 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                             {playersQuery.isLoading && lifecycle !== 'scheduled' ? (
                                 <Skeleton className="h-96 w-full rounded-xl" />
                             ) : (
-                            <QuestPlayersTable
-                                quest={quest}
-                                players={lifecycle === 'scheduled' ? [] : players}
-                                emptyMessage={
-                                    lifecycle === 'scheduled'
-                                        ? 'Players can accept this quest once it opens. They will show up here.'
-                                        : undefined
-                                }
-                                addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
-                                onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
-                                onMarkFinished={(ids) =>
-                                    runBatch(updateMany(ids, (progress) => completeProgress(quest, progress, now())), (n) => `${n} marked finished`)
-                                }
-                                onReset={(ids) => runBatch(updateMany(ids, resetProgress), (n) => `Progress reset for ${n}`)}
-                                onRemove={(ids) =>
-                                    runBatch(updateMany(ids, (progress) => endProgress(progress, 'abandoned', now())), (n) => `${n} removed from the quest`)
-                                }
-                            />
-                            )}
-                        </div>
-                    ) : (
-                        <div role="tabpanel" aria-label="Results">
-                            {statsQuery.isLoading ? (
-                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                                    <Skeleton className="h-80 rounded-xl" />
-                                    <Skeleton className="h-80 rounded-xl" />
-                                </div>
-                            ) : statsQuery.isError || !statsQuery.data ? (
-                                <Alert variant="destructive" className="max-w-md bg-destructive/5">
-                                    <WarningCircleIcon />
-                                    <AlertTitle>Couldn't load the results</AlertTitle>
-                                    <AlertDescription>
-                                        <Button size="sm" variant="outline" className="mt-2" onClick={() => statsQuery.refetch()}>
-                                            Try again
-                                        </Button>
-                                    </AlertDescription>
-                                </Alert>
-                            ) : (
-                                <QuestResults stats={statsQuery.data} quest={quest} />
+                                <QuestPlayersTable
+                                    quest={quest}
+                                    players={lifecycle === 'scheduled' ? [] : players}
+                                    emptyMessage={
+                                        lifecycle === 'scheduled'
+                                            ? 'Players can accept this quest once it opens. They will show up here.'
+                                            : undefined
+                                    }
+                                    addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
+                                    onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
+                                    onMarkFinished={(ids) =>
+                                        runBatch(updateMany(ids, (progress) => completeProgress(quest, progress, now())), (n) => `${n} marked finished`)
+                                    }
+                                    onReset={(ids) => runBatch(updateMany(ids, resetProgress), (n) => `Progress reset for ${n}`)}
+                                    onRemove={(ids) =>
+                                        runBatch(updateMany(ids, (progress) => endProgress(progress, 'abandoned', now())), (n) => `${n} removed from the quest`)
+                                    }
+                                />
                             )}
                         </div>
                     )}
-                </div>
+                    {tab === 'results' &&
+                        (statsQuery.isLoading ? (
+                            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                                <Skeleton className="h-80 rounded-xl" />
+                                <Skeleton className="h-80 rounded-xl" />
+                            </div>
+                        ) : statsQuery.isError || !stats ? (
+                            <Alert variant="destructive" className="max-w-md bg-destructive/5">
+                                <WarningCircleIcon />
+                                <AlertTitle>Couldn't load the results</AlertTitle>
+                                <AlertDescription>
+                                    <Button size="sm" variant="outline" className="mt-2" onClick={() => statsQuery.refetch()}>
+                                        Try again
+                                    </Button>
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <QuestResults stats={stats} quest={quest} />
+                        ))}
+                    {tab === 'activity' && (
+                        <ComingSoonBanner
+                            description="A feed of everything on this quest: who accepted, progress on each objective, deaths, finishes and drops, and staff edits with who made them. NexusCore needs to record quest events first."
+                            request="#01-quest-activity-feed"
+                        />
+                    )}
+                </InfoTabs>
 
-                <div className="min-w-0 flex-[1_1_18rem] lg:max-w-80">
-                    <QuestDetails quest={quest} />
-                </div>
+                <QuestDetails quest={quest} />
             </div>
 
             <PlayerProgressSheet
@@ -259,4 +270,85 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
             />
         </div>
     )
+}
+
+/** "9 playing · 12 finished · 4 failed or dropped", with a dot in each group's colour. */
+function PlayersSummary({ players }: { players: QuestPlayer[] }) {
+    const count = (status: string) => players.filter((player) => player.progress.status === status).length
+    const ended = count('failed') + count('abandoned')
+    if (players.length === 0) return <>Nobody yet</>
+    return (
+        <span className="flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap">
+            <span className="size-1.5 shrink-0 rounded-full bg-sky-500" aria-hidden="true" /> {count('active')} playing
+            <span className="ml-1 size-1.5 shrink-0 rounded-full bg-green-500" aria-hidden="true" /> {count('completed')} finished
+            {ended > 0 && (
+                <>
+                    <span className="ml-1 size-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                    <span className="truncate">{ended} failed or dropped</span>
+                </>
+            )}
+        </span>
+    )
+}
+
+/** How everyone on the quest splits: finished, playing, not started, failed and dropped. */
+function PlayersLine({ players }: { players: QuestPlayer[] }) {
+    const count = (status: string) => players.filter((player) => player.progress.status === status).length
+    if (players.length === 0) return <TabLine />
+    return (
+        <TabStacked
+            parts={[
+                { value: count('completed'), tone: 'green', label: 'Finished' },
+                { value: count('active'), tone: 'sky', label: 'Playing' },
+                { value: count('pending'), tone: 'grey', label: 'Not started' },
+                { value: count('failed'), tone: 'red', label: 'Failed' },
+                { value: count('abandoned'), tone: 'grey', label: 'Dropped' },
+            ]}
+        />
+    )
+}
+
+/** The objective that loses the most players compared with the step before it. */
+function worstStep(stats: QuestStatisticsOut | undefined) {
+    if (!stats || stats.total_accepts === 0) return null
+    const objectives = [...stats.objectives].sort((a, b) => a.order_index - b.order_index)
+    let worst: { id: number; lost: number } | null = null
+    let previous = stats.total_started
+    for (const objective of objectives) {
+        const lost = previous - objective.players_completed
+        if (lost > 0 && (!worst || lost > worst.lost)) worst = { id: objective.objective_id, lost }
+        previous = objective.players_completed
+    }
+    return worst
+}
+
+function ResultsSummary({ quest, stats }: { quest: QuestOut; stats: QuestStatisticsOut | undefined }) {
+    if (!stats || stats.total_accepts === 0) return <>Once players accept it</>
+    const worst = worstStep(stats)
+    const objective = worst ? quest.objectives.find((o) => o.objective_id === worst.id) : null
+    const median = stats.median_completion_time_seconds
+    return (
+        <span className="truncate">
+            {median != null ? `Median ${formatShortDuration(median)}` : 'Nobody finished yet'}
+            {objective && (
+                <>
+                    {' · most stop at '}
+                    <span className="text-red-500">{objectiveShortLabel(objective)}</span>
+                </>
+            )}
+        </span>
+    )
+}
+
+/** One segment per objective, with the step that loses the most players in red. */
+function ResultsLine({ stats }: { stats: QuestStatisticsOut | undefined }) {
+    if (!stats || stats.objectives.length === 0) return <TabLine />
+    const worst = worstStep(stats)
+    const segments: TabSegment[] = [...stats.objectives]
+        .sort((a, b) => a.order_index - b.order_index)
+        .map((objective, index) => ({
+            tone: worst?.id === objective.objective_id ? 'red' : 'grey',
+            label: `${index + 1}. ${objective.description}: ${objective.players_completed} finished it`,
+        }))
+    return <TabSegments segments={segments} />
 }

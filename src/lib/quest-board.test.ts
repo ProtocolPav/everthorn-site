@@ -7,6 +7,10 @@ import {
     getQuestFlags,
     getRerunWindow,
     getTimelineBar,
+    getTimelineToday,
+    getTimelineWeeks,
+    getTimelineWindow,
+    getYearStripBar,
     isLongRunning,
 } from "./quest-board.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
@@ -67,18 +71,26 @@ describe("getQuestFlags", () => {
 
 describe("getTimelineBar", () => {
     it("places a quest on the 42-day window", () => {
-        const bar = getTimelineBar({ start_time: day(0, 0), end_time: day(7, 0) }, NOW);
+        const bar = getTimelineBar({ start_time: day(0, 0), end_time: day(7, 0) }, getTimelineWindow([], NOW));
         expect(bar?.left).toBeCloseTo(7 / 42);
         expect(bar?.width).toBeCloseTo(7 / 42);
     });
 
     it("clips quests that started before the window", () => {
-        expect(getTimelineBar({ start_time: day(-30), end_time: day(1, 0) }, NOW)?.left).toBe(0);
+        expect(getTimelineBar({ start_time: day(-30), end_time: day(1, 0) }, getTimelineWindow([], NOW))?.left).toBe(0);
     });
 
     it("returns null outside the window", () => {
-        expect(getTimelineBar({ start_time: day(-60), end_time: day(-20) }, NOW)).toBeNull();
-        expect(getTimelineBar({ start_time: day(50), end_time: day(60) }, NOW)).toBeNull();
+        expect(getTimelineBar({ start_time: day(-60), end_time: day(-20) }, getTimelineWindow([], NOW))).toBeNull();
+        expect(getTimelineBar({ start_time: day(50), end_time: day(60) }, getTimelineWindow([], NOW))).toBeNull();
+    });
+
+    it("stretches the window in whole weeks to fit a quest further ahead", () => {
+        const far = { start_time: day(50), end_time: day(60) };
+        const window = getTimelineWindow([far], NOW);
+        expect(window.span % 7).toBe(0);
+        expect(window.span).toBeGreaterThanOrEqual(67);
+        expect(getTimelineBar(far, window)).not.toBeNull();
     });
 });
 
@@ -133,5 +145,35 @@ describe("isLongRunning", () => {
     it("flags quests that run for months or years", () => {
         expect(isLongRunning(quest({ start_time: day(0), end_time: day(91) }))).toBe(true);
         expect(isLongRunning(quest({ start_time: day(-170), end_time: day(1126) }))).toBe(true);
+    });
+});
+
+describe("getTimelineWeeks", () => {
+    it("marks each week from a week ago to five weeks ahead, with today second", () => {
+        const now = new Date(2026, 11, 21, 15, 30);
+        const weeks = getTimelineWeeks(getTimelineWindow([], now));
+        expect(weeks).toHaveLength(7);
+        expect(weeks[0].position).toBe(0);
+        expect(weeks[6].position).toBe(1);
+        expect(weeks[1].date).toEqual(new Date(2026, 11, 21));
+        expect(weeks[2].date).toEqual(new Date(2026, 11, 28));
+        expect(weeks[1].position).toBeCloseTo(getTimelineToday(getTimelineWindow([], now)));
+    });
+});
+
+describe("getYearStripBar", () => {
+    it("places a run within the year it started in", () => {
+        const bar = getYearStripBar({ start_time: "2026-07-01T00:00:00", end_time: "2026-07-15T00:00:00" });
+        expect(bar.year).toBe(2026);
+        expect(bar.left).toBeCloseTo(181 / 365, 3);
+        expect(bar.width).toBeCloseTo(14 / 365, 3);
+        expect(bar.continues).toBe(false);
+    });
+
+    it("runs to the edge when a quest crosses New Year", () => {
+        const bar = getYearStripBar({ start_time: "2025-12-20T00:00:00", end_time: "2026-01-05T00:00:00" });
+        expect(bar.year).toBe(2025);
+        expect(bar.left + bar.width).toBeCloseTo(1, 5);
+        expect(bar.continues).toBe(true);
     });
 });

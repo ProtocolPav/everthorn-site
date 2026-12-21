@@ -37,6 +37,7 @@ them; don't add a third way.
 | Card | `#090909` | `bg-card` | The only container. No border, no shadow |
 | Row | `#101010` | `bg-row` | An item inside a card |
 | Live row | `#181818` | `bg-row-live` | A row that is live, online or selected |
+| Track | `#2b2b2b` | `bg-track` | The empty part of a progress bar or timeline, on either row grey |
 | Muted | `#1b1b1b` | `bg-muted` | Active nav item, pill tab track, icon tiles |
 | Hairline | `#1a1a1a` | `border-border` | Top bar, sidebar edge, popovers, tooltips only |
 | Popover | `#101010` | `bg-popover` | Menus, popovers, the dialog body |
@@ -96,18 +97,21 @@ element.
 
 | Colour | Class | Means |
 |---|---|---|
-| Green | `green-500` | Online, live, up, finished, completed, approve |
+| Green | `green-500` | Online, live, up, finished, approve |
 | Red | `red-500` | Down, failed, died, destructive actions |
 | Amber | `amber-500` | Waiting on staff: pending, needs attention, a problem with a fix |
-| Sky | `sky-500` | Ongoing, playing, current step, edited, hover/selected on the map |
-| Violet | `violet-400` | Story quests, Available projects, Coming soon, quest and script events |
+| Sky | `sky-500` | Playing, current step, edited, hover/selected on the map |
+| Violet | `violet-400` | Story quests, Coming soon, quest and script events |
 | Pink | `pink-500` | Daily quests, events, the Server chip |
 | Yellow | `yellow-500` | Weekly quests, playtime |
 | Grey | `muted` | Minor quests, Declined, not started, dropped, neutral tags |
 
 Quest types: Story violet · Weekly yellow · Side sky · Minor grey · Daily pink.
-Project status: Ongoing sky · Completed green · Available violet ·
-Pending amber · Declined grey.
+Project status uses the colours of the map's project pins, so a project looks
+the same on the map and in the dashboard: Ongoing `project-ongoing` (pink,
+#F04F78) · Completed `project-completed` (orange, #E6904E) · Available
+`project-available` (blue, #4D9BE6). These three mean nothing else. Pending
+stays amber (waiting on you) and Declined grey.
 
 Charts: Daily is a blue area (`chart-1`), Weekly purple (`chart-4`), Monthly
 green bars (`chart-2`), predicted values amber and hatched (`chart-3`).
@@ -249,7 +253,7 @@ button. New rows arrive lighter with a small green dot. Times are relative
 - Durations as `1d 7h`, `3h 32m`, `45m`, not `31h 13m 12s`.
 - Dates as `Dec 14`, ranges as `Dec 14 – Dec 29`; add the year only when it
   isn't this year. Daily quest times are UTC and say so.
-- Currency is **nugs**.
+- Currency is **nugs**. Show amounts with the nug icon (`NugIcon`) before the number, never a coin icon.
 - Sentence case everywhere ("New pin", not "New Pin"). Buttons say what
   they do ("Extend 7 days", "Add rewards").
 

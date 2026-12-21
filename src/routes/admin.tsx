@@ -50,15 +50,15 @@ function AdminLayout() {
             {/* min-w-0 so wide content (tables) scrolls inside the page instead of stretching it past the screen. */}
             <SidebarInset className={'flex flex-col h-dvh min-w-0'}>
                 <header className="sticky top-0 z-10 shrink-0 border-b bg-background/80 backdrop-blur-sm">
-                    <div className="flex h-14 items-center justify-between gap-2 px-6">
-                        <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex h-14 items-center justify-between gap-2 px-4 md:px-6">
+                        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                             <AdminSidebarTrigger/>
                             {typeof pageTitle === 'string'
                                 ? <h1 className="truncate text-base font-bold">{pageTitle}</h1>
                                 : pageTitle}
                         </div>
                         {headerActions && (
-                            <div className="flex items-center gap-2">
+                            <div className="flex shrink-0 items-center gap-2">
                                 {typeof headerActions === 'function' ? headerActions() : headerActions}
                             </div>
                         )}

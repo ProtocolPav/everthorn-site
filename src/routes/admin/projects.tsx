@@ -1,199 +1,429 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
-    WarningCircleIcon,
+    BuildingsIcon,
+    CheckIcon,
+    ClockIcon,
+    ListIcon,
+    MagnifyingGlassIcon,
+    MapTrifoldIcon,
+    ProhibitIcon,
     SquaresFourIcon,
-    ClockCounterClockwiseIcon, CheckCircleIcon, HandWavingIcon, SealQuestionIcon,
-    SortAscendingIcon, SortDescendingIcon, TextAaIcon
+    WarningCircleIcon,
 } from '@phosphor-icons/react'
-import { ProjectCard } from '@/components/features/projects/project-card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { z } from "zod"
-import {Button} from "@/components/ui/button.tsx";
-import {Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger} from "@/components/ui/dialog";
-import {ProjectEditForm} from "@/components/features/projects/project-edit-form.tsx";
-import { SearchFilter } from '@/components/common/search-filter'
-import {useListProjectsV1GuildsMeProjectsGet} from "@/api/nexuscore/projects/projects.ts";
+import { formatDate } from 'date-fns'
+import { z } from 'zod'
+
+import type { ProjectOut } from '@/api/nexuscore/model'
+import { useListProjectsV1GuildsMeProjectsGet } from '@/api/nexuscore/projects/projects.ts'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { useProjectActions } from '@/hooks/use-project-actions.ts'
+import { DIMENSIONS, projectDate, sortProjects, type ProjectSort } from '@/lib/projects.ts'
+import { Button } from '@/components/ui/button.tsx'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx'
+import { FilterMenu } from '@/components/common/filter-menu.tsx'
+import { ComingSoonBanner, ComingSoonTooltip } from '@/components/admin/coming-soon.tsx'
+import { DimensionIcon } from '@/components/admin/dimension.tsx'
+import { EmptyState } from '@/components/admin/empty-state.tsx'
+import { InfoTabs, TabLine, TabSegments, TabStacked } from '@/components/admin/info-tabs.tsx'
+import { appliedAgo, OpenProjectLink, ProjectListRow, ProjectTile } from '@/components/features/projects/project-parts.tsx'
+import { ProjectDialog } from '@/components/features/projects/project-dialog.tsx'
+
+const SECTIONS = ['applications', 'projects', 'declined'] as const
+const STATUSES = ['all', 'ongoing', 'abandoned', 'completed'] as const
+type Section = (typeof SECTIONS)[number]
+type StatusFilter = (typeof STATUSES)[number]
+
+const SORT_LABEL: Record<ProjectSort, string> = { newest: 'Newest', oldest: 'Oldest', name: 'Name' }
+const STATUS_FILTER_LABEL: Record<StatusFilter, string> = {
+    all: 'All',
+    ongoing: 'Ongoing',
+    abandoned: 'Available',
+    completed: 'Completed',
+}
+const PAGE_SIZE = 24
 
 const projectsSearchSchema = z.object({
-    query: z.string().optional(),
-    status: z.array(z.string()).optional(),
-    sort: z.string().optional(),
+    tab: z.enum(SECTIONS).optional(),
+    status: z.enum(STATUSES).optional(),
+    q: z.string().optional(),
+    owner: z.number().optional(),
+    dimension: z.string().optional(),
+    sort: z.enum(['newest', 'oldest', 'name']).optional(),
+    view: z.enum(['grid', 'list']).optional(),
+    /** The project open in the dialog. */
+    project: z.number().optional(),
+    /** How many projects are shown, grown by scrolling. */
+    shown: z.number().optional(),
 })
 
-const projectsConfig = {
-    statusOptions: [
-        {
-            value: "ongoing",
-            label: "In Progress",
-            icon: ClockCounterClockwiseIcon,
-            activeClass: "bg-pink-500 text-white border-pink-600 hover:bg-pink-600 dark:bg-pink-600 dark:text-white",
-            dotClass: "bg-white"
-        },
-        {
-            value: "completed",
-            label: "Completed",
-            icon: CheckCircleIcon,
-            activeClass: "bg-amber-500 text-white border-amber-600 hover:bg-amber-600 dark:bg-amber-600 dark:text-white",
-            dotClass: "bg-white"
-        },
-        {
-            value: "abandoned",
-            label: "Available",
-            icon: HandWavingIcon,
-            activeClass: "bg-cyan-500 text-white border-cyan-600 hover:bg-cyan-600 dark:bg-cyan-600 dark:text-white",
-            dotClass: "bg-white"
-        },
-        {
-            value: "pending",
-            label: "Pending Approval",
-            icon: SealQuestionIcon,
-            activeClass: "bg-indigo-500 text-white border-indigo-600 hover:bg-indigo-600 dark:bg-indigo-600 dark:text-white",
-            dotClass: "bg-white"
-        }
-    ],
-    sortOptions: [
-        { value: "newest", label: "Newest First", icon: SortDescendingIcon },
-        { value: "oldest", label: "Oldest First", icon: SortAscendingIcon },
-        { value: "name", label: "Name (A-Z)", icon: TextAaIcon },
-    ],
-    query: { placeholder: "Search projects..." },
-    itemLabel: "Projects"
-}
+type ProjectsSearch = z.infer<typeof projectsSearchSchema>
 
 export const Route = createFileRoute('/admin/projects')({
     validateSearch: (search) => projectsSearchSchema.parse(search),
     staticData: {
-        pageTitle: "Projects",
+        pageTitle: 'Projects',
+        headerActions: (
+            <Button variant="outline" size="sm" asChild>
+                <a href="/admin/map">
+                    <MapTrifoldIcon />
+                    View on map
+                </a>
+            </Button>
+        ),
     },
     component: AdminProjectsPage,
 })
 
 function AdminProjectsPage() {
-    const { data: projects, isLoading, isError, error } = useListProjectsV1GuildsMeProjectsGet();
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
+    const { data: projects, isPending, isError, error } = useListProjectsV1GuildsMeProjectsGet()
 
-    const onFilterChange = (updates: Partial<typeof search>) => {
-        navigate({
-            search: (prev) => ({ ...prev, ...updates }),
-            replace: true,
-        })
-    }
+    const setSearch = (updates: Partial<ProjectsSearch>) =>
+        navigate({ search: (prev) => ({ ...prev, ...updates }), replace: true, resetScroll: false })
 
-    // Client-side filtering
-    const filteredProjects = projects?.filter(project => {
-        if (search.query) {
-            const q = search.query.toLowerCase()
-            if (!project.name.toLowerCase().includes(q)) return false
+    const { applications, listed, counts } = useMemo(() => {
+        const all = projects ?? []
+        const applications = sortProjects(all.filter((project) => project.status === 'pending'), 'oldest')
+        const listed = all.filter((project) => project.status !== 'pending')
+        const counts = {
+            all: listed.length,
+            ongoing: listed.filter((project) => project.status === 'ongoing').length,
+            abandoned: listed.filter((project) => project.status === 'abandoned').length,
+            completed: listed.filter((project) => project.status === 'completed').length,
         }
+        return { applications, listed, counts }
+    }, [projects])
 
-        if (search.status && search.status.length > 0) {
-            if (!search.status.includes(project.status as any)) return false
-        }
-
-        return true
-    }).sort((a, b) => {
-        if (search.sort === 'name') return a.name.localeCompare(b.name)
-
-        const dateA = new Date(a.started_on!).getTime()
-        const dateB = new Date(b.started_on!).getTime()
-
-        if (search.sort === 'oldest') return dateA - dateB
-        return dateB - dateA
-    })
+    const section: Section = search.tab ?? 'projects'
+    const openProject = projects?.find((project) => project.project_id === search.project)
 
     return (
-        <div className="p-6 pt-1">
-            <SearchFilter config={projectsConfig} search={search} itemCount={filteredProjects?.length} onFilterChange={onFilterChange} />
-
-            {/* 1. Loading State */}
-            {isLoading && (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="flex h-[180px] flex-col justify-between rounded-xl border bg-card p-4 shadow-sm">
-                            <div className="space-y-3">
-                                <div className="flex items-start justify-between">
-                                    <Skeleton className="h-5 w-1/3" />
-                                    <Skeleton className="h-5 w-16 rounded-full" />
-                                </div>
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-2/3" />
-                            </div>
-                            <div className="flex items-center justify-between pt-4">
-                                <div className="flex items-center gap-2">
-                                    <Skeleton className="h-4 w-4 rounded-full" />
-                                    <Skeleton className="h-3 w-16" />
-                                </div>
-                                <Skeleton className="h-3 w-24" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* 2. Error State */}
-            {isError && (
-                <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
-                    <Alert variant="destructive" className="max-w-md bg-destructive/5">
-                        <WarningCircleIcon className="h-4 w-4" />
-                        <AlertTitle>Unable to Load Projects</AlertTitle>
-                        <AlertDescription>
-                            {error instanceof Error ? error.message : 'An unexpected error occurred.'}
-                        </AlertDescription>
-                    </Alert>
-                </div>
-            )}
-
-            {/* 3. Empty State (Global) */}
-            {!isLoading && !isError && projects?.length === 0 && (
-                <div className="flex h-[50vh] flex-col items-center justify-center gap-3 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                        <SquaresFourIcon className="h-8 w-8 text-muted-foreground/40" />
-                    </div>
-                    <h3 className="text-lg font-semibold tracking-tight">No projects found</h3>
-                    <p className="max-w-xs text-sm text-muted-foreground">
-                        Your database currently has no projects listed.
-                    </p>
-                </div>
-            )}
-
-            {/* 4. Success State (Filtered) */}
-            {!isLoading && !isError && filteredProjects && (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 justify-items-center lg:justify-items-start">
-                    {filteredProjects.map((project) => (
-                        <Dialog key={project.project_id}>
-                            <DialogTrigger asChild>
-                                <ProjectCard
-                                    className="w-full max-w-sm lg:max-w-none"
-                                    project={project}
-                                    onClick={() => {}}
+        <div className="flex flex-col gap-2 p-2 md:p-4">
+            {isError ? (
+                <EmptyState
+                    icon={<WarningCircleIcon />}
+                    title="Couldn't load projects"
+                    description={error instanceof Error ? error.message : 'Something went wrong.'}
+                />
+            ) : (
+                <InfoTabs
+                    label="Project sections"
+                    layout="fill"
+                    value={section}
+                    onValueChange={(tab) => setSearch({ tab: tab === 'projects' ? undefined : tab, shown: undefined })}
+                    tabs={[
+                        {
+                            value: 'applications',
+                            icon: <ClockIcon />,
+                            label: 'Applications',
+                            count: isPending ? undefined : applications.length,
+                            summary: isPending ? (
+                                'Loading…'
+                            ) : applications.length ? (
+                                <span className="text-amber-500">
+                                    {applications.length === 1 ? 'Waiting on you' : `${applications.length === 2 ? 'Both' : 'All'} waiting on you`}
+                                </span>
+                            ) : (
+                                'Nothing waiting on you'
+                            ),
+                            indicator: applications.length ? (
+                                <TabSegments segments={applications.map((project) => ({ tone: 'amber', label: project.name }))} />
+                            ) : (
+                                <TabLine />
+                            ),
+                        },
+                        {
+                            value: 'projects',
+                            icon: <BuildingsIcon />,
+                            label: 'Projects',
+                            count: isPending ? undefined : counts.all,
+                            summary: isPending ? (
+                                'Loading…'
+                            ) : (
+                                <span className="inline-flex flex-wrap items-center gap-x-2">
+                                    <Dot className="bg-project-ongoing" /> {counts.ongoing} ongoing
+                                    <Dot className="bg-project-available" /> {counts.abandoned} available
+                                    <Dot className="bg-project-completed" /> {counts.completed} completed
+                                </span>
+                            ),
+                            indicator: (
+                                <TabStacked
+                                    parts={[
+                                        { value: counts.ongoing, tone: 'project-ongoing', label: `${counts.ongoing} ongoing` },
+                                        { value: counts.abandoned, tone: 'project-available', label: `${counts.abandoned} available` },
+                                        { value: counts.completed, tone: 'project-completed', label: `${counts.completed} completed` },
+                                    ]}
                                 />
-                            </DialogTrigger>
-                            <DialogContent className="p-0 min-w-[70vw] h-[85vh] flex flex-col overflow-hidden gap-0 sm:max-w-[70vw]">
-                                <DialogTitle hidden={true}>Edit Project</DialogTitle>
-                                <DialogDescription hidden={true}>Edit your Project</DialogDescription>
-
-                                <ProjectEditForm
-                                    project={project}
-                                    onSuccess={() => {}}
-                                />
-                            </DialogContent>
-                        </Dialog>
-                    ))}
-
-                    {/* Empty Filter Result State */}
-                    {filteredProjects.length === 0 && projects?.length! > 0 && (
-                        <div className="col-span-full flex h-[40vh] w-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-                            <SquaresFourIcon className="h-8 w-8 opacity-20" />
-                            <p>No projects match your current filters.</p>
-                            <Button variant="link" size="sm" onClick={() => window.history.back()}>
-                                Clear Filters
-                            </Button>
-                        </div>
+                            ),
+                        },
+                        {
+                            value: 'declined',
+                            icon: <ProhibitIcon />,
+                            label: 'Declined',
+                            comingSoon: true,
+                            indicator: <TabLine fade="left" />,
+                        },
+                    ]}
+                >
+                    {section === 'applications' && <Applications applications={applications} loading={isPending} />}
+                    {section === 'projects' && (
+                        <ProjectList projects={listed} counts={counts} loading={isPending} search={search} setSearch={setSearch} />
                     )}
+                    {section === 'declined' && <Declined />}
+                </InfoTabs>
+            )}
+
+            <ProjectDialog
+                project={openProject}
+                open={search.project !== undefined}
+                onOpenChange={(open) => !open && setSearch({ project: undefined })}
+            />
+        </div>
+    )
+}
+
+function Dot({ className }: { className: string }) {
+    return <span aria-hidden="true" className={`size-1.5 rounded-full ${className}`} />
+}
+
+/* ---- Applications ------------------------------------------------------ */
+
+function Applications({ applications, loading }: { applications: ProjectOut[]; loading: boolean }) {
+    const actions = useProjectActions()
+
+    if (loading) return <RowSkeletons />
+
+    if (applications.length === 0) {
+        return (
+            <EmptyState
+                icon={<CheckIcon />}
+                title="No applications waiting"
+                description="New project applications from Discord show up here."
+            />
+        )
+    }
+
+    return (
+        <>
+            <p className="px-1 pt-1 text-xs text-muted-foreground">Approving sets a project to Ongoing. Oldest first.</p>
+            {applications.map((project) => (
+                <ProjectListRow
+                    key={project.project_id}
+                    project={project}
+                    when={appliedAgo(project)}
+                    actions={
+                        <>
+                            <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
+                                <OpenProjectLink project={project}>Review</OpenProjectLink>
+                            </Button>
+                            <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
+                                <Button variant="outline" size="sm" disabled>
+                                    Decline
+                                </Button>
+                            </ComingSoonTooltip>
+                            <Button size="sm" onClick={() => actions.approve(project)}>
+                                <CheckIcon />
+                                Approve
+                            </Button>
+                        </>
+                    }
+                />
+            ))}
+        </>
+    )
+}
+
+/* ---- Projects ---------------------------------------------------------- */
+
+interface ProjectListProps {
+    projects: ProjectOut[]
+    counts: Record<StatusFilter, number>
+    loading: boolean
+    search: ProjectsSearch
+    setSearch: (updates: Partial<ProjectsSearch>) => void
+}
+
+function ProjectList({ projects, counts, loading, search, setSearch }: ProjectListProps) {
+    const status = search.status ?? 'all'
+    const sort = search.sort ?? 'newest'
+    const view = search.view ?? 'grid'
+    const query = search.q ?? ''
+
+    const owners = useMemo(() => {
+        const byId = new Map<number, { name: string; count: number }>()
+        for (const project of projects) {
+            const id = project.owner.thorny_id
+            const name = project.owner.whitelist ?? project.owner.gamertag ?? project.owner.username ?? `Player ${id}`
+            byId.set(id, { name, count: (byId.get(id)?.count ?? 0) + 1 })
+        }
+        return [...byId.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name))
+    }, [projects])
+
+    const filtered = useMemo(() => {
+        const term = query.trim().toLowerCase()
+        const matches = projects.filter((project) => {
+            if (status !== 'all' && project.status !== status) return false
+            if (search.owner !== undefined && project.owner.thorny_id !== search.owner) return false
+            if (search.dimension && project.dimension !== search.dimension) return false
+            if (!term) return true
+            const owner = [project.owner.whitelist, project.owner.gamertag, project.owner.username].join(' ')
+            return `${project.name} ${project.description} ${owner}`.toLowerCase().includes(term)
+        })
+        return sortProjects(matches, sort)
+    }, [projects, status, search.owner, search.dimension, query, sort])
+
+    const shown = Math.max(PAGE_SIZE, search.shown ?? PAGE_SIZE)
+    const visible = filtered.slice(0, shown)
+    const sentinelRef = useInfiniteScroll(visible.length < filtered.length, () => setSearch({ shown: shown + PAGE_SIZE }), visible.length)
+    const narrowed = status !== 'all' || search.owner !== undefined || Boolean(search.dimension) || Boolean(query)
+
+    return (
+        <>
+            <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
+                <InputGroup className="h-8 w-full sm:max-w-64">
+                    <InputGroupAddon>
+                        <MagnifyingGlassIcon />
+                    </InputGroupAddon>
+                    <InputGroupInput
+                        type="search"
+                        value={query}
+                        onChange={(event) => setSearch({ q: event.target.value || undefined, shown: undefined })}
+                        placeholder="Search name, owner…"
+                        aria-label="Search projects"
+                    />
+                </InputGroup>
+                <Tabs value={status} onValueChange={(next) => setSearch({ status: next === 'all' ? undefined : (next as StatusFilter), shown: undefined })}>
+                    <TabsList aria-label="Status">
+                        {STATUSES.map((value) => (
+                            <TabsTrigger key={value} value={value}>
+                                {STATUS_FILTER_LABEL[value]}
+                                <span className="text-xs text-muted-foreground tabular-nums">{loading ? '–' : counts[value]}</span>
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+                <div className="flex flex-wrap gap-2 lg:ml-auto">
+                    <FilterMenu
+                        label="Owner"
+                        value={search.owner === undefined ? 'any' : String(search.owner)}
+                        onChange={(value) => setSearch({ owner: value === 'any' ? undefined : Number(value), shown: undefined })}
+                        options={[
+                            { value: 'any', label: 'Anyone' },
+                            ...owners.map(([id, owner]) => ({ value: String(id), label: owner.name, hint: owner.count })),
+                        ]}
+                    />
+                    <FilterMenu
+                        label="Dimension"
+                        value={search.dimension ?? 'any'}
+                        onChange={(value) => setSearch({ dimension: value === 'any' ? undefined : value, shown: undefined })}
+                        options={[
+                            { value: 'any', label: 'Any' },
+                            ...DIMENSIONS.map((option) => ({ value: option.value, label: option.label, icon: <DimensionIcon dimension={option.value} /> })),
+                        ]}
+                    />
+                    <FilterMenu
+                        label="Sort"
+                        value={sort}
+                        onChange={(value) => setSearch({ sort: value === 'newest' ? undefined : value })}
+                        options={(Object.keys(SORT_LABEL) as ProjectSort[]).map((value) => ({ value, label: SORT_LABEL[value] }))}
+                    />
+                    <Tabs value={view} onValueChange={(next) => setSearch({ view: next === 'grid' ? undefined : (next as 'list') })}>
+                        <TabsList aria-label="View">
+                            <TabsTrigger value="grid" aria-label="Grid" className="px-2">
+                                <SquaresFourIcon />
+                            </TabsTrigger>
+                            <TabsTrigger value="list" aria-label="List" className="px-2">
+                                <ListIcon />
+                            </TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                </div>
+            </div>
+
+            {loading ? (
+                view === 'grid' ? <TileSkeletons /> : <RowSkeletons />
+            ) : filtered.length === 0 ? (
+                <EmptyState
+                    icon={<BuildingsIcon />}
+                    title={narrowed ? 'No projects match' : 'No projects yet'}
+                    description={narrowed ? 'Try another name or loosen the filters.' : undefined}
+                    action={
+                        narrowed ? (
+                            <Button variant="outline" size="sm" asChild>
+                                <Link to="/admin/projects" search={{}}>
+                                    Clear filters
+                                </Link>
+                            </Button>
+                        ) : undefined
+                    }
+                />
+            ) : view === 'grid' ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+                    {visible.map((project) => (
+                        <ProjectTile key={project.project_id} project={project} />
+                    ))}
+                </div>
+            ) : (
+                <div className="flex flex-col gap-2">
+                    {visible.map((project) => (
+                        <ProjectListRow key={project.project_id} project={project} when={formatDate(projectDate(project), 'MMM yyyy')} />
+                    ))}
                 </div>
             )}
+
+            {/* Scrolling near this shows the next batch. */}
+            <div ref={sentinelRef} className="px-1 pb-1 text-xs text-muted-foreground">
+                {!loading && filtered.length > 0 && `Showing ${visible.length.toLocaleString()} of ${filtered.length.toLocaleString()}`}
+            </div>
+        </>
+    )
+}
+
+/* ---- Declined ---------------------------------------------------------- */
+
+function Declined() {
+    return (
+        <>
+            <ComingSoonBanner
+                description="Declined applications, who declined them and why, with Reopen. NexusCore needs a Declined status first."
+                request="#02-declined-status-for-projects"
+            />
+            <EmptyState
+                icon={<ProhibitIcon />}
+                title="Nothing declined yet"
+                description="Once Decline works, refused applications are kept here instead of disappearing."
+            />
+        </>
+    )
+}
+
+/* ---- Loading ----------------------------------------------------------- */
+
+function TileSkeletons() {
+    return (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+            {Array.from({ length: 8 }, (_, index) => (
+                <div key={index} className="flex flex-col gap-2 rounded-xl bg-row p-1.5">
+                    <Skeleton className="aspect-video rounded-lg" />
+                    <Skeleton className="mx-1.5 h-4 w-1/2" />
+                    <Skeleton className="mx-1.5 h-8" />
+                    <Skeleton className="mx-1.5 mb-1.5 h-6 w-2/3" />
+                </div>
+            ))}
+        </div>
+    )
+}
+
+function RowSkeletons() {
+    return (
+        <div className="flex flex-col gap-2">
+            {Array.from({ length: 3 }, (_, index) => (
+                <Skeleton key={index} className="h-20 rounded-xl" />
+            ))}
         </div>
     )
 }

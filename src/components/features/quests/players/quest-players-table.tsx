@@ -3,18 +3,39 @@ import { formatDistanceToNow } from "date-fns";
 import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
-import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
-import { PlayerAvatar } from "@/components/features/quests/hub/player-avatar.tsx";
-import { PlayerStatusPill } from "@/components/features/quests/hub/quest-progress-status.tsx";
+import { PlayerName } from "@/components/admin/player-row.tsx";
+import { rowClasses } from "@/components/admin/item-row.tsx";
+import { Tag } from "@/components/admin/tag.tsx";
+import type { Tone } from "@/components/admin/tone.ts";
+import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
+import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
+import { useOnlinePlayers } from "@/hooks/use-players.ts";
+import { formatShortDuration } from "@/lib/format.ts";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
-type StatusFilter = "all" | "playing" | "completed" | "failed" | "abandoned";
+type StatusFilter = "all" | "active" | "pending" | "completed" | "failed" | "abandoned";
+
+const STATUS_TONE: Record<QuestProgressOut["status"], Tone> = {
+    active: "sky",
+    pending: "grey",
+    completed: "green",
+    failed: "red",
+    abandoned: "grey",
+};
+
+const FILTERS: [StatusFilter, string][] = [
+    ["all", "All"],
+    ["active", "Playing"],
+    ["pending", "Not started"],
+    ["completed", "Finished"],
+    ["failed", "Failed"],
+    ["abandoned", "Dropped"],
+];
 
 interface QuestPlayersTableProps {
     quest: QuestOut;
@@ -38,24 +59,29 @@ const ROW_GRID =
     "grid grid-cols-[1.375rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-3 gap-y-1.5 @3xl:grid-cols-[1.375rem_minmax(0,1.2fr)_6.5rem_minmax(0,1.6fr)_6rem_2.5rem] @3xl:gap-3";
 
 function matchesFilter(status: QuestProgressOut["status"], filter: StatusFilter): boolean {
-    if (filter === "all") return true;
-    if (filter === "playing") return status === "active" || status === "pending";
-    return status === filter;
+    return filter === "all" || status === filter;
 }
 
 function currentText(quest: QuestOut, progress: QuestProgressOut): string {
     const summary = getProgressSummary(quest, progress);
-    if (progress.status === "completed") return `Finished all ${summary.total} objectives`;
+    if (progress.status === "completed") {
+        const took =
+            progress.start_time && progress.end_time
+                ? ` in ${formatShortDuration((new Date(progress.end_time).getTime() - new Date(progress.start_time).getTime()) / 1000)}`
+                : "";
+        return `Finished all ${summary.total} objectives${took}`;
+    }
     if (progress.status === "pending") return "Accepted, not started yet";
     const objective = summary.currentObjective;
     if (!objective) return "";
-    const prefix = progress.status === "failed" ? "Failed at" : progress.status === "abandoned" ? "Dropped at" : "On";
-    if (progress.status !== "active") return `${prefix}: ${objective.description}`;
+    const position = sortedObjectives(quest).findIndex((o) => o.objective_id === objective.objective_id) + 1;
+    const prefix = progress.status === "failed" ? "Failed on" : progress.status === "abandoned" ? "Dropped on" : "On";
+    if (progress.status !== "active") return `${prefix} ${position} of ${summary.total}: ${objective.description}`;
     // While playing, say how far into the objective they are.
     const progressObjective = progress.objectives.find((o) => o.objective_id === objective.objective_id);
     const done = progressObjective?.target_progress.reduce((sum, target) => sum + (target.count ?? 0), 0) ?? 0;
     const needed = objective.targets.reduce((sum, target) => sum + target.count, 0);
-    return `${prefix}: ${objective.description}, ${done} of ${needed}`;
+    return `${prefix} ${position} of ${summary.total}: ${objective.description} · ${done} of ${needed}`;
 }
 
 function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgressOut }) {
@@ -64,17 +90,17 @@ function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgres
     const done = objectives.filter((objective) => byId.get(objective.objective_id) === "completed").length;
 
     return (
-        <div className="flex gap-0.5" role="img" aria-label={`${done} of ${objectives.length} objectives done`}>
+        <div className="flex gap-1" role="img" aria-label={`${done} of ${objectives.length} objectives done`}>
             {objectives.map((objective) => {
                 const status = byId.get(objective.objective_id) ?? "pending";
                 return (
                     <span
                         key={objective.objective_id}
                         className={cn(
-                            "h-1.5 flex-1 rounded-sm bg-muted",
-                            status === "completed" && (progress.status === "completed" ? "bg-emerald-500" : "bg-lapis"),
-                            status === "active" && "ring-[1.5px] ring-inset ring-lapis",
-                            status === "failed" && "bg-rose-500",
+                            "h-1 flex-1 rounded-full bg-track",
+                            status === "completed" && "bg-green-500",
+                            status === "active" && "ring-1 ring-sky-500 ring-inset",
+                            status === "failed" && "bg-red-500",
                         )}
                     />
                 );
@@ -89,13 +115,11 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [confirmRemove, setConfirmRemove] = useState(false);
+    const online = useOnlinePlayers();
 
     const counts = useMemo(() => {
-        const result: Record<StatusFilter, number> = { all: players.length, playing: 0, completed: 0, failed: 0, abandoned: 0 };
-        for (const player of players) {
-            const status = player.progress.status;
-            result[status === "active" || status === "pending" ? "playing" : status] += 1;
-        }
+        const result: Record<StatusFilter, number> = { all: players.length, active: 0, pending: 0, completed: 0, failed: 0, abandoned: 0 };
+        for (const player of players) result[player.progress.status] += 1;
         return result;
     }, [players]);
 
@@ -128,27 +152,19 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
 
     if (players.length === 0) {
         return (
-            <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl bg-row px-5 py-10 text-center text-sm text-muted-foreground">
                 {emptyMessage ?? "Nobody has accepted this quest yet."}
             </p>
         );
     }
 
     return (
-        <section aria-label="Players" data-slot="quest-players-table" className="@container overflow-hidden rounded-xl border bg-card">
+        <section aria-label="Players" data-slot="quest-players-table" className="@container flex flex-col gap-2">
             {selectedIds.length === 0 ? (
-                <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
+                <div className="flex min-h-9 flex-wrap items-center gap-2">
+                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)} className="max-w-full overflow-x-auto">
                         <TabsList aria-label="Player status">
-                            {(
-                                [
-                                    ["all", "All"],
-                                    ["playing", "Playing"],
-                                    ["completed", "Finished"],
-                                    ["failed", "Failed"],
-                                    ["abandoned", "Dropped"],
-                                ] as const
-                            ).map(([value, label]) => (
+                            {FILTERS.map(([value, label]) => (
                                 <TabsTrigger key={value} value={value}>
                                     {label}
                                     <span className="tabular-nums text-muted-foreground">{counts[value]}</span>
@@ -156,7 +172,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             ))}
                         </TabsList>
                     </Tabs>
-                    <InputGroup className="h-8 flex-[1_1_12rem]">
+                    <InputGroup className="ml-auto h-8 w-auto min-w-36 flex-[1_1_9rem] md:max-w-52">
                         <InputGroupAddon>
                             <MagnifyingGlassIcon />
                         </InputGroupAddon>
@@ -171,13 +187,13 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                     {addPlayer}
                 </div>
             ) : (
-                <div className="flex min-h-[53px] flex-wrap items-center gap-2 border-b bg-lapis-soft px-4 py-2.5 animate-in fade-in-0">
-                    <strong className="mr-1.5 text-sm">
+                <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-xl bg-row-live px-3 py-1.5 animate-in fade-in-0">
+                    <strong className="mr-1.5 text-sm font-bold">
                         {selectedIds.length} {selectedIds.length === 1 ? "player" : "players"} selected
                     </strong>
                     <Button size="sm" variant="outline" onClick={() => bulk(onMarkFinished)}>Mark finished</Button>
                     <Button size="sm" variant="outline" onClick={() => bulk(onReset)}>Reset progress</Button>
-                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => setConfirmRemove(true)}>
+                    <Button size="sm" variant="outline" className="text-red-500" onClick={() => setConfirmRemove(true)}>
                         Remove from quest…
                     </Button>
                     <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected(new Set())}>
@@ -186,24 +202,26 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                 </div>
             )}
 
-            <ScrollArea horizontal viewportClassName="max-h-[min(36rem,60vh)]">
-                <div className="@3xl:min-w-[44rem]">
-                    <div className={cn(ROW_GRID, "sticky top-0 z-10 border-b bg-card px-4 py-2 text-xs text-muted-foreground")}>
-                        <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} aria-label="Select all shown players" />
-                        <span>Player</span>
-                        <span>Status</span>
-                        <span className="@max-3xl:hidden">Progress</span>
-                        <span className="@max-3xl:hidden">Last active</span>
-                        <span />
-                    </div>
-                    {visible.map((player) => (
+            <div className={cn(ROW_GRID, "px-3 text-xs text-muted-foreground")}>
+                <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} aria-label="Select all shown players" />
+                <span>Player</span>
+                <span>Status</span>
+                <span className="@max-3xl:hidden">Progress</span>
+                <span className="@max-3xl:hidden">Last active</span>
+                <span />
+            </div>
+            <div className="flex flex-col gap-1.5">
+                {visible.map((player) => {
+                    const isOnline = online.ids.has(player.thorny_id);
+                    return (
                         <div
                             key={player.thorny_id}
                             data-slot="quest-player-row"
+                            data-selected={selected.has(player.thorny_id) || undefined}
                             className={cn(
                                 ROW_GRID,
-                                "border-b px-4 py-2 transition-colors last:border-b-0 hover:bg-muted/30",
-                                selected.has(player.thorny_id) && "bg-lapis-soft",
+                                rowClasses(isOnline),
+                                "px-3 py-2 transition-colors hover:bg-row-live data-selected:ring-1 data-selected:ring-sky-500/40",
                             )}
                         >
                             <Checkbox
@@ -214,26 +232,24 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             <button
                                 type="button"
                                 onClick={() => onOpenPlayer(player.thorny_id)}
-                                className="flex min-w-0 items-center gap-2.5 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
+                                className="min-w-0 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
                             >
-                                <PlayerAvatar name={player.username} />
-                                <span className="flex min-w-0 flex-col">
-                                    <span className="truncate text-sm font-bold">{player.username}</span>
-                                    <span className="truncate text-xs text-muted-foreground">{player.gamertag ?? player.role}</span>
-                                </span>
+                                <PlayerName player={player.player} online={isOnline} size={32} withGamertag />
                             </button>
-                            <PlayerStatusPill status={player.progress.status} />
+                            <Tag tone={STATUS_TONE[player.progress.status]} className="w-fit">
+                                {PLAYER_STATUS_LABELS[player.progress.status]}
+                            </Tag>
                             <div className="flex min-w-0 flex-col gap-1.5 @max-3xl:col-span-3 @max-3xl:col-start-2 @max-3xl:row-start-2">
                                 <StepBars quest={quest} progress={player.progress} />
                                 <span className="truncate text-xs text-muted-foreground">{currentText(quest, player.progress)}</span>
                             </div>
-                            <span className="text-xs text-muted-foreground @max-3xl:hidden">
-                                {formatDistanceToNow(getLastActivity(player.progress), { addSuffix: true })}
+                            <span className={cn("text-xs text-muted-foreground @max-3xl:hidden", isOnline && "text-green-500")}>
+                                {isOnline ? "Online now" : formatDistanceToNow(getLastActivity(player.progress), { addSuffix: true })}
                             </span>
                             <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-lapis-ink hover:text-lapis-ink @max-3xl:col-start-4 @max-3xl:row-start-1"
+                                className="text-muted-foreground @max-3xl:col-start-4 @max-3xl:row-start-1"
                                 aria-label={`Edit progress for ${player.username}`}
                                 title="Edit progress"
                                 onClick={() => onOpenPlayer(player.thorny_id)}
@@ -241,12 +257,15 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                                 <PencilSimpleIcon />
                             </Button>
                         </div>
-                    ))}
-                    {visible.length === 0 && (
-                        <p className="px-5 py-8 text-center text-sm text-muted-foreground">No players match this filter.</p>
-                    )}
-                </div>
-            </ScrollArea>
+                    );
+                })}
+                {visible.length === 0 && (
+                    <p className="rounded-xl bg-row px-5 py-8 text-center text-sm text-muted-foreground">No players match this filter.</p>
+                )}
+            </div>
+            <p className="px-1 text-xs text-muted-foreground">
+                Showing {visible.length} of {players.length} · select players to mark them finished, reset or remove them
+            </p>
 
             <ConfirmDialog
                 open={confirmRemove}

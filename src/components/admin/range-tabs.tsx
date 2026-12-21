@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils.ts";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
+import { ComingSoonTooltip } from "./coming-soon.tsx";
 
 interface RangeOption<T extends string> {
     value: T;
@@ -28,17 +28,11 @@ function RangeTabs<T extends string>({ options, value, onValueChange, label, cla
             <TabsList aria-label={label} className="h-7">
                 {options.map((option) =>
                     option.comingSoon ? (
-                        <Tooltip key={option.value}>
-                            <TooltipTrigger asChild>
-                                {/* A disabled button gets no pointer events, so the span carries the tooltip. */}
-                                <span tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-                                    <TabsTrigger value={option.value} disabled className="h-6 px-2 text-xs">
-                                        {option.label}
-                                    </TabsTrigger>
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent>Coming soon</TooltipContent>
-                        </Tooltip>
+                        <ComingSoonTooltip key={option.value}>
+                            <TabsTrigger value={option.value} disabled className="h-6 px-2 text-xs">
+                                {option.label}
+                            </TabsTrigger>
+                        </ComingSoonTooltip>
                     ) : (
                         <TabsTrigger key={option.value} value={option.value} className="h-6 px-2 text-xs">
                             {option.label}

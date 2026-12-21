@@ -14,7 +14,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { PlayerAvatar } from "./player-avatar";
+import { PlayerHead } from "@/components/admin/player-head.tsx";
 import {
     createQuestProgressV1GuildsMeQuestsProgressPost,
     invalidateGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
@@ -103,7 +103,7 @@ export function AddPlayerDialog({ quest, playerIds }: AddPlayerDialogProps) {
                             const already = onQuest.has(user.thorny_id);
                             return (
                                 <div key={user.thorny_id} className="flex items-center gap-3 px-3 py-2">
-                                    <PlayerAvatar name={name} />
+                                    <PlayerHead xuid={user.xuid} name={name} size={32} patron={user.patron} />
                                     <div className="flex min-w-0 flex-1 flex-col">
                                         <span className="truncate text-sm font-medium">{name}</span>
                                         {user.username && user.gamertag && (

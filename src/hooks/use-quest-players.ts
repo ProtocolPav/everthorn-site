@@ -8,6 +8,7 @@ import {
 } from '@/api/nexuscore/quests/quests.ts'
 import { getUserDisplayName, useGuildUsers } from '@/hooks/use-guild-users.ts'
 import { isProgressFinished } from '@/lib/quest-lifecycle.ts'
+import { playerFromUser, type AdminPlayer } from '@/components/admin/player-row.tsx'
 import type { QuestOut, QuestProgressOut, QuestProgressUpdate } from '@/api/nexuscore/model'
 
 export interface QuestPlayer {
@@ -16,6 +17,8 @@ export interface QuestPlayer {
     username: string
     gamertag: string | null
     role: string
+    /** The player as the shared admin parts draw them: Minecraft head, patron ring. */
+    player: AdminPlayer
     progress: QuestProgressOut
 }
 
@@ -100,6 +103,7 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
                 username: getUserDisplayName(user),
                 gamertag: user.username ? user.gamertag : null,
                 role: user.role ?? 'Member',
+                player: playerFromUser(user),
                 progress,
             }]
         })

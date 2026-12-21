@@ -55,15 +55,22 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
 
     const isDaily = quest?.quest_type === DAILY_QUEST_TYPE;
 
-    const defaults: QuestFormValues = quest
-        ? convertApiToZod(quest)
-        : defaultValues
-            ? defaultValues
-            : {
-                created_by: everthornMember.thornyUser?.thorny_id,
-                range: {},
-                objectives: [createObjective(0)]
-            } as QuestFormValues
+    const creatorId = everthornMember.thornyUser?.thorny_id
+    // Built once per quest: a blank objective gets a random target id, and new
+    // default values on every render make the form reset itself in a loop.
+    const defaults: QuestFormValues = useMemo(
+        () =>
+            quest
+                ? convertApiToZod(quest)
+                : defaultValues
+                    ? defaultValues
+                    : ({
+                        created_by: creatorId,
+                        range: {},
+                        objectives: [createObjective(0)],
+                    } as QuestFormValues),
+        [quest, defaultValues, creatorId],
+    )
 
     const form = useQuestForm({
         defaultValues: defaults,

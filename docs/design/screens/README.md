@@ -41,7 +41,14 @@ the live map instead of a map that follows the player.
 | [project-delete-dialog.jpg](project-delete-dialog.jpg) | Delete with type-to-confirm |
 | [project-toasts.jpg](project-toasts.jpg) | Toasts with Undo |
 
-Declined needs request 02; Delete and Undo need request 03.
+Built at `/admin/projects`. The tab, filters, view and the open project
+live in the URL (`?tab=applications`, `?project=42`), so the home Projects
+card and a player's Projects card open the same dialog. Approve, status
+changes and edits (name, description, owner, dimension, coordinates, map pin)
+work today; approving and status changes toast with Undo. Decline and the
+Declined tab wait on request 02 and show as Coming soon; Delete waits on
+request 03. Changing the cover and New project are left out: covers come from
+the wiki page, and projects start as applications in Discord.
 
 ## Quests
 
@@ -55,8 +62,14 @@ Declined needs request 02; Delete and Undo need request 03.
 | [quest-activity.jpg](quest-activity.jpg) | Single quest, Activity tab (Coming soon) |
 | [quest-player-panel.jpg](quest-player-panel.jpg) | One player's progress in a side panel |
 
-The Players tab works today but loads every member (request 08 fixes it).
-Activity needs request 01 (part of 13).
+Built at `/admin/quests` and `/admin/quests/$id`. The board's tab, filters
+and the open player panel live in the URL (`?tab=past`, `?tab=results`,
+`?player=1002`). The quest's actions (Extend, Edit and the menu) sit in the top
+bar. The four chips stay on the single quest page for now, while we decide
+what the tabs replace. The Players tab works today but loads every member
+(request 08 fixes it). Activity is Coming soon and needs request 01 (part of
+13). The per-day chart still shows accepted and finished only. The quest
+editor is unchanged.
 
 ## Daily quests
 

@@ -3,6 +3,7 @@ import { ArrowSquareOutIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/r
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { Tag } from "./tag.tsx";
 
 const REQUESTS_URL = "https://github.com/ProtocolPav/everthorn-site/blob/main/docs/api/nexuscore-requests.md";
@@ -56,4 +57,33 @@ function ComingSoonBanner({ title = "Coming soon", description, request, classNa
     );
 }
 
-export { ComingSoonBanner, ComingSoonTag };
+interface ComingSoonTooltipProps {
+    /** A disabled button, tab or menu item. */
+    children: React.ReactNode;
+    /** What it waits on, e.g. "Needs a Declined status in NexusCore". */
+    reason?: string;
+    className?: string;
+}
+
+/**
+ * Wraps a disabled control so it still explains itself on hover and focus. A
+ * disabled button gets no pointer events, so the span carries the tooltip.
+ */
+function ComingSoonTooltip({ children, reason, className }: ComingSoonTooltipProps) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span
+                    tabIndex={0}
+                    data-slot="coming-soon-tooltip"
+                    className={cn("inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50", className)}
+                >
+                    {children}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent>{reason ? `Coming soon. ${reason}` : "Coming soon"}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+export { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip };

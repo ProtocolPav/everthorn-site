@@ -38,7 +38,9 @@ each new part there too.
 | Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
 | Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
 | Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar` (shadcn `Progress`), `TabStacked`, `TabSpark` (Mini chart) |
-| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge` and `Item`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request |
+| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge`, `Item` and `Tooltip`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request, `ComingSoonTooltip` around a disabled button |
+| Copy button | `copy-button.tsx` | Built | Ghost icon button that copies a value, ticks and toasts. Works inside clickable cards |
+| Player picker | `player-picker.tsx` | Built | On shadcn `Popover` and `Command`. Searches members through the API as you type; used to change an owner |
 | Problem note | `problem-note.tsx` | Built | Amber or red note with a fix button |
 | Feed row | `feed-row.tsx` | Built | On shadcn `Item` and `Separator`. `FeedRow`, `SessionDivider`, `LiveToggle` |
 | Empty state | `empty-state.tsx` | Built | On shadcn `Empty`. Icon, title, one line, at most one action |

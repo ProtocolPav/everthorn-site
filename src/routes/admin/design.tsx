@@ -29,7 +29,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { RangeTabs } from "@/components/admin/range-tabs.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
-import { ComingSoonBanner, ComingSoonTag } from "@/components/admin/coming-soon.tsx";
+import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
+import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {
@@ -43,6 +44,7 @@ import {
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerHead, type PlayerHeadSize } from "@/components/admin/player-head.tsx";
 import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/player-row.tsx";
+import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { StatChip } from "@/components/admin/stat-chip.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
@@ -330,6 +332,19 @@ function ControlsSection() {
                         <ProblemNote tone="red" problem="Ends in 2 days, nobody has finished" fix="Extend 7 days" />
                         <ProblemNote problem="No rewards set" fix="Add rewards" />
                         <ProblemNote problem="No description · shows blank on the public map" />
+                    </div>
+                    <Label>Copy, pick a player, not ready yet</Label>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-row py-0.5 pr-0.5 pl-2 font-mono text-xs">
+                            1204, 64, -332
+                            <CopyButton value="1204 64 -332" label="Coordinates" />
+                        </span>
+                        <PlayerPicker onSelect={(user) => adminToast({ title: `Picked ${user.whitelist ?? user.username}` })}>
+                            <Button size="sm" variant="outline">Change owner</Button>
+                        </PlayerPicker>
+                        <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
+                            <Button size="sm" variant="outline" disabled>Decline</Button>
+                        </ComingSoonTooltip>
                     </div>
                 </div>
             </div>

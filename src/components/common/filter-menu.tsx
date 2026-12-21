@@ -36,7 +36,7 @@ function FilterMenu<T extends string>({ label, value, options, onChange, badge, 
             <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" data-slot="filter-menu" className={cn("gap-1.5 font-normal", className)}>
                     <span className="text-muted-foreground">{label}:</span>
-                    <span className="font-semibold">{current?.label ?? value}</span>
+                    <span className="font-bold">{current?.label ?? value}</span>
                     {badge}
                     <CaretDownIcon className="size-3 text-muted-foreground" weight="bold" />
                 </Button>

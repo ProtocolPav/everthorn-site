@@ -14,6 +14,24 @@ export function formatDuration(totalSeconds: number): string {
     return parts.join(' ');
 }
 
+/** A duration in its two largest units, e.g. "1d 7h", "3h 12m" or "45s". */
+export function formatShortDuration(totalSeconds: number): string {
+    const seconds = Math.max(0, Math.round(totalSeconds));
+    const units: [string, number][] = [
+        ['d', Math.floor(seconds / 86_400)],
+        ['h', Math.floor(seconds / 3_600) % 24],
+        ['m', Math.floor(seconds / 60) % 60],
+        ['s', seconds % 60],
+    ];
+    const first = units.findIndex(([, value]) => value > 0);
+    if (first === -1) return '0s';
+    return units
+        .slice(first, first + 2)
+        .filter(([, value]) => value > 0)
+        .map(([unit, value]) => `${value}${unit}`)
+        .join(' ');
+}
+
 export function formatPlaytime(totalSeconds: number | null | undefined, precision: "full" | "hours" = "full"): string {
     if (totalSeconds == null) return "—";
 

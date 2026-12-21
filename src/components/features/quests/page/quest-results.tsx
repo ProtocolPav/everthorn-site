@@ -1,5 +1,5 @@
 import { formatDate } from "date-fns";
-import { formatDuration } from "@/lib/format.ts";
+import { formatShortDuration as formatDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { objectiveShortLabel } from "@/lib/quest-progress-edit.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
@@ -9,9 +9,9 @@ const BIG_DROP = 0.25;
 
 function Card({ title, aside, className, children }: { title: string; aside?: React.ReactNode; className?: string; children: React.ReactNode }) {
     return (
-        <section data-slot="quest-results-card" className={cn("flex min-w-0 flex-col gap-2.5 rounded-xl border bg-card p-4", className)}>
+        <section data-slot="quest-results-card" className={cn("flex min-w-0 flex-col gap-2.5 rounded-xl bg-row p-4", className)}>
             <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-                <h2 className="text-sm font-semibold">{title}</h2>
+                <h2 className="text-sm font-bold">{title}</h2>
                 {aside}
             </div>
             {children}
@@ -65,16 +65,16 @@ function WherePlayersStop({ stats, quest }: { stats: QuestStatisticsOut; quest: 
                             className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem] sm:gap-3 sm:py-0"
                         >
                             <span className="truncate text-[13px]" title={step.title}>{step.label}</span>
-                            <span className="h-2.5 overflow-hidden rounded bg-muted max-sm:col-span-2 max-sm:row-start-2">
+                            <span className="h-2.5 overflow-hidden rounded bg-background max-sm:col-span-2 max-sm:row-start-2">
                                 <span
-                                    className={cn("block h-full rounded", big ? "bg-rose-500 dark:bg-rose-400" : last ? "bg-gold" : "bg-lapis")}
+                                    className={cn("block h-full rounded", big ? "bg-red-500" : last ? "bg-green-500" : "bg-sky-500")}
                                     style={{ width: `${stats.total_accepts > 0 ? (step.value / stats.total_accepts) * 100 : 0}%` }}
                                 />
                             </span>
                             <span className="text-right text-[13px] tabular-nums">
-                                <strong className="font-semibold">{step.value.toLocaleString()}</strong>{" "}
+                                <strong className="font-bold">{step.value.toLocaleString()}</strong>{" "}
                                 {index > 0 && drop > 0 && (
-                                    <span className={cn("text-xs", big ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
+                                    <span className={cn("text-xs", big ? "text-red-500" : "text-muted-foreground")}>
                                         −{Math.round(drop * 100)}%
                                     </span>
                                 )}
@@ -98,7 +98,7 @@ function PerDay({ stats }: { stats: QuestStatisticsOut }) {
         <Card
             title="Per day"
             className="flex-[2_1_24rem]"
-            aside={<Legend items={[{ label: "Accepted", className: "bg-lapis" }, { label: "Finished", className: "bg-gold" }]} />}
+            aside={<Legend items={[{ label: "Accepted", className: "bg-sky-500" }, { label: "Finished", className: "bg-green-500" }]} />}
         >
             <svg role="img" aria-label="Accepted and finished per day" viewBox="0 0 320 120" preserveAspectRatio="none" className="h-40 w-full">
                 <line x1="0" y1="120" x2="320" y2="120" className="stroke-border" vectorEffect="non-scaling-stroke" />
@@ -109,8 +109,8 @@ function PerDay({ stats }: { stats: QuestStatisticsOut }) {
                     return (
                         <g key={day.date}>
                             <title>{`${formatDate(new Date(day.date), "MMM d")}: ${day.accepts} accepted, ${day.completions} finished`}</title>
-                            <rect x={x} y={120 - accepted} width={width} height={accepted} rx={1} className="fill-lapis" />
-                            <rect x={x + width + 1} y={120 - finished} width={width} height={finished} rx={1} className="fill-gold" />
+                            <rect x={x} y={120 - accepted} width={width} height={accepted} rx={1} className="fill-sky-500" />
+                            <rect x={x + width + 1} y={120 - finished} width={width} height={finished} rx={1} className="fill-green-500" />
                         </g>
                     );
                 })}
@@ -141,7 +141,7 @@ function typicalRange(buckets: QuestStatisticsOut["completion_time_histogram"]):
     return [buckets[low].bucket_start_seconds, buckets[high].bucket_end_seconds];
 }
 
-/** How long finishing took, with the median's bucket in gold. */
+/** How long finishing took, with the median's bucket in yellow, like the Median time chip. */
 function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
     const buckets = [...stats.completion_time_histogram].sort((a, b) => a.bucket_start_seconds - b.bucket_start_seconds);
     const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
@@ -156,7 +156,7 @@ function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
             ) : (
                 <>
                     <p className="text-[13px] text-muted-foreground">
-                        Median <strong className="font-semibold text-foreground">{formatDuration(median)}</strong>
+                        Median <strong className="font-bold text-foreground">{formatDuration(median)}</strong>
                         {range && <>, most between {formatDuration(range[0])} and {formatDuration(range[1])}</>}.
                     </p>
                     <svg role="img" aria-label="How long players took to finish" viewBox="0 0 200 70" preserveAspectRatio="none" className="mt-auto h-28 w-full">
@@ -171,7 +171,7 @@ function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
                                     width={Math.max(1, slot - 3)}
                                     height={height}
                                     rx={1.5}
-                                    className={holdsMedian ? "fill-gold" : "fill-lapis"}
+                                    className={holdsMedian ? "fill-yellow-500" : "fill-sky-500"}
                                 >
                                     <title>{`${formatDuration(bucket.bucket_start_seconds)} to ${formatDuration(bucket.bucket_end_seconds)}: ${bucket.count}`}</title>
                                 </rect>
@@ -192,16 +192,16 @@ function TimeToFinish({ stats }: { stats: QuestStatisticsOut }) {
 function QuestResults({ stats, quest }: { stats: QuestStatisticsOut; quest: QuestOut }) {
     if (stats.total_accepts === 0) {
         return (
-            <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl bg-row px-5 py-10 text-center text-sm text-muted-foreground">
                 Results appear once players accept this quest.
             </p>
         );
     }
 
     return (
-        <div data-slot="quest-results" className="flex flex-col gap-3">
+        <div data-slot="quest-results" className="flex flex-col gap-2">
             <WherePlayersStop stats={stats} quest={quest} />
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
                 <PerDay stats={stats} />
                 <TimeToFinish stats={stats} />
             </div>

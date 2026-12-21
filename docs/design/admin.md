@@ -96,18 +96,21 @@ element.
 
 | Colour | Class | Means |
 |---|---|---|
-| Green | `green-500` | Online, live, up, finished, completed, approve |
+| Green | `green-500` | Online, live, up, finished, approve |
 | Red | `red-500` | Down, failed, died, destructive actions |
 | Amber | `amber-500` | Waiting on staff: pending, needs attention, a problem with a fix |
-| Sky | `sky-500` | Ongoing, playing, current step, edited, hover/selected on the map |
-| Violet | `violet-400` | Story quests, Available projects, Coming soon, quest and script events |
+| Sky | `sky-500` | Playing, current step, edited, hover/selected on the map |
+| Violet | `violet-400` | Story quests, Coming soon, quest and script events |
 | Pink | `pink-500` | Daily quests, events, the Server chip |
 | Yellow | `yellow-500` | Weekly quests, playtime |
 | Grey | `muted` | Minor quests, Declined, not started, dropped, neutral tags |
 
 Quest types: Story violet · Weekly yellow · Side sky · Minor grey · Daily pink.
-Project status: Ongoing sky · Completed green · Available violet ·
-Pending amber · Declined grey.
+Project status uses the colours of the map's project pins, so a project looks
+the same on the map and in the dashboard: Ongoing `project-ongoing` (pink,
+#F04F78) · Completed `project-completed` (orange, #E6904E) · Available
+`project-available` (blue, #4D9BE6). These three mean nothing else. Pending
+stays amber (waiting on you) and Declined grey.
 
 Charts: Daily is a blue area (`chart-1`), Weekly purple (`chart-4`), Monthly
 green bars (`chart-2`), predicted values amber and hatched (`chart-3`).

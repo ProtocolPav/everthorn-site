@@ -142,9 +142,19 @@ so anything repeated has to be cheap to composite.
   soft-light grain over each wiki cover took a grid of cards from 60fps to
   about 10fps while scrolling.
 - Images below the fold load lazily.
-- Generated covers (the paper pattern for pages without a cover image) are
-  drawn once per page and reused, never once per card on screen.
+- Generated covers are drawn once per page and reused, never once per card on
+  screen.
 
-The paper pattern (`paper-mesh-gradient.tsx`) breaks the first and last rules
-today: its grain overlay uses `mix-blend-soft-light`, and the landing marquee
-draws its repeated cards again. Replacing it is a decision still to be made.
+### The paper cover
+
+Pages without a cover image get a grainy mesh gradient whose colours and shape
+come from the page's slug and category (`WikiPaperMesh`).
+
+- **Cards, the marquee and map popups** show it as an image. A Web Worker draws
+  it at 320×240 with a JavaScript copy of the paper shader
+  (`features/wiki/lib/paper-cover.ts`), once per page; every card showing that
+  page reuses the image. The grain is one CSS pixel wide, like the shader at 1x.
+- **The page header and the editor preview** use the live WebGL shader. There
+  is only ever one, and it draws the same picture at full resolution.
+- While a cover is being drawn, the card shows a plain gradient in the same
+  colours.

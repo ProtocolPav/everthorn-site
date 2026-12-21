@@ -17,6 +17,7 @@ import { QuestPlayersTable } from '@/components/features/quests/players/quest-pl
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
 import { AddPlayerDialog } from '@/components/features/quests/players/add-player-dialog.tsx'
+import { UnloadedPlayersNote } from '@/components/features/quests/players/unloaded-players-note.tsx'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -175,17 +176,20 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                 >
                     {tab === 'players' && (
                         <div className="flex flex-col gap-2">
-                            {playersQuery.isError && (
+                            {lifecycle !== 'scheduled' && playersQuery.isError && (
                                 <Alert variant="destructive" className="bg-destructive/5">
                                     <WarningCircleIcon />
-                                    <AlertTitle>Some players couldn't be loaded</AlertTitle>
+                                    <AlertTitle>Couldn't load the member list</AlertTitle>
                                     <AlertDescription>
-                                        The list may be missing people.
+                                        Without it, nobody on this quest can be shown.
                                         <Button size="sm" variant="outline" className="mt-2" onClick={playersQuery.refetch}>
                                             Try again
                                         </Button>
                                     </AlertDescription>
                                 </Alert>
+                            )}
+                            {lifecycle !== 'scheduled' && !playersQuery.isError && playersQuery.unloaded.length > 0 && (
+                                <UnloadedPlayersNote unloaded={playersQuery.unloaded} onRetry={playersQuery.refetch} />
                             )}
                             {playersQuery.isLoading && lifecycle !== 'scheduled' ? (
                                 <Skeleton className="h-96 w-full rounded-xl" />
@@ -196,7 +200,9 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                     emptyMessage={
                                         lifecycle === 'scheduled'
                                             ? 'Players can accept this quest once it opens. They will show up here.'
-                                            : undefined
+                                            : playersQuery.unloaded.length > 0
+                                              ? 'Nobody we could check has accepted this quest yet.'
+                                              : undefined
                                     }
                                     addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
                                     onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}

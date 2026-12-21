@@ -33,9 +33,20 @@ export interface BatchResult {
     failed: number
 }
 
+/** A member whose quest progress nexuscore wouldn't return, so they may be missing from the list. */
+export interface UnloadedPlayer {
+    thorny_id: number
+    username: string
+    /** What nexuscore said, for the tooltip. */
+    error: string
+}
+
 interface QuestPlayers {
     players: QuestPlayer[]
+    /** Members whose progress couldn't be loaded. Empty when everyone loaded. */
+    unloaded: UnloadedPlayer[]
     isLoading: boolean
+    /** The member list itself couldn't be loaded, so nobody can be shown. */
     isError: boolean
     refetch: () => void
     /** Saves one player's edited progress and returns nexuscore's copy. Throws if nexuscore refuses. */
@@ -92,7 +103,12 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
     // A fixed-size key for the memo below: the number of users changes once they load.
     const progressKey = progressQueries.map((query) => query.dataUpdatedAt).join(',')
     const progressLoading = progressQueries.some((query) => query.isLoading)
-    const progressError = progressQueries.some((query) => query.isError)
+    const unloaded: UnloadedPlayer[] = (users ?? []).flatMap((user, index) => {
+        const query = progressQueries[index]
+        if (!query?.isError) return []
+        const error = query.error instanceof Error ? query.error.message : String(query.error)
+        return [{ thorny_id: user.thorny_id, username: getUserDisplayName(user), error }]
+    })
 
     const players = useMemo(() => {
         if (!users || questId === undefined) return []
@@ -153,8 +169,9 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
 
     return {
         players,
+        unloaded,
         isLoading: usersQuery.isLoading || progressLoading,
-        isError: usersQuery.isError || progressError,
+        isError: usersQuery.isError,
         refetch,
         saveProgress,
         updateMany,

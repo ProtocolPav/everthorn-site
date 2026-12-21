@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwiseIcon, MagnifyingGlassIcon, PulseIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import type { InteractionOut } from "@/api/nexuscore/model";
@@ -74,10 +74,21 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
         if (by === "dimension") change({ dimensions: [interaction.dimension] });
     }
 
+    // Day headings stick just under the controls, whose height changes as filters wrap.
+    const controlsRef = useRef<HTMLDivElement>(null);
+    const [controlsHeight, setControlsHeight] = useState(0);
+    useEffect(() => {
+        const element = controlsRef.current;
+        if (!element) return;
+        const observer = new ResizeObserver(() => setControlsHeight(element.offsetHeight));
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div data-slot="interactions-log" className="@container flex flex-col gap-3 pt-1">
             {/* Stays at the top while the list scrolls, so search, filters and Live are always in reach. */}
-            <div data-slot="interactions-controls" className="sticky top-0 z-30 -mx-2 -mt-1 flex flex-col gap-3 bg-card px-2 pt-1 pb-2">
+            <div ref={controlsRef} data-slot="interactions-controls" className="sticky top-0 z-30 -mx-2 -mt-1 flex flex-col gap-3 bg-card px-2 pt-1 pb-2">
                 <InteractionFilterBar
                     filters={filters}
                     searchText={searchText}
@@ -153,7 +164,11 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
                 <div className="flex flex-col gap-1.5">
                     {days.map((day) => (
                         <section key={day.key} className="flex flex-col gap-1.5">
-                            <h3 className="flex items-center gap-3 px-3 pt-2 font-sans text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                            {/* Sticks under the controls until the next day pushes it away, so you always know which day you're in. */}
+                            <h3
+                                style={{ top: Math.max(0, controlsHeight - 4) }}
+                                className="sticky z-20 -mx-2 flex items-center gap-3 bg-card px-5 pt-2 pb-1.5 font-sans text-xs font-bold tracking-wider text-muted-foreground uppercase"
+                            >
                                 {dayHeading(day.date)}
                                 <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
                             </h3>

@@ -16,10 +16,8 @@ import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQueries } from "@tanstack/react-query";
-import {
-    getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions,
-    useListQuestsV1GuildsMeQuestsGet,
-} from "@/api/nexuscore/quests/quests.ts";
+import { getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions } from "@/api/nexuscore/quests/quests.ts";
+import { useAllQuests } from "@/hooks/use-all-quests.ts";
 import { REGULAR_QUEST_LIST_PARAMS } from "@/config/quests/constants.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
 import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
@@ -80,7 +78,7 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
     const navigate = useNavigate();
     const { openEditor } = useQuestEditor();
     // Only fetched while the search is open (the board has usually cached it already).
-    const { data: quests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS, { query: { enabled: open } });
+    const { data: quests } = useAllQuests(REGULAR_QUEST_LIST_PARAMS, { enabled: open });
     const value = useMemo(() => ({ openSearch: () => setOpen(true) }), []);
 
     useEffect(() => {

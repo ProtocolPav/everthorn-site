@@ -12,7 +12,7 @@ import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
 import { LongRunningQuests } from '@/components/features/quests/board/long-running-quests.tsx'
-import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.ts'
+import { useAllQuests } from '@/hooks/use-all-quests.ts'
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { InfoTabs, TabLine, TabSegments, type TabSegment } from '@/components/admin/info-tabs.tsx'
@@ -59,7 +59,7 @@ function BoardSkeleton() {
 }
 
 function QuestBoardPage() {
-    const { data: quests, isLoading, isError, error, refetch } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS)
+    const { data: quests, isLoading, isError, error, refetch } = useAllQuests(REGULAR_QUEST_LIST_PARAMS)
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
     const { statsById } = useQuestBoardStats(quests)

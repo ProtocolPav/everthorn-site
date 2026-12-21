@@ -22,8 +22,6 @@ import {
 
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { RangeTabs } from "@/components/admin/range-tabs.tsx";
@@ -43,15 +41,7 @@ import {
     TabSpark,
     TabStacked,
 } from "@/components/admin/info-tabs.tsx";
-import {
-    AddFilterButton,
-    ClearFiltersButton,
-    FilterBar,
-    FilterOptionsPill,
-    FilterPill,
-    FilterSearch,
-    FilterThisButton,
-} from "@/components/admin/filter-bar.tsx";
+import { AddFilterButton, ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, SortPill } from "@/components/admin/filter-bar.tsx";
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerHead, type PlayerHeadSize } from "@/components/admin/player-head.tsx";
 import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/player-row.tsx";
@@ -303,13 +293,11 @@ function DataSection() {
 }
 
 function ControlsSection() {
-    const [filter, setFilter] = useState("all");
-    const [role, setRole] = useState("all");
-    const [sort, setSort] = useState("newest");
+    const [filter, setFilter] = useState("month");
 
     return (
         <AdminCard>
-            <AdminCardHeader title="Controls" description="Buttons, pill tabs for filters and ranges, and problems with their fix." />
+            <AdminCardHeader title="Controls" description="Buttons, pill tabs for switching a view or range, and problems with their fix." />
             <div className="grid gap-4 px-1 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
                     <Label>Buttons</Label>
@@ -319,42 +307,13 @@ function ControlsSection() {
                         <Button size="sm" variant="ghost">Cancel</Button>
                         <Button size="sm" variant="destructive">Force kill</Button>
                     </div>
-                    <Label>Search and filters on screens not moved to the filter bar yet</Label>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <InputGroup className="h-8 max-w-72">
-                            <InputGroupAddon>
-                                <MagnifyingGlassIcon />
-                            </InputGroupAddon>
-                            <InputGroupInput type="search" placeholder="Search players…" aria-label="Search players" />
-                        </InputGroup>
-                        <FilterMenu
-                            label="Role"
-                            value={role}
-                            onChange={setRole}
-                            options={[
-                                { value: "all", label: "All" },
-                                { value: "cm", label: "Community Manager" },
-                                { value: "member", label: "Member" },
-                            ]}
-                        />
-                        <FilterMenu
-                            label="Sort"
-                            value={sort}
-                            onChange={setSort}
-                            options={[
-                                { value: "newest", label: "Newest" },
-                                { value: "level", label: "Level" },
-                            ]}
-                        />
-                    </div>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label>Pill tabs (shadcn Tabs) with counts</Label>
+                    <Label>Pill tabs (shadcn Tabs): switches, never filters</Label>
                     <Tabs value={filter} onValueChange={setFilter}>
-                        <TabsList aria-label="Players">
-                            <TabsTrigger value="all">All <span className="text-muted-foreground tabular-nums">412</span></TabsTrigger>
-                            <TabsTrigger value="online">Online <span className="text-muted-foreground tabular-nums">4</span></TabsTrigger>
-                            <TabsTrigger value="patrons">Patrons <span className="text-muted-foreground tabular-nums">37</span></TabsTrigger>
+                        <TabsList aria-label="Range">
+                            <TabsTrigger value="week">Week</TabsTrigger>
+                            <TabsTrigger value="month">Month</TabsTrigger>
                         </TabsList>
                     </Tabs>
                     <Label>Problems and fixes</Label>
@@ -401,7 +360,7 @@ function InfoTabsSection() {
         <AdminCard>
             <AdminCardHeader
                 title="Info tabs"
-                description="Tabs that say what is inside, for the 2–4 stages of a page. Pill tabs stay for filters inside a tab."
+                description="Tabs that say what is inside, for the 2–4 stages of a page. Filters inside a tab go on the filter bar."
             />
             <Label>Quest board · fill</Label>
             <div className="rounded-xl bg-background p-2">
@@ -592,6 +551,7 @@ function FilterBarSection() {
     const [search, setSearch] = useState("");
     const [roles, setRoles] = useState<string[]>(["cm"]);
     const [status, setStatus] = useState<string[]>([]);
+    const [sort, setSort] = useState("active");
     const [since, setSince] = useState("");
     const [showSince, setShowSince] = useState(false);
     const filtered = search !== "" || roles.length > 0 || status.length > 0 || since !== "";
@@ -617,9 +577,15 @@ function FilterBarSection() {
                                     }}
                                 />
                             )}
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                <b className="text-sm text-foreground">32</b> results
-                            </span>
+                            <FilterCount total={32} />
+                            <SortPill
+                                options={[
+                                    { value: "active", label: "Last active" },
+                                    { value: "level", label: "Level" },
+                                ]}
+                                value={sort}
+                                onChange={setSort}
+                            />
                         </>
                     }
                 >

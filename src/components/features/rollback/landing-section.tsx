@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 
-import { McBanner, McButton, McPanel } from "@/components/common/mc/index.ts";
+import { McBanner, McButton, McPanel } from "@/components/features/rollback/mc/index.ts";
 import { formatCountdown, useCountdown } from "@/components/features/rollback/countdown.ts";
-import { ROLLBACK_OPENS_AT, ROLLBACK_YEAR, isRollbackSeason } from "@/config/rollback.ts";
-import { mcGround } from "@/lib/mc-assets.ts";
+import { ROLLBACK_OPENS_AT, ROLLBACK_YEAR, isRollbackSeason } from "@/components/features/rollback/config.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 import type { Countdown as CountdownState } from "@/components/features/rollback/countdown.ts";
-import type { BannerOut } from "@/types/rollback";
+import type { BannerOut } from "@/components/features/rollback/types";
 
 /** A sample banner for the teaser; everyone's real one is woven in Rollback. */
 const TEASER_BANNER: BannerOut = {

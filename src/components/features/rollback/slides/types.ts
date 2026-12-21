@@ -1,5 +1,5 @@
-import type { MyRollback } from "@/lib/rollback-server.ts";
-import type { RollbackServerOut } from "@/types/rollback";
+import type { MyRollback } from "@/components/features/rollback/server/rollback-server.ts";
+import type { RollbackServerOut } from "@/components/features/rollback/types";
 
 interface SlideProps {
     rollback: MyRollback;

@@ -1,10 +1,10 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
-import { McButton } from "@/components/common/mc/index.ts";
+import { McButton } from "@/components/features/rollback/mc/index.ts";
 import { ShareCard } from "@/components/features/rollback/slides/s18-share.tsx";
-import { ROLLBACK_YEAR } from "@/config/rollback.ts";
-import { mcGround } from "@/lib/mc-assets.ts";
-import { getSharedRollback } from "@/lib/rollback-server.ts";
+import { ROLLBACK_YEAR } from "@/components/features/rollback/config.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
+import { getSharedRollback } from "@/components/features/rollback/server/rollback-server.ts";
 
 /** A player's public Rollback card, once they've finished their own Rollback. */
 function SharedRollbackPage() {

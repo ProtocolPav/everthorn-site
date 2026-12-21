@@ -1,4 +1,4 @@
-import { getItemTexture } from "./item-textures.ts";
+import { getItemTexture } from "../../../../lib/item-textures.ts";
 
 import assets from "../generated/mc-assets.json";
 

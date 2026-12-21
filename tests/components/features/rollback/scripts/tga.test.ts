@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeTga } from "../../../scripts/mc-assets/tga.ts";
+import { decodeTga } from "@/components/features/rollback/scripts/tga.ts";
 
 function header(type: number, width: number, height: number, bits: number, descriptor: number): number[] {
     return [0, 0, type, 0, 0, 0, 0, 0, 0, 0, 0, 0, width, 0, height, 0, bits, descriptor];

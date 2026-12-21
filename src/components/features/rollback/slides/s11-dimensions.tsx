@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { mcGround } from "@/lib/mc-assets.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { CountUp, PopIn, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { SNAP } from "../motion.ts";

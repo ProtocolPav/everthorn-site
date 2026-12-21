@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import { McBanner, McToast } from "@/components/common/mc/index.ts";
-import { mcExtra } from "@/lib/mc-assets.ts";
+import { McBanner, McToast } from "@/components/features/rollback/mc/index.ts";
+import { mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { PopIn, Reveal, Stamp, useTimeline } from "../motion-kit.tsx";
 import { POP, blocky } from "../motion.ts";

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { McBanner, McButton, McPanel } from "@/components/common/mc/index.ts";
-import { bannerPattern, bannerPatternName, dyeHex, mcGround } from "@/lib/mc-assets.ts";
+import { McBanner, McButton, McPanel } from "@/components/features/rollback/mc/index.ts";
+import { bannerPattern, bannerPatternName, dyeHex, mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { PopIn, Reveal, Stamp } from "../motion-kit.tsx";
 import { FAST, POP, SNAP, STAGGER } from "../motion.ts";

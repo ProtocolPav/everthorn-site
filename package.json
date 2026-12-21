@@ -9,7 +9,7 @@
     "serve": "vite preview",
     "test": "vitest run",
     "generate:api": "orval",
-    "sync:mc": "bun scripts/mc-assets/sync.ts"
+    "sync:mc": "bun src/components/features/rollback/scripts/sync.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.38",

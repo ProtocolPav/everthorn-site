@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { McBanner, McToast } from "@/components/common/mc/index.ts";
-import { bannerPattern, bannerPatternName, dyeHex, mcExtra } from "@/lib/mc-assets.ts";
-import type { BannerLayerOut, BannerOut, BannerSlot } from "@/types/rollback";
+import { McBanner, McToast } from "@/components/features/rollback/mc/index.ts";
+import { bannerPattern, bannerPatternName, dyeHex, mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
+import type { BannerLayerOut, BannerOut, BannerSlot } from "@/components/features/rollback/types";
 
 import { CountUp, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";

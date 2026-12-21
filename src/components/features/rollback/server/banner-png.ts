@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 
-import { DYE_COLORS } from "../mc-assets.ts";
-import type { BannerOut } from "../../types/rollback";
+import { DYE_COLORS } from "../lib/mc-assets.ts";
+import type { BannerOut } from "../types";
 
 interface Image {
     width: number;

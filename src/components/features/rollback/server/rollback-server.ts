@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
-import { ROLLBACK_STAFF_ROLES, ROLLBACK_YEAR, isRollbackOpen } from "@/config/rollback.ts";
+import { ROLLBACK_STAFF_ROLES, ROLLBACK_YEAR, isRollbackOpen } from "@/components/features/rollback/config.ts";
 import { getNexuscoreToken } from "@/lib/nexuscore-token.ts";
 import type {
     BannerOut,
@@ -10,7 +10,7 @@ import type {
     RollbackServerOut,
     RollbackStatusOut,
     TitleOut,
-} from "@/types/rollback";
+} from "@/components/features/rollback/types";
 import type { UserOut } from "@/api/nexuscore/model";
 
 /** The signed-in player's Rollback, plus their XUID for the player head. */

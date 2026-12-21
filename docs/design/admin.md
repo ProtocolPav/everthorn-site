@@ -258,7 +258,7 @@ button. New rows arrive lighter with a small green dot. Times are relative
 - Dates as `Dec 14`, ranges as `Dec 14 – Dec 29`; add the year only when it
   isn't this year. Daily quest times are UTC and say so.
 - Currency is **nugs**. Show amounts with the nug icon (`NugIcon`) before the number, never a coin icon.
-- Blocks and items use `ItemTextureIcon`, which draws from the `minecraft-textures` package only. Mobs, places and script events have no package pictures, so they use Phosphor icons. Don't use the synced textures in `public/mc` (`McItemIcon`, `McMobFace`): those are Rollback's and will be removed.
+- Blocks and items use `ItemTextureIcon`, which draws from the `minecraft-textures` package only. Mobs, places and script events have no package pictures, so they use Phosphor icons. Don't use the synced textures in `public/mc` or anything in `features/rollback/` (`McItemIcon`, `McMobFace`): those belong to Rollback only.
 - Sentence case everywhere ("New pin", not "New Pin"). Buttons say what
   they do ("Extend 7 days", "Add rewards").
 

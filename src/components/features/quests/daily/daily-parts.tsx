@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import { SkullIcon, StackIcon, TimerIcon } from "@phosphor-icons/react";
 import { Tag } from "@/components/admin/tag.tsx";
-import { ItemTextureIcon } from "@/components/common/mc/item-texture-icon.tsx";
-import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
+import { ItemTextureIcon } from "@/components/common/item-texture-icon.tsx";
+import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { getTargetLabel } from "@/lib/daily-quests.ts";

@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { BANNER_BASE, bannerPattern, dyeHex } from "@/lib/mc-assets.ts";
+import { BANNER_BASE, bannerPattern, dyeHex } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
-import type { BannerOut } from "@/types/rollback";
+import type { BannerOut } from "@/components/features/rollback/types";
 
 interface McBannerProps extends React.ComponentProps<"div"> {
     banner: BannerOut;

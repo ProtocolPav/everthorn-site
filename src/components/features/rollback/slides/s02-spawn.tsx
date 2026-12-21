@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 
-import { McBanner, McItemIcon, McToast, mcName } from "@/components/common/mc/index.ts";
+import { McBanner, McItemIcon, McToast, mcName } from "@/components/features/rollback/mc/index.ts";
 
 import { PopIn, Reveal, Stamp, useTimeline } from "../motion-kit.tsx";
 import { FAST, STAGGER } from "../motion.ts";

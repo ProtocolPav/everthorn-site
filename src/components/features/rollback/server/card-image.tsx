@@ -3,8 +3,8 @@
 import { readFile } from "node:fs/promises";
 import satori from "satori";
 
-import { ROLLBACK_YEAR } from "../../config/rollback.ts";
-import type { SharedRollback } from "../rollback-server.ts";
+import { ROLLBACK_YEAR } from "../config.ts";
+import type { SharedRollback } from "./rollback-server.ts";
 import { bannerPng, publicFile, tilePng } from "./banner-png.ts";
 
 const WIDTH = 1080;

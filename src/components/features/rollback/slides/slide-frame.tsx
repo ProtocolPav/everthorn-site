@@ -1,4 +1,4 @@
-import { mcGround } from "@/lib/mc-assets.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
 
 interface SlideFrameProps extends React.ComponentProps<"div"> {

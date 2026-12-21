@@ -1,4 +1,4 @@
-import { javaMobId, mcIcon, mcMobFace } from "@/lib/mc-assets.ts";
+import { javaMobId, mcIcon, mcMobFace } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
 
 interface McItemIconProps extends Omit<React.ComponentProps<"img">, "src"> {

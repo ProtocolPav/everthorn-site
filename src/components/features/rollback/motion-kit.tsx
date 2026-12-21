@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
 
-import { mcExtra } from "@/lib/mc-assets.ts";
+import { mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
 
 import { POP, SNAP, STAGGER } from "./motion.ts";

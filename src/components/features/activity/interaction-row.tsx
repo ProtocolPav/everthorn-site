@@ -5,7 +5,7 @@ import type { InteractionOut } from "@/api/nexuscore/model";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { ItemTextureIcon } from "@/components/common/mc/item-texture-icon.tsx";
+import { ItemTextureIcon } from "@/components/common/item-texture-icon.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { PlayerName, type AdminPlayer } from "@/components/admin/player-row.tsx";

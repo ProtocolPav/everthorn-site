@@ -132,21 +132,21 @@ function QuestActionButtons({ quest }: { quest: QuestOut }) {
     return (
         <>
             {lifecycle === "active" && (
-                <Button size="sm" variant="outline" onClick={extend}>
+                <Button size="sm" variant="outline" onClick={extend} aria-label={`Extend ${QUEST_EXTENSION_DAYS} days`}>
                     <ClockIcon />
-                    Extend {QUEST_EXTENSION_DAYS} days
+                    <span className="max-sm:hidden">Extend {QUEST_EXTENSION_DAYS} days</span>
                 </Button>
             )}
             {lifecycle === "scheduled" && (
                 <Button size="sm" variant="outline" onClick={() => setConfirm("start")}>
                     <PlayIcon />
-                    Start now…
+                    <span className="max-sm:hidden">Start now…</span>
                 </Button>
             )}
             {lifecycle === "expired" && (
                 <Button size="sm" variant="outline" onClick={rerun}>
                     <CopyIcon />
-                    Rerun
+                    <span className="max-sm:hidden">Rerun</span>
                 </Button>
             )}
             <Button size="sm" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>

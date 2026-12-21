@@ -10,7 +10,7 @@ import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/hub/quest-progress-status.tsx";
+import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
@@ -162,7 +162,7 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
         <section aria-label="Players" data-slot="quest-players-table" className="@container flex flex-col gap-2">
             {selectedIds.length === 0 ? (
                 <div className="flex min-h-9 flex-wrap items-center gap-2">
-                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
+                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)} className="max-w-full overflow-x-auto">
                         <TabsList aria-label="Player status">
                             {FILTERS.map(([value, label]) => (
                                 <TabsTrigger key={value} value={value}>

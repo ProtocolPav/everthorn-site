@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { format } from "date-fns";
-import { CalendarBlankIcon, FunnelSimpleIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, ClockIcon, CubeIcon, GlobeHemisphereWestIcon, HandIcon, UsersIcon, XIcon } from "@phosphor-icons/react";
 
 import type { UserOut } from "@/api/nexuscore/model";
 import { Button } from "@/components/ui/button.tsx";
@@ -7,19 +8,27 @@ import { Calendar } from "@/components/ui/calendar.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
+import {
+    AddFilterButton,
+    ClearFiltersButton,
+    FilterBar,
+    FilterOptionsPill,
+    FilterPill,
+    FilterSearch,
+} from "@/components/admin/filter-bar.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { type AdminPlayer } from "@/components/admin/player-row.tsx";
-import { Tag } from "@/components/admin/tag.tsx";
 import { INTERACTION_ACTIONS } from "@/components/features/activity/interaction-row.tsx";
 import {
     EMPTY_INTERACTION_FILTERS,
-    countMoreFilters,
+    TIME_PRESETS,
+    hasInteractionFilters,
     parseCorner,
     type InteractionFilters,
     type InteractionType,
+    type TimePreset,
 } from "@/lib/interaction-filters.ts";
 import { cn } from "@/lib/utils.ts";
 
@@ -29,73 +38,85 @@ const DIMENSIONS = [
     { value: "minecraft:the_end", label: "The End" },
 ];
 
-type Change = (updates: Partial<InteractionFilters>) => void;
+const ACTION_OPTIONS = (Object.entries(INTERACTION_ACTIONS) as [InteractionType, (typeof INTERACTION_ACTIONS)[InteractionType]][]).map(
+    ([value, action]) => ({ value, label: action.label, icon: action.icon }),
+);
 
-interface InteractionToolbarProps {
+const DIMENSION_OPTIONS = DIMENSIONS.map((dimension) => ({ ...dimension, icon: <DimensionIcon dimension={dimension.value} /> }));
+
+/** Filters that live behind "+ Filter" until they're set. */
+type ExtraFilter = "players" | "area" | "time";
+
+type Change = (updates: Partial<InteractionFilters>) => void;
+type PlayerOf = (thornyId: number) => AdminPlayer | undefined;
+
+/* ---- Players ------------------------------------------------------------- */
+
+function PlayersPill({
+    filters,
+    onChange,
+    playerOf,
+    open,
+    onOpenChange,
+}: {
     filters: InteractionFilters;
     onChange: Change;
-    moreOpen: boolean;
-    onMoreOpenChange: (open: boolean) => void;
-    /** On the right: the count, live toggle and refresh. */
-    children?: React.ReactNode;
-}
+    playerOf: PlayerOf;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const names = filters.thornyIds.map((id) => playerOf(id)?.name ?? `#${id}`);
+    const value = names.length === 0 ? undefined : names.length <= 2 ? names.join(", ") : `${names.length} players`;
 
-/** Search, action and dimension, and the button that opens the rest. */
-function InteractionToolbar({ filters, onChange, moreOpen, onMoreOpenChange, children }: InteractionToolbarProps) {
-    const more = countMoreFilters(filters);
+    function add(user: UserOut) {
+        if (!filters.thornyIds.includes(user.thorny_id)) onChange({ thornyIds: [...filters.thornyIds, user.thorny_id] });
+    }
+
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <InputGroup className="h-8 w-full sm:w-80">
-                <InputGroupAddon>
-                    <MagnifyingGlassIcon />
-                </InputGroupAddon>
-                <InputGroupInput
-                    value={filters.search}
-                    onChange={(event) => onChange({ search: event.target.value })}
-                    placeholder="Search blocks, mobs or events…"
-                    aria-label="Search blocks, mobs or events"
-                />
-                <InputGroupAddon align="inline-end">
-                    <span className="rounded-sm bg-muted px-1 font-mono text-[11px] text-muted-foreground" title="% matches anything, e.g. %planks">
-                        % wildcard
-                    </span>
-                </InputGroupAddon>
-            </InputGroup>
-            <FilterMenu
-                label="Action"
-                value={filters.types[0] ?? "all"}
-                onChange={(value) => onChange({ types: value === "all" ? [] : [value as InteractionType] })}
-                options={[
-                    { value: "all", label: "All" },
-                    ...(Object.entries(INTERACTION_ACTIONS) as [InteractionType, (typeof INTERACTION_ACTIONS)[InteractionType]][]).map(
-                        ([value, action]) => ({ value, label: action.label, icon: <span className="[&_svg]:size-3.5">{action.icon}</span> }),
-                    ),
-                ]}
-            />
-            <FilterMenu
-                label="Dimension"
-                value={filters.dimensions[0] ?? "all"}
-                onChange={(value) => onChange({ dimensions: value === "all" ? [] : [value] })}
-                options={[
-                    { value: "all", label: "All" },
-                    ...DIMENSIONS.map((dimension) => ({ ...dimension, icon: <DimensionIcon dimension={dimension.value} /> })),
-                ]}
-            />
-            <Button
-                variant={moreOpen ? "secondary" : "outline"}
-                size="sm"
-                className="font-normal"
-                aria-expanded={moreOpen}
-                onClick={() => onMoreOpenChange(!moreOpen)}
-            >
-                <FunnelSimpleIcon />
-                More filters
-                {more > 0 && <span className="rounded-sm bg-foreground px-1 text-[11px] font-bold text-background tabular-nums">{more}</span>}
-            </Button>
-            <div className="ml-auto flex items-center gap-2">{children}</div>
-        </div>
+        <FilterPill
+            label="Player"
+            icon={<UsersIcon />}
+            value={value}
+            onClear={() => onChange({ thornyIds: [] })}
+            open={open}
+            onOpenChange={onOpenChange}
+            contentClassName="w-72 p-2"
+        >
+            <div className="flex flex-col gap-2">
+                {filters.thornyIds.length > 0 && (
+                    <ul className="flex flex-col gap-0.5">
+                        {filters.thornyIds.map((thornyId) => {
+                            const player = playerOf(thornyId);
+                            return (
+                                <li key={thornyId} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted/50">
+                                    <PlayerHead xuid={player?.xuid} name={player?.name ?? ""} size={24} patron={player?.patron} />
+                                    <span className="flex-1 truncate text-sm">{player?.name ?? `#${thornyId}`}</span>
+                                    <button
+                                        type="button"
+                                        className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
+                                        aria-label={`Remove ${player?.name ?? thornyId}`}
+                                        onClick={() => onChange({ thornyIds: filters.thornyIds.filter((id) => id !== thornyId) })}
+                                    >
+                                        <XIcon className="size-3.5" />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                <PlayerPicker onSelect={add} align="start" placeholder="Name or gamertag…">
+                    <Button variant="outline" size="sm" className="w-full justify-start font-normal text-muted-foreground">
+                        <UsersIcon />
+                        {filters.thornyIds.length > 0 ? "Add another player" : "Choose a player"}
+                    </Button>
+                </PlayerPicker>
+                <p className="px-1 text-xs text-muted-foreground">Shows what any of them did.</p>
+            </div>
+        </FilterPill>
     );
 }
+
+/* ---- Area ---------------------------------------------------------------- */
 
 function CornerInputs({ label, value, onChange }: { label: string; value: [string, string, string]; onChange: (value: [string, string, string]) => void }) {
     return (
@@ -123,18 +144,55 @@ function CornerInputs({ label, value, onChange }: { label: string; value: [strin
     );
 }
 
+/** Two corners are typed here and only applied together, so half an area never filters. */
+function AreaPill({ filters, onChange, open, onOpenChange }: { filters: InteractionFilters; onChange: Change; open: boolean; onOpenChange: (open: boolean) => void }) {
+    const [from, setFrom] = useState(filters.from);
+    const [to, setTo] = useState(filters.to);
+    const applied = parseCorner(filters.from) && parseCorner(filters.to);
+    const ready = parseCorner(from) && parseCorner(to);
+
+    function openChange(next: boolean) {
+        if (next) {
+            setFrom(filters.from);
+            setTo(filters.to);
+        }
+        onOpenChange(next);
+    }
+
+    return (
+        <FilterPill
+            label="Area"
+            icon={<CubeIcon />}
+            value={applied ? <span className="font-mono text-xs">{`${filters.from.join(", ")} → ${filters.to.join(", ")}`}</span> : undefined}
+            onClear={() => onChange({ from: EMPTY_INTERACTION_FILTERS.from, to: EMPTY_INTERACTION_FILTERS.to })}
+            open={open}
+            onOpenChange={openChange}
+            contentClassName="w-80 p-3"
+        >
+            <form
+                className="flex flex-col gap-3"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!ready) return;
+                    onChange({ from, to });
+                    onOpenChange(false);
+                }}
+            >
+                <CornerInputs label="From corner" value={from} onChange={setFrom} />
+                <CornerInputs label="To corner" value={to} onChange={setTo} />
+                <p className="text-xs text-muted-foreground">Everything between the two corners. If nothing shows, try swapping the Z values.</p>
+                <Button type="submit" size="sm" disabled={!ready}>
+                    Apply area
+                </Button>
+            </form>
+        </FilterPill>
+    );
+}
+
+/* ---- Time ---------------------------------------------------------------- */
+
 /** A date with a time, as an ISO string. New dates start at `defaultTime`. */
-function DateTimeInput({
-    label,
-    value,
-    onChange,
-    defaultTime,
-}: {
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    defaultTime: [number, number];
-}) {
+function DateTimeInput({ label, value, onChange, defaultTime }: { label: string; value: string; onChange: (value: string) => void; defaultTime: [number, number] }) {
     const date = value ? new Date(value) : undefined;
     return (
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -143,7 +201,7 @@ function DateTimeInput({
                 <PopoverTrigger asChild>
                     <Button variant="outline" size="sm" className="w-full justify-start font-normal">
                         <CalendarBlankIcon />
-                        {date ? format(date, "MMM d, HH:mm") : <span className="text-muted-foreground">Any time</span>}
+                        {date ? format(date, "MMM d, HH:mm") : <span className="text-muted-foreground">{label === "From" ? "The start" : "Now"}</span>}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -185,137 +243,186 @@ function DateTimeInput({
     );
 }
 
-interface MoreFiltersProps {
-    filters: InteractionFilters;
-    onChange: Change;
-    playerOf: (thornyId: number) => AdminPlayer | undefined;
+function timeLabel(filters: InteractionFilters): string | undefined {
+    if (filters.since) return TIME_PRESETS[filters.since].label;
+    if (!filters.after && !filters.before) return undefined;
+    const short = (value: string) => format(new Date(value), "MMM d, HH:mm");
+    if (filters.after && filters.before) return `${short(filters.after)} – ${short(filters.before)}`;
+    return filters.after ? `Since ${short(filters.after)}` : `Before ${short(filters.before)}`;
 }
 
-/** Players, an area between two corners, and a time window. */
-function MoreFilters({ filters, onChange, playerOf }: MoreFiltersProps) {
-    function addPlayer(user: UserOut) {
-        if (!filters.thornyIds.includes(user.thorny_id)) onChange({ thornyIds: [...filters.thornyIds, user.thorny_id] });
+/** Quick windows back from now, or a custom range. */
+function TimePill({ filters, onChange, open, onOpenChange }: { filters: InteractionFilters; onChange: Change; open: boolean; onOpenChange: (open: boolean) => void }) {
+    const custom = !filters.since && Boolean(filters.after || filters.before);
+    return (
+        <FilterPill
+            label="Time"
+            icon={<ClockIcon />}
+            value={timeLabel(filters)}
+            onClear={() => onChange({ since: "", after: "", before: "" })}
+            open={open}
+            onOpenChange={onOpenChange}
+            contentClassName="w-72 p-2"
+        >
+            <div className="flex flex-col gap-1">
+                {(Object.entries(TIME_PRESETS) as [TimePreset, (typeof TIME_PRESETS)[TimePreset]][]).map(([key, preset]) => (
+                    <button
+                        key={key}
+                        type="button"
+                        className={cn(
+                            "flex items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60",
+                            filters.since === key && "bg-muted",
+                        )}
+                        onClick={() => {
+                            onChange({ since: key, after: "", before: "" });
+                            onOpenChange(false);
+                        }}
+                    >
+                        {preset.label}
+                        {filters.since === key && <span className="size-1.5 rounded-full bg-foreground" aria-hidden="true" />}
+                    </button>
+                ))}
+                <div className={cn("mt-1 flex flex-col gap-2 rounded-md border-t px-1 pt-2", custom && "")}>
+                    <span className="text-xs font-bold text-muted-foreground">Custom range</span>
+                    <div className="grid grid-cols-2 gap-2">
+                        <DateTimeInput label="From" value={filters.after} onChange={(after) => onChange({ since: "", after })} defaultTime={[0, 0]} />
+                        <DateTimeInput label="To" value={filters.before} onChange={(before) => onChange({ since: "", before })} defaultTime={[23, 59]} />
+                    </div>
+                </div>
+            </div>
+        </FilterPill>
+    );
+}
+
+/* ---- The bar ------------------------------------------------------------- */
+
+/** Every set filter as a label and a way to remove it, newest-added last; for Backspace and the empty state. */
+function activeFilters(filters: InteractionFilters, playerOf: PlayerOf): { key: string; label: string; clear: Partial<InteractionFilters> }[] {
+    const list: { key: string; label: string; clear: Partial<InteractionFilters> }[] = [];
+    if (filters.search.trim()) list.push({ key: "search", label: `Search “${filters.search.trim()}”`, clear: { search: "" } });
+    if (filters.types.length > 0)
+        list.push({ key: "action", label: `Action · ${filters.types.map((type) => INTERACTION_ACTIONS[type].label).join(", ")}`, clear: { types: [] } });
+    if (filters.dimensions.length > 0)
+        list.push({
+            key: "dimension",
+            label: `Dimension · ${DIMENSIONS.filter((d) => filters.dimensions.includes(d.value)).map((d) => d.label).join(", ")}`,
+            clear: { dimensions: [] },
+        });
+    if (filters.thornyIds.length > 0)
+        list.push({ key: "players", label: `Player · ${filters.thornyIds.map((id) => playerOf(id)?.name ?? `#${id}`).join(", ")}`, clear: { thornyIds: [] } });
+    if (parseCorner(filters.from) && parseCorner(filters.to))
+        list.push({ key: "area", label: "Area", clear: { from: EMPTY_INTERACTION_FILTERS.from, to: EMPTY_INTERACTION_FILTERS.to } });
+    const time = timeLabel(filters);
+    if (time) list.push({ key: "time", label: `Time · ${time}`, clear: { since: "", after: "", before: "" } });
+    return list;
+}
+
+interface InteractionFilterBarProps {
+    filters: InteractionFilters;
+    /** What's in the search box, which can run ahead of `filters.search` while typing. */
+    searchText: string;
+    onSearchTextChange: (value: string) => void;
+    onChange: Change;
+    playerOf: PlayerOf;
+    loading: boolean;
+    /** Count, Live and Refresh, on the right. */
+    end: React.ReactNode;
+}
+
+/**
+ * The Activity log's filter bar: search, Action and Dimension always on the
+ * bar, and Player, Area and Time added with + Filter (or F).
+ */
+function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChange, playerOf, loading, end }: InteractionFilterBarProps) {
+    const [added, setAdded] = useState<ExtraFilter[]>([]);
+    const [openPill, setOpenPill] = useState<string | null>(null);
+    const isSet: Record<ExtraFilter, boolean> = {
+        players: filters.thornyIds.length > 0,
+        area: Boolean(parseCorner(filters.from) && parseCorner(filters.to)),
+        time: Boolean(filters.since || filters.after || filters.before),
+    };
+    const shown = (key: ExtraFilter) => isSet[key] || added.includes(key);
+    const openProps = (key: string) => ({
+        open: openPill === key,
+        onOpenChange: (open: boolean) => {
+            setOpenPill(open ? key : null);
+            // An added pill that's closed without a value goes back behind + Filter.
+            if (!open && (key === "players" || key === "area" || key === "time") && !isSet[key]) {
+                setAdded((current) => current.filter((item) => item !== key));
+            }
+        },
+    });
+    const addable = (
+        [
+            { key: "players", label: "Player", icon: <UsersIcon />, description: "What chosen players did" },
+            { key: "area", label: "Area", icon: <CubeIcon />, description: "Between two corners" },
+            { key: "time", label: "Time", icon: <ClockIcon />, description: "Last hour, day, week or a range" },
+        ] as const
+    ).filter((filter) => !shown(filter.key));
+
+    function removeLast() {
+        const last = activeFilters({ ...filters, search: "" }, playerOf).at(-1);
+        if (last) onChange(last.clear);
     }
 
     return (
-        <div data-slot="more-filters" className="grid gap-4 rounded-xl bg-row p-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-xs text-muted-foreground">Players</span>
-                <div className="flex min-h-8 flex-wrap items-center gap-1.5">
-                    {filters.thornyIds.map((thornyId) => {
-                        const player = playerOf(thornyId);
-                        return (
-                            <span key={thornyId} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-muted pr-1 pl-1 text-xs">
-                                <PlayerHead xuid={player?.xuid} name={player?.name ?? ""} size={24} patron={player?.patron} />
-                                {player?.name ?? `#${thornyId}`}
-                                <button
-                                    type="button"
-                                    className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-                                    aria-label={`Remove ${player?.name ?? thornyId}`}
-                                    onClick={() => onChange({ thornyIds: filters.thornyIds.filter((id) => id !== thornyId) })}
-                                >
-                                    <XIcon className="size-3" />
-                                </button>
-                            </span>
-                        );
-                    })}
-                    <PlayerPicker onSelect={addPlayer} align="start" placeholder="Name, gamertag or ThornyID…">
-                        <Button variant="outline" size="sm" className="h-7 font-normal">
-                            <PlusIcon />
-                            Add player
-                        </Button>
-                    </PlayerPicker>
-                </div>
-            </div>
-
-            <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
-                <CornerInputs label="From" value={filters.from} onChange={(from) => onChange({ from })} />
-                <CornerInputs label="To" value={filters.to} onChange={(to) => onChange({ to })} />
-            </div>
-
-            <div className="grid min-w-0 grid-cols-2 gap-3">
-                <DateTimeInput label="After" value={filters.after} onChange={(after) => onChange({ after })} defaultTime={[0, 0]} />
-                <DateTimeInput label="Before" value={filters.before} onChange={(before) => onChange({ before })} defaultTime={[23, 59]} />
-            </div>
-            <p className="self-end text-xs text-muted-foreground">
-                The area is everything between the two corners. If nothing shows, try swapping the Z values.
-            </p>
-        </div>
-    );
-}
-
-function Chip({ label, value, onRemove }: { label: string; value: React.ReactNode; onRemove: () => void }) {
-    return (
-        <Tag className="h-6 gap-1.5 pr-1">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="text-foreground">{value}</span>
-            <button type="button" className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground" aria-label={`Remove ${label}`} onClick={onRemove}>
-                <XIcon className="size-3" />
-            </button>
-        </Tag>
-    );
-}
-
-/** Every filter that's set, each removable, and Clear all. */
-function ActiveFilters({ filters, onChange, playerOf }: MoreFiltersProps) {
-    const chips: React.ReactNode[] = [];
-    const search = filters.search.trim();
-    const from = parseCorner(filters.from);
-    const to = parseCorner(filters.to);
-    const timeLabel = (value: string) => format(new Date(value), "MMM d, HH:mm");
-
-    if (filters.types.length > 0)
-        chips.push(<Chip key="action" label="Action" value={filters.types.map((type) => INTERACTION_ACTIONS[type].label).join(", ")} onRemove={() => onChange({ types: [] })} />);
-    if (filters.dimensions.length > 0)
-        chips.push(
-            <Chip
-                key="dimension"
+        <FilterBar
+            end={
+                <>
+                    {hasInteractionFilters(filters) && (
+                        <ClearFiltersButton
+                            onClear={() => {
+                                onSearchTextChange("");
+                                onChange(EMPTY_INTERACTION_FILTERS);
+                                setAdded([]);
+                            }}
+                        />
+                    )}
+                    {end}
+                </>
+            }
+        >
+            <FilterSearch
+                value={searchText}
+                onChange={onSearchTextChange}
+                placeholder="Search blocks or mobs…"
+                loading={loading}
+                onBackspaceEmpty={removeLast}
+                hint={
+                    <span className="rounded-sm bg-muted px-1 font-mono text-[11px] text-muted-foreground" title="% matches anything, e.g. %planks">
+                        %
+                    </span>
+                }
+            />
+            <FilterOptionsPill
+                label="Action"
+                icon={<HandIcon />}
+                options={ACTION_OPTIONS}
+                selected={filters.types}
+                onSelectedChange={(types) => onChange({ types })}
+                {...openProps("action")}
+            />
+            <FilterOptionsPill
                 label="Dimension"
-                value={DIMENSIONS.filter((dimension) => filters.dimensions.includes(dimension.value)).map((dimension) => dimension.label).join(", ")}
-                onRemove={() => onChange({ dimensions: [] })}
-            />,
-        );
-    if (filters.thornyIds.length > 0)
-        chips.push(
-            <Chip
-                key="players"
-                label="Players"
-                value={filters.thornyIds.map((id) => playerOf(id)?.name ?? `#${id}`).join(", ")}
-                onRemove={() => onChange({ thornyIds: [] })}
-            />,
-        );
-    if (from && to)
-        chips.push(
-            <Chip
-                key="area"
-                label="Area"
-                value={<span className="font-mono">{`${from.join(", ")} → ${to.join(", ")}`}</span>}
-                onRemove={() => onChange({ from: EMPTY_INTERACTION_FILTERS.from, to: EMPTY_INTERACTION_FILTERS.to })}
-            />,
-        );
-    if (filters.after || filters.before)
-        chips.push(
-            <Chip
-                key="time"
-                label="Time"
-                value={`${filters.after ? timeLabel(filters.after) : "Any"} – ${filters.before ? timeLabel(filters.before) : "now"}`}
-                onRemove={() => onChange({ after: "", before: "" })}
-            />,
-        );
-    if (search) chips.push(<Chip key="search" label="Search" value={<span className="font-mono">{search}</span>} onRemove={() => onChange({ search: "" })} />);
-
-    if (chips.length === 0) return null;
-    return (
-        <div data-slot="active-filters" className={cn("flex flex-wrap items-center gap-1.5 px-1")}>
-            <span className="text-xs text-muted-foreground">
-                {chips.length} {chips.length === 1 ? "filter" : "filters"}
-            </span>
-            {chips}
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => onChange(EMPTY_INTERACTION_FILTERS)}>
-                Clear all
-            </Button>
-        </div>
+                icon={<GlobeHemisphereWestIcon />}
+                options={DIMENSION_OPTIONS}
+                selected={filters.dimensions}
+                onSelectedChange={(dimensions) => onChange({ dimensions })}
+                {...openProps("dimension")}
+            />
+            {shown("players") && <PlayersPill filters={filters} onChange={onChange} playerOf={playerOf} {...openProps("players")} />}
+            {shown("area") && <AreaPill filters={filters} onChange={onChange} {...openProps("area")} />}
+            {shown("time") && <TimePill filters={filters} onChange={onChange} {...openProps("time")} />}
+            <AddFilterButton
+                filters={addable.map((filter) => ({ ...filter }))}
+                onAdd={(key) => {
+                    setAdded((current) => [...current, key as ExtraFilter]);
+                    // Open it once it's on the bar.
+                    requestAnimationFrame(() => setOpenPill(key));
+                }}
+            />
+        </FilterBar>
     );
 }
 
-export { ActiveFilters, InteractionToolbar, MoreFilters };
+export { InteractionFilterBar, activeFilters };

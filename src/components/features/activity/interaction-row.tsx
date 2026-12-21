@@ -11,6 +11,7 @@ import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { PlayerName, type AdminPlayer } from "@/components/admin/player-row.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
+import { FilterThisButton } from "@/components/admin/filter-bar.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
 import { dimensionLabel } from "@/lib/projects.ts";
 import { cn } from "@/lib/utils.ts";
@@ -64,18 +65,20 @@ interface InteractionRowProps {
     /** Undefined while the member list loads. */
     player: AdminPlayer | undefined;
     online: boolean;
-    /** Arrived since the log was opened or last refreshed. */
+    /** From the last two minutes. */
     fresh: boolean;
+    /** Narrow the log to this row's player, block or dimension; shown on hover. */
+    onFilter?: (by: "player" | "reference" | "dimension") => void;
 }
 
-function InteractionRow({ interaction, player, online, fresh }: InteractionRowProps) {
+function InteractionRow({ interaction, player, online, fresh, onFilter }: InteractionRowProps) {
     const action = ACTION[interaction.type];
     const time = new Date(interaction.time);
     const [x, y, z] = interaction.coordinates;
 
     return (
-        <div data-slot="interaction-row" className={cn(rowClasses(fresh), INTERACTION_GRID, "px-3 py-2")}>
-            <div className="min-w-0">
+        <div data-slot="interaction-row" className={cn(rowClasses(fresh), INTERACTION_GRID, "group/row px-3 py-2")}>
+            <div className="flex min-w-0 items-center gap-1">
                 {player ? (
                     <Link
                         to="/admin/players/$thornyId"
@@ -90,6 +93,7 @@ function InteractionRow({ interaction, player, online, fresh }: InteractionRowPr
                         <Skeleton className="h-4 w-24" />
                     </span>
                 )}
+                {onFilter && player && <FilterThisButton label={`Only ${player.name}`} onClick={() => onFilter("player")} />}
             </div>
 
             <div className="justify-self-end @4xl:justify-self-start">
@@ -104,6 +108,9 @@ function InteractionRow({ interaction, player, online, fresh }: InteractionRowPr
                     <p className="truncate text-sm leading-5">{formatNamespacedId(interaction.reference)}</p>
                     <p className="truncate font-mono text-xs leading-4 text-muted-foreground">{interaction.reference}</p>
                 </div>
+                {onFilter && (
+                    <FilterThisButton label={`Only ${formatNamespacedId(interaction.reference)}`} onClick={() => onFilter("reference")} />
+                )}
             </div>
 
             <p className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground @4xl:flex">
@@ -134,6 +141,7 @@ function InteractionRow({ interaction, player, online, fresh }: InteractionRowPr
                         <MapTrifoldIcon />
                     </a>
                 </Button>
+                {onFilter && <FilterThisButton label={`Only ${dimensionLabel(interaction.dimension)}`} onClick={() => onFilter("dimension")} />}
             </div>
 
             <span

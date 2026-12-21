@@ -8,9 +8,16 @@ How the Everthorn site looks and why.
 | [components/](components/README.md) | The shared admin components, as designed, and which are built |
 | [screens/](screens/README.md) | Every designed admin screen, one image per state |
 | [brand.md](brand.md) | Who the site is for, the brand, and the public-facing direction |
+| [public.md](public.md) | The public site's design language: what it shares with the admin, what differs, and the wiki's cards, tags and people |
 
 API work the designs depend on is in
 [`docs/api/nexuscore-requests.md`](../api/nexuscore-requests.md).
+
+## Working on public UI
+
+Read [brand.md](brand.md) for the direction and [public.md](public.md) for the
+rules. Reuse an admin component when it shows the same thing (a player, a
+status, a tag), and change its look only through props or a wrapper.
 
 ## Working on admin UI
 

@@ -68,7 +68,9 @@ Every part built before this design that did the same job as a shared
 component has been replaced. If you find another, move it over rather than
 copying it into a new screen.
 
-`ProjectStatusBadge` stays for the public site. The admin uses `Tag` with the
+The public wiki uses the same tags in its own colours: `CategoryTag` and
+`StatusTag` in `features/wiki/page-tags.tsx` wrap `Tag` (see
+[`public.md`](../public.md)). The admin uses `Tag` with the
 colours in [`admin.md`](../admin.md): quest types through `QuestTypeTag`
 (`features/quests/quest-type-tag.tsx`). Durations on admin pages use
 `formatShortDuration` from `lib/format.ts` ("1d 7h").

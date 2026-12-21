@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoordinates, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
+import { formatCoordinates, projectMapUrl, projectMilestone, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
 
 const project = (name: string, started_on: string | null, status_since: string) => ({ name, started_on, status_since });
 
@@ -39,5 +39,40 @@ describe("labels", () => {
 
     it("rounds coordinates", () => {
         expect(formatCoordinates([1204.6, 64, -332.2])).toBe("1205, 64, -332");
+    });
+});
+
+describe("projectMilestone", () => {
+    const base = {
+        started_on: "2025-03-02",
+        completed_on: null,
+        status_since: "2025-03-02T10:00:00Z",
+    };
+
+    it("uses when it was applied for while pending", () => {
+        const milestone = projectMilestone({ ...base, status: "pending", status_since: "2026-12-18T09:00:00Z" });
+        expect(milestone.kind).toBe("applied");
+        expect(milestone.date.toISOString()).toBe("2026-12-18T09:00:00.000Z");
+    });
+
+    it("uses the completion date once completed", () => {
+        const milestone = projectMilestone({ ...base, status: "completed", completed_on: "2026-06-05" });
+        expect(milestone.kind).toBe("completed");
+        expect(milestone.date.toISOString()).toBe("2026-06-05T00:00:00.000Z");
+    });
+
+    it("falls back to the start date for a completed project with no completion date", () => {
+        expect(projectMilestone({ ...base, status: "completed" }).kind).toBe("started");
+    });
+
+    it("uses the start date while ongoing or available", () => {
+        expect(projectMilestone({ ...base, status: "ongoing" })).toEqual({ kind: "started", date: new Date("2025-03-02") });
+        expect(projectMilestone({ ...base, status: "abandoned" }).kind).toBe("started");
+    });
+});
+
+describe("projectMapUrl", () => {
+    it("opens the map on the project's x and z", () => {
+        expect(projectMapUrl([1204.4, 64, -332.6])).toBe("/map?x=1204&z=-333&zoom=3");
     });
 });

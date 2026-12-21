@@ -2,7 +2,8 @@
 
 Who the Everthorn site is for and how it should feel. The admin dashboard has
 its own, stricter rules in [admin.md](admin.md); this file covers the brand
-and the public-facing pages.
+and the direction for public-facing pages, and [public.md](public.md) turns
+that direction into concrete rules.
 
 ## Users
 
@@ -32,10 +33,12 @@ well-loved server that's always there when you need it.
 
 | Surface | Direction | Rules |
 |---|---|---|
-| **Public** (landing, guidelines, events, map, wiki) | Bold, cinematic, community-driven: immersive hero sections, strong visual stories, purposeful motion | This file |
+| **Public** (landing, guidelines, events, map, wiki) | Bold, cinematic, community-driven: immersive hero sections, strong visual stories, purposeful motion | This file and [public.md](public.md) |
 | **Admin** (dashboard, quests, projects, map editor) | Clean, dense, fast, dark only | [admin.md](admin.md) |
 
-Never mix the two: public pages inspire, admin pages get work done.
+Never mix the moods: public pages inspire, admin pages get work done. They
+do share how a thing is shown (a player's head, a project's status, a tag's
+shape); see [public.md](public.md).
 
 ## Public pages
 

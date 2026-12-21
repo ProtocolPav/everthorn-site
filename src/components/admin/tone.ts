@@ -73,7 +73,7 @@ export function questTypeTone(type: string | null | undefined): Tone {
     }
 }
 
-/** Project statuses: Pending amber, Ongoing sky, Completed green, the rest grey. */
+/** Project statuses: Pending amber, Ongoing sky, Completed green, Available violet, the rest grey. */
 export function projectStatusTone(status: string | null | undefined): Tone {
     switch (status) {
         case "pending":
@@ -82,6 +82,8 @@ export function projectStatusTone(status: string | null | undefined): Tone {
             return "sky";
         case "completed":
             return "green";
+        case "abandoned":
+            return "violet";
         default:
             return "grey";
     }

@@ -10,6 +10,7 @@ import {
     BlueprintIcon
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
+import { projectCoverStyle } from '@/lib/projects.ts'
 import { ProjectStatusBadge } from './project-status-badge'
 import { useState } from 'react'
 import {ButtonGroup} from "@/components/ui/button-group.tsx";
@@ -26,31 +27,6 @@ interface ProjectCardProps {
     className?: string
     onClick: (project: ProjectOut) => void
 }
-
-const getNoiseStyle = (coordinates: number[]) => {
-    // Use X and Z (horizontal world plane) for the primary variance
-    const x = coordinates[0] || 0;
-    const z = coordinates[2] || 0;
-
-    // 1. Map Coordinates to Hue (0-360)
-    // We use atan2 to get the angle relative to (0,0), mapping the world direction to color wheel
-    // e.g. North = Red, East = Green, South = Cyan, West = Purple
-    const angle = Math.atan2(z, x) * (180 / Math.PI); // Result is -180 to 180
-
-    // Analogous Hues Generation
-    const h1 = (angle + 360) % 360;
-    const h2 = (h1 + 45) % 360;
-
-    return {
-        backgroundColor: `hsl(${h1}, 60%, 20%)`,
-        backgroundImage: `
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.25'/%3E%3C/svg%3E"),
-      linear-gradient(135deg, hsl(${h1}, 65%, 30%) 0%, hsl(${h2}, 75%, 20%) 100%)
-    `,
-        backgroundBlendMode: 'overlay, normal',
-        boxShadow: 'inset 0 0 40px rgba(0,0,0,0.4)'
-    };
-};
 
 export function ProjectCard({ project, wikiSlug, className, onClick }: ProjectCardProps) {
     // Only fetch when we were given a slug and not the project itself. The generated hook only
@@ -120,7 +96,7 @@ export function ProjectCard({ project, wikiSlug, className, onClick }: ProjectCa
                 ) : (
                     <div
                         className="w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
-                        style={getNoiseStyle(projectData.coordinates)}
+                        style={projectCoverStyle(projectData.coordinates)}
                     />
                 )}
 

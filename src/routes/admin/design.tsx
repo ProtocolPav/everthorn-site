@@ -52,6 +52,7 @@ import { StatChip } from "@/components/admin/stat-chip.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
 import { adminToast } from "@/components/admin/toast.tsx";
 import { toneProgress } from "@/components/admin/tone.ts";
+import { SplitBar } from "@/components/admin/split-bar.tsx";
 
 export const Route = createFileRoute("/admin/design")({
     staticData: {
@@ -212,6 +213,23 @@ function DataSection() {
                 <Tag tone="green" dot>Online</Tag>
                 <Tag tone="amber">Waiting on you</Tag>
                 <Tag tone="red">Failed</Tag>
+            </div>
+
+            <Label>Split bar</Label>
+            <div className="flex max-w-64 flex-col gap-1.5 rounded-xl bg-row p-3">
+                <span className="flex justify-between text-xs tabular-nums">
+                    <span>30 <span className="text-muted-foreground">accepted</span></span>
+                    <span className="text-muted-foreground"><span className="text-foreground">40%</span> done</span>
+                </span>
+                <SplitBar
+                    label="30 accepted"
+                    parts={[
+                        { value: 12, tone: "green", label: "Finished" },
+                        { value: 9, tone: "sky", label: "Playing" },
+                        { value: 5, tone: "grey", label: "Not started" },
+                        { value: 4, tone: "red", label: "Failed or dropped" },
+                    ]}
+                />
             </div>
 
             <Label>Item rows</Label>

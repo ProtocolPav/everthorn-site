@@ -35,6 +35,7 @@ each new part there too.
 | Tag | `tag.tsx` | Built | On shadcn `Badge`. `Tag` in the tint recipe by tone, with an icon or dot; `RoleTag` |
 | Tones | `tone.ts` | Built | The status colours as text, tint, fill and `Progress` classes, plus `questTypeTone` and `projectStatusTone` |
 | Stat chip | `stat-chip.tsx` | Built | The home page's server chip (was `features/geode-panel/chips/info-chip.tsx`), now by `tone`. Optional `graph` drawn with Mini chart |
+| Split bar | `split-bar.tsx` | Built | How one group splits by status, as one bar cut into tone parts on the track, e.g. a quest's players: finished, playing, not started, failed or dropped |
 | Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
 | Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
 | Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar` (shadcn `Progress`), `TabStacked`, `TabSpark` (Mini chart) |

@@ -42,7 +42,7 @@ const ProjectMarker = React.memo(function ProjectMarker({
             style={get_style(project)}
             label={project.name}
             labelVisible={labelVisible}
-            popup={<div className="w-84"><WikiArticleCardBySlug slug={project.wiki_slug} /></div>}
+            popup={<div className="w-72"><WikiArticleCardBySlug slug={project.wiki_slug} /></div>}
         />
     );
 });

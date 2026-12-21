@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Badge } from "@/components/ui/badge.tsx";
+import { Tag } from "@/components/admin/tag.tsx";
 import {
     CalendarBlankIcon,
     PencilSimpleIcon,
@@ -8,14 +8,13 @@ import {
     FlagCheckeredIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils.ts";
-import { getCategoryBadge } from "@/components/features/wiki/config/wiki-options.ts";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { formatDate } from "date-fns";
 import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { projectMilestone } from "@/lib/projects.ts";
 import { ProjectLead, WikiAuthor } from "@/components/features/wiki/page-people.tsx";
 import { ProjectDetails } from "@/components/features/wiki/page/project-details.tsx";
-import { ProjectStatusBadge } from "@/components/features/projects/project-status-badge.tsx";
+import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
 
 interface WikiArticleHeaderProps {
     article: PageOut
@@ -59,7 +58,6 @@ function ProjectDates({ project }: { project: ProjectOut }) {
  * its lead (with their Minecraft head), its dates and where it is.
  */
 export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
-    const categoryBadge = getCategoryBadge(article.category);
     const project = article.project;
     const leadWroteIt = !project || project.owner.thorny_id === article.author.thorny_id;
 
@@ -97,21 +95,14 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                     </Link>
 
                     <div className="flex flex-wrap items-center gap-2 mb-3">
-                        <Badge className={cn("border text-[10px] uppercase tracking-wider", categoryBadge)}>
-                            {article.category}
-                        </Badge>
-                        {project && <ProjectStatusBadge status={project.status} className="shadow-none" />}
+                        <CategoryTag category={article.category} />
+                        {project && <StatusTag status={project.status} />}
                         {article.locked && (
-                            <Badge variant="outline" className="text-[10px] gap-1">
-                                <LockIcon weight="bold" className="size-2.5" />
-                                Locked
-                            </Badge>
+                            <Tag icon={<LockIcon weight="bold" className="size-3" />}>Locked</Tag>
                         )}
                         {/* A project's page is a draft exactly while the project is pending, which its status already says */}
                         {!article.published && !project && (
-                            <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-600 dark:text-amber-400">
-                                Draft
-                            </Badge>
+                            <Tag tone="amber">Draft</Tag>
                         )}
                     </div>
 
@@ -132,10 +123,10 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                         {project ? (
                             <span className="flex items-center gap-1.5">
                                 Led by
-                                <ProjectLead user={project.owner} className="font-medium text-foreground/80" />
+                                <ProjectLead user={project.owner} className="text-foreground/80" />
                             </span>
                         ) : (
-                            <WikiAuthor user={article.author} className="font-medium text-foreground/80" />
+                            <WikiAuthor user={article.author} className="text-foreground/80" />
                         )}
                         {project ? (
                             <ProjectDates project={project} />
@@ -154,7 +145,7 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                         {!leadWroteIt && (
                             <span className="flex items-center gap-1.5">
                                 Page created by
-                                <WikiAuthor user={article.author} className="font-medium text-foreground/80" />
+                                <WikiAuthor user={article.author} className="text-foreground/80" />
                             </span>
                         )}
                     </div>

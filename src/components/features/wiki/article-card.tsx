@@ -7,13 +7,11 @@ import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/
 import { cn } from "@/lib/utils";
 import { projectMilestone } from "@/lib/projects.ts";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
-import { getCategoryBadge } from "@/components/features/wiki/config/wiki-options";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { ProjectLead, WikiAuthor } from "@/components/features/wiki/page-people.tsx";
-import { ProjectStatusBadge } from "@/components/features/projects/project-status-badge.tsx";
+import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
 
 interface WikiArticleCardProps {
     article: PageOut;
@@ -34,7 +32,6 @@ function projectDateText(project: ProjectOut): string {
  * lead (with their Minecraft head) and when it started or was completed.
  */
 export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
-    const categoryBadge = getCategoryBadge(article.category);
     const project = article.project;
 
     return (
@@ -62,18 +59,11 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
                 <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
                 <div className="absolute inset-0 bg-linear-to-r from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-                {/* Category badge */}
-                <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                    <Badge className={cn("border text-[9px] uppercase tracking-wider backdrop-blur-sm", categoryBadge)}>
-                        {article.category}
-                    </Badge>
+                {/* Category and status share one row, so their tops line up */}
+                <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                    <CategoryTag category={article.category} />
+                    {project && <StatusTag status={project.status} />}
                 </div>
-
-                {project && (
-                    <div className="absolute top-3 right-3">
-                        <ProjectStatusBadge status={project.status} />
-                    </div>
-                )}
 
                 {/* Content */}
                 <div className="absolute bottom-0 left-0 right-0 p-4">
@@ -85,14 +75,14 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
                         {article.summary}
                     </p>
 
-                    <div className="flex items-center justify-between text-[10px] text-white/50">
+                    <div className="flex items-center justify-between gap-3">
                         {project ? (
-                            <ProjectLead user={project.owner} size="sm" className="font-medium text-white/65 mr-2" />
+                            <ProjectLead user={project.owner} size="sm" className="text-xs text-white/85" />
                         ) : (
-                            <WikiAuthor user={article.author} size="sm" className="font-medium text-white/65 mr-2" />
+                            <WikiAuthor user={article.author} size="sm" className="text-xs text-white/85" />
                         )}
-                        <span className="flex shrink-0 items-center gap-1">
-                            <CalendarBlankIcon weight="duotone" className="size-2.5" />
+                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-white/55">
+                            <CalendarBlankIcon weight="duotone" className="size-3" />
                             {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
                         </span>
                     </div>

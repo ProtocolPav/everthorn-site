@@ -10,7 +10,7 @@ import { getDiscordAvatar } from "@/components/features/wiki/server/discord-avat
 type PersonSize = "sm" | "md";
 
 const discordSizes: Record<PersonSize, string> = {
-    sm: "size-4 text-[7px]",
+    sm: "size-5 text-[8px]",
     md: "size-6 text-[9px]",
 };
 
@@ -53,7 +53,7 @@ function ProjectLead({ user, size = "md", className }: { user: UserOut; size?: P
 
     return (
         <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
-            <PlayerHead xuid={player.xuid} name={player.name} size={size === "sm" ? 16 : 24} patron={player.patron} />
+            <PlayerHead xuid={player.xuid} name={player.name} size={size === "sm" ? 20 : 24} patron={player.patron} />
             <span className="truncate">{player.name}</span>
         </span>
     );

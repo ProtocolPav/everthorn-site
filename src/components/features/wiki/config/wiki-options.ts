@@ -25,8 +25,6 @@ export interface CategoryOption extends SeamlessSelectOption {
     slug: string;
     /** HSL hue for the fallback cover gradient. */
     hue: number;
-    /** Tailwind classes for the in-article category badge. */
-    badge: string;
     /** When true, only admins (CM / Owner) can see and assign this category. */
     adminOnly?: boolean;
     /** When true, this is a UI-only filter tab, not an assignable category. */
@@ -40,7 +38,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "All",
         icon: ListDashesIcon,
         hue: 240,
-        badge: "",
         clientOnly: true,
     },
     {
@@ -49,7 +46,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Lore",
         icon: ScrollIcon,
         hue: 38,
-        badge: "bg-amber-900/80 text-amber-200 border-amber-500/30 backdrop-blur-sm",
     },
     {
         slug: "history",
@@ -57,7 +53,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "History",
         icon: BookOpenIcon,
         hue: 220,
-        badge: "bg-slate-800/80 text-blue-200 border-blue-400/30 backdrop-blur-sm",
     },
     {
         slug: "characters",
@@ -65,7 +60,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Characters",
         icon: UsersThreeIcon,
         hue: 340,
-        badge: "bg-rose-900/80 text-rose-200 border-rose-400/30 backdrop-blur-sm",
     },
     {
         slug: "locations",
@@ -73,7 +67,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Locations",
         icon: MapPinIcon,
         hue: 185,
-        badge: "bg-cyan-900/80 text-cyan-200 border-cyan-400/30 backdrop-blur-sm",
     },
     {
         slug: "projects",
@@ -81,7 +74,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Projects",
         icon: CastleTurretIcon,
         hue: 155,
-        badge: "bg-emerald-900/80 text-emerald-200 border-emerald-400/30 backdrop-blur-sm",
         adminOnly: true,
     },
     {
@@ -90,7 +82,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "Guides",
         icon: SwordIcon,
         hue: 270,
-        badge: "bg-violet-900/80 text-violet-200 border-violet-400/30 backdrop-blur-sm",
     },
     {
         slug: "drafts",
@@ -98,7 +89,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         label: "My Drafts",
         icon: NotePencilIcon,
         hue: 45,
-        badge: "bg-yellow-900/80 text-yellow-200 border-yellow-500/30 backdrop-blur-sm",
         clientOnly: true,
     },
 ];
@@ -136,10 +126,9 @@ export function getAssignableCategories(isAdmin: boolean): CategoryOption[] {
     );
 }
 
-const DEFAULT_BADGE = "bg-black/60 text-white/80 border-white/20 backdrop-blur-sm";
-
-export function getCategoryBadge(category: string): string {
-    return categoryBySlug.get(category.toLowerCase())?.badge ?? DEFAULT_BADGE;
+/** A page's category option, for its label and icon; undefined for an unknown category. */
+export function getCategory(category: string): CategoryOption | undefined {
+    return categoryBySlug.get(category.toLowerCase());
 }
 
 // ── Sort Options ────────────────────────────────────────────────────

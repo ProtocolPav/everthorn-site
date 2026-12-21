@@ -35,7 +35,7 @@ function TemplateBreadcrumb() {
     const { data } = useGetDailyTemplateV1GuildsMeQuestsDailyTemplatesTemplateIdGet(isNew ? 0 : Number(templateId), {
         query: { enabled: !isNew },
     })
-    return <DailyBreadcrumb viaTemplates current={isNew ? 'New template' : (data?.name ?? '…')} />
+    return <DailyBreadcrumb current={isNew ? 'New template' : (data?.name ?? '…')} />
 }
 
 /** Total weight of the other enabled templates, for the weight badge's share of days. */

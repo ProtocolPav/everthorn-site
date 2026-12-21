@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowClockwiseIcon, MagnifyingGlassIcon, PulseIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import type { InteractionOut } from "@/api/nexuscore/model";
@@ -10,8 +10,8 @@ import { LiveToggle } from "@/components/admin/feed-row.tsx";
 import { playerFromUser } from "@/components/admin/player-row.tsx";
 import { InteractionFilterBar, activeFilters } from "@/components/features/activity/interaction-filters.tsx";
 import { InteractionHeader, InteractionRow } from "@/components/features/activity/interaction-row.tsx";
-import { useDebounce } from "@/hooks/use-debounce.ts";
 import { useGuildUsers } from "@/hooks/use-guild-users.ts";
+import { useUrlSearchText } from "@/hooks/use-url-search-text.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import {
@@ -38,23 +38,7 @@ interface InteractionsLogProps {
 
 function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
     const [paused, setPaused] = useState(false);
-    // The search box runs ahead of the URL while typing; it's written back after a pause.
-    const [searchText, setSearchText] = useState(filters.search);
-    const typed = useDebounce(searchText, 400);
-    const pushed = useRef(filters.search.trim());
-    useEffect(() => {
-        if (typed.trim() === pushed.current) return;
-        pushed.current = typed.trim();
-        onFiltersChange({ ...filters, search: typed });
-        // Only the typed text should trigger this.
-    }, [typed]);
-    useEffect(() => {
-        // The URL changed some other way (Back, Clear all, a shared link): show it.
-        if (filters.search.trim() !== pushed.current) {
-            pushed.current = filters.search.trim();
-            setSearchText(filters.search);
-        }
-    }, [filters.search]);
+    const [searchText, setSearchText] = useUrlSearchText(filters.search, (search) => onFiltersChange({ ...filters, search }));
 
     const params = useMemo(() => toInteractionParams(filters, PAGE_SIZE), [filters]);
     const filtered = hasInteractionFilters(filters);
@@ -80,10 +64,7 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
     const now = Date.now();
 
     function change(updates: Partial<InteractionFilters>) {
-        if ("search" in updates) {
-            pushed.current = (updates.search ?? "").trim();
-            setSearchText(updates.search ?? "");
-        }
+        if ("search" in updates) setSearchText(updates.search ?? "", true);
         onFiltersChange({ ...filters, ...updates });
     }
 

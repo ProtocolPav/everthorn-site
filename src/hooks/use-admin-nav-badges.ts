@@ -62,7 +62,8 @@ export function useAdminNavBadges(): AdminNavBadges {
         dailiesNeedingFix: upcoming ? countDailyIssues(
                   toUtcDateString(new Date()),
                   upcoming,
-                  templates?.filter((template) => template.enabled ?? true).length,
+                  // Until templates load, don't check for repeats (the same as having one template on).
+                  templates ? templates.filter((template) => template.enabled ?? true).length : 1,
               ) : 0,
         serverUp: status === undefined ? null : status === "started",
     };

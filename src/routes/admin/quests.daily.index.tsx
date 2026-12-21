@@ -19,6 +19,7 @@ import {
     useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet,
 } from '@/api/nexuscore/daily-quests/daily-quests.ts'
 import { useAllQuests } from '@/hooks/use-all-quests.ts'
+import { useNow } from '@/hooks/use-now.ts'
 import { DAILY_QUEST_TYPE } from '@/config/quests/constants.ts'
 import { addUtcDays, toUtcDateString } from '@/lib/daily-quests.ts'
 import { getFurtherAhead, getWeekDays, isDailyOpen } from '@/lib/daily-board.ts'
@@ -73,7 +74,9 @@ function DailyQuestsPage() {
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
     const setQuery = (q: string) => navigate({ search: (prev) => ({ ...prev, q: q || undefined }), replace: true })
-    const today = toUtcDateString(new Date())
+    // Ticks every minute so countdowns move, a daily that closes drops off and the day rolls over at 00:00 UTC.
+    const now = useNow(60_000)
+    const today = toUtcDateString(new Date(now))
 
     const upcomingQuery = useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet()
     const { data: templates } = useListDailyTemplatesV1GuildsMeQuestsDailyTemplatesGet()
@@ -89,18 +92,19 @@ function DailyQuestsPage() {
         daily.template_id === null ? null : templateNames?.get(daily.template_id) ?? (templateNames ? null : undefined)
 
     const todays = upcoming.find((daily) => daily.quest_date === today) ?? null
-    const live = [yesterday, todays].filter((daily): daily is DailyQuestOut => daily !== null && isDailyOpen(daily))
-    const enabledTemplates = templates?.filter((template) => template.enabled ?? true).length
+    const live = [yesterday, todays].filter((daily): daily is DailyQuestOut => daily !== null && isDailyOpen(daily, new Date(now)))
+    // Until templates load, don't check for repeats (the same as having one template on).
+    const enabledTemplates = templates ? templates.filter((template) => template.enabled ?? true).length : 1
     const week = useMemo(() => getWeekDays(today, upcoming, enabledTemplates), [today, upcoming, enabledTemplates])
     const further = useMemo(() => getFurtherAhead(today, upcoming), [today, upcoming])
     const issues = useMemo(() => new Map(week.map((day) => [day.date, day.issue])), [week])
     const fixes = week.filter((day) => day.issue).length
     const ready = week.filter((day) => day.daily).length
 
-    const past = useMemo(() => {
-        const now = Date.now()
-        return (allDailies ?? []).filter((quest) => new Date(quest.end_time).getTime() <= now)
-    }, [allDailies])
+    const past = useMemo(
+        () => (allDailies ?? []).filter((quest) => new Date(quest.end_time).getTime() <= now),
+        [allDailies, now],
+    )
 
     const tab = search.tab ?? 'now'
 

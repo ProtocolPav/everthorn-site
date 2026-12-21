@@ -14,6 +14,7 @@ import {
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
+import { toUtcDateString } from "@/lib/daily-quests.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
@@ -34,11 +35,11 @@ function weekStart(date: string): string {
     return day.toISOString().slice(0, 10);
 }
 
-function weekLabel(start: string, newest: string): string {
+function weekLabel(start: string, today: string): string {
     const end = new Date(`${start}T00:00:00Z`);
     end.setUTCDate(end.getUTCDate() + 6);
     const range = `${formatUtc(`${start}T00:00:00Z`, { day: "numeric", month: "short" })} – ${formatUtc(end, { day: "numeric", month: "short" })}`;
-    if (start === weekStart(newest)) return `This week · ${range}`;
+    if (start === weekStart(today)) return `This week · ${range}`;
     return range;
 }
 
@@ -71,7 +72,7 @@ function PastChart({ quests, stats }: { quests: QuestOut[]; stats: (QuestStatist
                 <div>
                     <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Finish rate</span>
                     <p className="text-2xl text-green-500 tabular-nums">{took > 0 ? `${Math.round((finished / took) * 100)}%` : "—"}</p>
-                    <p className="text-xs text-muted-foreground">last {CHART_DAYS} days</p>
+                    <p className="text-xs text-muted-foreground">last {CHART_DAYS} dailies</p>
                 </div>
                 <div>
                     <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Took per day</span>
@@ -171,7 +172,7 @@ function DailyPast({ quests, query, onQueryChange }: DailyPastProps) {
         return <EmptyState icon={<ClockCounterClockwiseIcon />} title="No closed dailies yet" description="Each day's daily shows up here once it closes." />;
     }
 
-    const newest = dailyDate(sorted[0]);
+    const today = toUtcDateString(new Date());
     return (
         <div data-slot="daily-past" className="@container flex flex-col gap-3">
             <FilterBar className="px-1 pt-1" end={<FilterCount total={filtered.length} noun="closed" />}>
@@ -191,7 +192,7 @@ function DailyPast({ quests, query, onQueryChange }: DailyPastProps) {
 
             {groups.map((group) => (
                 <div key={group.start} className="flex flex-col gap-1.5">
-                    <h3 className="px-3 pt-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase">{weekLabel(group.start, newest)}</h3>
+                    <h3 className="px-3 pt-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase">{weekLabel(group.start, today)}</h3>
                     {group.quests.map((quest) => (
                         <PastDailyRow key={quest.quest_id} quest={quest} />
                     ))}

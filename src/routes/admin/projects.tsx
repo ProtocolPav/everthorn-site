@@ -3,12 +3,14 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
     BuildingsIcon,
     CheckIcon,
+    CircleHalfIcon,
     ClockIcon,
+    GlobeHemisphereWestIcon,
     ListIcon,
-    MagnifyingGlassIcon,
     MapTrifoldIcon,
     ProhibitIcon,
     SquaresFourIcon,
+    UserIcon,
     WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { formatDate } from 'date-fns'
@@ -20,14 +22,15 @@ import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 import { useProjectActions } from '@/hooks/use-project-actions.ts'
 import { DIMENSIONS, projectDate, sortProjects, type ProjectSort } from '@/lib/projects.ts'
 import { Button } from '@/components/ui/button.tsx'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx'
-import { FilterMenu } from '@/components/common/filter-menu.tsx'
 import { ComingSoonBanner, ComingSoonTooltip } from '@/components/admin/coming-soon.tsx'
 import { DimensionIcon } from '@/components/admin/dimension.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'
+import { ClearFiltersButton, FilterBar, FilterOptionsPill, FilterSearch, SortPill } from '@/components/admin/filter-bar.tsx'
 import { InfoTabs, TabLine, TabSegments, TabStacked } from '@/components/admin/info-tabs.tsx'
+import { PlayerHead } from '@/components/admin/player-head.tsx'
+import { playerFromUser } from '@/components/admin/player-row.tsx'
 import { appliedAgo, OpenProjectLink, ProjectListRow, ProjectTile } from '@/components/features/projects/project-parts.tsx'
 import { ProjectDialog } from '@/components/features/projects/project-dialog.tsx'
 
@@ -239,6 +242,11 @@ function Applications({ applications, loading }: { applications: ProjectOut[]; l
 
 /* ---- Projects ---------------------------------------------------------- */
 
+function OwnerHead({ owner }: { owner: ProjectOut['owner'] }) {
+    const player = playerFromUser(owner)
+    return <PlayerHead xuid={player.xuid} name={player.name} patron={player.patron} size={24} />
+}
+
 interface ProjectListProps {
     projects: ProjectOut[]
     counts: Record<StatusFilter, number>
@@ -254,11 +262,11 @@ function ProjectList({ projects, counts, loading, search, setSearch }: ProjectLi
     const query = search.q ?? ''
 
     const owners = useMemo(() => {
-        const byId = new Map<number, { name: string; count: number }>()
+        const byId = new Map<number, { name: string; count: number; owner: ProjectOut['owner'] }>()
         for (const project of projects) {
             const id = project.owner.thorny_id
             const name = project.owner.whitelist ?? project.owner.gamertag ?? project.owner.username ?? `Player ${id}`
-            byId.set(id, { name, count: (byId.get(id)?.count ?? 0) + 1 })
+            byId.set(id, { name, count: (byId.get(id)?.count ?? 0) + 1, owner: project.owner })
         }
         return [...byId.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name))
     }, [projects])
@@ -283,66 +291,75 @@ function ProjectList({ projects, counts, loading, search, setSearch }: ProjectLi
 
     return (
         <>
-            <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
-                <InputGroup className="h-8 w-full sm:max-w-64">
-                    <InputGroupAddon>
-                        <MagnifyingGlassIcon />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                        type="search"
-                        value={query}
-                        onChange={(event) => setSearch({ q: event.target.value || undefined, shown: undefined })}
-                        placeholder="Search name, owner…"
-                        aria-label="Search projects"
-                    />
-                </InputGroup>
-                <Tabs value={status} onValueChange={(next) => setSearch({ status: next === 'all' ? undefined : (next as StatusFilter), shown: undefined })}>
-                    <TabsList aria-label="Status">
-                        {STATUSES.map((value) => (
-                            <TabsTrigger key={value} value={value}>
-                                {STATUS_FILTER_LABEL[value]}
-                                <span className="text-xs text-muted-foreground tabular-nums">{loading ? '–' : counts[value]}</span>
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-                <div className="flex flex-wrap gap-2 lg:ml-auto">
-                    <FilterMenu
-                        label="Owner"
-                        value={search.owner === undefined ? 'any' : String(search.owner)}
-                        onChange={(value) => setSearch({ owner: value === 'any' ? undefined : Number(value), shown: undefined })}
-                        options={[
-                            { value: 'any', label: 'Anyone' },
-                            ...owners.map(([id, owner]) => ({ value: String(id), label: owner.name, hint: owner.count })),
-                        ]}
-                    />
-                    <FilterMenu
-                        label="Dimension"
-                        value={search.dimension ?? 'any'}
-                        onChange={(value) => setSearch({ dimension: value === 'any' ? undefined : value, shown: undefined })}
-                        options={[
-                            { value: 'any', label: 'Any' },
-                            ...DIMENSIONS.map((option) => ({ value: option.value, label: option.label, icon: <DimensionIcon dimension={option.value} /> })),
-                        ]}
-                    />
-                    <FilterMenu
-                        label="Sort"
-                        value={sort}
-                        onChange={(value) => setSearch({ sort: value === 'newest' ? undefined : value })}
-                        options={(Object.keys(SORT_LABEL) as ProjectSort[]).map((value) => ({ value, label: SORT_LABEL[value] }))}
-                    />
-                    <Tabs value={view} onValueChange={(next) => setSearch({ view: next === 'grid' ? undefined : (next as 'list') })}>
-                        <TabsList aria-label="View">
-                            <TabsTrigger value="grid" aria-label="Grid" className="px-2">
-                                <SquaresFourIcon />
-                            </TabsTrigger>
-                            <TabsTrigger value="list" aria-label="List" className="px-2">
-                                <ListIcon />
-                            </TabsTrigger>
-                        </TabsList>
-                    </Tabs>
-                </div>
-            </div>
+            <FilterBar
+                className="px-1 pt-1"
+                end={
+                    <>
+                        {narrowed && <ClearFiltersButton onClear={() => setSearch({ q: undefined, status: undefined, owner: undefined, dimension: undefined, shown: undefined })} />}
+                        <SortPill
+                            options={(Object.keys(SORT_LABEL) as ProjectSort[]).map((value) => ({ value, label: SORT_LABEL[value] }))}
+                            value={sort}
+                            onChange={(value) => setSearch({ sort: value === 'newest' ? undefined : value })}
+                        />
+                        <Tabs value={view} onValueChange={(next) => setSearch({ view: next === 'grid' ? undefined : (next as 'list') })}>
+                            <TabsList aria-label="View">
+                                <TabsTrigger value="grid" aria-label="Grid" className="px-2">
+                                    <SquaresFourIcon />
+                                </TabsTrigger>
+                                <TabsTrigger value="list" aria-label="List" className="px-2">
+                                    <ListIcon />
+                                </TabsTrigger>
+                            </TabsList>
+                        </Tabs>
+                    </>
+                }
+            >
+                <FilterSearch
+                    value={query}
+                    onChange={(value) => setSearch({ q: value || undefined, shown: undefined })}
+                    placeholder="Search name or owner…"
+                    onBackspaceEmpty={() => {
+                        if (search.dimension) setSearch({ dimension: undefined, shown: undefined })
+                        else if (search.owner !== undefined) setSearch({ owner: undefined, shown: undefined })
+                        else if (status !== 'all') setSearch({ status: undefined, shown: undefined })
+                    }}
+                />
+                <FilterOptionsPill
+                    label="Status"
+                    icon={<CircleHalfIcon />}
+                    single
+                    options={STATUSES.filter((value) => value !== 'all').map((value) => ({
+                        value,
+                        label: STATUS_FILTER_LABEL[value],
+                        hint: loading ? '–' : counts[value],
+                    }))}
+                    selected={status === 'all' ? [] : [status]}
+                    onSelectedChange={(next) => setSearch({ status: next[0], shown: undefined })}
+                />
+                <FilterOptionsPill
+                    label="Owner"
+                    icon={<UserIcon />}
+                    single
+                    searchable
+                    contentClassName="w-64"
+                    options={owners.map(([id, owner]) => ({
+                        value: String(id),
+                        label: owner.name,
+                        icon: <OwnerHead owner={owner.owner} />,
+                        hint: owner.count,
+                    }))}
+                    selected={search.owner === undefined ? [] : [String(search.owner)]}
+                    onSelectedChange={(next) => setSearch({ owner: next[0] ? Number(next[0]) : undefined, shown: undefined })}
+                />
+                <FilterOptionsPill
+                    label="Dimension"
+                    icon={<GlobeHemisphereWestIcon />}
+                    single
+                    options={DIMENSIONS.map((option) => ({ value: option.value, label: option.label, icon: <DimensionIcon dimension={option.value} /> }))}
+                    selected={search.dimension ? [search.dimension] : []}
+                    onSelectedChange={(next) => setSearch({ dimension: next[0], shown: undefined })}
+                />
+            </FilterBar>
 
             {loading ? (
                 view === 'grid' ? <TileSkeletons /> : <RowSkeletons />

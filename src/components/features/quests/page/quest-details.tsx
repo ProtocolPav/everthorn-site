@@ -6,13 +6,15 @@ import {
     MapPinSimpleAreaIcon,
     PencilSimpleIcon,
     SkullIcon,
+    SwordIcon,
     TimerIcon,
     TreeIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
-import { McItemIcon, McMobFace, mcName } from "@/components/common/mc/mc-item-icon.tsx";
+import { ItemTextureIcon } from "@/components/common/mc/item-texture-icon.tsx";
+import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { objectiveShortLabel, sortedObjectives } from "@/lib/quest-progress-edit.ts";
@@ -32,10 +34,18 @@ function coordinates([x, y, z]: [number, number, number]): string {
     return `${x}, ${y}, ${z}`;
 }
 
-/** The block, mob or place an objective is about, drawn the way the game would. */
+/** A Minecraft id as players read it, e.g. "minecraft:deepslate_gold_ore" as "Deepslate Gold Ore". */
+function mcName(id: string | null | undefined): string {
+    return id ? formatNamespacedId(id) : "Item";
+}
+
+/**
+ * The block, mob or place an objective is about. Blocks use their texture from
+ * minecraft-textures; mobs, places and events, which it has no pictures for, use icons.
+ */
 function TargetIcon({ target, size }: { target: Target | undefined; size: number }) {
-    if (target?.target_type === "mine") return <McItemIcon item={target.block} size={size} alt="" />;
-    if (target?.target_type === "kill") return <McMobFace mob={target.entity} size={size} alt="" />;
+    if (target?.target_type === "mine") return <ItemTextureIcon item={target.block} size={size} alt="" />;
+    if (target?.target_type === "kill") return <SwordIcon size={size * 0.7} weight="fill" className="text-red-500" />;
     if (target?.target_type === "visit") return <MapPinIcon size={size * 0.7} weight="fill" className="text-sky-500" />;
     return <LightningIcon size={size * 0.7} weight="fill" className="text-violet-500" />;
 }
@@ -88,7 +98,7 @@ function RewardChip({ reward }: { reward: RewardOut }) {
             title={`${reward.count ?? 1} × ${name}${enchanted ? " (enchanted)" : ""}`}
             className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md bg-background/60 py-0.5 pr-2 pl-1 text-xs"
         >
-            <McItemIcon item={reward.item} size={16} alt="" className={cn("shrink-0", enchanted && "drop-shadow-[0_0_3px_rgb(168_85_247/0.9)]")} />
+            <ItemTextureIcon item={reward.item} size={16} alt="" className={cn("shrink-0", enchanted && "drop-shadow-[0_0_3px_rgb(168_85_247/0.9)]")} />
             {(reward.count ?? 1) > 1 && <span className="tabular-nums text-muted-foreground">{reward.count}</span>}
             <span className={cn("truncate", reward.display_name && "italic")}>{name}</span>
         </span>
@@ -117,7 +127,7 @@ function ObjectiveRules({ objective }: { objective: ObjectiveOut }) {
     if (mainhand) {
         rules.push(
             <Tag key="mainhand" icon={<HandIcon />}>
-                <McItemIcon item={mainhand.item} size={14} alt="" />
+                <ItemTextureIcon item={mainhand.item} size={14} alt="" />
                 {mcName(mainhand.item)}
             </Tag>,
         );

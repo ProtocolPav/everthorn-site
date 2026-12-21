@@ -40,15 +40,22 @@ export interface WeekDay {
 /**
  * The seven days after today, each with its daily (or none) and whether it
  * needs a fix. `upcoming` is the upcoming list, today included.
+ * `enabledTemplates` is how many templates are on: with one or none, a repeat
+ * can't be rerolled away, so it isn't flagged.
  */
-export function getWeekDays(today: string, upcoming: DailyQuestOut[]): WeekDay[] {
+export function getWeekDays(today: string, upcoming: DailyQuestOut[], enabledTemplates = Infinity): WeekDay[] {
+    const repeatsMatter = enabledTemplates > 1;
     const byDate = new Map(upcoming.map((daily) => [daily.quest_date, daily]));
     return Array.from({ length: WEEK_DAYS }, (_, index) => {
         const date = addUtcDays(today, index + 1);
         const daily = byDate.get(date) ?? null;
         const before = byDate.get(addUtcDays(date, -1));
         const repeat =
-            daily !== null && daily.template_id !== null && before !== undefined && before.template_id === daily.template_id;
+            repeatsMatter &&
+            daily !== null &&
+            daily.template_id !== null &&
+            before !== undefined &&
+            before.template_id === daily.template_id;
         return {
             date,
             daily,
@@ -65,8 +72,8 @@ export function getFurtherAhead(today: string, upcoming: DailyQuestOut[]): Daily
 }
 
 /** How many coming days need a fix. Also the sidebar's count for Daily quests. */
-export function countDailyIssues(today: string, upcoming: DailyQuestOut[]): number {
-    return getWeekDays(today, upcoming).filter((day) => day.issue !== null).length;
+export function countDailyIssues(today: string, upcoming: DailyQuestOut[], enabledTemplates = Infinity): number {
+    return getWeekDays(today, upcoming, enabledTemplates).filter((day) => day.issue !== null).length;
 }
 
 /** A daily is open from its start to its end; yesterday's overlaps today's for the first hours. */

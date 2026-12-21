@@ -48,6 +48,8 @@ describe("getWeekDays", () => {
         expect(week.map((day) => day.issue)).toEqual(["repeat", null, null, null, "repeat", null, "missing"]);
         expect(week[4].repeatOf).toBe("2026-12-24");
         expect(countDailyIssues(TODAY, upcoming)).toBe(3);
+        // With one template on, repeats can't be avoided, so only the missing days count.
+        expect(getWeekDays(TODAY, upcoming, 1).filter((day) => day.issue === "repeat")).toHaveLength(0);
     });
 });
 

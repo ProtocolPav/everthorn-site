@@ -87,7 +87,8 @@ function DailyQuestsPage() {
 
     const todays = upcoming.find((daily) => daily.quest_date === today) ?? null
     const live = [yesterday, todays].filter((daily): daily is DailyQuestOut => daily !== null && isDailyOpen(daily))
-    const week = useMemo(() => getWeekDays(today, upcoming), [today, upcoming])
+    const enabledTemplates = templates?.filter((template) => template.enabled ?? true).length
+    const week = useMemo(() => getWeekDays(today, upcoming, enabledTemplates), [today, upcoming, enabledTemplates])
     const further = useMemo(() => getFurtherAhead(today, upcoming), [today, upcoming])
     const issues = useMemo(() => new Map(week.map((day) => [day.date, day.issue])), [week])
     const fixes = week.filter((day) => day.issue).length

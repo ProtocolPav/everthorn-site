@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 
 import { useListProjectsV1GuildsMeProjectsGet } from "@/api/nexuscore/projects/projects.ts";
-import { useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet } from "@/api/nexuscore/daily-quests/daily-quests.ts";
+import {
+    useListDailyTemplatesV1GuildsMeQuestsDailyTemplatesGet,
+    useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet,
+} from "@/api/nexuscore/daily-quests/daily-quests.ts";
 import {
     getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
     useListQuestsV1GuildsMeQuestsGet,
@@ -36,6 +39,7 @@ export function useAdminNavBadges(): AdminNavBadges {
     const { data: projects } = useListProjectsV1GuildsMeProjectsGet();
     const { data: quests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS);
     const { data: upcoming } = useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet();
+    const { data: templates } = useListDailyTemplatesV1GuildsMeQuestsDailyTemplatesGet();
     const { status } = useServerStatus();
 
     const rotation = useMemo(() => getRotationQuests(quests ?? []), [quests]);
@@ -55,7 +59,11 @@ export function useAdminNavBadges(): AdminNavBadges {
     return {
         pendingProjects: (projects ?? []).filter((project) => project.status === "pending").length,
         questsNeedingAttention,
-        dailiesNeedingFix: upcoming ? countDailyIssues(toUtcDateString(new Date()), upcoming) : 0,
+        dailiesNeedingFix: upcoming ? countDailyIssues(
+                  toUtcDateString(new Date()),
+                  upcoming,
+                  templates?.filter((template) => template.enabled ?? true).length,
+              ) : 0,
         serverUp: status === undefined ? null : status === "started",
     };
 }

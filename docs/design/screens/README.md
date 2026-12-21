@@ -90,7 +90,8 @@ newest one.
 Built at `/admin/quests/daily`, with the tab in `?tab=` (`past`, `now`,
 `templates`); the old `/admin/quests/daily/templates` list redirects to the
 Templates tab. The sidebar count is the coming week's days that need a fix
-(not generated, or the same template as the day before), from
+(not generated, or the same template as the day before when more than one
+template is on), from
 `countDailyIssues` in `src/lib/daily-board.ts`.
 
 What waits on NexusCore:

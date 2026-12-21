@@ -1,0 +1,322 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowSquareOutIcon, CheckIcon, ClockIcon, MapTrifoldIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { formatDate } from "date-fns";
+
+import type { ProjectOut, ProjectUpdate, StatusEnum, UserOut } from "@/api/nexuscore/model";
+import { useGetGuildV1GuildsMeGet } from "@/api/nexuscore/guilds/guilds.ts";
+import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
+import { useProjectActions } from "@/hooks/use-project-actions.ts";
+import { cn } from "@/lib/utils.ts";
+import { DIMENSIONS, PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
+import { Button } from "@/components/ui/button.tsx";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
+import { Textarea } from "@/components/ui/textarea.tsx";
+import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
+import { ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
+import { IconTile } from "@/components/admin/item-row.tsx";
+import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
+import { PlayerPicker } from "@/components/admin/player-picker.tsx";
+import { ProjectCover, ProjectStatusTag } from "./project-parts.tsx";
+
+const STATUS_ORDER: StatusEnum[] = ["pending", "ongoing", "completed", "abandoned"];
+const NO_PIN = "none";
+
+interface Draft {
+    name: string;
+    description: string;
+    status: StatusEnum;
+    dimension: string;
+    coordinates: number[];
+    owner: Pick<UserOut, "thorny_id" | "whitelist" | "gamertag" | "username" | "xuid" | "patron">;
+    pin_id: number | null;
+}
+
+function draftFrom(project: ProjectOut): Draft {
+    return {
+        name: project.name,
+        description: project.description,
+        status: project.status,
+        dimension: project.dimension,
+        coordinates: project.coordinates,
+        owner: project.owner,
+        pin_id: project.pin_id,
+    };
+}
+
+/** The fields that differ from the saved project, as a NexusCore update. */
+function changesFrom(project: ProjectOut, draft: Draft): ProjectUpdate {
+    const changes: ProjectUpdate = {};
+    if (draft.name.trim() !== project.name) changes.name = draft.name.trim();
+    if (draft.description !== project.description) changes.description = draft.description;
+    if (draft.dimension !== project.dimension) changes.dimension = draft.dimension;
+    if (draft.coordinates.join() !== project.coordinates.join()) changes.coordinates = draft.coordinates;
+    if (draft.owner.thorny_id !== project.owner.thorny_id) changes.owner_id = draft.owner.thorny_id;
+    if (draft.pin_id !== project.pin_id) changes.pin_id = draft.pin_id;
+    return changes;
+}
+
+interface ProjectDialogProps {
+    project: ProjectOut | undefined;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+/**
+ * One project, centred: cover, links, the approval bar while it is pending,
+ * the description and its details. Edits are kept until Save.
+ */
+export function ProjectDialog({ project, open, onOpenChange }: ProjectDialogProps) {
+    return (
+        <Dialog open={open && Boolean(project)} onOpenChange={onOpenChange}>
+            <DialogContent
+                showCloseButton={false}
+                className="max-h-[calc(100dvh-2rem)] gap-2 overflow-y-auto rounded-2xl border-0 bg-card p-2 sm:max-w-4xl [--surface:var(--card)]"
+            >
+                {project && <ProjectDialogBody key={project.project_id} project={project} onDone={() => onOpenChange(false)} />}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: () => void }) {
+    const [draft, setDraft] = useState<Draft>(() => draftFrom(project));
+    const [saving, setSaving] = useState(false);
+    const actions = useProjectActions();
+    const guild = useGetGuildV1GuildsMeGet();
+    const pins = useListPinsV1PinsGet();
+
+    // A save or an approval elsewhere changes the project: start again from it.
+    useEffect(() => setDraft(draftFrom(project)), [project]);
+
+    const changes = useMemo(() => changesFrom(project, draft), [project, draft]);
+    const statusChanged = draft.status !== project.status;
+    const changeCount = Object.keys(changes).length + (statusChanged ? 1 : 0);
+    const canSave = changeCount > 0 && draft.name.trim().length > 0 && draft.coordinates.every(Number.isFinite);
+    const threadUrl =
+        project.thread_id && guild.data ? `https://discord.com/channels/${guild.data.guild_id}/${project.thread_id}` : undefined;
+    const linkedPin = pins.data?.find((pin) => pin.id === draft.pin_id);
+
+    async function save() {
+        setSaving(true);
+        try {
+            if (Object.keys(changes).length) await actions.update(project, changes);
+            if (statusChanged) await actions.setStatus(project, draft.status);
+            onDone();
+        } catch {
+            // The action already showed the error; keep the dialog open with the edits.
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function approve() {
+        await actions.approve(project);
+    }
+
+    return (
+        <>
+            <div className="relative">
+                <ProjectCover project={project} className="h-36 rounded-xl" />
+                <DialogClose asChild>
+                    <Button variant="secondary" size="icon-sm" className="absolute top-2 right-2 bg-black/60 hover:bg-black/80" aria-label="Close">
+                        <XIcon />
+                    </Button>
+                </DialogClose>
+            </div>
+
+            <div className="flex flex-wrap items-start justify-between gap-3 px-2 pt-1">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <DialogTitle className="truncate text-xl leading-7 font-bold">{project.name}</DialogTitle>
+                        <ProjectStatusTag status={project.status} />
+                    </div>
+                    <DialogDescription className="text-xs">
+                        Project #{project.project_id} ·{" "}
+                        {project.status === "pending"
+                            ? `applied ${formatDate(new Date(project.status_since), "MMM d, yyyy")}`
+                            : project.started_on
+                              ? `started ${formatDate(new Date(project.started_on), "MMM d, yyyy")}`
+                              : "not started"}
+                    </DialogDescription>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                        <Link to="/wiki/$slug" params={{ slug: project.wiki_slug }} target="_blank">
+                            <ArrowSquareOutIcon />
+                            Wiki page
+                        </Link>
+                    </Button>
+                    {threadUrl && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={threadUrl} target="_blank" rel="noreferrer">
+                                <ArrowSquareOutIcon />
+                                Discord thread
+                            </a>
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            {project.status === "pending" && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-500/[0.06] px-3 py-2.5 ring-1 ring-amber-500/20 ring-inset">
+                    <IconTile tone="amber">
+                        <ClockIcon />
+                    </IconTile>
+                    <div className="min-w-48 flex-1">
+                        <p className="text-sm leading-5 font-bold">Waiting for approval</p>
+                        <p className="text-xs leading-4 text-muted-foreground">Approving sets it to Ongoing.</p>
+                    </div>
+                    <ComingSoonTooltip reason="Needs a Declined status in NexusCore.">
+                        <Button variant="outline" size="sm" disabled>
+                            Decline
+                        </Button>
+                    </ComingSoonTooltip>
+                    <Button size="sm" onClick={approve}>
+                        <CheckIcon />
+                        Approve
+                    </Button>
+                </div>
+            )}
+
+            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                <section className="flex flex-col gap-2 rounded-xl bg-row p-3">
+                    <SectionLabel htmlFor="project-name">Name</SectionLabel>
+                    <input
+                        id="project-name"
+                        value={draft.name}
+                        onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                        className="-mx-1 rounded-md bg-transparent px-1 py-0.5 text-sm outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50"
+                    />
+                    <SectionLabel htmlFor="project-description" className="mt-2">
+                        Description
+                    </SectionLabel>
+                    <Textarea
+                        id="project-description"
+                        value={draft.description}
+                        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                        className="min-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-0.5 text-sm leading-6 shadow-none hover:bg-muted/40 focus-visible:ring-2 dark:bg-transparent"
+                    />
+                </section>
+
+                <section className="flex flex-col gap-1 rounded-xl bg-row p-3 [--surface:var(--row)]">
+                    <SectionLabel>Details</SectionLabel>
+                    <DetailRow label="Owner">
+                        <PlayerName player={playerFromUser(draft.owner)} />
+                        <PlayerPicker onSelect={(owner) => setDraft({ ...draft, owner })} excludeId={draft.owner.thorny_id}>
+                            <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" aria-label="Change owner">
+                                Change
+                            </Button>
+                        </PlayerPicker>
+                    </DetailRow>
+                    <DetailRow label="Status">
+                        <Tabs value={draft.status} onValueChange={(status) => setDraft({ ...draft, status: status as StatusEnum })}>
+                            <TabsList aria-label="Status" className="h-8">
+                                {STATUS_ORDER.map((status) => (
+                                    <TabsTrigger key={status} value={status} className="px-2 text-xs">
+                                        {PROJECT_STATUS_LABEL[status]}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </Tabs>
+                    </DetailRow>
+                    <DetailRow label="Dimension">
+                        <Select value={draft.dimension} onValueChange={(dimension) => setDraft({ ...draft, dimension })}>
+                            <SelectTrigger size="sm" className="w-40" aria-label="Dimension">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {DIMENSIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </DetailRow>
+                    <DetailRow label="Coordinates">
+                        <CoordinateInput
+                            size="sm"
+                            value={draft.coordinates as [number, number, number]}
+                            onChange={(coordinates) => setDraft({ ...draft, coordinates })}
+                            addon={
+                                <Button variant="ghost" size="sm" className="h-full rounded-l-none" asChild>
+                                    <a href={`/admin/map?x=${draft.coordinates[0]}&z=${draft.coordinates[2]}&zoom=3`} target="_blank" rel="noreferrer">
+                                        <MapTrifoldIcon />
+                                        Map
+                                    </a>
+                                </Button>
+                            }
+                        />
+                    </DetailRow>
+                    <DetailRow label="Map pin">
+                        <Select
+                            value={draft.pin_id == null ? NO_PIN : String(draft.pin_id)}
+                            onValueChange={(value) => setDraft({ ...draft, pin_id: value === NO_PIN ? null : Number(value) })}
+                        >
+                            <SelectTrigger size="sm" className="w-56" aria-label="Map pin">
+                                <SelectValue>{linkedPin?.name ?? (draft.pin_id == null ? "Not linked" : `Pin #${draft.pin_id}`)}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NO_PIN}>Not linked</SelectItem>
+                                {(pins.data ?? []).map((pin) => (
+                                    <SelectItem key={pin.id} value={String(pin.id)}>
+                                        {pin.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </DetailRow>
+                    <DetailRow label="Started">
+                        <span className={cn("text-sm", !project.started_on && "text-muted-foreground")}>
+                            {project.started_on ? formatDate(new Date(project.started_on), "MMM d, yyyy") : "Not started"}
+                        </span>
+                    </DetailRow>
+                    <DetailRow label="Status since">
+                        <span className="text-sm">
+                            {formatDate(new Date(project.status_since), "MMM d, yyyy")}
+                            <span className="text-muted-foreground"> · {projectStatusLabel(project.status)}</span>
+                        </span>
+                    </DetailRow>
+                </section>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
+                <ComingSoonTooltip reason="Needs delete and restore in NexusCore.">
+                    <Button variant="ghost" size="sm" disabled className="text-red-500">
+                        <TrashIcon />
+                        Delete project
+                    </Button>
+                </ComingSoonTooltip>
+                <span className="text-xs text-muted-foreground">
+                    {changeCount === 0 ? "No unsaved changes" : `${changeCount} unsaved ${changeCount === 1 ? "change" : "changes"}`}
+                </span>
+                <div className="ml-auto flex gap-2">
+                    <DialogClose asChild>
+                        <Button variant="ghost" size="sm">
+                            Cancel
+                        </Button>
+                    </DialogClose>
+                    <Button size="sm" disabled={!canSave || saving} onClick={save}>
+                        {saving ? "Saving…" : "Save changes"}
+                    </Button>
+                </div>
+            </div>
+        </>
+    );
+}
+
+function SectionLabel({ className, ...props }: React.ComponentProps<"label">) {
+    return <label className={cn("text-[11px] leading-4 font-bold tracking-wider text-muted-foreground uppercase", className)} {...props} />;
+}
+
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="grid min-h-10 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2">
+            <span className="text-sm text-muted-foreground">{label}</span>
+            <div className="flex min-w-0 items-center gap-2">{children}</div>
+        </div>
+    );
+}

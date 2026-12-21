@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
@@ -8,9 +8,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { PlayerName } from "@/components/admin/player-row.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
-import type { Tone } from "@/components/admin/tone.ts";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/player-status.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/lib/quest-progress-edit.ts";
@@ -20,13 +19,6 @@ import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 type StatusFilter = "all" | "active" | "pending" | "completed" | "failed" | "abandoned";
 
-const STATUS_TONE: Record<QuestProgressOut["status"], Tone> = {
-    active: "sky",
-    pending: "grey",
-    completed: "green",
-    failed: "red",
-    abandoned: "grey",
-};
 
 const FILTERS: [StatusFilter, string][] = [
     ["all", "All"],
@@ -236,9 +228,22 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                             >
                                 <PlayerName player={player.player} online={isOnline} size={32} withGamertag />
                             </button>
-                            <Tag tone={STATUS_TONE[player.progress.status]} className="w-fit">
-                                {PLAYER_STATUS_LABELS[player.progress.status]}
-                            </Tag>
+                            <span className="flex flex-wrap items-center gap-1">
+                                <Tag tone={PLAYER_STATUS_TONE[player.progress.status]} className="w-fit">
+                                    {PLAYER_STATUS_LABELS[player.progress.status]}
+                                </Tag>
+                                {player.attempts.length > 1 && (
+                                    <Tag
+                                        icon={<ArrowCounterClockwiseIcon />}
+                                        title={`Attempt ${player.attempts.length}. Earlier: ${player.attempts
+                                            .slice(1)
+                                            .map((attempt) => PLAYER_STATUS_LABELS[attempt.status].toLowerCase())
+                                            .join(", ")}`}
+                                    >
+                                        Try {player.attempts.length}
+                                    </Tag>
+                                )}
+                            </span>
                             <div className="flex min-w-0 flex-col gap-1.5 @max-3xl:col-span-3 @max-3xl:col-start-2 @max-3xl:row-start-2">
                                 <StepBars quest={quest} progress={player.progress} />
                                 <span className="truncate text-xs text-muted-foreground">{currentText(quest, player.progress)}</span>

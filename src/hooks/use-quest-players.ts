@@ -19,7 +19,10 @@ export interface QuestPlayer {
     role: string
     /** The player as the shared admin parts draw them: Minecraft head, patron ring. */
     player: AdminPlayer
+    /** The latest attempt: the one the table shows and edits change. */
     progress: QuestProgressOut
+    /** Every attempt at this quest, newest first. Admins can give a player more than one. */
+    attempts: QuestProgressOut[]
 }
 
 /** What happened to a batch of edits. */
@@ -41,14 +44,11 @@ interface QuestPlayers {
     updateMany: (thornyIds: number[], edit: (progress: QuestProgressOut) => QuestProgressOut) => Promise<BatchResult>
 }
 
-/** The player's latest attempt at the quest, if they have one. */
-function latestAttempt(progress: QuestProgressOut[] | undefined, questId: number): QuestProgressOut | undefined {
-    return progress
-        ?.filter((attempt) => attempt.quest_id === questId)
-        .reduce<QuestProgressOut | undefined>(
-            (latest, attempt) => (!latest || attempt.accept_time > latest.accept_time ? attempt : latest),
-            undefined,
-        )
+/** The player's attempts at the quest, newest first. */
+function attemptsAt(progress: QuestProgressOut[] | undefined, questId: number): QuestProgressOut[] {
+    return (progress ?? [])
+        .filter((attempt) => attempt.quest_id === questId)
+        .sort((a, b) => (a.accept_time < b.accept_time ? 1 : a.accept_time > b.accept_time ? -1 : b.progress_id - a.progress_id))
 }
 
 /** The body that saves `progress` as it is. Objectives are always sent: nexuscore needs the list. */
@@ -89,6 +89,8 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
 
     // useQueries returns a new array every render; key the memo on the data it holds.
     const progressData = progressQueries.map((query) => query.data)
+    // A fixed-size key for the memo below: the number of users changes once they load.
+    const progressKey = progressQueries.map((query) => query.dataUpdatedAt).join(',')
     const progressLoading = progressQueries.some((query) => query.isLoading)
     const progressError = progressQueries.some((query) => query.isError)
 
@@ -96,7 +98,8 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
         if (!users || questId === undefined) return []
 
         return users.flatMap((user, index): QuestPlayer[] => {
-            const progress = latestAttempt(progressData[index], questId)
+            const attempts = attemptsAt(progressData[index], questId)
+            const [progress] = attempts
             if (!progress) return []
             return [{
                 thorny_id: user.thorny_id,
@@ -105,10 +108,11 @@ export function useQuestPlayers(quest: QuestOut | undefined): QuestPlayers {
                 role: user.role ?? 'Member',
                 player: playerFromUser(user),
                 progress,
+                attempts,
             }]
         })
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [users, questId, ...progressData])
+    }, [users, questId, progressKey])
 
     /** Sends one player's progress and puts nexuscore's copy in the cache. */
     const save = useCallback(async (progress: QuestProgressOut) => {

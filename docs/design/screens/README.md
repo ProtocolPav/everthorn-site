@@ -71,6 +71,14 @@ what the tabs replace. The Players tab works today but loads every member
 13). The per-day chart still shows accepted and finished only. The quest
 editor is unchanged.
 
+The header shows the run as a strip (filled to today, a mark each week), the
+quest ID on its own with a copy button, and who made it with their head and a
+link to their profile. "How it plays" lists each objective with its block or
+mob icon, its targets, its rules (timer, death limit, item in hand, area) and
+its rewards with item icons. Players with more than one attempt show "Try N";
+their earlier attempts are listed in the progress panel, and edits change the
+newest one.
+
 ## Daily quests
 
 | Image | State |

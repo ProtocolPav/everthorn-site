@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { useNavigate } from "@tanstack/react-router";
-import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import { Kbd } from "@/components/ui/kbd.tsx";
 import {
     CommandDialog,
     CommandEmpty,
@@ -37,25 +36,6 @@ function useQuestSearch(): QuestSearchContextValue {
     const context = useContext(QuestSearchContext);
     if (!context) throw new Error("useQuestSearch must be used inside QuestSearchProvider");
     return context;
-}
-
-/** The header button that opens the search. */
-function QuestSearch() {
-    const { openSearch } = useQuestSearch();
-
-    return (
-        <Button
-            variant="outline"
-            size="sm"
-            data-slot="quest-search-trigger"
-            className="w-56 justify-start gap-2 text-muted-foreground max-md:w-auto"
-            onClick={openSearch}
-        >
-            <MagnifyingGlassIcon />
-            <span className="max-md:sr-only">Find a quest or a player</span>
-            <Kbd className="ml-auto max-md:hidden">⌘K</Kbd>
-        </Button>
-    );
 }
 
 const lifecycleDot = {
@@ -250,4 +230,4 @@ function QuestSearchProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
-export { QuestSearch, QuestSearchProvider, useQuestSearch };
+export { QuestSearchProvider, useQuestSearch };

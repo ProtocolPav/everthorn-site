@@ -10,7 +10,6 @@ import {
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
-import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
 import { QuestPageActions, QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
@@ -46,12 +45,7 @@ export const Route = createFileRoute('/admin/quests/$id/')({
     validateSearch: (search) => questSearchSchema.parse(search),
     staticData: {
         pageTitle: <QuestBreadcrumb />,
-        headerActions: (
-            <>
-                <QuestSearch />
-                <QuestPageActions />
-            </>
-        ),
+        headerActions: <QuestPageActions />,
     },
     component: QuestPage,
 })

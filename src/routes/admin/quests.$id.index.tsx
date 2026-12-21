@@ -13,7 +13,7 @@ import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
 import { QuestPageActions, QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
-import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
+import { PLAYER_STATUS_FILTERS, QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
 import { AddPlayerDialog } from '@/components/features/quests/players/add-player-dialog.tsx'
@@ -40,6 +40,9 @@ const questSearchSchema = z.object({
     tab: z.enum(['players', 'results', 'activity']).optional().catch(undefined),
     /** The player whose progress panel is open. */
     player: z.coerce.number().optional().catch(undefined),
+    /** The Players tab's status filter and search. */
+    status: z.enum(PLAYER_STATUS_FILTERS).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/quests/$id/')({
@@ -204,6 +207,10 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                               ? 'Nobody we could check has accepted this quest yet.'
                                               : undefined
                                     }
+                                    filter={search.status ?? 'all'}
+                                    query={search.q ?? ''}
+                                    onFilterChange={(status) => setSearch({ status: status === 'all' ? undefined : status })}
+                                    onQueryChange={(q) => setSearch({ q: q || undefined })}
                                     addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
                                     onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
                                     onMarkFinished={(ids) =>

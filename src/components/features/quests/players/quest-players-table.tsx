@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowCounterClockwiseIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, CircleHalfIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
+import { FilterBar, FilterOptionsPill, FilterSearch } from "@/components/admin/filter-bar.tsx";
 import { PlayerName } from "@/components/admin/player-row.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
@@ -17,7 +16,8 @@ import { cn } from "@/lib/utils.ts";
 import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
-type StatusFilter = "all" | "active" | "pending" | "completed" | "failed" | "abandoned";
+export const PLAYER_STATUS_FILTERS = ["all", "active", "pending", "completed", "failed", "abandoned"] as const;
+export type StatusFilter = (typeof PLAYER_STATUS_FILTERS)[number];
 
 
 const FILTERS: [StatusFilter, string][] = [
@@ -40,6 +40,11 @@ interface QuestPlayersTableProps {
     emptyMessage?: string;
     /** An "Add player" control for the toolbar. */
     addPlayer?: React.ReactNode;
+    /** The status tab and search, kept in the page address by the caller. */
+    filter: StatusFilter;
+    query: string;
+    onFilterChange: (filter: StatusFilter) => void;
+    onQueryChange: (query: string) => void;
 }
 
 /**
@@ -102,9 +107,20 @@ function StepBars({ quest, progress }: { quest: QuestOut; progress: QuestProgres
 }
 
 /** Everyone on the quest: filter, search, select several, or open one to edit their progress. */
-function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onReset, onRemove, emptyMessage, addPlayer }: QuestPlayersTableProps) {
-    const [filter, setFilter] = useState<StatusFilter>("all");
-    const [query, setQuery] = useState("");
+function QuestPlayersTable({
+    quest,
+    players,
+    onOpenPlayer,
+    onMarkFinished,
+    onReset,
+    onRemove,
+    emptyMessage,
+    addPlayer,
+    filter,
+    query,
+    onFilterChange,
+    onQueryChange,
+}: QuestPlayersTableProps) {
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [confirmRemove, setConfirmRemove] = useState(false);
     const online = useOnlinePlayers();
@@ -153,31 +169,17 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
     return (
         <section aria-label="Players" data-slot="quest-players-table" className="@container flex flex-col gap-2">
             {selectedIds.length === 0 ? (
-                <div className="flex min-h-9 flex-wrap items-center gap-2">
-                    <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)} className="max-w-full overflow-x-auto">
-                        <TabsList aria-label="Player status">
-                            {FILTERS.map(([value, label]) => (
-                                <TabsTrigger key={value} value={value}>
-                                    {label}
-                                    <span className="tabular-nums text-muted-foreground">{counts[value]}</span>
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
-                    </Tabs>
-                    <InputGroup className="ml-auto h-8 w-auto min-w-36 flex-[1_1_9rem] md:max-w-52">
-                        <InputGroupAddon>
-                            <MagnifyingGlassIcon />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                            type="search"
-                            aria-label="Find a player"
-                            placeholder="Name or gamertag"
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                        />
-                    </InputGroup>
-                    {addPlayer}
-                </div>
+                <FilterBar className="min-h-9" end={addPlayer}>
+                    <FilterSearch value={query} onChange={onQueryChange} placeholder="Search players…" className="sm:w-56" />
+                    <FilterOptionsPill
+                        label="Status"
+                        icon={<CircleHalfIcon />}
+                        single
+                        options={FILTERS.filter(([value]) => value !== "all").map(([value, label]) => ({ value, label, hint: counts[value] }))}
+                        selected={filter === "all" ? [] : [filter]}
+                        onSelectedChange={(next) => onFilterChange(next[0] ?? "all")}
+                    />
+                </FilterBar>
             ) : (
                 <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-xl bg-row-live px-3 py-1.5 animate-in fade-in-0">
                     <strong className="mr-1.5 text-sm font-bold">
@@ -265,7 +267,19 @@ function QuestPlayersTable({ quest, players, onOpenPlayer, onMarkFinished, onRes
                     );
                 })}
                 {visible.length === 0 && (
-                    <p className="rounded-xl bg-row px-5 py-8 text-center text-sm text-muted-foreground">No players match this filter.</p>
+                    <div className="flex flex-col items-center gap-3 rounded-xl bg-row px-5 py-8 text-center text-sm text-muted-foreground">
+                        No players match this filter.
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                onFilterChange("all");
+                                onQueryChange("");
+                            }}
+                        >
+                            Clear filters
+                        </Button>
+                    </div>
                 )}
             </div>
             <p className="px-1 text-xs text-muted-foreground">

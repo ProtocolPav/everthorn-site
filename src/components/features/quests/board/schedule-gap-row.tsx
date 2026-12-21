@@ -59,7 +59,7 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
                     style={{ left: `${gap.left * 100}%` }}
                 />
             </TimelineTrack>
-            <div className="col-span-2 flex min-w-0 justify-end gap-1.5 @max-4xl:justify-start @4xl:col-span-3">
+            <div className="col-span-2 flex min-w-0 justify-end gap-1.5 @max-4xl:justify-start @4xl:col-span-2">
                 {suggestion && (
                     <Button size="sm" className="min-w-0 shrink" onClick={rerun} title={`Rerun ${suggestion.title}`}>
                         <ArrowCounterClockwiseIcon />

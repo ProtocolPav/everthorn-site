@@ -11,11 +11,9 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { Progress } from "@/components/ui/progress.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { toneProgress } from "@/components/admin/tone.ts";
+import { SplitBar } from "@/components/admin/split-bar.tsx";
 import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
@@ -34,18 +32,12 @@ import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
-export type NowAndNextFilter = "all" | "attention" | "live" | "scheduled";
-
 interface NowAndNextProps {
     /** Live and scheduled quests. */
     quests: QuestOut[];
     statsById: Map<number, QuestStatisticsOut>;
-    filter: NowAndNextFilter;
-    onFilterChange: (filter: NowAndNextFilter) => void;
     /** Extra rows after the quests, e.g. the schedule gap. */
     footer?: React.ReactNode;
-    /** Problems shown in the footer rather than on a quest, e.g. a schedule gap. They count toward Needs attention. */
-    extraAttention?: number;
 }
 
 /**
@@ -54,7 +46,7 @@ interface NowAndNextProps {
  * the full width. Cells place themselves with @max-4xl:, the card's own width.
  */
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,2fr)_4rem_7.5rem_4.5rem] @4xl:gap-4";
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_10rem_4.5rem] @4xl:gap-4";
 
 function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     return [...quests].sort((a, b) => {
@@ -88,6 +80,38 @@ function TimelineTrack({ className, children, ...props }: React.ComponentProps<"
                     style={{ left: `${week.position * 100}%` }}
                 />
             ))}
+        </div>
+    );
+}
+
+/**
+ * Everyone who accepted a quest, split by where they are: finished green,
+ * playing sky, not started grey, failed or dropped red. Above it, how many
+ * accepted and the share who finished.
+ */
+function QuestPlayersCell({ stats, className }: { stats?: QuestStatisticsOut; className?: string }) {
+    if (!stats || stats.total_accepts === 0) {
+        return <span className={cn("text-sm text-muted-foreground", className)}>—</span>;
+    }
+    return (
+        <div data-slot="quest-players-cell" className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+            <span className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                <span>
+                    {stats.total_accepts.toLocaleString()} <span className="text-muted-foreground">accepted</span>
+                </span>
+                <span className="text-muted-foreground">
+                    <span className="text-foreground">{Math.round(stats.completion_rate * 100)}%</span> done
+                </span>
+            </span>
+            <SplitBar
+                label={`${stats.total_accepts.toLocaleString()} accepted`}
+                parts={[
+                    { value: stats.total_completed, tone: "green", label: "Finished" },
+                    { value: getPlayingCount(stats), tone: "sky", label: "Playing" },
+                    { value: stats.total_pending, tone: "grey", label: "Not started" },
+                    { value: stats.total_failed + stats.total_abandoned, tone: "red", label: "Failed or dropped" },
+                ]}
+            />
         </div>
     );
 }
@@ -162,24 +186,13 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                 >
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-0 rounded-full", live ? "bg-green-500" : "bg-muted-foreground/50")}
+                            className={cn("absolute inset-y-0 rounded-full", live ? "bg-foreground/85" : "bg-muted-foreground/50")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}
                 </TimelineTrack>
 
-                <span className="text-right text-sm tabular-nums @max-4xl:hidden">
-                    {live && stats ? getPlayingCount(stats).toLocaleString() : "—"}
-                </span>
-
-                <div className="flex items-center gap-2 @max-4xl:hidden">
-                    <Progress
-                        value={finishRate ?? 0}
-                        aria-label="Finished"
-                        className={cn("h-1 flex-1 bg-track", toneProgress.green)}
-                    />
-                    <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
-                </div>
+                <QuestPlayersCell stats={stats} className="@max-4xl:hidden" />
 
                 <div className="flex justify-end gap-0.5 @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:self-start">
                     <Button
@@ -257,52 +270,15 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 }
 
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
-function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAttention = 0 }: NowAndNextProps) {
+function NowAndNext({ quests, statsById, footer }: NowAndNextProps) {
     const weeks = getTimelineWeeks();
-
-    const groups = useMemo(() => {
-        const live = quests.filter((quest) => getQuestLifecycle(quest) === "active");
-        const scheduled = quests.filter((quest) => getQuestLifecycle(quest) === "scheduled");
-        const attention = quests.filter((quest) => getQuestFlags(quest, statsById.get(quest.quest_id)).length > 0);
-        return { all: quests, live, scheduled, attention };
-    }, [quests, statsById]);
-
-    const rows = sortNowAndNext(groups[filter]);
-    const counts: Record<NowAndNextFilter, number> = {
-        all: groups.all.length,
-        attention: groups.attention.length + extraAttention,
-        live: groups.live.length,
-        scheduled: groups.scheduled.length,
-    };
-    const chips: { value: NowAndNextFilter; label: string }[] = [
-        { value: "all", label: "All" },
-        { value: "attention", label: "Needs attention" },
-        { value: "live", label: "Live" },
-        { value: "scheduled", label: "Scheduled" },
-    ];
+    const rows = useMemo(() => sortNowAndNext(quests), [quests]);
 
     return (
         <div data-slot="now-and-next" className="@container flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
-                <p className="text-xs text-muted-foreground">From a week ago to five weeks ahead, marked weekly. Today is the brighter line.</p>
-                <Tabs value={filter} onValueChange={(value) => onFilterChange(value as NowAndNextFilter)}>
-                    <TabsList aria-label="Show">
-                        {chips.map((chip) => (
-                            <TabsTrigger key={chip.value} value={chip.value}>
-                                {chip.label}
-                                <span
-                                    className={cn(
-                                        "text-xs tabular-nums",
-                                        chip.value === "attention" && counts.attention > 0 ? "text-amber-500" : "text-muted-foreground",
-                                    )}
-                                >
-                                    {counts[chip.value]}
-                                </span>
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-            </div>
+            <p className="px-1 pt-1 text-xs text-muted-foreground">
+                From a week ago to five weeks ahead, marked weekly. Today is the brighter line.
+            </p>
 
             <div className="overflow-x-auto">
                 <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
@@ -324,8 +300,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
                                 </span>
                             ))}
                         </div>
-                        <span className="text-right @max-4xl:hidden">Playing</span>
-                        <span className="@max-4xl:hidden">Finished</span>
+                        <span className="@max-4xl:hidden">Players</span>
                         <span className="sr-only">Actions</span>
                     </div>
 
@@ -335,7 +310,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
 
                     {rows.length === 0 && !footer && (
                         <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                            {filter === "attention" ? "Nothing needs your attention right now." : "No quests here yet."}
+                            No live or scheduled quests.
                         </p>
                     )}
 

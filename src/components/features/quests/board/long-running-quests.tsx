@@ -145,7 +145,7 @@ function LongRunningQuests({ quests, statsById }: LongRunningQuestsProps) {
     return (
         <div data-slot="long-running-quests" className="@container flex flex-col gap-2">
             <p className="px-1 pt-1 text-xs text-muted-foreground">
-                Quests that run longer than {LONG_RUNNING_DAYS} days. They stay off the timeline and out of Needs attention.
+                Quests that run longer than {LONG_RUNNING_DAYS} days. They stay off the timeline.
             </p>
             <div className={cn(ROW_GRID, "px-3 pt-1 text-xs text-muted-foreground @max-3xl:hidden")}>
                 <span>Quest</span>

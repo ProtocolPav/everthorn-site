@@ -17,7 +17,7 @@ import { QuestDetails } from '@/components/features/quests/page/quest-details.ts
 import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
-import { AddPlayerDialog } from '@/components/features/quests/hub/add-player-dialog'
+import { AddPlayerDialog } from '@/components/features/quests/players/add-player-dialog.tsx'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'

@@ -10,6 +10,7 @@ import {
     getTimelineToday,
     getTimelineWeeks,
     getTimelineWindow,
+    getYearStripBar,
     isLongRunning,
 } from "./quest-board.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
@@ -157,5 +158,22 @@ describe("getTimelineWeeks", () => {
         expect(weeks[1].date).toEqual(new Date(2026, 11, 21));
         expect(weeks[2].date).toEqual(new Date(2026, 11, 28));
         expect(weeks[1].position).toBeCloseTo(getTimelineToday(getTimelineWindow([], now)));
+    });
+});
+
+describe("getYearStripBar", () => {
+    it("places a run within the year it started in", () => {
+        const bar = getYearStripBar({ start_time: "2026-07-01T00:00:00", end_time: "2026-07-15T00:00:00" });
+        expect(bar.year).toBe(2026);
+        expect(bar.left).toBeCloseTo(181 / 365, 3);
+        expect(bar.width).toBeCloseTo(14 / 365, 3);
+        expect(bar.continues).toBe(false);
+    });
+
+    it("runs to the edge when a quest crosses New Year", () => {
+        const bar = getYearStripBar({ start_time: "2025-12-20T00:00:00", end_time: "2026-01-05T00:00:00" });
+        expect(bar.year).toBe(2025);
+        expect(bar.left + bar.width).toBeCloseTo(1, 5);
+        expect(bar.continues).toBe(true);
     });
 });

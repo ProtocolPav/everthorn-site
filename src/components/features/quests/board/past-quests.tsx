@@ -26,7 +26,7 @@ import {
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
-import { getRerunWindow, pluralDays } from "@/lib/quest-board.ts";
+import { getRerunWindow, getYearStripBar, pluralDays } from "@/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 
@@ -65,6 +65,43 @@ const SORT_OPTIONS: { value: PastQuestSort; label: string }[] = [
     { value: "rate", label: "Best finish rate" },
     { value: "accepts", label: "Most accepted" },
 ];
+
+/** Months marked on the year strip: a faint line at the start of each quarter. */
+const QUARTERS = [3, 6, 9];
+
+/**
+ * A quest's run on a strip of the year it started in, January to December, so
+ * rows line up like a calendar whichever years are listed. A run that carried on
+ * past New Year reaches the right edge and fades out.
+ */
+function YearStrip({ quest }: { quest: QuestOut }) {
+    const bar = getYearStripBar(quest);
+    return (
+        <div
+            data-slot="year-strip"
+            role="img"
+            aria-label={`Ran ${formatDate(new Date(quest.start_time), "MMMM d")} to ${formatDate(new Date(quest.end_time), "MMMM d, yyyy")}`}
+            title={`Where the run sits in ${bar.year}`}
+            className="relative h-1.5 rounded-full bg-track"
+        >
+            <span
+                className={cn(
+                    "absolute inset-y-0 rounded-full bg-foreground/70",
+                    bar.continues && "rounded-r-none bg-linear-to-r from-foreground/70 from-60% to-foreground/0",
+                )}
+                style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
+            />
+            {QUARTERS.map((month) => (
+                <span
+                    key={month}
+                    aria-hidden="true"
+                    className="absolute -inset-y-1 w-px -translate-x-1/2 rounded-full bg-foreground/15"
+                    style={{ left: `${(month / 12) * 100}%` }}
+                />
+            ))}
+        </div>
+    );
+}
 
 function PastQuestRow({ quest }: { quest: QuestOut }) {
     const { openEditor } = useQuestEditor();
@@ -110,11 +147,14 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
                 </span>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-0.5 @max-4xl:hidden">
-                <span className="truncate text-sm tabular-nums">
-                    {formatDate(start, "MMM d")} – {formatDate(end, start.getFullYear() === end.getFullYear() ? "MMM d" : "MMM d, yyyy")}
+            <div className="flex min-w-0 flex-col gap-1.5 @max-4xl:hidden">
+                <span className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                    <span className="truncate">
+                        {formatDate(start, "MMM d")} – {formatDate(end, start.getFullYear() === end.getFullYear() ? "MMM d" : "MMM d, yyyy")}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground">{pluralDays(days)}</span>
                 </span>
-                <span className="text-xs text-muted-foreground">{pluralDays(days)}</span>
+                <YearStrip quest={quest} />
             </div>
 
             <QuestPlayersCell stats={stats} className="@max-4xl:hidden" />
@@ -255,7 +295,7 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                 <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
                     <div className={cn(ROW_GRID, "px-3 pt-1 text-xs text-muted-foreground @max-4xl:hidden")}>
                         <span>Quest</span>
-                        <span>Ran</span>
+                        <span className="flex justify-between gap-2"><span>Ran</span><span aria-hidden="true">Jan – Dec</span></span>
                         <span>Players</span>
                         <span className="sr-only">Actions</span>
                     </div>

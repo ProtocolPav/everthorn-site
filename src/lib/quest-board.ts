@@ -196,6 +196,30 @@ export function findScheduleGap(
     return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - window.origin) / DAY_MS / window.span) };
 }
 
+/** Where a past quest's run sits in the year it started, for the Ran column's strip. */
+export interface YearStripBar {
+    year: number;
+    /** Left edge as a share of the year, 0–1. */
+    left: number;
+    /** Width as a share of the year, 0–1. Never under about two days, so short runs stay visible. */
+    width: number;
+    /** The run carried on into the next year, past the strip's right edge. */
+    continues: boolean;
+}
+
+/** A quest's run on a January-to-December strip of the year it started in. */
+export function getYearStripBar(quest: Pick<QuestOut, "start_time" | "end_time">): YearStripBar {
+    const start = new Date(quest.start_time);
+    const end = new Date(quest.end_time);
+    const year = start.getFullYear();
+    const yearStart = new Date(year, 0, 1).getTime();
+    const yearLength = new Date(year + 1, 0, 1).getTime() - yearStart;
+
+    const left = (start.getTime() - yearStart) / yearLength;
+    const right = Math.min((end.getTime() - yearStart) / yearLength, 1);
+    return { year, left, width: Math.max(right - left, 0.005), continues: end.getFullYear() > year };
+}
+
 /** The quests in the rotation: live or scheduled, and not long-running. */
 export function getRotationQuests(quests: QuestOut[], now: Date = new Date()): QuestOut[] {
     return quests.filter((quest) => getQuestLifecycle(quest, now) !== "expired" && !isLongRunning(quest));

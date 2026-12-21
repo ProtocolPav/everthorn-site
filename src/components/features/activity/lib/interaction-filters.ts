@@ -81,8 +81,6 @@ export function toInteractionParams(
 }
 
 /** The dimensions the Dimension filter offers. */
-export const KNOWN_DIMENSIONS = ["minecraft:overworld", "minecraft:nether", "minecraft:the_end"];
-
 /** Interactions in API order, keeping the first copy of each when pages overlap. */
 export function dedupeInteractions<T extends { interaction_id: number }>(rows: T[]): T[] {
     const seen = new Set<number>();

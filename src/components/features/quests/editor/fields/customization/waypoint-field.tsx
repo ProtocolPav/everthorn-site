@@ -14,7 +14,7 @@ import { WAYPOINT_TYPE_OPTIONS } from "@/components/features/quests/config/waypo
 import { useFieldContext } from "@/hooks/use-form-context.ts";
 import { useFieldValidity } from "@/hooks/use-field-validity.ts";
 import type { Coordinates } from "@/lib/coordinates.ts";
-import { DIMENSIONS } from "@/lib/projects.ts";
+import { DIMENSIONS, dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
 import type { Waypoint, WaypointCustomization } from "@/api/nexuscore/model";
 import type { WaypointWaypointType } from "@/api/nexuscore/model/waypointWaypointType.ts";
 
@@ -24,19 +24,6 @@ const DIMENSION_OPTIONS: SeamlessSelectOption[] = DIMENSIONS.map(({ value, label
     label,
     renderIcon: () => <DimensionIcon dimension={value} className="size-3.5" />,
 }));
-
-// The map's layers and the dimensions waypoints are shown in. The subway is in the overworld.
-const DIMENSION_TO_LAYER: Record<string, string> = {
-    "minecraft:overworld": "overworld",
-    "minecraft:nether": "nether",
-    "minecraft:the_end": "the_end",
-};
-const LAYER_TO_DIMENSION: Record<string, string> = {
-    overworld: "minecraft:overworld",
-    subway: "minecraft:overworld",
-    nether: "minecraft:nether",
-    the_end: "minecraft:the_end",
-};
 
 /** Star or question mark, shown as the texture players see in-game. */
 function WaypointTypeToggle({ value, onChange }: { value: WaypointWaypointType; onChange: (value: WaypointWaypointType) => void }) {
@@ -86,11 +73,11 @@ function WaypointRow({ waypoint, isInvalid, onUpdate, onRemove }: WaypointRowPro
                         pointOnly
                         x={waypoint.coordinates?.[0]}
                         z={waypoint.coordinates?.[2]}
-                        layer={DIMENSION_TO_LAYER[waypoint.dimension ?? ""] ?? "overworld"}
+                        layer={dimensionLayer(waypoint.dimension)}
                         onSelect={(point, layer) =>
                             onUpdate({
                                 coordinates: [point.x, waypoint.coordinates?.[1] as number, point.z],
-                                dimension: LAYER_TO_DIMENSION[layer] ?? waypoint.dimension,
+                                dimension: layerDimension(layer) ?? waypoint.dimension,
                             })
                         }
                     />

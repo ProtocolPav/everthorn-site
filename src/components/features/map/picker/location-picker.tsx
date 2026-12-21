@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { DEFAULT_LAYERS } from "@/components/features/map/config/map-defaults.ts";
 import { cn } from "@/lib/utils.ts";
+import { layerDimension } from "@/lib/dimensions.ts";
 import type { MapArea } from "@/components/features/map/picker/picker-map.tsx";
 import { useMapReferences, type MapReference } from "@/components/features/map/picker/map-references.tsx";
 
@@ -39,21 +40,13 @@ function MapPanel({ className, children }: { className?: string; children: React
     );
 }
 
-// Map layers and the dimension they show. The subway is in the overworld.
-const LAYER_DIMENSION: Record<string, string> = {
-    overworld: "minecraft:overworld",
-    subway: "minecraft:overworld",
-    nether: "minecraft:nether",
-    the_end: "minecraft:the_end",
-};
-
 /**
  * The form's other points on this layer. The one being edited is left out: it is
  * drawn as the selection, matched by its saved position (the first match only, so
  * an identical spot elsewhere still shows).
  */
 function otherReferences(references: MapReference[], layer: string, x?: number, z?: number, radius?: number): MapReference[] {
-    const dimension = LAYER_DIMENSION[layer] ?? LAYER_DIMENSION.overworld;
+    const dimension = layerDimension(layer) ?? "minecraft:overworld";
     let skipped = false;
     return references.filter((reference) => {
         if (reference.dimension !== dimension) return false;

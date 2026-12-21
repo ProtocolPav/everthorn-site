@@ -12,6 +12,7 @@ import {
 } from "@/api/nexuscore/quests/quests.ts";
 import { useLiveDuration } from "@/hooks/use-live-duration.ts";
 import { projectStatusLabel } from "@/lib/projects.ts";
+import { dimensionLabel } from "@/lib/dimensions.ts";
 import { Progress } from "@/components/ui/progress.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner } from "@/components/admin/coming-soon.tsx";
@@ -21,12 +22,7 @@ import { Tag } from "@/components/admin/tag.tsx";
 import { projectStatusTone, questTypeTone, toneProgress } from "@/components/admin/tone.ts";
 import { OpenProjectLink, projectLinkClass } from "@/components/features/projects/project-parts.tsx";
 
-const DIMENSION: Record<string, string> = {
-    "minecraft:overworld": "Overworld",
-    "minecraft:the_nether": "Nether",
-    "minecraft:the_end": "The End",
-};
-const dimensionName = (id: string | null | undefined) => (id ? (DIMENSION[id] ?? id) : "Overworld");
+const dimensionName = (id: string | null | undefined) => (id ? dimensionLabel(id) : "Overworld");
 
 /**
  * The session in progress, from the online list. Past sessions wait on

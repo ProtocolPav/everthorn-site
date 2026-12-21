@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dimensionLabel, formatCoordinates, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
+import { formatCoordinates, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
 
 const project = (name: string, started_on: string | null, status_since: string) => ({ name, started_on, status_since });
 
@@ -35,11 +35,6 @@ describe("labels", () => {
     it("calls abandoned projects Available", () => {
         expect(projectStatusLabel("abandoned")).toBe("Available");
         expect(projectStatusLabel("pending")).toBe("Pending");
-    });
-
-    it("names dimensions", () => {
-        expect(dimensionLabel("minecraft:the_end")).toBe("The End");
-        expect(dimensionLabel("minecraft:deep_dark")).toBe("deep_dark");
     });
 
     it("rounds coordinates", () => {

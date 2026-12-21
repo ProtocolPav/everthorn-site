@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretDownIcon, CaretUpIcon, UsersIcon } from "@phosphor-icons/react";
 import { formatDistanceToNow } from "date-fns";
+import { Link } from "@tanstack/react-router";
 
 import type { SessionOut } from "@/api/nexuscore/model";
 import { useListSessionsV1GuildsMeSessionsGet } from "@/api/nexuscore/guilds/guilds.ts";
@@ -111,7 +112,7 @@ function formatDateTime(value: string) {
     return new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
-/** One session: live time while the player is on, otherwise how long and when. */
+/** One session: live time while the player is on, otherwise how long and when. Opens the profile. */
 function SessionRow({ session }: { session: SessionOut }) {
     const online = session.end == null;
     const live = useLiveDuration(session.start, online);
@@ -119,13 +120,19 @@ function SessionRow({ session }: { session: SessionOut }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
+                <Link
+                    to="/admin/players/$thornyId"
+                    params={{ thornyId: String(session.user.thorny_id) }}
+                    className="shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
                 <PlayerRow
                     player={playerFromUser(session.user)}
                     online={online}
                     value={online ? live : formatPlaytime(session.duration)}
                     meta={online ? "Online" : formatDistanceToNow(new Date(session.end!), { addSuffix: true })}
-                    className="h-14 shrink-0 cursor-default"
+                    className="h-14 transition-colors hover:bg-row-live"
                 />
+                </Link>
             </TooltipTrigger>
             <TooltipContent side="left" className="p-2">
                 <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">

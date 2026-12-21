@@ -27,7 +27,7 @@ export interface MetadataOption {
     repeatable?: boolean;
 }
 
-export const REWARD_OPTIONS: RewardOption[] = [
+const REWARD_OPTIONS: RewardOption[] = [
     {
         reward_kind: "balance",
         display: "Nugs",

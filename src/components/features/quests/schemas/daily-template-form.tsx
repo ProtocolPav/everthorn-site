@@ -23,7 +23,7 @@ const randomCountShape = z.object({
  * A `{min, max}` range or a list of `{choices}`, never both.
  * `minimum` is the smallest value it may roll (0, or 1 for counts).
  */
-export function randomCountSchema(minimum = 0) {
+function randomCountSchema(minimum = 0) {
     return randomCountShape.superRefine((value, ctx) => {
         const hasChoices = value.choices != null;
         const hasRange = value.min != null || value.max != null;
@@ -51,8 +51,6 @@ export function randomCountSchema(minimum = 0) {
         }
     });
 }
-
-export type RandomCountValue = z.infer<typeof randomCountShape>;
 
 const chanceSchema = z.number().min(0, "Chance must be 0–100%").max(1, "Chance must be 0–100%");
 

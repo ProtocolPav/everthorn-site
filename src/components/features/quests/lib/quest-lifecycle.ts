@@ -11,7 +11,7 @@ export function getQuestLifecycle(quest: Pick<QuestOut, "start_time" | "end_time
     return "active";
 }
 
-export function getQuestBoundary(quest: Pick<QuestOut, "start_time" | "end_time">, lifecycle?: QuestLifecycle): Date {
+function getQuestBoundary(quest: Pick<QuestOut, "start_time" | "end_time">, lifecycle?: QuestLifecycle): Date {
     const status = lifecycle ?? getQuestLifecycle(quest);
     return new Date(status === "scheduled" ? quest.start_time : quest.end_time);
 }

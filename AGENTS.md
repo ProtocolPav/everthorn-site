@@ -24,9 +24,8 @@ bunx vitest run tests/lib/format.test.ts   # Run single test file
 bunx vitest run -t "test name"         # Run tests matching name
 bun run check        # The three checks below (CI runs them on every PR)
 bun run check:deps   # Import rules from "Where code goes" (.dependency-cruiser.cjs)
-bun run check:dead   # Unused files and packages (knip.json)
+bun run check:dead   # Unused files, exports and packages (knip.json)
 bun run check:dupes  # Copied code; fails above 1% duplication (.jscpd.json)
-bun run check:exports  # Unused exports; report only for now
 ```
 
 Run `bun run test` and `bun run check` before you commit. CI

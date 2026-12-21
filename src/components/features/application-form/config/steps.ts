@@ -61,7 +61,7 @@ export const BASE_STEPS: StepType[] = [
     }
 ];
 
-export const DYNAMIC_STEP_CONFIG = [
+const DYNAMIC_STEP_CONFIG = [
     {
         id: 'building_experience',
         title: "Tell us about your builds",

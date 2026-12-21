@@ -30,7 +30,7 @@ export const TIME_PRESETS = {
 
 export type TimePreset = keyof typeof TIME_PRESETS;
 
-export function isTimePreset(value: unknown): value is TimePreset {
+function isTimePreset(value: unknown): value is TimePreset {
     return typeof value === "string" && value in TIME_PRESETS;
 }
 

@@ -4,14 +4,14 @@ import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The board timeline shows one week back and five weeks ahead of today. */
-export const TIMELINE_DAYS_BEFORE = 7;
-export const TIMELINE_DAYS_AFTER = 35;
+const TIMELINE_DAYS_BEFORE = 7;
+const TIMELINE_DAYS_AFTER = 35;
 const TIMELINE_SPAN = TIMELINE_DAYS_BEFORE + TIMELINE_DAYS_AFTER;
 
 /** A live quest ending within this many days with no finishes gets flagged. */
 export const ENDING_SOON_DAYS = 3;
 /** Below this started rate (with enough accepts to mean something) a live quest gets flagged. */
-export const LOW_START_RATE = 0.5;
+const LOW_START_RATE = 0.5;
 const LOW_START_MIN_ACCEPTS = 10;
 
 export type QuestFlagKind = "bad" | "warn";
@@ -52,7 +52,7 @@ export function pluralDays(days: number): string {
     return days === 1 ? "1 day" : `${days} days`;
 }
 
-export function countQuestRewards(quest: Pick<QuestOut, "objectives">): number {
+function countQuestRewards(quest: Pick<QuestOut, "objectives">): number {
     return quest.objectives.reduce((total, objective) => total + (objective.rewards?.length ?? 0), 0);
 }
 

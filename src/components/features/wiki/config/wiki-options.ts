@@ -33,7 +33,7 @@ export interface CategoryOption extends SeamlessSelectOption {
     clientOnly?: boolean;
 }
 
-export const WIKI_CATEGORIES: CategoryOption[] = [
+const WIKI_CATEGORIES: CategoryOption[] = [
     {
         slug: "all",
         value: "all",
@@ -140,11 +140,6 @@ const DEFAULT_BADGE = "bg-black/60 text-white/80 border-white/20 backdrop-blur-s
 
 export function getCategoryBadge(category: string): string {
     return categoryBySlug.get(category.toLowerCase())?.badge ?? DEFAULT_BADGE;
-}
-
-export function formatViewCount(count: number) {
-    if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
-    return String(count);
 }
 
 // ── Sort Options ────────────────────────────────────────────────────

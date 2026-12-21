@@ -20,7 +20,7 @@ export function addUtcDays(questDate: string, days: number): string {
 }
 
 /** Midnight UTC of a "YYYY-MM-DD" date. */
-export function parseQuestDate(questDate: string): Date {
+function parseQuestDate(questDate: string): Date {
     return new Date(`${questDate}T00:00:00Z`);
 }
 

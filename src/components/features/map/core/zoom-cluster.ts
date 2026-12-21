@@ -25,7 +25,7 @@ function resolutionForZoom(zoom: number): number {
 }
 
 /** Feature property: an old cluster still flying into its new parent while clusters merge. */
-export const CLUSTER_GHOST = "clusterGhost";
+const CLUSTER_GHOST = "clusterGhost";
 /** Feature property: a merged cluster that waits until its children have flown in. */
 export const CLUSTER_HIDDEN = "clusterHidden";
 

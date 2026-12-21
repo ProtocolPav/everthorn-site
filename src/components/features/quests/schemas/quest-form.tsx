@@ -11,25 +11,25 @@ export const locationCustomizationSchema = z.object({
     vertical_radius: z.coerce.number().min(0),
 });
 
-export const mainhandCustomizationSchema = z.object({
+const mainhandCustomizationSchema = z.object({
     item: z.string().min(1, "Item name is required"),
 });
 
-export const maximumDeathsCustomizationSchema = z.object({
+const maximumDeathsCustomizationSchema = z.object({
     deaths: z.coerce.number().min(1),
     fail: z.boolean().default(true),
 });
 
-export const naturalBlockCustomizationSchema = z.object({
+const naturalBlockCustomizationSchema = z.object({
     // Presence implies True value
 });
 
-export const timerCustomizationSchema = z.object({
+const timerCustomizationSchema = z.object({
     seconds: z.coerce.number().min(1),
     fail: z.boolean().default(true),
 });
 
-export const waypointSchema = z.object({
+const waypointSchema = z.object({
     coordinates: z.tuple([
         z.coerce.number(),
         z.coerce.number(),
@@ -39,11 +39,11 @@ export const waypointSchema = z.object({
     dimension: z.string(),
 })
 
-export const waypointCustomizationSchema = z.object({
+const waypointCustomizationSchema = z.object({
     waypoints: z.array(waypointSchema).min(1, "At least one waypoint is required"),
 })
 
-export const customizationsSchema = z.object({
+const customizationsSchema = z.object({
     mainhand: mainhandCustomizationSchema.nullable().optional(),
     location: locationCustomizationSchema.nullable().optional(),
     timer: timerCustomizationSchema.nullable().optional(),

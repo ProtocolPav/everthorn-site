@@ -20,7 +20,7 @@ export const TEMPLATE_CUSTOMIZATION_IDS: TemplateCustomizationId[] = [
 ];
 
 /** Which objective types allow each customization. Mirrors Nexuscore's CUSTOMIZATION_ALLOWED_TYPES. */
-export const TEMPLATE_CUSTOMIZATION_ALLOWED: Record<TemplateCustomizationId, DailyTemplateInObjectiveType[]> = {
+const TEMPLATE_CUSTOMIZATION_ALLOWED: Record<TemplateCustomizationId, DailyTemplateInObjectiveType[]> = {
     mainhand: ["kill", "mine"],
     location: ["kill", "mine", "scriptevent"],
     timer: ["kill", "mine", "scriptevent", "visit"],

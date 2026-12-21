@@ -19,14 +19,9 @@ jobs:
       - name: Import rules (dependency-cruiser)
         run: bun run check:deps
 
-      - name: Dead files and packages (knip)
+      - name: Dead files, exports and packages (knip)
         run: bun run check:dead
 
       - name: Copied code (jscpd)
         run: bun run check:dupes
 
-      # 138 unused exports are left from before this check. Report them
-      # without failing until they are cleaned up, then fold into check:dead.
-      - name: Unused exports (knip, report only)
-        run: bun run check:exports
-        continue-on-error: true

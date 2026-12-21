@@ -218,7 +218,7 @@ export function createMarkerIconStyle(src: string, { size, anchor }: MarkerIconO
 
 // --- 4. PLAYER HEADS ---------------------------------------------------------------------------
 
-export const PLAYER_ICON_SIZE = 24;
+const PLAYER_ICON_SIZE = 24;
 /** Tailwind `rounded` (0.25rem) on a 24px icon. */
 const PLAYER_ICON_RADIUS = 4;
 

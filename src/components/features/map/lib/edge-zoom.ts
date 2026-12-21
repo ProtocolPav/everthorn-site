@@ -22,7 +22,7 @@ export interface ZoomTier {
 }
 
 /** From the sky down to the ground: what's flying (or crawling) at this height. */
-export const ZOOM_TIERS: readonly ZoomTier[] = [
+const ZOOM_TIERS: readonly ZoomTier[] = [
     { id: "phantom", label: "Phantom", maxZoom: 3 },
     { id: "elytra", label: "Elytra", maxZoom: 5 },
     { id: "parrot", label: "Parrot", maxZoom: 7 },

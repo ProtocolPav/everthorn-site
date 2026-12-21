@@ -53,14 +53,14 @@ const fallbackIcons: PlayerIconSources = {
     end: endPlayerPin,
 };
 
-export async function resolvePlayerIcons(xuid: string): Promise<PlayerIconSources> {
+async function resolvePlayerIcons(xuid: string): Promise<PlayerIconSources> {
     if (!(await hasSkin(xuid))) return fallbackIcons;
     const head = `${SKIN_BASE}/${xuid}/image/head`;
     return { overworld: head, nether: head, end: head };
 }
 
 /** Which icon to show, and whether it gets the underground (grayscale) treatment. */
-export function getPlayerIcon(player: OnlineMember, icons: PlayerIconSources): { src: string; underground: boolean } {
+function getPlayerIcon(player: OnlineMember, icons: PlayerIconSources): { src: string; underground: boolean } {
     switch (player.dimension) {
         case "minecraft:overworld":
             return { src: icons.overworld, underground: player.location[1] < 40 };

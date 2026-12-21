@@ -5,7 +5,7 @@ export const REGION_COLLAPSE_ZOOM = -2;
 
 // Simple Point-in-Polygon algorithm (Ray casting)
 // Returns true if point (x, z) is inside the polygon array of [x, z]
-export function isPointInPolygon(x: number, z: number, polygon: [number, number][]) {
+function isPointInPolygon(x: number, z: number, polygon: [number, number][]) {
     let inside = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
         const xi = polygon[i][0], zi = polygon[i][1];

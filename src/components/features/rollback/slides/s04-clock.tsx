@@ -119,4 +119,4 @@ function ClockSlide({ rollback, play }: SlideProps) {
     );
 }
 
-export { ClockSlide, toLocalHours };
+export { ClockSlide };

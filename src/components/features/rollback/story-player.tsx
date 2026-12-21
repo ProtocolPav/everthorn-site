@@ -376,4 +376,4 @@ function StoryPlayer({ rollback, server, slides: allSlides, onClose, onComplete,
     );
 }
 
-export { StoryPlayer, visibleSlides };
+export { StoryPlayer };

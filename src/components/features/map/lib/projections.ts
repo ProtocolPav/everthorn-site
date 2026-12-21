@@ -22,7 +22,7 @@ import type { Extent } from "ol/extent";
  */
 
 /** Soft pan bounds, in blocks (was Leaflet `maxBounds` ±5000). */
-export const WORLD_BOUNDS = 5000;
+const WORLD_BOUNDS = 5000;
 const EXTENT: Extent = [-WORLD_BOUNDS, -WORLD_BOUNDS, WORLD_BOUNDS, WORLD_BOUNDS];
 
 /** View projection: Cartesian, +Y renders up. */
@@ -33,7 +33,7 @@ export const minecraftViewProjection = new Projection({
 });
 
 /** Data projection: Minecraft `[x, z]`, where -Z is north (up). */
-export const minecraftProjection = new Projection({
+const minecraftProjection = new Projection({
     code: "MINECRAFT",
     units: "pixels",
     extent: EXTENT,

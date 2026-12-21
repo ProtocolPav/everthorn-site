@@ -285,4 +285,4 @@ function QuestActionButtons({ quest }: { quest: QuestOut }) {
     );
 }
 
-export { QuestPageActions, QuestPageHeader, QuestStatusTag };
+export { QuestPageActions, QuestPageHeader };

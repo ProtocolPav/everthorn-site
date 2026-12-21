@@ -13,7 +13,7 @@ import type { RandomCount } from "@/api/nexuscore/model";
  * Parses what an admin types into a RandomCount:
  * "7" → choices [7], "5-8" → range 5–8, "5, 10, 20" or "5 / 10 / 20" → choices.
  */
-export function parseRandomCount(text: string): RandomCount | null {
+function parseRandomCount(text: string): RandomCount | null {
     const trimmed = text.trim();
     if (!trimmed) return null;
 

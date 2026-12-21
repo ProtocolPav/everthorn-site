@@ -24,14 +24,6 @@ const DYE_COLORS = {
 
 type DyeColor = keyof typeof DYE_COLORS;
 
-interface McUiSprite {
-    src: string;
-    width: number;
-    height: number;
-    slice: number[] | null;
-    base: number[];
-}
-
 const blocks: Record<string, string> = assets.blocks;
 const items: Record<string, string> = assets.items;
 const mobs: Record<string, string> = assets.mobs;
@@ -39,7 +31,6 @@ const patterns: Record<string, string> = assets.banner.patterns;
 const sounds: Record<string, string> = assets.sounds;
 const grounds: Record<string, string> = assets.grounds;
 const extras: Record<string, string> = assets.extras;
-const ui: Record<string, McUiSprite> = assets.ui;
 
 function withNamespace(id: string): string {
     return id.includes(":") ? id : `minecraft:${id}`;
@@ -143,7 +134,7 @@ function bannerPattern(pattern: string): string | null {
 
 const BANNER_BASE: string = assets.banner.base;
 
-/** A sound by its key in scripts/mc-assets/manifest.ts, e.g. "ui.click". */
+/** A sound by its key in ../scripts/manifest.ts, e.g. "ui.click". */
 function mcSound(key: string): string | null {
     return sounds[key] ?? null;
 }
@@ -158,26 +149,17 @@ function mcExtra(name: string): string | null {
     return extras[name] ?? null;
 }
 
-function mcUiSprite(name: string): McUiSprite | null {
-    return ui[name] ?? null;
-}
-
-const MC_ASSETS_SOURCE: string = assets.source;
-
 export {
     BANNER_BASE,
     bannerPatternName,
     javaMobId,
     DYE_COLORS,
-    MC_ASSETS_SOURCE,
     bannerPattern,
     dyeHex,
-    isDyeColor,
     mcExtra,
     mcGround,
     mcIcon,
     mcMobFace,
     mcSound,
-    mcUiSprite,
 };
-export type { DyeColor, McUiSprite };
+export type { DyeColor };

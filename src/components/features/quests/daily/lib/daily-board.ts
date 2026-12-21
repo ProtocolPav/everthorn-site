@@ -5,11 +5,8 @@ import type { DailyQuestOut } from "@/api/nexuscore/model";
  * Dailies are keyed by UTC date, open at 00:00 UTC and stay open 30 hours.
  */
 
-/** How long a daily stays open. */
-export const DAILY_HOURS = 30;
-
 /** Days in "This week", starting tomorrow. */
-export const WEEK_DAYS = 7;
+const WEEK_DAYS = 7;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;

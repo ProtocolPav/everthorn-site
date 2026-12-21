@@ -9,8 +9,8 @@ import type { RewardStatisticsOut, RewardUsageOut } from "@/api/nexuscore/model"
  */
 export type RewardHeat = "never" | "quiet" | "usual" | "hot";
 
-export const HOT_RATIO = 2;
-export const QUIET_RATIO = 0.5;
+const HOT_RATIO = 2;
+const QUIET_RATIO = 0.5;
 
 /** Nugs are scarce: objectives usually give between these amounts. */
 export const NUGS_USUAL_MIN = 1;

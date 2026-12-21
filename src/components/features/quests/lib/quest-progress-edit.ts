@@ -2,7 +2,6 @@ import { isProgressFinished } from "./quest-lifecycle.ts";
 import type {
     ObjectiveOut,
     ObjectiveProgressOut,
-    ObjectiveProgressOutStatus,
     QuestOut,
     QuestProgressOut,
     QuestProgressOutStatus,
@@ -31,7 +30,7 @@ export function targetLabel(target: ObjectiveOut["targets"][number]): string {
     }
 }
 
-export function completeTargets(
+function completeTargets(
     questObjective: ObjectiveOut | undefined,
     progressObjective: ObjectiveProgressOut,
 ): ObjectiveProgressOut["target_progress"] {
@@ -51,7 +50,7 @@ export function completeTargets(
     });
 }
 
-export function resetTargets(progressObjective: ObjectiveProgressOut): ObjectiveProgressOut["target_progress"] {
+function resetTargets(progressObjective: ObjectiveProgressOut): ObjectiveProgressOut["target_progress"] {
     return progressObjective.target_progress.map((targetProgress) => {
         if (targetProgress.target_type === "visit") {
             return { ...targetProgress, count: 0, seconds: 0 };
@@ -261,26 +260,6 @@ function reopenProgress(quest: Pick<QuestOut, "objectives">, progress: QuestProg
                 ? { ...objective, status: "active" as const, end_time: null }
                 : objective,
         ),
-    };
-}
-
-export function setObjectiveStatus(
-    progress: QuestProgressOut,
-    objectiveId: number,
-    status: ObjectiveProgressOutStatus,
-    now: string,
-): QuestProgressOut {
-    return {
-        ...progress,
-        objectives: progress.objectives.map((objective) => {
-            if (objective.objective_id !== objectiveId) return objective;
-            return {
-                ...objective,
-                status,
-                start_time: status === "pending" ? null : (objective.start_time ?? now),
-                end_time: isProgressFinished(status) ? now : null,
-            };
-        }),
     };
 }
 

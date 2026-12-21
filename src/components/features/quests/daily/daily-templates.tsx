@@ -22,7 +22,7 @@ function matchesTemplate(template: DailyTemplateOut, query: string): boolean {
 }
 
 /** The share of days each enabled template gets, by weight. */
-export function templateShares(templates: DailyTemplateOut[]): Map<number, number> {
+function templateShares(templates: DailyTemplateOut[]): Map<number, number> {
     const enabled = templates.filter((template) => template.enabled ?? true);
     const total = enabled.reduce((sum, template) => sum + (template.weight ?? 1), 0);
     return new Map(enabled.map((template) => [template.template_id, total > 0 ? (template.weight ?? 1) / total : 0]));

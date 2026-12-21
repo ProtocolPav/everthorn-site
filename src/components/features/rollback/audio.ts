@@ -192,4 +192,4 @@ class RollbackAudio {
 
 const rollbackAudio = new RollbackAudio();
 
-export { noteRate, rollbackAudio };
+export { rollbackAudio };

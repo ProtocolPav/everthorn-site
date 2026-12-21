@@ -24,7 +24,7 @@ const restoreFetcher = async (url: string, fullPath: string, restoreType: "full"
     if (!response.ok) throw new Error("Failed to restore backup");
 };
 
-export const backupsQueryOptions = queryOptions({
+const backupsQueryOptions = queryOptions({
     queryKey: ["backups"],
     queryFn: () => backupsFetcher(`/api/geode/backups/`),
 });

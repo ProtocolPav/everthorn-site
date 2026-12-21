@@ -12,6 +12,7 @@ import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { playerFromUser } from "@/components/admin/player-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { projectStatusTone } from "@/components/admin/tone.ts";
+import { OpenProjectLink, projectLinkClass } from "@/components/features/projects/project-parts.tsx";
 
 const MAX_ROWS = 4;
 
@@ -54,13 +55,15 @@ export function ProjectsCard({ className }: { className?: string }) {
                     const when = formatDistanceToNow(new Date(project.status_since), { addSuffix: true });
                     const status = project.status === "pending" ? "Pending" : "Completed";
                     return (
-                        <ItemRow
-                            key={project.project_id}
-                            leading={<PlayerHead xuid={owner.xuid} name={owner.name} size={40} patron={owner.patron} />}
-                            title={project.name}
-                            meta={`${owner.name} · ${project.status === "pending" ? "applied" : "finished"} ${when}`}
-                            value={<Tag tone={projectStatusTone(project.status)}>{status}</Tag>}
-                        />
+                        <OpenProjectLink key={project.project_id} project={project} className={projectLinkClass}>
+                            <ItemRow
+                                className="transition-colors hover:bg-row-live"
+                                leading={<PlayerHead xuid={owner.xuid} name={owner.name} size={40} patron={owner.patron} />}
+                                title={project.name}
+                                meta={`${owner.name} · ${project.status === "pending" ? "applied" : "finished"} ${when}`}
+                                value={<Tag tone={projectStatusTone(project.status)}>{status}</Tag>}
+                            />
+                        </OpenProjectLink>
                     );
                 })
             )}

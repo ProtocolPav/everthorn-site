@@ -82,7 +82,8 @@ function FilterSearch({ value, onChange, placeholder, loading = false, onBackspa
                         event.preventDefault();
                         onChange("");
                     }
-                    if (event.key === "Backspace" && !value) onBackspaceEmpty?.();
+                    // Not on key repeat: holding Backspace to clear the text mustn't then remove every filter.
+                    if (event.key === "Backspace" && !value && !event.repeat) onBackspaceEmpty?.();
                 }}
             />
             <InputGroupAddon align="inline-end" className="gap-1">
@@ -264,7 +265,13 @@ function FilterOptionsPill<T extends string>({
                         {options.map((option) => {
                             const on = selected.includes(option.value);
                             return (
-                                <CommandItem key={option.value} value={option.label} onSelect={() => toggle(option.value)} className="gap-2">
+                                <CommandItem
+                                    key={option.value}
+                                    // The value keeps two options with the same label apart; the label keeps them searchable.
+                                    value={`${option.label} ${option.value}`}
+                                    onSelect={() => toggle(option.value)}
+                                    className="gap-2"
+                                >
                                     <span
                                         className={cn(
                                             "flex size-4 shrink-0 items-center justify-center rounded-sm border",
@@ -363,7 +370,8 @@ function AddFilterButton({ filters, onAdd }: { filters: AddableFilter[]; onAdd: 
                     Add a filter <Kbd className="ml-1">F</Kbd>
                 </TooltipContent>
             </Tooltip>
-            <PopoverContent align="start" className="w-64 p-0">
+            {/* No focus return on close: the pill that onAdd opens would take it as a click outside and close. */}
+            <PopoverContent align="start" className="w-64 p-0" onCloseAutoFocus={(event) => event.preventDefault()}>
                 <Command>
                     <CommandInput placeholder="Filter by…" />
                     <CommandList>

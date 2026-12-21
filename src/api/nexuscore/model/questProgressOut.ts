@@ -17,13 +17,16 @@ export interface QuestProgressOut {
   quest_id: number;
   /** The time that the user accepted this quest */
   accept_time: string;
-  start_time: string | null;
   end_time: string | null;
   /**
      * The status of the quest.
+     * - `active`: accepted and not finished. The player has started it once `start_time` is set
+     * - `completed`: the player finished every objective
      * - `failed`: the player genuinely failed (e.g. died, ran out of time)
      * - `abandoned`: the player chose to drop the quest, or the quest expired while unfinished
      */
   status: QuestProgressOutStatus;
+  /** The time the user actually started the quest: when their first objective started. Null until then. Not stored: it is read from the objectives' start times */
+  start_time: string | null;
   objectives: ObjectiveProgressOut[];
 }

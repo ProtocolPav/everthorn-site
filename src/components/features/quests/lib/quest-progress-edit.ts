@@ -12,6 +12,22 @@ import type {
  * and the bulk actions on the quest page. Each returns a new object.
  */
 
+/**
+ * Where a player is on a quest, as admins talk about it: Nexuscore's status, except that an
+ * active attempt with no objective started yet is `pending`. The player accepted the quest
+ * but hasn't begun it in game; the game starts the first objective once they play.
+ */
+export type PlayerQuestState = QuestProgressOutStatus | "pending";
+
+/** Whether the player has begun the quest: some objective is no longer pending. */
+function hasStartedQuest(progress: Pick<QuestProgressOut, "objectives">): boolean {
+    return progress.objectives.some((objective) => objective.status !== "pending");
+}
+
+export function getPlayerQuestState(progress: Pick<QuestProgressOut, "status" | "objectives">): PlayerQuestState {
+    return progress.status === "active" && !hasStartedQuest(progress) ? "pending" : progress.status;
+}
+
 export function sortedObjectives(quest: Pick<QuestOut, "objectives">): ObjectiveOut[] {
     return [...quest.objectives].sort((a, b) => a.order_index - b.order_index);
 }
@@ -211,7 +227,7 @@ export function endProgress(progress: QuestProgressOut, status: "failed" | "aban
 export function resetProgress(progress: QuestProgressOut): QuestProgressOut {
     return {
         ...progress,
-        status: "pending",
+        status: "active",
         start_time: null,
         end_time: null,
         objectives: progress.objectives.map((objective) => ({
@@ -227,24 +243,25 @@ export function resetProgress(progress: QuestProgressOut): QuestProgressOut {
     };
 }
 
-/** Sets the quest status, moving the objectives along with it so the two never disagree. */
+/** Sets where the player is on the quest, moving the objectives along with it so the two never disagree. */
 export function setProgressStatus(
     quest: Pick<QuestOut, "objectives">,
     progress: QuestProgressOut,
-    status: QuestProgressOutStatus,
+    status: PlayerQuestState,
     now: string,
 ): QuestProgressOut {
-    if (status === progress.status) return progress;
+    const current = getPlayerQuestState(progress);
+    if (status === current) return progress;
     if (status === "completed") return completeProgress(quest, progress, now);
     if (status === "pending") return resetProgress(progress);
     if (status === "failed" || status === "abandoned") {
-        const started = progress.status === "pending" ? advanceProgress(quest, progress, now) : progress;
+        const started = current === "pending" ? advanceProgress(quest, progress, now) : progress;
         // A finished attempt reopened then ended: the stopped objective is the first unfinished one.
         const reopened = isProgressFinished(started.status) ? reopenProgress(quest, started) : started;
         return endProgress(reopened, status, now);
     }
     // Back to playing.
-    if (progress.status === "pending") return advanceProgress(quest, progress, now);
+    if (current === "pending") return advanceProgress(quest, progress, now);
     return reopenProgress(quest, progress);
 }
 

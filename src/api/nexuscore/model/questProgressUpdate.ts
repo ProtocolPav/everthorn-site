@@ -9,7 +9,6 @@ import type { ObjectiveProgressUpdate } from './objectiveProgressUpdate.ts';
 import type { QuestProgressUpdateStatus } from './questProgressUpdateStatus.ts';
 
 export interface QuestProgressUpdate {
-  start_time?: string | null;
   end_time?: string | null;
   status?: QuestProgressUpdateStatus;
   objectives?: ObjectiveProgressUpdate[] | null;

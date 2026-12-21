@@ -11,6 +11,7 @@ import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/
 import {
     advanceProgress,
     getLastActivity,
+    getPlayerQuestState,
     getProgressSummary,
     resetProgress,
     rollbackProgress,
@@ -19,13 +20,14 @@ import {
     setTargetCount,
     sortedObjectives,
     targetLabel,
+    type PlayerQuestState,
 } from "@/components/features/quests/lib/quest-progress-edit.ts";
 import { formatDuration, formatShortDuration } from "@/lib/format.ts";
 import { OBJECTIVE_TYPES } from "@/components/features/quests/config/form-options.ts";
 import { cn } from "@/lib/utils.ts";
 import { isProgressFinished } from "@/components/features/quests/lib/quest-lifecycle.ts";
 import type { QuestPlayer } from "@/components/features/quests/hooks/use-quest-players.ts";
-import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut, QuestProgressOutStatus } from "@/api/nexuscore/model";
+import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 interface PlayerProgressSheetProps {
     quest: QuestOut;
@@ -39,15 +41,15 @@ interface PlayerProgressSheetProps {
     onRemove: (thornyId: number) => void;
 }
 
-const STATUS_HELP: Record<QuestProgressOutStatus, string> = {
-    pending: "Accepted the quest but hasn't started the first objective.",
+const STATUS_HELP: Record<PlayerQuestState, string> = {
+    pending: "Accepted the quest but hasn't started it in game. It starts when they next play.",
     active: "Working through the objectives below.",
     completed: "Finished every objective. Rewards are given when you save.",
     failed: "Failed, for example by dying too often. They can no longer finish.",
     abandoned: "Dropped the quest or ran out of time.",
 };
 
-const STATUS_ORDER: QuestProgressOutStatus[] = ["pending", "active", "completed", "failed", "abandoned"];
+const STATUS_ORDER: PlayerQuestState[] = ["pending", "active", "completed", "failed", "abandoned"];
 
 function objectiveMeta(objective: ObjectiveOut): string {
     const type = OBJECTIVE_TYPES.find((option) => option.value === objective.objective_type)?.label ?? objective.objective_type;
@@ -93,7 +95,7 @@ function AttemptList({ attempts }: { attempts: QuestProgressOut[] }) {
                     >
                         <span className="w-16 shrink-0 text-xs font-bold tabular-nums">Try {attempts.length - index}</span>
                         <span className="min-w-0 flex-1 truncate text-xs">{attemptText(attempt)}</span>
-                        <Tag tone={PLAYER_STATUS_TONE[attempt.status]}>{PLAYER_STATUS_LABELS[attempt.status]}</Tag>
+                        <Tag tone={PLAYER_STATUS_TONE[getPlayerQuestState(attempt)]}>{PLAYER_STATUS_LABELS[getPlayerQuestState(attempt)]}</Tag>
                     </li>
                 ))}
             </ol>
@@ -156,6 +158,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
     const now = () => new Date().toISOString();
     const objectives = sortedObjectives(quest);
     const summary = draft ? getProgressSummary(quest, draft) : null;
+    const playerState = draft ? getPlayerQuestState(draft) : null;
     const progressById = new Map((draft?.objectives ?? []).map((objective) => [objective.objective_id, objective]));
 
     // Deaths count on the objective the player is on.
@@ -215,10 +218,10 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                         variant="outline"
                                         size="sm"
                                         aria-label="Quest status"
-                                        value={draft.status}
+                                        value={playerState ?? undefined}
                                         // A single ToggleGroup lets you unselect; a status is always set.
                                         onValueChange={(status) =>
-                                            status && edit((progress) => setProgressStatus(quest, progress, status as typeof draft.status, now()))
+                                            status && edit((progress) => setProgressStatus(quest, progress, status as PlayerQuestState, now()))
                                         }
                                     >
                                         {STATUS_ORDER.map((status) => (
@@ -227,7 +230,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                             </ToggleGroupItem>
                                         ))}
                                     </ToggleGroup>
-                                    <p className="text-[13px] text-muted-foreground">{STATUS_HELP[draft.status]}</p>
+                                    {playerState && <p className="text-[13px] text-muted-foreground">{STATUS_HELP[playerState]}</p>}
                                 </div>
 
                                 <dl className="grid grid-cols-3 gap-2">
@@ -293,7 +296,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                             disabled={draft.status === "completed"}
                                             onClick={() => edit((progress) => advanceProgress(quest, progress, now()))}
                                         >
-                                            {draft.status === "pending" ? "Start first objective" : "Complete current"}
+                                            {playerState === "pending" ? "Start first objective" : "Complete current"}
                                         </Button>
                                     </div>
                                 </div>
@@ -310,7 +313,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                             ? "Done"
                                             : current
                                                 ? failed ? "Failed here" : progress.status === "abandoned" ? "Dropped here" : "Current"
-                                                : draft.status === "pending" && objectiveIndex === 0 ? "Up next" : "Locked";
+                                                : playerState === "pending" && objectiveIndex === 0 ? "Up next" : "Locked";
 
                                         return (
                                             <li

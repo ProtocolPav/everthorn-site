@@ -18,9 +18,11 @@ export interface QuestStatisticsOut {
   quest_type: string;
   /** Total number of times this quest has been accepted */
   total_accepts: number;
-  /** Players who accepted but never started the quest */
+  /** Players who accepted the quest and haven't started it yet. Attempts that ended before being started aren't included */
   total_pending: number;
-  /** Players who actively began working on objectives */
+  /** Players who started the quest and haven't finished it yet */
+  total_playing: number;
+  /** Players who started the quest, i.e. began its first objective, whether or not they have finished it */
   total_started: number;
   /** Players who completed the quest */
   total_completed: number;

@@ -12,7 +12,7 @@
     "sync:mc": "bun src/components/features/rollback/scripts/sync.ts",
     "check": "bun run check:deps && bun run check:dead && bun run check:dupes",
     "check:deps": "depcruise src tests",
-    "check:dead": "POSTHOG_PROJECT_ID=ci POSTHOG_PERSONAL_KEY=ci knip --include files,dependencies,unlisted,binaries,unresolved,exports,types",
+    "check:dead": "knip --include files,dependencies,unlisted,binaries,unresolved,exports,types",
     "check:dupes": "jscpd"
   },
   "dependencies": {

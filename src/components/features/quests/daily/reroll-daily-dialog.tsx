@@ -38,8 +38,7 @@ interface RerollDailyDialogProps {
 
 /** Players with an unfinished attempt: accepted but not started, or started and not finished. */
 function countInProgress(stats: QuestStatisticsOut): number {
-    const finishedAfterStart = stats.total_completed + stats.total_failed + stats.total_abandoned;
-    return stats.total_pending + Math.max(0, stats.total_started - finishedAfterStart);
+    return stats.total_pending + stats.total_playing;
 }
 
 /**

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     advanceProgress,
     completeProgress,
+    getPlayerQuestState,
     getProgressSummary,
     objectiveShortLabel,
     resetProgress,
@@ -27,7 +28,7 @@ const quest = {
 function progress(statuses: ObjectiveProgressOutStatus[], status: QuestProgressOut["status"] = "active"): QuestProgressOut {
     return {
         status,
-        start_time: status === "pending" ? null : NOW,
+        start_time: statuses.every((objectiveStatus) => objectiveStatus === "pending") ? null : NOW,
         end_time: null,
         objectives: statuses.map((objectiveStatus, index) => ({
             progress_id: 1,
@@ -45,7 +46,7 @@ const statuses = (value: QuestProgressOut) => value.objectives.map((objective) =
 
 describe("advanceProgress", () => {
     it("starts the first objective when nothing is active", () => {
-        const next = advanceProgress(quest, progress(["pending", "pending", "pending"], "pending"), NOW);
+        const next = advanceProgress(quest, progress(["pending", "pending", "pending"]), NOW);
         expect(next.status).toBe("active");
         expect(statuses(next)).toEqual(["active", "pending", "pending"]);
     });
@@ -78,7 +79,9 @@ describe("completeProgress and resetProgress", () => {
 
     it("resets counts and deaths", () => {
         const next = resetProgress(progress(["completed", "active", "pending"]));
-        expect(next.status).toBe("pending");
+        expect(next.status).toBe("active");
+        expect(statuses(next)).toEqual(["pending", "pending", "pending"]);
+        expect(getPlayerQuestState(next)).toBe("pending");
         expect(next.objectives.every((objective) => objective.target_progress[0].count === 0)).toBe(true);
         expect(next.objectives[0].customization_progress.maximum_deaths?.deaths).toBe(0);
     });
@@ -91,10 +94,37 @@ describe("setProgressStatus", () => {
         expect(statuses(next)).toEqual(["completed", "failed", "pending"]);
     });
 
+    it("starts the first objective when a player who hasn't started is set to playing", () => {
+        const next = setProgressStatus(quest, progress(["pending", "pending", "pending"]), "active", NOW);
+        expect(next.status).toBe("active");
+        expect(statuses(next)).toEqual(["active", "pending", "pending"]);
+    });
+
+    it("resets a player to not started", () => {
+        const next = setProgressStatus(quest, progress(["completed", "active", "pending"]), "pending", NOW);
+        expect(next.status).toBe("active");
+        expect(getPlayerQuestState(next)).toBe("pending");
+    });
+
     it("brings a dropped player back to playing on the same objective", () => {
         const next = setProgressStatus(quest, progress(["completed", "abandoned", "pending"], "abandoned"), "active", NOW);
         expect(next.status).toBe("active");
         expect(statuses(next)).toEqual(["completed", "active", "pending"]);
+    });
+});
+
+describe("getPlayerQuestState", () => {
+    it("reads an active attempt with nothing started as not started", () => {
+        expect(getPlayerQuestState(progress(["pending", "pending", "pending"]))).toBe("pending");
+    });
+
+    it("reads an attempt as playing once an objective has started", () => {
+        expect(getPlayerQuestState(progress(["active", "pending", "pending"]))).toBe("active");
+    });
+
+    it("keeps finished statuses, started or not", () => {
+        expect(getPlayerQuestState(progress(["pending", "pending", "pending"], "abandoned"))).toBe("abandoned");
+        expect(getPlayerQuestState(progress(["completed", "failed", "pending"], "failed"))).toBe("failed");
     });
 });
 

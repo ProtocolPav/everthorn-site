@@ -62,11 +62,13 @@ function attemptsAt(progress: QuestProgressOut[] | undefined, questId: number): 
         .sort((a, b) => (a.accept_time < b.accept_time ? 1 : a.accept_time > b.accept_time ? -1 : b.progress_id - a.progress_id))
 }
 
-/** The body that saves `progress` as it is. Objectives are always sent: nexuscore needs the list. */
+/**
+ * The body that saves `progress` as it is. Objectives are always sent: nexuscore needs the list.
+ * The quest's start time isn't sent: nexuscore reads it from the first objective's.
+ */
 function toUpdate(progress: QuestProgressOut): QuestProgressUpdate {
     return {
         status: progress.status,
-        start_time: progress.start_time,
         end_time: progress.end_time,
         objectives: progress.objectives.map((objective) => ({
             objective_id: objective.objective_id,

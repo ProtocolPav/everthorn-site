@@ -68,11 +68,10 @@ screens.
 
 | Existing | Where | Replace with | When |
 |---|---|---|---|
-| `PlayerAvatar` (coloured initials) | `features/quests/hub/` | Player head | Quests |
-| `ProgressStatus`, `PlayerStatusPill` | `features/quests/hub/` | `Tag` by tone | Quests |
-| `StatTile` (bordered, with a trend) | `features/quests/board/board-stats.tsx` | Removed by the design (no chips on the board) | Quests |
 | Avatar in `InteractionCard` | `features/interactions/` | Player name | Activity log |
 
-`QuestTypeBadge` and `ProjectStatusBadge` stay for the public site. The admin
-uses `Tag` with the colours in [`admin.md`](../admin.md).
+`ProjectStatusBadge` stays for the public site. The admin uses `Tag` with the
+colours in [`admin.md`](../admin.md): quest types through `QuestTypeTag`
+(`features/quests/quest-type-tag.tsx`). Durations on admin pages use
+`formatShortDuration` from `lib/format.ts` ("1d 7h").
 

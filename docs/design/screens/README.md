@@ -62,8 +62,14 @@ the wiki page, and projects start as applications in Discord.
 | [quest-activity.jpg](quest-activity.jpg) | Single quest, Activity tab (Coming soon) |
 | [quest-player-panel.jpg](quest-player-panel.jpg) | One player's progress in a side panel |
 
-The Players tab works today but loads every member (request 08 fixes it).
-Activity needs request 01 (part of 13).
+Built at `/admin/quests` and `/admin/quests/$id`. The board's tab, filters
+and the open player panel live in the URL (`?tab=past`, `?tab=results`,
+`?player=1002`). The quest's actions (Extend, Edit and the menu) sit in the top
+bar. The four chips stay on the single quest page for now, while we decide
+what the tabs replace. The Players tab works today but loads every member
+(request 08 fixes it). Activity is Coming soon and needs request 01 (part of
+13). The per-day chart still shows accepted and finished only. The quest
+editor is unchanged.
 
 ## Daily quests
 

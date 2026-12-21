@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDownIcon, CheckIcon, CircleNotchIcon, FunnelSimpleIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowsDownUpIcon, CaretDownIcon, CheckIcon, CircleNotchIcon, FunnelSimpleIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button.tsx";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command.tsx";
@@ -125,6 +125,8 @@ interface FilterPillProps {
     onOpenChange?: (open: boolean) => void;
     /** Width of the popover; editors with inputs need more room. */
     contentClassName?: string;
+    /** "plain" for settings that are always set, like sort: no fill, no dashed edge. */
+    variant?: "filter" | "plain";
 }
 
 /**
@@ -132,8 +134,9 @@ interface FilterPillProps {
  * pill is the control: click it to change the filter, × to remove it. Unset,
  * it shows only the field in grey, like a seamless select.
  */
-function FilterPill({ label, icon, value, onClear, children, open, onOpenChange, contentClassName }: FilterPillProps) {
+function FilterPill({ label, icon, value, onClear, children, open, onOpenChange, contentClassName, variant = "filter" }: FilterPillProps) {
     const set = value !== undefined && value !== null && value !== "";
+    const plain = variant === "plain";
     return (
         <Popover open={open} onOpenChange={onOpenChange}>
             <div
@@ -141,7 +144,11 @@ function FilterPill({ label, icon, value, onClear, children, open, onOpenChange,
                 data-set={set || undefined}
                 className={cn(
                     "inline-flex h-8 max-w-full items-center rounded-md border text-sm transition-colors",
-                    set ? "border-transparent bg-secondary" : "border-border border-dashed hover:bg-muted/40",
+                    plain
+                        ? "border-transparent hover:bg-muted/40"
+                        : set
+                          ? "border-transparent bg-secondary"
+                          : "border-border border-dashed hover:bg-muted/40",
                 )}
             >
                 <PopoverTrigger asChild>
@@ -153,8 +160,13 @@ function FilterPill({ label, icon, value, onClear, children, open, onOpenChange,
                         )}
                     >
                         {icon && <span className="text-muted-foreground">{icon}</span>}
-                        <span className={set ? "text-muted-foreground" : "text-muted-foreground"}>{label}</span>
-                        {set ? (
+                        <span className="text-muted-foreground">{label}</span>
+                        {set && plain ? (
+                            <>
+                                <span className="min-w-0 truncate text-foreground">{value}</span>
+                                <CaretDownIcon className="text-muted-foreground" weight="bold" />
+                            </>
+                        ) : set ? (
                             <>
                                 <span className="text-muted-foreground/60" aria-hidden="true">
                                     ·
@@ -200,6 +212,8 @@ interface FilterOptionsPillProps<T extends string> extends Omit<FilterPillProps,
     single?: boolean;
     /** Show a search box in the list; on by default past 7 options. */
     searchable?: boolean;
+    /** Always one value (implies `single`): no ×, and picking the chosen one keeps it. */
+    required?: boolean;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
 }
@@ -209,8 +223,9 @@ function FilterOptionsPill<T extends string>({
     options,
     selected,
     onSelectedChange,
-    single = false,
+    single: singleProp = false,
     searchable,
+    required = false,
     open,
     onOpenChange,
     ...pill
@@ -218,6 +233,7 @@ function FilterOptionsPill<T extends string>({
     const [innerOpen, setInnerOpen] = useState(false);
     const isOpen = open ?? innerOpen;
     const setOpen = onOpenChange ?? setInnerOpen;
+    const single = singleProp || required;
     const chosen = options.filter((option) => selected.includes(option.value));
     const value =
         chosen.length === 0 ? undefined : chosen.length <= 2 ? (
@@ -231,7 +247,7 @@ function FilterOptionsPill<T extends string>({
 
     function toggle(next: T) {
         if (single) {
-            onSelectedChange(selected.includes(next) ? [] : [next]);
+            onSelectedChange(selected.includes(next) && !required ? [] : [next]);
             setOpen(false);
             return;
         }
@@ -239,7 +255,7 @@ function FilterOptionsPill<T extends string>({
     }
 
     return (
-        <FilterPill {...pill} value={value} onClear={() => onSelectedChange([])} open={isOpen} onOpenChange={setOpen}>
+        <FilterPill {...pill} value={value} onClear={required ? undefined : () => onSelectedChange([])} open={isOpen} onOpenChange={setOpen}>
             <Command>
                 {(searchable ?? options.length > 7) && <CommandInput placeholder={`Find ${pill.label.toLowerCase()}…`} />}
                 <CommandList>
@@ -279,6 +295,38 @@ function FilterOptionsPill<T extends string>({
                 </div>
             )}
         </FilterPill>
+    );
+}
+
+interface SortPillProps<T extends string> {
+    options: FilterOption<T>[];
+    value: T;
+    onChange: (value: T) => void;
+}
+
+/** The list's order, in the bar's `end`: "Sort Newest ▾", never empty, never filled. */
+function SortPill<T extends string>({ options, value, onChange }: SortPillProps<T>) {
+    return (
+        <FilterOptionsPill
+            label="Sort"
+            icon={<ArrowsDownUpIcon />}
+            variant="plain"
+            required
+            options={options}
+            selected={[value]}
+            onSelectedChange={(next) => next[0] && onChange(next[0])}
+            contentClassName="w-52"
+        />
+    );
+}
+
+/** "N results" or "N of M", for the bar's `end`. */
+function FilterCount({ shown, total, noun = "results" }: { shown?: number; total: number; noun?: string }) {
+    return (
+        <span className="text-xs whitespace-nowrap text-muted-foreground">
+            <span className="font-bold text-foreground tabular-nums">{(shown ?? total).toLocaleString()}</span>
+            {shown !== undefined && shown !== total ? ` of ${total.toLocaleString()}` : ""} {noun}
+        </span>
     );
 }
 
@@ -384,5 +432,5 @@ function FilterThisButton({ label, onClick, className }: { label: string; onClic
     );
 }
 
-export { AddFilterButton, ClearFiltersButton, FilterBar, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, useFilterShortcut };
+export { AddFilterButton, ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, SortPill, useFilterShortcut };
 export type { AddableFilter, FilterOption };

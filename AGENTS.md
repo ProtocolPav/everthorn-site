@@ -37,17 +37,39 @@ src/
 │   ├── ui/           # shadcn/ui primitives (45+ files, managed via shadcn CLI)
 │   ├── admin/        # Shared admin dashboard parts; what exists is tracked in docs/design/components/
 │   ├── common/       # Custom reusable components (our own library: SeamlessSelect, VirtualizedCombobox, etc.)
-│   ├── features/     # Feature-specific components (quest-card, project-card, map, etc.)
-│   ├── layout/       # Layout components (header, footer)
+│   ├── features/     # One folder per feature (quests, map, projects, players, rollback, wiki, ...)
+│   ├── layout/       # Layout components (header, footer, admin sidebar, page header)
 │   └── errors/       # Error boundary components
-├── hooks/            # Custom React hooks (use-*.ts pattern)
-├── lib/              # Utilities, auth, theme provider
-│   └── schemas/      # Zod validation schemas (.tsx extension, uses TanStack Form field components)
-├── config/           # Static configuration files (navigation, form options, map defaults)
+├── api/nexuscore/    # Orval-generated NexusCore client (don't edit by hand)
+├── hooks/            # Shared React hooks used by more than one feature (use-*.ts)
+├── lib/              # Shared utilities, auth, theme provider
+├── config/           # Shared static config (navigation, events, Minecraft options)
 ├── routes/           # TanStack Router file-based routes
 ├── styles/           # Global CSS and Tailwind v4 @theme config
-└── types/            # TypeScript type definitions (.d.ts, pure interface declarations)
+└── types/            # Global type declarations only (router.d.ts)
+tests/                # Vitest tests, mirroring src/ (src/lib/format.ts → tests/lib/format.test.ts)
 ```
+
+### Where code goes
+
+Code that only one feature uses lives inside that feature, not in the shared
+folders. A feature folder holds its components plus whichever of these it needs:
+
+```
+src/components/features/<feature>/
+├── hooks/            # Hooks only this feature uses
+├── lib/              # Helpers only this feature uses
+├── config/           # Static config only this feature uses
+├── schemas/          # Zod form schemas (.tsx, use TanStack Form field components)
+└── types.d.ts        # Types only this feature uses
+```
+
+Group a big feature's components into sub-folders by screen or part (for
+example `quests/board`, `quests/editor`, `map/layers`, `map/controls`). Only
+move something to `src/hooks`, `src/lib`, `src/config` or `components/common`
+once a second feature needs it. Rollback is the strict case: everything it
+uses stays in `features/rollback`, including its Minecraft UI kit, asset
+script and generated files.
 
 ## Code Style
 
@@ -67,7 +89,7 @@ Order: external packages → `@/` alias imports → relative imports. Include `.
 - Strict mode enabled with `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`
 - Avoid `any`; use proper typing
 - `interface` for object shapes, `type` for unions/intersections
-- Shared types in `src/types/*.d.ts` — pure `interface` declarations with `export`
+- Types live next to the feature that owns them (`features/<feature>/types.d.ts`) — pure `interface` declarations with `export`
 - Infer from Zod: `type FormValues = z.infer<typeof schema>`
 - API fields use **snake_case** (matching backend)
 
@@ -125,7 +147,7 @@ Use dialogs frequently for: menus, preview panels (center peek, like Notion), co
 
 ## Data Fetching
 
-Place hooks in `src/hooks/`. Pattern:
+Place hooks in the feature's `hooks/` folder, or in `src/hooks/` when several features share them. Pattern:
 
 ```tsx
 const API_URL = import.meta.env.VITE_NEXUSCORE_API_URL;
@@ -148,7 +170,7 @@ Query keys: `['resource', id]` or `['resource', 'list', params]`
 
 ## Forms & Validation
 
-Use TanStack Form with Zod v4 schemas in `src/lib/schemas/`:
+Use TanStack Form with Zod v4 schemas in the feature's `schemas/` folder (for example `features/quests/schemas/`):
 
 ```tsx
 export const formSchema = z.object({

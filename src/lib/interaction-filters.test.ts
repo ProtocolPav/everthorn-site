@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     EMPTY_INTERACTION_FILTERS,
     countMoreFilters,
+    dedupeInteractions,
     dayHeading,
     groupByDay,
     hasInteractionFilters,
@@ -112,5 +113,22 @@ describe("URL round trip", () => {
     it("drops values it doesn't know", () => {
         expect(filtersFromSearch({ action: ["fly" as never, "die"], since: "1y" as never }).types).toEqual(["die"]);
         expect(filtersFromSearch({ since: "1y" as never }).since).toBe("");
+    });
+});
+
+describe("dedupeInteractions", () => {
+    it("keeps the first copy when pages overlap", () => {
+        const rows = [{ interaction_id: 3 }, { interaction_id: 2 }, { interaction_id: 2 }, { interaction_id: 1 }, { interaction_id: 3 }];
+        expect(dedupeInteractions(rows).map((row) => row.interaction_id)).toEqual([3, 2, 1]);
+    });
+});
+
+describe("time windows", () => {
+    it("rounds a preset's start to the minute so the cache is reused", () => {
+        const filters = { ...filtersFromSearch({}), since: "1h" as const };
+        const a = toInteractionParams(filters, 50, Date.UTC(2026, 11, 21, 12, 30, 10));
+        const b = toInteractionParams(filters, 50, Date.UTC(2026, 11, 21, 12, 30, 50));
+        expect(a.time_start).toBe("2026-12-21T11:30:00.000Z");
+        expect(b.time_start).toBe(a.time_start);
     });
 });

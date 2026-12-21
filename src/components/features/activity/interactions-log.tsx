@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { ArrowClockwiseIcon, MagnifyingGlassIcon, PulseIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import type { InteractionOut } from "@/api/nexuscore/model";
-import { useListInteractionsV1GuildsMeInteractionsGetInfinite } from "@/api/nexuscore/guilds/guilds.ts";
+import {
+    useListInteractionsV1GuildsMeInteractionsGet,
+    useListInteractionsV1GuildsMeInteractionsGetInfinite,
+} from "@/api/nexuscore/guilds/guilds.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
@@ -13,11 +17,15 @@ import { InteractionHeader, InteractionRow } from "@/components/features/activit
 import { useGuildUsers } from "@/hooks/use-guild-users.ts";
 import { useUrlSearchText } from "@/hooks/use-url-search-text.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
+import { useNow } from "@/hooks/use-now.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import {
     dayHeading,
     groupByDay,
     hasInteractionFilters,
+    KNOWN_DIMENSIONS,
+    TIME_PRESETS,
+    dedupeInteractions,
     toInteractionParams,
     type InteractionFilters,
 } from "@/lib/interaction-filters.ts";
@@ -42,27 +50,39 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
 
     const params = useMemo(() => toInteractionParams(filters, PAGE_SIZE), [filters]);
     const filtered = hasInteractionFilters(filters);
+    // Ticks every 10 seconds: moves "last hour" style windows along and ages the fresh dot.
+    const now = useNow(10_000);
 
+    // The list you scroll through. It isn't polled: refetching every loaded page each tick would
+    // cost one request per page.
     const { data, isPending, isError, error, refetch, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
         useListInteractionsV1GuildsMeInteractionsGetInfinite(params, {
             query: {
                 initialPageParam: 1,
                 getNextPageParam: (lastPage: InteractionOut[], allPages: InteractionOut[][]) =>
                     lastPage.length < PAGE_SIZE ? undefined : allPages.length + 1,
-                refetchInterval: paused ? false : 10_000,
             },
         });
+    // Live: only the newest page is polled, and its rows go on top of the list.
+    const liveParams = useMemo(() => toInteractionParams(filters, PAGE_SIZE, now), [filters, now]);
+    const live = useListInteractionsV1GuildsMeInteractionsGet(liveParams, {
+        query: { enabled: !paused && !isPending, refetchInterval: paused ? false : 10_000, placeholderData: keepPreviousData },
+    });
 
     const { data: users } = useGuildUsers();
     const { ids: onlineIds } = useOnlinePlayers();
     const players = useMemo(() => new Map((users ?? []).map((user) => [user.thorny_id, playerFromUser(user)])), [users]);
     const playerOf = (thornyId: number) => players.get(thornyId);
 
-    const interactions = useMemo(() => data?.pages.flat() ?? [], [data]);
+    // Pages are numbered, so rows that arrive while you read push older ones onto the next page:
+    // keep one copy of each. A time window drops rows that have slid out of it.
+    const windowStart = filters.since ? now - TIME_PRESETS[filters.since].ms : null;
+    const interactions = useMemo(() => {
+        const rows = dedupeInteractions([...(paused ? [] : (live.data ?? [])), ...(data?.pages.flat() ?? [])]);
+        return windowStart === null ? rows : rows.filter((row) => new Date(row.time).getTime() >= windowStart);
+    }, [data, live.data, paused, windowStart]);
     const days = useMemo(() => groupByDay(interactions), [interactions]);
     const sentinelRef = useInfiniteScroll(Boolean(hasNextPage) && !isFetchingNextPage, () => void fetchNextPage(), interactions.length);
-    const now = Date.now();
-
     function change(updates: Partial<InteractionFilters>) {
         if ("search" in updates) setSearchText(updates.search ?? "", true);
         onFiltersChange({ ...filters, ...updates });
@@ -71,7 +91,8 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
     function filterBy(interaction: InteractionOut, by: "player" | "reference" | "dimension") {
         if (by === "player" && !filters.thornyIds.includes(interaction.thorny_id)) change({ thornyIds: [...filters.thornyIds, interaction.thorny_id] });
         if (by === "reference") change({ search: interaction.reference });
-        if (by === "dimension") change({ dimensions: [interaction.dimension] });
+        // Only the three dimensions the Dimension pill knows; anything else couldn't be shown or removed there.
+        if (by === "dimension" && KNOWN_DIMENSIONS.includes(interaction.dimension)) change({ dimensions: [interaction.dimension] });
     }
 
     // Day headings stick just under the controls, whose height changes as filters wrap.

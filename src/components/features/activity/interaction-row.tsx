@@ -14,6 +14,7 @@ import { Tag } from "@/components/admin/tag.tsx";
 import { FilterThisButton } from "@/components/admin/filter-bar.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
 import { dimensionLabel } from "@/lib/projects.ts";
+import { KNOWN_DIMENSIONS } from "@/lib/interaction-filters.ts";
 import { cn } from "@/lib/utils.ts";
 
 /** Each action's tag. Grey for the everyday ones; only deaths and script events stand out. */
@@ -127,7 +128,7 @@ function InteractionRow({ interaction, player, online, fresh, onFilter }: Intera
             <div className="flex min-w-0 items-center gap-2">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <span>
+                        <span tabIndex={0} aria-label={dimensionLabel(interaction.dimension)} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <DimensionIcon dimension={interaction.dimension} />
                         </span>
                     </TooltipTrigger>
@@ -141,7 +142,7 @@ function InteractionRow({ interaction, player, online, fresh, onFilter }: Intera
                         <MapTrifoldIcon />
                     </a>
                 </Button>
-                {onFilter && <FilterThisButton label={`Only ${dimensionLabel(interaction.dimension)}`} onClick={() => onFilter("dimension")} />}
+                {onFilter && KNOWN_DIMENSIONS.includes(interaction.dimension) && <FilterThisButton label={`Only ${dimensionLabel(interaction.dimension)}`} onClick={() => onFilter("dimension")} />}
             </div>
 
             <span

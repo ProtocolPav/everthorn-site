@@ -71,12 +71,22 @@ export function toInteractionParams(
         // The API wants both corners, or neither.
         ...(from && to && { coordinates: from, coordinates_end: to }),
         ...(filters.since
-            ? { time_start: new Date(now - TIME_PRESETS[filters.since].ms).toISOString() }
+            ? // Rounded to the minute so the same window reuses its cached pages.
+              { time_start: new Date(Math.floor((now - TIME_PRESETS[filters.since].ms) / 60_000) * 60_000).toISOString() }
             : {
                   ...(filters.after && { time_start: filters.after }),
                   ...(filters.before && { time_end: filters.before }),
               }),
     };
+}
+
+/** The dimensions the Dimension filter offers. */
+export const KNOWN_DIMENSIONS = ["minecraft:overworld", "minecraft:nether", "minecraft:the_end"];
+
+/** Interactions in API order, keeping the first copy of each when pages overlap. */
+export function dedupeInteractions<T extends { interaction_id: number }>(rows: T[]): T[] {
+    const seen = new Set<number>();
+    return rows.filter((row) => (seen.has(row.interaction_id) ? false : (seen.add(row.interaction_id), true)));
 }
 
 /** Which of the filters behind "More filters" are set: players, area and time. */

@@ -31,8 +31,11 @@ bun run check:dupes  # Copied code; fails above 1% duplication (.jscpd.json)
 Run `bun run test` and `bun run check` before you commit. CI
 (`.github/workflows/checks.yml`) runs the same on every pull request. When a
 check fails, its message says what to move where. No lint or format scripts
-are configured. To typecheck manually: `bunx tsc --noEmit` (older errors
-remain, so compare against the base branch rather than expecting zero).
+are configured. To typecheck manually: `bunx tsc --noEmit` (run
+`bun run build` or `bun run dev` once first, to generate `routeTree.gen.ts`).
+Three known errors remain: the `/technical` link in `guidelines/addons.tsx`,
+the commented-out `QuestsSection` on the home page and the PostHog plugin
+typing in `vite.config.ts`. Don't add new ones.
 
 ## Project Structure
 

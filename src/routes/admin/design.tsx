@@ -195,9 +195,9 @@ function DataSection() {
 
             <Label>Tags</Label>
             <div className="flex flex-wrap gap-1.5 px-1">
-                <Tag tone="sky">Ongoing</Tag>
-                <Tag tone="green">Completed</Tag>
-                <Tag tone="violet">Available</Tag>
+                <Tag tone="project-ongoing">Ongoing</Tag>
+                <Tag tone="project-completed">Completed</Tag>
+                <Tag tone="project-available">Available</Tag>
                 <Tag tone="amber">Pending</Tag>
                 <Tag>Declined</Tag>
                 <span className="w-4" />
@@ -424,9 +424,9 @@ function InfoTabsSection() {
                             indicator: (
                                 <TabStacked
                                     parts={[
-                                        { value: 24, tone: "sky", label: "Ongoing" },
-                                        { value: 7, tone: "violet", label: "Available" },
-                                        { value: 61, tone: "green", label: "Completed" },
+                                        { value: 24, tone: "project-ongoing", label: "Ongoing" },
+                                        { value: 7, tone: "project-available", label: "Available" },
+                                        { value: 61, tone: "project-completed", label: "Completed" },
                                     ]}
                                 />
                             ),

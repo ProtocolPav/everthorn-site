@@ -104,6 +104,10 @@ code {
     --color-row-live: var(--row-live);
     /* Patron ring around a player's head: Minecraft's &c red. */
     --color-patron: var(--patron);
+    /* Project statuses, taken from the map's project pins so a status looks the same on the map. */
+    --color-project-ongoing: #F04F78;
+    --color-project-completed: #E6904E;
+    --color-project-available: #4D9BE6;
 }
 
 :root {

@@ -144,17 +144,17 @@ function AdminProjectsPage() {
                                 'Loading…'
                             ) : (
                                 <span className="inline-flex flex-wrap items-center gap-x-2">
-                                    <Dot className="bg-sky-500" /> {counts.ongoing} ongoing
-                                    <Dot className="bg-violet-400" /> {counts.abandoned} available
-                                    <Dot className="bg-green-500" /> {counts.completed} completed
+                                    <Dot className="bg-project-ongoing" /> {counts.ongoing} ongoing
+                                    <Dot className="bg-project-available" /> {counts.abandoned} available
+                                    <Dot className="bg-project-completed" /> {counts.completed} completed
                                 </span>
                             ),
                             indicator: (
                                 <TabStacked
                                     parts={[
-                                        { value: counts.ongoing, tone: 'sky', label: `${counts.ongoing} ongoing` },
-                                        { value: counts.abandoned, tone: 'violet', label: `${counts.abandoned} available` },
-                                        { value: counts.completed, tone: 'green', label: `${counts.completed} completed` },
+                                        { value: counts.ongoing, tone: 'project-ongoing', label: `${counts.ongoing} ongoing` },
+                                        { value: counts.abandoned, tone: 'project-available', label: `${counts.abandoned} available` },
+                                        { value: counts.completed, tone: 'project-completed', label: `${counts.completed} completed` },
                                     ]}
                                 />
                             ),

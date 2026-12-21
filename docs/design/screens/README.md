@@ -129,7 +129,10 @@ Built at `/admin/activity`, opening on Interactions (`?tab=highlights` and
 `?tab=server` open the others). Interactions works today: search with the `%`
 wildcard, action and dimension menus, More filters for players, an area
 between two corners and a time window, removable filter chips, rows grouped by
-day, live every 10 seconds with Pause, and more rows as you scroll. Highlights
+day, live every 10 seconds with Pause, and more rows as you scroll. The
+controls and column headings stay pinned while the list scrolls. Blocks and
+items show their minecraft-textures icon; mobs and script events a Phosphor
+icon. Highlights
 and Server and staff show a Coming soon banner linking to request 13; the
 concept boards above are what they become.
 

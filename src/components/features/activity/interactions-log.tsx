@@ -65,18 +65,30 @@ function InteractionsLog() {
 
     return (
         <div data-slot="interactions-log" className="@container flex flex-col gap-3 pt-1">
-            <InteractionToolbar filters={filters} onChange={change} moreOpen={moreOpen} onMoreOpenChange={setMoreOpen}>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                    <b className="text-sm text-foreground">{interactions.length}</b> {hasNextPage ? "loaded · newest first" : interactions.length === 1 ? "result" : "results"}
-                </span>
-                <LiveToggle paused={paused} onPausedChange={setPaused} />
-                <Button variant="ghost" size="icon" className="size-8" aria-label="Refresh" onClick={() => refetch()} disabled={isFetching}>
-                    <ArrowClockwiseIcon className={isFetching ? "animate-spin" : undefined} />
-                </Button>
-            </InteractionToolbar>
+            {/* Stays at the top while the list scrolls, so search, filters and Live are always in reach. */}
+            <div data-slot="interactions-controls" className="sticky top-0 z-30 -mx-2 -mt-1 flex flex-col gap-3 bg-card px-2 pt-1 pb-2">
+                <InteractionToolbar filters={filters} onChange={change} moreOpen={moreOpen} onMoreOpenChange={setMoreOpen}>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                        <b className="text-sm text-foreground">{interactions.length}</b>{" "}
+                        {hasNextPage ? "loaded · newest first" : interactions.length === 1 ? "result" : "results"}
+                    </span>
+                    <LiveToggle paused={paused} onPausedChange={setPaused} />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label="Refresh"
+                        onClick={() => refetch()}
+                        disabled={isFetching}
+                    >
+                        <ArrowClockwiseIcon className={isFetching ? "animate-spin" : undefined} />
+                    </Button>
+                </InteractionToolbar>
 
-            {moreOpen && <MoreFilters filters={filters} onChange={change} playerOf={playerOf} />}
-            <ActiveFilters filters={filters} onChange={change} playerOf={playerOf} />
+                {moreOpen && <MoreFilters filters={filters} onChange={change} playerOf={playerOf} />}
+                <ActiveFilters filters={filters} onChange={change} playerOf={playerOf} />
+                {interactions.length > 0 && !isError && <InteractionHeader />}
+            </div>
 
             {isError ? (
                 <EmptyState
@@ -108,11 +120,14 @@ function InteractionsLog() {
                         }
                     />
                 ) : (
-                    <EmptyState icon={<PulseIcon />} title="No interactions yet" description="Blocks, mobs, deaths and script events show up here as they happen." />
+                    <EmptyState
+                        icon={<PulseIcon />}
+                        title="No interactions yet"
+                        description="Blocks, mobs, deaths and script events show up here as they happen."
+                    />
                 )
             ) : (
                 <div className="flex flex-col gap-1.5">
-                    <InteractionHeader />
                     {days.map((day) => (
                         <section key={day.key} className="flex flex-col gap-1.5">
                             <h3 className="flex items-center gap-3 px-3 pt-2 font-sans text-xs font-bold tracking-wider text-muted-foreground uppercase">

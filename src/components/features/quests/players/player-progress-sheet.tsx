@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
-import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/shared/player-status.ts";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/config/player-status.ts";
 import {
     advanceProgress,
     getLastActivity,

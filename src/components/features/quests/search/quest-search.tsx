@@ -12,7 +12,7 @@ import {
     CommandList,
 } from "@/components/ui/command.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/shared/player-status.ts";
+import { PLAYER_STATUS_LABELS } from "@/components/features/quests/config/player-status.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQueries } from "@tanstack/react-query";
 import { getListQuestProgressV1GuildsMeQuestsProgressUserThornyIdGetQueryOptions } from "@/api/nexuscore/quests/quests.ts";
@@ -22,7 +22,7 @@ import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecy
 import { getUserDisplayName, useUserSearch } from "@/hooks/use-guild-users.ts";
 import { cn } from "@/lib/utils.ts";
 import { getRerunWindow } from "@/components/features/quests/lib/quest-board.ts";
-import { questTypeLabel } from "@/components/features/quests/shared/quest-type-tag.tsx";
+import { questTypeLabel } from "@/components/features/quests/quest-type-tag.tsx";
 import type { QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 interface QuestSearchContextValue {

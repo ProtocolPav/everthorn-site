@@ -6,7 +6,7 @@ import { formatPlaytime } from "@/lib/format.ts";
 import { Separator } from "@/components/ui/separator.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { TrendTag } from "@/components/admin/card.tsx";
-import type { PlaytimeTrend } from "@/components/features/charts/lib/playtime.ts";
+import type { PlaytimeTrend } from "@/components/features/playtime/lib/playtime.ts";
 
 interface TrendWithTooltipProps {
     trend: PlaytimeTrend;

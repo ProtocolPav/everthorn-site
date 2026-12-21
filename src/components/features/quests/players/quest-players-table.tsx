@@ -8,7 +8,7 @@ import { PlayerName } from "@/components/admin/player-row.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/shared/player-status.ts";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/config/player-status.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import { getLastActivity, getProgressSummary, sortedObjectives } from "@/components/features/quests/lib/quest-progress-edit.ts";

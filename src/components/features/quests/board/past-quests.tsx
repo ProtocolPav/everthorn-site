@@ -13,7 +13,7 @@ import {
 import { ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
 import { QuestTags } from "@/components/features/quests/board/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";

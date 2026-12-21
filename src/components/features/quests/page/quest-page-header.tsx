@@ -26,7 +26,7 @@ import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { QuestTypeTag } from "@/components/features/quests/shared/quest-type-tag.tsx";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useGetQuestV1GuildsMeQuestsQuestIdGet } from "@/api/nexuscore/quests/quests.ts";
 import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";

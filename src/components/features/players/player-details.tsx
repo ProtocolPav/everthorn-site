@@ -1,14 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatDistanceToNow } from "date-fns";
-import { toast } from "sonner";
 
 import type { UserOut } from "@/api/nexuscore/model";
-import {
-    getGetUserV1GuildsMeUsersThornyIdGetQueryKey,
-    usePartialUpdateUserV1GuildsMeUsersThornyIdPatch,
-} from "@/api/nexuscore/users/users.ts";
 import { cn } from "@/lib/utils.ts";
-import { Switch } from "@/components/ui/switch.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { Tag } from "@/components/admin/tag.tsx";
 
@@ -72,24 +65,8 @@ export function PlayerCharacterCard({ user, className }: { user: UserOut; classN
     );
 }
 
-/** Discord and Minecraft details, and whether they show on the live map. */
+/** Discord and Minecraft details. */
 export function PlayerAccountCard({ user, className }: { user: UserOut; className?: string }) {
-    const queryClient = useQueryClient();
-    const update = usePartialUpdateUserV1GuildsMeUsersThornyIdPatch();
-
-    function setShownOnMap(shown: boolean) {
-        update.mutate(
-            { thornyId: user.thorny_id, data: { hidden: !shown } },
-            {
-                onSuccess: () => {
-                    queryClient.invalidateQueries({ queryKey: getGetUserV1GuildsMeUsersThornyIdGetQueryKey(user.thorny_id) });
-                    toast.success(shown ? "They show on the live map again" : "Hidden from the live map");
-                },
-                onError: () => toast.error("Couldn't change that. Try again in a moment."),
-            },
-        );
-    }
-
     return (
         <AdminCard className={className}>
             <AdminCardHeader title="Account" description="Discord and Minecraft details" />
@@ -121,13 +98,6 @@ export function PlayerAccountCard({ user, className }: { user: UserOut; classNam
                     {user.location?.join(", ")}
                 </Detail>
             </DetailList>
-            <label className="flex items-center justify-between gap-3 rounded-xl bg-row p-3">
-                <span>
-                    <span className="block text-sm">Show on the live map</span>
-                    <span className="block text-xs text-muted-foreground">Players can hide themselves from the map</span>
-                </span>
-                <Switch checked={!user.hidden} onCheckedChange={setShownOnMap} disabled={update.isPending} />
-            </label>
         </AdminCard>
     );
 }

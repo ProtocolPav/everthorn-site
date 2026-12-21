@@ -5,6 +5,7 @@ import type { InteractionOut } from "@/api/nexuscore/model";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { ItemTextureIcon } from "@/components/common/mc/item-texture-icon.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { PlayerName, type AdminPlayer } from "@/components/admin/player-row.tsx";
@@ -23,6 +24,22 @@ const ACTION: Record<InteractionOut["type"], { label: string; icon: React.ReactN
     die: { label: "Die", icon: <SkullIcon />, tone: "red" },
     scriptevent: { label: "Script event", icon: <CodeIcon />, tone: "violet" },
 };
+
+/**
+ * The picture for what was acted on: the block or item from minecraft-textures,
+ * or a Phosphor icon for mobs and script events, which the package doesn't draw.
+ */
+function ReferenceIcon({ interaction }: { interaction: InteractionOut }) {
+    const box = "flex size-8 shrink-0 items-center justify-center rounded-md bg-background/60 [&_svg]:size-4";
+    if (interaction.type === "kill") return <span className={cn(box, "text-muted-foreground")}><SwordIcon /></span>;
+    if (interaction.type === "die") return <span className={cn(box, "text-red-400")}><SkullIcon /></span>;
+    if (interaction.type === "scriptevent") return <span className={cn(box, "text-violet-400")}><CodeIcon /></span>;
+    return (
+        <span className={box}>
+            <ItemTextureIcon item={interaction.reference} size={20} />
+        </span>
+    );
+}
 
 /** Player · Action · Block, mob or event · Held item · Where · Time. Shared by the header and the rows. */
 const INTERACTION_GRID =
@@ -81,13 +98,23 @@ function InteractionRow({ interaction, player, online, fresh }: InteractionRowPr
                 </Tag>
             </div>
 
-            <div className="min-w-0">
-                <p className="truncate text-sm leading-5">{formatNamespacedId(interaction.reference)}</p>
-                <p className="truncate font-mono text-xs leading-4 text-muted-foreground">{interaction.reference}</p>
+            <div className="flex min-w-0 items-center gap-2.5">
+                <ReferenceIcon interaction={interaction} />
+                <div className="min-w-0">
+                    <p className="truncate text-sm leading-5">{formatNamespacedId(interaction.reference)}</p>
+                    <p className="truncate font-mono text-xs leading-4 text-muted-foreground">{interaction.reference}</p>
+                </div>
             </div>
 
-            <p className="hidden truncate text-sm text-muted-foreground @4xl:block">
-                {interaction.mainhand ? formatNamespacedId(interaction.mainhand) : "—"}
+            <p className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground @4xl:flex">
+                {interaction.mainhand ? (
+                    <>
+                        <ItemTextureIcon item={interaction.mainhand} size={18} />
+                        <span className="truncate">{formatNamespacedId(interaction.mainhand)}</span>
+                    </>
+                ) : (
+                    "—"
+                )}
             </p>
 
             <div className="flex min-w-0 items-center gap-2">

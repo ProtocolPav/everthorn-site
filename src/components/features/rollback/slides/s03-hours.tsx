@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import { mcGround } from "@/lib/mc-assets.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { CountUp, Reveal, Stamp, useTimeline } from "../motion-kit.tsx";
 import { POP } from "../motion.ts";

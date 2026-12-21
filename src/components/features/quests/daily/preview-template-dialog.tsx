@@ -17,11 +17,11 @@ import {
 import { Separator } from "@/components/ui/separator.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ObjectiveSummary } from "@/components/features/quests/daily/objective-summary.tsx";
-import { getCustomizationHint } from "@/components/features/quests/fields/objective/quick-look.tsx";
-import { CUSTOMIZATIONS, type CustomizationId } from "@/config/quests/customization-options.ts";
+import { getCustomizationHint } from "@/components/features/quests/editor/fields/objective/quick-look.tsx";
+import { CUSTOMIZATIONS, type CustomizationId } from "@/components/features/quests/config/customization-options.ts";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { usePreviewDailyTemplateV1GuildsMeQuestsDailyTemplatesPreviewPost } from "@/api/nexuscore/daily-quests/daily-quests.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import type { DailyQuestIn, DailyTemplateIn, RewardIn } from "@/api/nexuscore/model";
 
 interface PreviewTemplateDialogProps {

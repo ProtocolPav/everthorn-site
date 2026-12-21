@@ -7,38 +7,42 @@ import {
     useGetQuestV1GuildsMeQuestsQuestIdGet,
     useListQuestsV1GuildsMeQuestsGet,
 } from '@/api/nexuscore/quests/quests'
-import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
-import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
-import { QuestBreadcrumb } from '@/components/features/quests/quest-breadcrumb'
+import { REGULAR_QUEST_LIST_PARAMS } from '@/components/features/quests/config/constants.ts'
+import { useQuestBoardStats } from '@/components/features/quests/hooks/use-quest-board-stats.ts'
+import { QuestBreadcrumb } from '@/components/features/quests/page/quest-breadcrumb'
 import { QuestPageActions, QuestPageHeader } from '@/components/features/quests/page/quest-page-header.tsx'
 import { QuestSummary } from '@/components/features/quests/page/quest-summary.tsx'
 import { QuestDetails } from '@/components/features/quests/page/quest-details.tsx'
-import { QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
+import { PLAYER_STATUS_FILTERS, QuestPlayersTable } from '@/components/features/quests/players/quest-players-table.tsx'
 import { PlayerProgressSheet } from '@/components/features/quests/players/player-progress-sheet.tsx'
 import { QuestResults } from '@/components/features/quests/page/quest-results.tsx'
 import { AddPlayerDialog } from '@/components/features/quests/players/add-player-dialog.tsx'
+import { UnloadedPlayersNote } from '@/components/features/quests/players/unloaded-players-note.tsx'
 import { useQuestEditor } from '@/components/features/quests/editor/quest-editor-dialog.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useQuestActions } from '@/hooks/use-quest-actions.ts'
-import { useQuestPlayers, type BatchResult } from '@/hooks/use-quest-players.ts'
-import { getQuestLifecycle } from '@/lib/quest-lifecycle'
-import { completeProgress, endProgress, getPlayerQuestState, resetProgress, type PlayerQuestState } from '@/lib/quest-progress-edit.ts'
+import { useQuestActions } from '@/components/features/quests/hooks/use-quest-actions.ts'
+import { useQuestPlayers, type BatchResult } from '@/components/features/quests/hooks/use-quest-players.ts'
+import { getQuestLifecycle } from '@/components/features/quests/lib/quest-lifecycle'
+import { completeProgress, endProgress, getPlayerQuestState, resetProgress, type PlayerQuestState } from '@/components/features/quests/lib/quest-progress-edit.ts'
 import { getApiErrorMessage } from '@/lib/nexuscore-errors.ts'
 import { formatShortDuration } from '@/lib/format.ts'
-import { objectiveShortLabel } from '@/lib/quest-progress-edit.ts'
+import { objectiveShortLabel } from '@/components/features/quests/lib/quest-progress-edit.ts'
 import { ComingSoonBanner } from '@/components/admin/coming-soon.tsx'
 import { InfoTabs, TabLine, TabSegments, TabStacked, type TabSegment } from '@/components/admin/info-tabs.tsx'
-import type { QuestFlagFix } from '@/lib/quest-board.ts'
+import type { QuestFlagFix } from '@/components/features/quests/lib/quest-board.ts'
 import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
-import type { QuestPlayer } from '@/hooks/use-quest-players.ts'
+import type { QuestPlayer } from '@/components/features/quests/hooks/use-quest-players.ts'
 
 const questSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
     tab: z.enum(['players', 'results', 'activity']).optional().catch(undefined),
     /** The player whose progress panel is open. */
     player: z.coerce.number().optional().catch(undefined),
+    /** The Players tab's status filter and search. */
+    status: z.enum(PLAYER_STATUS_FILTERS).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/quests/$id/')({
@@ -175,17 +179,20 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                 >
                     {tab === 'players' && (
                         <div className="flex flex-col gap-2">
-                            {playersQuery.isError && (
+                            {lifecycle !== 'scheduled' && playersQuery.isError && (
                                 <Alert variant="destructive" className="bg-destructive/5">
                                     <WarningCircleIcon />
-                                    <AlertTitle>Some players couldn't be loaded</AlertTitle>
+                                    <AlertTitle>Couldn't load the member list</AlertTitle>
                                     <AlertDescription>
-                                        The list may be missing people.
+                                        Without it, nobody on this quest can be shown.
                                         <Button size="sm" variant="outline" className="mt-2" onClick={playersQuery.refetch}>
                                             Try again
                                         </Button>
                                     </AlertDescription>
                                 </Alert>
+                            )}
+                            {lifecycle !== 'scheduled' && !playersQuery.isError && playersQuery.unloaded.length > 0 && (
+                                <UnloadedPlayersNote unloaded={playersQuery.unloaded} onRetry={playersQuery.refetch} />
                             )}
                             {playersQuery.isLoading && lifecycle !== 'scheduled' ? (
                                 <Skeleton className="h-96 w-full rounded-xl" />
@@ -196,8 +203,14 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                                     emptyMessage={
                                         lifecycle === 'scheduled'
                                             ? 'Players can accept this quest once it opens. They will show up here.'
-                                            : undefined
+                                            : playersQuery.unloaded.length > 0
+                                              ? 'Nobody we could check has accepted this quest yet.'
+                                              : undefined
                                     }
+                                    filter={search.status ?? 'all'}
+                                    query={search.q ?? ''}
+                                    onFilterChange={(status) => setSearch({ status: status === 'all' ? undefined : status })}
+                                    onQueryChange={(q) => setSearch({ q: q || undefined })}
                                     addPlayer={lifecycle === 'active' ? <AddPlayerDialog quest={quest} playerIds={players.map((p) => p.thorny_id)} /> : undefined}
                                     onOpenPlayer={(thornyId) => setSearch({ player: thornyId })}
                                     onMarkFinished={(ids) =>

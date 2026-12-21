@@ -12,16 +12,6 @@ export function projectStatusLabel(status: string): string {
     return PROJECT_STATUS_LABEL[status as StatusEnum] ?? status;
 }
 
-export const DIMENSIONS = [
-    { value: "minecraft:overworld", label: "Overworld" },
-    { value: "minecraft:nether", label: "Nether" },
-    { value: "minecraft:the_end", label: "The End" },
-] as const;
-
-export function dimensionLabel(dimension: string): string {
-    return DIMENSIONS.find((option) => option.value === dimension)?.label ?? dimension.replace(/^minecraft:/, "");
-}
-
 /** "1204, 64, -332", for reading and copying. */
 export function formatCoordinates(coordinates: number[]): string {
     return coordinates.map((value) => Math.round(value)).join(", ");

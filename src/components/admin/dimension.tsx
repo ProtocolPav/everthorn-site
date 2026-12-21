@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils.ts";
-import { dimensionLabel } from "@/lib/projects.ts";
+import { dimensionLabel } from "@/lib/dimensions.ts";
 
 /** The block the live map uses for each dimension's layer. */
 const DIMENSION_BLOCK: Record<string, string> = {

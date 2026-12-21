@@ -1,8 +1,8 @@
 import { ClockIcon, SealCheckIcon, TimerIcon, UsersIcon } from "@phosphor-icons/react";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { StatChip } from "@/components/admin/stat-chip.tsx";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { getPlayingCount } from "@/lib/quest-board.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import { getPlayingCount } from "@/components/features/quests/lib/quest-board.ts";
 import { formatShortDuration } from "@/lib/format.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 

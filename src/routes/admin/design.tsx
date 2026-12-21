@@ -22,8 +22,6 @@ import {
 
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { RangeTabs } from "@/components/admin/range-tabs.tsx";
@@ -32,7 +30,7 @@ import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { ComingSoonBanner, ComingSoonTag, ComingSoonTooltip } from "@/components/admin/coming-soon.tsx";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { DimensionName } from "@/components/admin/dimension.tsx";
-import { NugIcon } from "@/components/common/mc/nug-icon.tsx";
+import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle, SessionDivider } from "@/components/admin/feed-row.tsx";
 import {
@@ -43,6 +41,7 @@ import {
     TabSpark,
     TabStacked,
 } from "@/components/admin/info-tabs.tsx";
+import { AddFilterButton, ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterPill, FilterSearch, FilterThisButton, SortPill } from "@/components/admin/filter-bar.tsx";
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerHead, type PlayerHeadSize } from "@/components/admin/player-head.tsx";
 import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/player-row.tsx";
@@ -89,6 +88,7 @@ function DesignPage() {
             <PlayersSection />
             <DataSection />
             <ControlsSection />
+            <FilterBarSection />
             <InfoTabsSection />
             <StatesSection />
             <LiveSection />
@@ -293,13 +293,11 @@ function DataSection() {
 }
 
 function ControlsSection() {
-    const [filter, setFilter] = useState("all");
-    const [role, setRole] = useState("all");
-    const [sort, setSort] = useState("newest");
+    const [filter, setFilter] = useState("month");
 
     return (
         <AdminCard>
-            <AdminCardHeader title="Controls" description="Buttons, pill tabs for filters and ranges, and problems with their fix." />
+            <AdminCardHeader title="Controls" description="Buttons, pill tabs for switching a view or range, and problems with their fix." />
             <div className="grid gap-4 px-1 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
                     <Label>Buttons</Label>
@@ -309,42 +307,13 @@ function ControlsSection() {
                         <Button size="sm" variant="ghost">Cancel</Button>
                         <Button size="sm" variant="destructive">Force kill</Button>
                     </div>
-                    <Label>Search and filters</Label>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <InputGroup className="h-8 max-w-72">
-                            <InputGroupAddon>
-                                <MagnifyingGlassIcon />
-                            </InputGroupAddon>
-                            <InputGroupInput type="search" placeholder="Search players…" aria-label="Search players" />
-                        </InputGroup>
-                        <FilterMenu
-                            label="Role"
-                            value={role}
-                            onChange={setRole}
-                            options={[
-                                { value: "all", label: "All" },
-                                { value: "cm", label: "Community Manager" },
-                                { value: "member", label: "Member" },
-                            ]}
-                        />
-                        <FilterMenu
-                            label="Sort"
-                            value={sort}
-                            onChange={setSort}
-                            options={[
-                                { value: "newest", label: "Newest" },
-                                { value: "level", label: "Level" },
-                            ]}
-                        />
-                    </div>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label>Pill tabs (shadcn Tabs) with counts</Label>
+                    <Label>Pill tabs (shadcn Tabs): switches, never filters</Label>
                     <Tabs value={filter} onValueChange={setFilter}>
-                        <TabsList aria-label="Players">
-                            <TabsTrigger value="all">All <span className="text-muted-foreground tabular-nums">412</span></TabsTrigger>
-                            <TabsTrigger value="online">Online <span className="text-muted-foreground tabular-nums">4</span></TabsTrigger>
-                            <TabsTrigger value="patrons">Patrons <span className="text-muted-foreground tabular-nums">37</span></TabsTrigger>
+                        <TabsList aria-label="Range">
+                            <TabsTrigger value="week">Week</TabsTrigger>
+                            <TabsTrigger value="month">Month</TabsTrigger>
                         </TabsList>
                     </Tabs>
                     <Label>Problems and fixes</Label>
@@ -391,7 +360,7 @@ function InfoTabsSection() {
         <AdminCard>
             <AdminCardHeader
                 title="Info tabs"
-                description="Tabs that say what is inside, for the 2–4 stages of a page. Pill tabs stay for filters inside a tab."
+                description="Tabs that say what is inside, for the 2–4 stages of a page. Filters inside a tab go on the filter bar."
             />
             <Label>Quest board · fill</Label>
             <div className="rounded-xl bg-background p-2">
@@ -571,6 +540,101 @@ function LiveSection() {
                 <div className="flex flex-col gap-1">
                     <SessionDivider kind="joined">Joined · 13:02 · Overworld</SessionDivider>
                     <SessionDivider kind="left">Left · 11:48 · played 2h 10m</SessionDivider>
+                </div>
+            </div>
+        </AdminCard>
+    );
+}
+
+/** The filter bar: search, pills, + Filter and Clear all, as on the Activity log. */
+function FilterBarSection() {
+    const [search, setSearch] = useState("");
+    const [roles, setRoles] = useState<string[]>(["cm"]);
+    const [status, setStatus] = useState<string[]>([]);
+    const [sort, setSort] = useState("active");
+    const [since, setSince] = useState("");
+    const [showSince, setShowSince] = useState(false);
+    const filtered = search !== "" || roles.length > 0 || status.length > 0 || since !== "";
+
+    return (
+        <AdminCard>
+            <AdminCardHeader
+                title="Filter bar"
+                description="Search on the left, then one pill per filter; the pill is the control and shows what's set. / focuses search, F adds a filter."
+            />
+            <div className="flex flex-col gap-3 px-1">
+                <FilterBar
+                    end={
+                        <>
+                            {filtered && (
+                                <ClearFiltersButton
+                                    onClear={() => {
+                                        setSearch("");
+                                        setRoles([]);
+                                        setStatus([]);
+                                        setSince("");
+                                        setShowSince(false);
+                                    }}
+                                />
+                            )}
+                            <FilterCount total={32} />
+                            <SortPill
+                                options={[
+                                    { value: "active", label: "Last active" },
+                                    { value: "level", label: "Level" },
+                                ]}
+                                value={sort}
+                                onChange={setSort}
+                            />
+                        </>
+                    }
+                >
+                    <FilterSearch value={search} onChange={setSearch} placeholder="Search players…" />
+                    <FilterOptionsPill
+                        label="Role"
+                        icon={<UsersIcon />}
+                        options={[
+                            { value: "owner", label: "Owner" },
+                            { value: "cm", label: "Community Manager" },
+                            { value: "member", label: "Member" },
+                        ]}
+                        selected={roles}
+                        onSelectedChange={setRoles}
+                    />
+                    <FilterOptionsPill
+                        label="Status"
+                        icon={<CheckIcon />}
+                        single
+                        options={[
+                            { value: "online", label: "Online", hint: 8 },
+                            { value: "left", label: "Left", hint: 140 },
+                        ]}
+                        selected={status}
+                        onSelectedChange={setStatus}
+                    />
+                    {(showSince || since) && (
+                        <FilterPill label="Joined" icon={<ClockIcon />} value={since} onClear={() => setSince("")} contentClassName="w-48 p-1">
+                            {["This week", "This month", "This year"].map((option) => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60"
+                                    onClick={() => setSince(option)}
+                                >
+                                    {option}
+                                </button>
+                            ))}
+                        </FilterPill>
+                    )}
+                    <AddFilterButton
+                        filters={showSince || since ? [] : [{ key: "joined", label: "Joined", icon: <ClockIcon />, description: "A custom editor in a pill" }]}
+                        onAdd={() => setShowSince(true)}
+                    />
+                </FilterBar>
+                <div className="group/row flex items-center gap-2 rounded-xl bg-row px-3 py-2 text-sm">
+                    <PlayerName player={kaelith} size={24} />
+                    <FilterThisButton label="Only Kaelith" onClick={() => setSearch("Kaelith")} />
+                    <span className="ml-auto text-xs text-muted-foreground">Hover a row: the funnel filters by that value.</span>
                 </div>
             </div>
         </AdminCard>

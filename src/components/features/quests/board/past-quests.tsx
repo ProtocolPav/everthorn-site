@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { formatDate, startOfTomorrow } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import { ArrowClockwiseIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, MagnifyingGlassIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CalendarBlankIcon, ChartBarIcon, ClockCounterClockwiseIcon, DotsThreeIcon, PencilSimpleIcon, TagIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import {
     DropdownMenu,
@@ -10,23 +10,21 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
-import { FilterMenu } from "@/components/common/filter-menu.tsx";
-import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
-import { Kbd } from "@/components/ui/kbd.tsx";
+import { ClearFiltersButton, FilterBar, FilterCount, FilterOptionsPill, FilterSearch, SortPill } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
 import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
-import { QuestTags } from "@/components/features/quests/quest-tags.tsx";
+import { QuestTags } from "@/components/features/quests/board/quest-tags.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import {
     getGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGetQueryOptions,
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
-import { useQuestActions } from "@/hooks/use-quest-actions.ts";
-import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
-import { getRerunWindow, getYearStripBar, pluralDays } from "@/lib/quest-board.ts";
+import { useQuestActions } from "@/components/features/quests/hooks/use-quest-actions.ts";
+import { QUEST_EXTENSION_DAYS } from "@/components/features/quests/config/constants.ts";
+import { getRerunWindow, getYearStripBar, pluralDays } from "@/components/features/quests/lib/quest-board.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut } from "@/api/nexuscore/model";
 
@@ -37,6 +35,8 @@ export interface PastQuestsState {
     year: string;
     type: string;
     sort: PastQuestSort;
+    /** Words in the title or description. */
+    q: string;
 }
 
 interface PastQuestsProps {
@@ -50,10 +50,9 @@ const PAGE_SIZE = 20;
 /** Same columns as Now and next, so the two tables line up. */
 /** Four columns when the card is wide; when it's narrow, the quest and its actions with the numbers as a line under the title. */
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(10rem,1.2fr)_4.5rem] @4xl:gap-4";
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_10rem_4.5rem] @4xl:gap-4";
 
 const TYPE_OPTIONS: { value: string; label: string }[] = [
-    { value: "all", label: "All types" },
     { value: "story", label: "Story" },
     { value: "minor", label: "Minor" },
     { value: "weekly", label: "Weekly" },
@@ -200,13 +199,12 @@ function PastQuestRow({ quest }: { quest: QuestOut }) {
 
 /** Every quest that has ended, by year and month, ready to open or rerun. */
 function PastQuests({ quests, state, onChange }: PastQuestsProps) {
-    const { openSearch } = useQuestSearch();
     const [limit, setLimit] = useState(PAGE_SIZE);
 
     // New filters start the list from the top again.
     useEffect(() => {
         setLimit(PAGE_SIZE);
-    }, [state.year, state.type, state.sort]);
+    }, [state.year, state.type, state.sort, state.q]);
 
     const yearCounts = useMemo(() => {
         const counts = new Map<string, number>();
@@ -217,14 +215,17 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
         return [...counts.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
     }, [quests]);
 
+    const term = state.q.trim().toLowerCase();
     const matching = useMemo(
         () =>
             quests.filter((quest) => {
                 if (state.year !== "all" && String(new Date(quest.start_time).getFullYear()) !== state.year) return false;
-                return state.type === "all" || quest.quest_type === state.type;
+                if (state.type !== "all" && quest.quest_type !== state.type) return false;
+                return !term || `${quest.title} ${quest.description}`.toLowerCase().includes(term);
             }),
-        [quests, state.year, state.type],
+        [quests, state.year, state.type, term],
     );
+    const narrowed = state.year !== "all" || state.type !== "all" || Boolean(term);
 
     // Ranking by results needs every matching quest's numbers, not just the rows on screen.
     // TODO(backend): include accepts and finish rate in the quest list response.
@@ -268,28 +269,42 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
 
     return (
         <div data-slot="past-quests" className="@container flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
-                <p className="mr-auto text-xs text-muted-foreground">
-                    {filtered.length.toLocaleString()} ended{state.year === "all" ? "" : ` in ${state.year}`}
-                    {state.sort === "newest" ? ", newest first" : ""}
-                </p>
-                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={openSearch}>
-                    <MagnifyingGlassIcon />
-                    Search all quests
-                    <Kbd className="@max-4xl:hidden">⌘K</Kbd>
-                </Button>
-                <FilterMenu
-                    label="Year"
-                    value={state.year}
-                    onChange={(year) => onChange({ year })}
-                    options={[
-                        { value: "all", label: "All years", hint: quests.length },
-                        ...yearCounts.map(([year, count]) => ({ value: year, label: year, hint: count })),
-                    ]}
+            <FilterBar
+                className="px-1 pt-1"
+                end={
+                    <>
+                        {narrowed && <ClearFiltersButton onClear={() => onChange({ year: "all", type: "all", q: "" })} />}
+                        <FilterCount total={filtered.length} noun="ended" />
+                        <SortPill options={SORT_OPTIONS} value={state.sort} onChange={(sort) => onChange({ sort })} />
+                    </>
+                }
+            >
+                <FilterSearch
+                    value={state.q}
+                    onChange={(q) => onChange({ q })}
+                    placeholder="Search past quests…"
+                    onBackspaceEmpty={() => {
+                        if (state.type !== "all") onChange({ type: "all" });
+                        else if (state.year !== "all") onChange({ year: "all" });
+                    }}
                 />
-                <FilterMenu label="Type" value={state.type} onChange={(type) => onChange({ type })} options={TYPE_OPTIONS} />
-                <FilterMenu label="Sort" value={state.sort} onChange={(sort) => onChange({ sort })} options={SORT_OPTIONS} />
-            </div>
+                <FilterOptionsPill
+                    label="Year"
+                    icon={<CalendarBlankIcon />}
+                    single
+                    options={yearCounts.map(([year, count]) => ({ value: year, label: year, hint: count }))}
+                    selected={state.year === "all" ? [] : [state.year]}
+                    onSelectedChange={(next) => onChange({ year: next[0] ?? "all" })}
+                />
+                <FilterOptionsPill
+                    label="Type"
+                    icon={<TagIcon />}
+                    single
+                    options={TYPE_OPTIONS}
+                    selected={state.type === "all" ? [] : [state.type]}
+                    onSelectedChange={(next) => onChange({ type: next[0] ?? "all" })}
+                />
+            </FilterBar>
 
             <div className="overflow-x-auto">
                 <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
@@ -319,7 +334,14 @@ function PastQuests({ quests, state, onChange }: PastQuestsProps) {
                         <EmptyState
                             icon={<ClockCounterClockwiseIcon />}
                             title="No past quests match"
-                            description="Try another year or type, or search every quest with ⌘K."
+                            description="Try another word, year or type."
+                            action={
+                                narrowed ? (
+                                    <Button variant="outline" size="sm" onClick={() => onChange({ year: "all", type: "all", q: "" })}>
+                                        Clear filters
+                                    </Button>
+                                ) : undefined
+                            }
                         />
                     )}
 

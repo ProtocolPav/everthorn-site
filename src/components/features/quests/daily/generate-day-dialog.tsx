@@ -22,8 +22,8 @@ import {
     useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet,
 } from "@/api/nexuscore/daily-quests/daily-quests.ts";
 import { invalidateListQuestsV1GuildsMeQuestsGet } from "@/api/nexuscore/quests/quests.ts";
-import { formatQuestDate, toUtcDateString } from "@/lib/daily-quests.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { formatQuestDate, toUtcDateString } from "@/components/features/quests/daily/lib/daily-quests.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 
 /** A calendar day (local midnight, as the picker uses) as a daily's "YYYY-MM-DD". */
 function toQuestDate(day: Date): string {

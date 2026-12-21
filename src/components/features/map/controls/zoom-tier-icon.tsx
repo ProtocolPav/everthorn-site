@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ZoomTierId } from "@/components/features/map/core/edge-zoom.ts";
+import type { ZoomTierId } from "@/components/features/map/lib/edge-zoom.ts";
 
 interface TierImage {
     src: string;

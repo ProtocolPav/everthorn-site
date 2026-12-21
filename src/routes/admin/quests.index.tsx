@@ -11,13 +11,13 @@ import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
 import { LongRunningQuests } from '@/components/features/quests/board/long-running-quests.tsx'
-import { useAllQuests } from '@/hooks/use-all-quests.ts'
-import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
-import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
+import { useAllQuests } from '@/components/features/quests/hooks/use-all-quests.ts'
+import { REGULAR_QUEST_LIST_PARAMS } from '@/components/features/quests/config/constants.ts'
+import { useQuestBoardStats } from '@/components/features/quests/hooks/use-quest-board-stats.ts'
 import { InfoTabs, TabLine, TabSegments, type TabSegment } from '@/components/admin/info-tabs.tsx'
-import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
+import { getQuestLifecycle } from '@/components/features/quests/lib/quest-lifecycle.ts'
 import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
-import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getQuestFlags, getRotationQuests, getTimelineWindow, isLongRunning } from '@/lib/quest-board.ts'
+import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getQuestFlags, getRotationQuests, getTimelineWindow, isLongRunning } from '@/components/features/quests/lib/quest-board.ts'
 
 const boardSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
@@ -25,6 +25,7 @@ const boardSearchSchema = z.object({
     year: z.string().optional().catch(undefined),
     type: z.string().optional().catch(undefined),
     sort: z.enum(['newest', 'rate', 'accepts']).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
 })
 
 type BoardSearch = z.infer<typeof boardSearchSchema>
@@ -86,6 +87,7 @@ function QuestBoardPage() {
         year: search.year ?? (past.length > 0 ? String(Math.max(...past.map((quest) => new Date(quest.start_time).getFullYear()))) : 'all'),
         type: search.type ?? 'all',
         sort: search.sort ?? 'newest',
+        q: search.q ?? '',
     }
 
     if (isError) {
@@ -184,6 +186,7 @@ function QuestBoardPage() {
                                 // Keep the URL short: defaults are left out.
                                 ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
                                 ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
+                                ...(updates.q !== undefined && { q: updates.q || undefined }),
                             })
                         }
                     />

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import { McBanner } from "@/components/common/mc/index.ts";
-import { dyeHex, mcExtra } from "@/lib/mc-assets.ts";
+import { McBanner } from "@/components/features/rollback/mc/index.ts";
+import { dyeHex, mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { PopIn, Reveal, Stamp, seeded, useTimeline } from "../motion-kit.tsx";
 import { BASE, POP, THUD, blocky } from "../motion.ts";

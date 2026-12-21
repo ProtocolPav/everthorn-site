@@ -37,17 +37,20 @@ There is no lint or typecheck script; typecheck with `bunx tsc --noEmit`.
 
 ## Minecraft assets
 
-Textures and sounds from the game (used by Rollback) come from Mojang's
-[Bedrock resource pack](https://github.com/Mojang/bedrock-samples) at the tag
-pinned in `scripts/mc-assets/manifest.ts`. To update them after a game release,
+Textures and sounds from the game come from Mojang's
+[Bedrock resource pack](https://github.com/Mojang/bedrock-samples). Only
+Rollback uses them, and everything about them lives in
+`src/components/features/rollback/`. The tag is pinned in
+`scripts/manifest.ts` there. To update them after a game release,
 bump `PACK_VERSION` there and run:
 
 ```bash
 bun run sync:mc
 ```
 
-This needs `git` and `ffmpeg`. It rewrites `public/mc/`,
-`src/generated/mc-assets.json` and `src/generated/mc-ui.css`; commit all three.
-Look things up with the helpers in `src/lib/mc-assets.ts`, and use the
+This needs `git` and `ffmpeg`. It rewrites `public/mc/` and Rollback's
+`generated/mc-assets.json` and `generated/mc-ui.css`; commit all three.
+`public/mc/` stays in `public/` only because the files are served by URL.
+Look things up with the helpers in Rollback's `lib/mc-assets.ts`, and use the
 `mc-ui-*` classes for nine-slice UI frames. Only files listed in the manifest
 are copied, so add new ones there.

@@ -11,10 +11,10 @@ import type { Extent } from "ol/extent";
 import type { FeatureLike } from "ol/Feature";
 import { motion, useReducedMotion } from "motion/react";
 
-import { WorldTileLayer } from "@/components/features/map/tile-layer.tsx";
+import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
-import { fromLegacyZoom, minecraftViewProjection } from "@/lib/map-projections.ts";
-import type { TerritoryOut } from "@/types/rollback";
+import { fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
+import type { TerritoryOut } from "@/components/features/rollback/types";
 
 import { POP } from "./motion.ts";
 

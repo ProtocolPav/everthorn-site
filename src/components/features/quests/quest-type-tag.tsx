@@ -9,7 +9,7 @@ const QUEST_TYPE_LABEL: Record<string, string> = {
     daily: "Daily",
 };
 
-export function questTypeLabel(type: string): string {
+function questTypeLabel(type: string): string {
     return QUEST_TYPE_LABEL[type] ?? type;
 }
 

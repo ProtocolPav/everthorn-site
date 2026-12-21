@@ -169,9 +169,11 @@ restyled with classes, so behaviour and accessibility come from shadcn.
   right. Used for quests, events, projects, sessions and feed items.
 - **Tag:** the tint recipe at 20px high.
 - **Pill tabs:** shadcn `Tabs` (`TabsList` and `TabsTrigger`) as they are:
-  a grey track with the selected pill raised; optional counts. For filters
-  and ranges inside a card.
+  a grey track with the selected pill raised. For switching how something is
+  shown: a chart's range (Week / Month), grid or list. Never for filtering a
+  list; statuses are a Status pill on the filter bar.
 - **Info tabs:** see below.
+- **Filter bar:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
 - **Live feed row, session divider, Live tag.**
 - **Map parts:** pin markers, project and player markers, clusters, glass
@@ -181,16 +183,18 @@ restyled with classes, so behaviour and accessibility come from shadcn.
 
 ## Patterns
 
-### Info tabs vs pill tabs
+### Info tabs, filters and pill tabs
 
 - **Info tabs** split a page into 2–4 **stages of work**: what is waiting on
   you, the main list, the archive. Each tab has an icon, a label, a count, a
   one-line summary and an indicator (line, segments, bar, stacked bar or
   spark). The tabs sit on the page; the selected tab is the card's grey and
   joins the top of the card it opens.
-- **Pill tabs** narrow things down inside one tab: statuses, types, ranges.
+- **The filter bar** narrows things down inside one tab: statuses, types,
+  owners. A status is a Status pill with a count next to each option.
+- **Pill tabs** only switch a view or a range; they never filter.
 - Never make a status a tab. Projects is *Applications · Projects · Declined*,
-  with Ongoing, Available and Completed as pill filters inside Projects.
+  with Ongoing, Available and Completed in the Status pill inside Projects.
 - If info tabs show a count, don't repeat it in stat chips above them.
 
 ### Lists and tables
@@ -254,6 +258,7 @@ button. New rows arrive lighter with a small green dot. Times are relative
 - Dates as `Dec 14`, ranges as `Dec 14 – Dec 29`; add the year only when it
   isn't this year. Daily quest times are UTC and say so.
 - Currency is **nugs**. Show amounts with the nug icon (`NugIcon`) before the number, never a coin icon.
+- Blocks and items use `ItemTextureIcon`, which draws from the `minecraft-textures` package only. Mobs, places and script events have no package pictures, so they use Phosphor icons. Don't use the synced textures in `public/mc` or anything in `features/rollback/` (`McItemIcon`, `McMobFace`): those belong to Rollback only.
 - Sentence case everywhere ("New pin", not "New Pin"). Buttons say what
   they do ("Extend 7 days", "Add rewards").
 
@@ -282,3 +287,39 @@ Don't:
 - Mark patrons with a tag, a coloured name or a tinted row.
 - Make statuses into tabs, or repeat tab counts in stat chips.
 - Colour map pins by type.
+
+## Filter bar
+
+How every admin list is searched and filtered
+(`src/components/admin/filter-bar.tsx`): the Activity log, Players, Projects,
+past quests, a quest's players, and daily Past and Templates.
+
+- **Layout:** search on the left, then one pill per filter, then **+ Filter**.
+  On the right: Clear all (only when something is set), the result count,
+  sort, Live and Refresh. It stays pinned above a long list.
+- **Search:** `FilterSearch`. `/` focuses it, Esc clears it, a spinner
+  replaces the magnifier while results load, and Backspace in an empty box
+  removes the last filter.
+- **Pills:** the pill is the control and the record of what's set, so there
+  is no separate row of chips. Unset, it shows the field in grey with a dashed
+  edge ("Dimension ▾"). Set, it fills and reads like a phrase ("Action · Mine,
+  Place"), past two values a count, with × to remove it.
+  - `FilterOptionsPill` for lists: several values by default, `single` for
+    one, a search box past 7 options, an icon and a count (`hint`) per
+    option. Statuses are a single-choice Status pill with counts.
+  - `SortPill` in the bar's `end`: always set, never filled, no ×.
+  - `FilterCount` in the bar's `end` for "N results".
+  - `FilterPill` with its own editor for anything else: players (the player
+    picker), an area (two corners, applied together), time (quick windows
+    first, then a custom range).
+- **Which pills show:** the 2–3 filters used most are always on the bar. The
+  rest wait behind + Filter (or `F`) and stay on the bar once set; an added
+  pill closed without a value goes back.
+- **From the data:** `FilterThisButton` puts a funnel beside a value in a
+  row, shown on hover, to filter by that value.
+- **URL:** filters live in the page's search params, short and without
+  empties, so refresh, Back and shared links keep them.
+- **No results:** say so and list the set filters as buttons that remove one
+  each.
+- **Not yet:** "is not" operators (NexusCore can't exclude) and typed syntax
+  like `action:place`; the pill is built so both can be added.

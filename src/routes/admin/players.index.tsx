@@ -1,14 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PulseIcon, StarIcon, UserPlusIcon, UsersIcon } from '@phosphor-icons/react'
 import { formatDate, startOfMonth, subMonths } from 'date-fns'
 
 import { useGetGuildPlaytimeV1GuildsMePlaytimeGet } from '@/api/nexuscore/guilds/guilds.ts'
 import { useOnlinePlayers, usePlayerCount } from '@/hooks/use-players.ts'
 import { StatChip } from '@/components/admin/stat-chip.tsx'
-import { PlayerDirectory } from '@/components/features/players/player-directory.tsx'
+import { PlayerDirectory, playerDirectorySearchSchema, type PlayerDirectorySearch } from '@/components/features/players/player-directory.tsx'
 import { BirthdaysCard, NewMembersCard, TopPlaytimeCard } from '@/components/features/players/player-side-cards.tsx'
 
 export const Route = createFileRoute('/admin/players/')({
+    validateSearch: (search) => playerDirectorySearchSchema.parse(search),
     staticData: {
         pageTitle: 'Players',
     },
@@ -16,11 +17,16 @@ export const Route = createFileRoute('/admin/players/')({
 })
 
 function PlayersPage() {
+    const search = Route.useSearch()
+    const navigate = useNavigate({ from: Route.fullPath })
+    const setSearch = (updates: Partial<PlayerDirectorySearch>) =>
+        navigate({ search: (prev) => ({ ...prev, ...updates }), replace: true, resetScroll: false })
+
     return (
         <div className="flex flex-col gap-2 p-6">
             <PlayerStats />
             <div className="grid gap-2 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                <PlayerDirectory />
+                <PlayerDirectory search={search} onSearchChange={setSearch} />
                 <div className="flex min-w-0 flex-col gap-2">
                     <TopPlaytimeCard />
                     <BirthdaysCard />

@@ -3,9 +3,9 @@ import { useOL } from "rlayers";
 
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics.ts";
-import { MAP_ZOOM } from "@/lib/map-projections.ts";
+import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer.ts";
-import { type ZoomTierId, dragZoom, zoomTier } from "@/components/features/map/core/edge-zoom.ts";
+import { type ZoomTierId, dragZoom, zoomTier } from "@/components/features/map/lib/edge-zoom.ts";
 import { ZoomTierIcon, preloadZoomTierImages } from "./zoom-tier-icon";
 
 type Side = "left" | "right";

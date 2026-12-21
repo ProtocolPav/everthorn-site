@@ -25,9 +25,9 @@ import {
     invalidateListQuestsV1GuildsMeQuestsGet,
     useGetQuestStatisticsV1GuildsMeQuestsQuestIdStatisticsGet,
 } from "@/api/nexuscore/quests/quests.ts";
-import { formatQuestDate, isDailyEdited } from "@/lib/daily-quests.ts";
-import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { formatQuestDate, isDailyEdited } from "@/components/features/quests/daily/lib/daily-quests.ts";
+import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import type { DailyQuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
 interface RerollDailyDialogProps {

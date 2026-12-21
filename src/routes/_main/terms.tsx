@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { FileTextIcon } from '@phosphor-icons/react'
-import { PageHeader } from '@/components/features/page-header.tsx'
+import { PageHeader } from '@/components/layout/page-header.tsx'
 import { Separator } from '@/components/ui/separator'
 
 export const Route = createFileRoute('/_main/terms')({

@@ -10,7 +10,6 @@ import {
     GavelIcon,
     NotebookIcon
 } from "@phosphor-icons/react";
-import * as React from "react";
 
 export default function WarningGuidelines() {
     return (

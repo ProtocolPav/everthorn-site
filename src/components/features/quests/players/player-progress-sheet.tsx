@@ -6,7 +6,8 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { PlayerHead } from "@/components/admin/player-head.tsx";
-import { PLAYER_STATUS_LABELS } from "@/components/features/quests/player-status.ts";
+import { Tag } from "@/components/admin/tag.tsx";
+import { PLAYER_STATUS_LABELS, PLAYER_STATUS_TONE } from "@/components/features/quests/config/player-status.ts";
 import {
     advanceProgress,
     getLastActivity,
@@ -20,12 +21,12 @@ import {
     sortedObjectives,
     targetLabel,
     type PlayerQuestState,
-} from "@/lib/quest-progress-edit.ts";
-import { formatDuration } from "@/lib/format.ts";
-import { OBJECTIVE_TYPES } from "@/config/quests/form-options.ts";
+} from "@/components/features/quests/lib/quest-progress-edit.ts";
+import { formatDuration, formatShortDuration } from "@/lib/format.ts";
+import { OBJECTIVE_TYPES } from "@/components/features/quests/config/form-options.ts";
 import { cn } from "@/lib/utils.ts";
-import { isProgressFinished } from "@/lib/quest-lifecycle.ts";
-import type { QuestPlayer } from "@/hooks/use-quest-players.ts";
+import { isProgressFinished } from "@/components/features/quests/lib/quest-lifecycle.ts";
+import type { QuestPlayer } from "@/components/features/quests/hooks/use-quest-players.ts";
 import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 interface PlayerProgressSheetProps {
@@ -61,6 +62,46 @@ function objectiveMeta(objective: ObjectiveOut): string {
 function targetsMet(objective: ObjectiveOut, progress: ObjectiveProgressOut): boolean {
     const met = objective.targets.map((target, index) => (progress.target_progress[index]?.count ?? 0) >= target.count);
     return objective.logic === "or" ? met.some(Boolean) : met.every(Boolean);
+}
+
+/** How an attempt went, in a few words: when it was accepted and how it ended. */
+function attemptText(attempt: QuestProgressOut): string {
+    const accepted = `Accepted ${formatDate(new Date(attempt.accept_time), "MMM d, yyyy")}`;
+    if (attempt.status === "completed" && attempt.start_time && attempt.end_time) {
+        const seconds = (new Date(attempt.end_time).getTime() - new Date(attempt.start_time).getTime()) / 1000;
+        return `${accepted} · finished in ${formatShortDuration(seconds)}`;
+    }
+    if ((attempt.status === "failed" || attempt.status === "abandoned") && attempt.end_time) {
+        return `${accepted} · ${attempt.status === "failed" ? "failed" : "dropped"} ${formatDate(new Date(attempt.end_time), "MMM d")}`;
+    }
+    return accepted;
+}
+
+/** Every go a player has had at the quest, newest first. Edits change the newest. */
+function AttemptList({ attempts }: { attempts: QuestProgressOut[] }) {
+    return (
+        <div data-slot="attempt-list" className="flex flex-col gap-2">
+            <span className="font-bold">
+                Attempts <span className="font-normal text-muted-foreground">{attempts.length}</span>
+            </span>
+            <ol className="flex flex-col gap-1">
+                {attempts.map((attempt, index) => (
+                    <li
+                        key={attempt.progress_id}
+                        className={cn(
+                            "flex items-center gap-3 rounded-xl px-3 py-2",
+                            index === 0 ? "bg-row-live" : "bg-row text-muted-foreground",
+                        )}
+                    >
+                        <span className="w-16 shrink-0 text-xs font-bold tabular-nums">Try {attempts.length - index}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs">{attemptText(attempt)}</span>
+                        <Tag tone={PLAYER_STATUS_TONE[getPlayerQuestState(attempt)]}>{PLAYER_STATUS_LABELS[getPlayerQuestState(attempt)]}</Tag>
+                    </li>
+                ))}
+            </ol>
+            <p className="text-xs text-muted-foreground">Changes below apply to the newest attempt.</p>
+        </div>
+    );
 }
 
 function CountButton({ label, ...props }: React.ComponentProps<typeof Button> & { label: string }) {
@@ -164,6 +205,7 @@ function PlayerProgressSheet({ quest, players, thornyId, onSelect, onSave, onRem
                                 disabled={locked || saving}
                                 className="m-0 flex min-w-0 flex-1 flex-col gap-[18px] overflow-y-auto border-0 px-5 py-[18px]"
                             >
+                                {player.attempts.length > 1 && <AttemptList attempts={player.attempts} />}
                                 {locked && (
                                     <p className="rounded-xl bg-row px-3 py-2.5 text-[13px] text-muted-foreground">
                                         {player.username} has finished this quest, so their progress can't be changed.

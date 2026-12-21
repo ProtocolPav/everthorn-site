@@ -2,7 +2,7 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StepType } from "@/types/application-step";
+import { StepType } from "@/components/features/application-form/types";
 import { FormApi } from "@tanstack/react-form";
 import { useStore } from "@tanstack/react-form";
 import { Check } from "lucide-react";

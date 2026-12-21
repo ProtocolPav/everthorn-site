@@ -1,3 +1,6 @@
+// Only the Geode panel uses this hook, so it belongs in features/geode-panel/hooks/
+// (AGENTS.md, "Where code goes"). Move it there with the next Geode work.
+
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -24,7 +27,7 @@ const restoreFetcher = async (url: string, fullPath: string, restoreType: "full"
     if (!response.ok) throw new Error("Failed to restore backup");
 };
 
-export const backupsQueryOptions = queryOptions({
+const backupsQueryOptions = queryOptions({
     queryKey: ["backups"],
     queryFn: () => backupsFetcher(`/api/geode/backups/`),
 });

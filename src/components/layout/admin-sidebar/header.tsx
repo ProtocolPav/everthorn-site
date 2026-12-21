@@ -7,7 +7,7 @@ import {
     useSidebar,
 } from "@/components/ui/sidebar.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
-import { useQuestSearch } from "@/components/features/quests/search/quest-search.tsx";
+import { useAdminSearch } from "@/components/layout/admin-sidebar/admin-search.tsx";
 
 /**
  * The logo row is the collapse button, so the toggle stays in one place
@@ -16,7 +16,7 @@ import { useQuestSearch } from "@/components/features/quests/search/quest-search
  */
 export function AdminHeader() {
     const { toggleSidebar, state } = useSidebar();
-    const { openSearch } = useQuestSearch();
+    const { openSearch } = useAdminSearch();
 
     return (
         <SidebarMenu>

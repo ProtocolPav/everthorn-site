@@ -14,7 +14,7 @@
 
 @import './openlayers.css';
 @import './plate.css';
-@import '../generated/mc-ui.css';
+@import '../components/features/rollback/generated/mc-ui.css';
 
 /* Define local fonts */
 @font-face {

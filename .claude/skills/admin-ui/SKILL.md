@@ -51,7 +51,10 @@ components) keeps its own design. Don't restyle it.
   (`bg-sky-500/10 text-sky-500`).
 - Players are always the shared player head and player row. Patrons get the
   ring and nothing else.
-- Sections of a page use info tabs; filters inside a section use pill tabs.
+- Sections of a page use info tabs; filters inside a section go on the
+  filter bar (statuses included, as a Status pill). Pill tabs only switch a
+  view or range.
+- Searching and filtering a list uses the filter bar (`components/admin/filter-bar.tsx`, rules under "Filter bar" in admin.md), with the filters in the URL.
 - If part of the design needs data the API doesn't have, build it behind the
   Coming soon tag or banner with clearly marked sample data, and add or
   update the request in `docs/api/nexuscore-requests.md`.

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/routes/**/*.{ts,tsx}",
+    "tests/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "tests/**/*.ts"
+  ],
+  "ignore": [
+    "src/api/nexuscore/**"
+  ],
+  "ignoreDependencies": [
+    "tailwindcss",
+    "tw-animate-css",
+    "tailwind-scrollbar-hide"
+  ],
+  "ignoreBinaries": [
+    "ffmpeg"
+  ],
+  "ignoreUnresolved": [
+    "./routeTree.gen"
+  ],
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  },
+  "ignoreIssues": {
+    "src/components/ui/**": [
+      "exports",
+      "types"
+    ],
+    "src/components/editor/**": [
+      "exports",
+      "types"
+    ]
+  }
+}

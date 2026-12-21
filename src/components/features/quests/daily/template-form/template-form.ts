@@ -1,11 +1,11 @@
 import { createFormHook } from "@tanstack/react-form";
 import { fieldContext, formContext } from "@/hooks/use-form-context.ts";
-import { QuestTitleField } from "@/components/features/quests/fields/title.tsx";
-import { QuestDescriptionField } from "@/components/features/quests/fields/description.tsx";
-import { ObjectiveDescriptionField } from "@/components/features/quests/fields/objective/description.tsx";
-import { ObjectiveDisplayField } from "@/components/features/quests/fields/objective/display.tsx";
-import { ObjectiveTypeField } from "@/components/features/quests/fields/objective/objective-type.tsx";
-import { TargetLogicField } from "@/components/features/quests/fields/target/target-logic.tsx";
+import { QuestTitleField } from "@/components/features/quests/editor/fields/title.tsx";
+import { QuestDescriptionField } from "@/components/features/quests/editor/fields/description.tsx";
+import { ObjectiveDescriptionField } from "@/components/features/quests/editor/fields/objective/description.tsx";
+import { ObjectiveDisplayField } from "@/components/features/quests/editor/fields/objective/display.tsx";
+import { ObjectiveTypeField } from "@/components/features/quests/editor/fields/objective/objective-type.tsx";
+import { TargetLogicField } from "@/components/features/quests/editor/fields/target/target-logic.tsx";
 import { RandomCountField } from "@/components/features/quests/daily/template-form/random-count-field.tsx";
 
 /**

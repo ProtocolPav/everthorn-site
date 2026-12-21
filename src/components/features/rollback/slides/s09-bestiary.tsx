@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { McMobFace, mcName } from "@/components/common/mc/index.ts";
-import { mcGround } from "@/lib/mc-assets.ts";
+import { McMobFace, mcName } from "@/components/features/rollback/mc/index.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { CountUp, PopIn, Reveal, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";

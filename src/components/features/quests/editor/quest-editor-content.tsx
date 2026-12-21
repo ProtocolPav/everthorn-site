@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { QuestEditForm } from "@/components/features/quests/quest-edit-form.tsx";
+import { QuestEditForm } from "@/components/features/quests/editor/quest-edit-form.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import {
     invalidateGetQuestV1GuildsMeQuestsQuestIdGet,
@@ -10,9 +10,9 @@ import {
 } from "@/api/nexuscore/quests/quests.ts";
 import { invalidateListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet } from "@/api/nexuscore/daily-quests/daily-quests.ts";
 import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
-import { convertApiToZod, convertZodToApi } from "@/lib/quest-schema-conversion.ts";
-import { DAILY_QUEST_TYPE } from "@/config/quests/constants.ts";
-import type { QuestFormValues } from "@/lib/schemas/quest-form.tsx";
+import { convertApiToZod, convertZodToApi } from "@/components/features/quests/editor/lib/quest-schema-conversion.ts";
+import { DAILY_QUEST_TYPE } from "@/components/features/quests/config/constants.ts";
+import type { QuestFormValues } from "@/components/features/quests/schemas/quest-form.tsx";
 import type { QuestIn, QuestOut, QuestUpdate } from "@/api/nexuscore/model";
 
 /** What the editor is working on. */

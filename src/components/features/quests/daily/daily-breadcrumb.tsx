@@ -8,53 +8,26 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-interface DailyBreadcrumbProps {
-    /** Adds a linked "Templates" crumb before the current page. */
-    viaTemplates?: boolean;
-    /** The current page. Defaults to "Daily". */
-    current?: string;
-}
-
-/** Admin header trail: Quests / Daily [/ Templates] [/ current]. */
-export function DailyBreadcrumb({ viaTemplates = false, current }: DailyBreadcrumbProps) {
+/** Header trail for the template editor: Daily quests / Templates / name. */
+export function DailyBreadcrumb({ current }: { current: string }) {
     return (
         <Breadcrumb>
             <BreadcrumbList className="flex-nowrap gap-1.5 sm:gap-1.5">
+                <BreadcrumbItem className="hidden sm:inline-flex">
+                    <BreadcrumbLink asChild>
+                        <Link to="/admin/quests/daily" search={{}}>Daily quests</Link>
+                    </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden sm:inline-flex" />
                 <BreadcrumbItem>
                     <BreadcrumbLink asChild>
-                        <Link to="/admin/quests" search={{}}>Quests</Link>
+                        <Link to="/admin/quests/daily" search={{ tab: "templates" }}>Templates</Link>
                     </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
-                {current ? (
-                    <BreadcrumbItem>
-                        <BreadcrumbLink asChild>
-                            <Link to="/admin/quests/daily">Daily</Link>
-                        </BreadcrumbLink>
-                    </BreadcrumbItem>
-                ) : (
-                    <BreadcrumbItem>
-                        <BreadcrumbPage className="font-semibold">Daily</BreadcrumbPage>
-                    </BreadcrumbItem>
-                )}
-                {viaTemplates && (
-                    <>
-                        <BreadcrumbSeparator />
-                        <BreadcrumbItem>
-                            <BreadcrumbLink asChild>
-                                <Link to="/admin/quests/daily/templates">Templates</Link>
-                            </BreadcrumbLink>
-                        </BreadcrumbItem>
-                    </>
-                )}
-                {current && (
-                    <>
-                        <BreadcrumbSeparator />
-                        <BreadcrumbItem>
-                            <BreadcrumbPage className="max-w-[32ch] truncate font-semibold">{current}</BreadcrumbPage>
-                        </BreadcrumbItem>
-                    </>
-                )}
+                <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="max-w-[32ch] truncate font-bold">{current}</BreadcrumbPage>
+                </BreadcrumbItem>
             </BreadcrumbList>
         </Breadcrumb>
     );

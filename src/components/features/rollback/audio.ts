@@ -1,4 +1,4 @@
-import { mcSound } from "@/lib/mc-assets.ts";
+import { mcSound } from "@/components/features/rollback/lib/mc-assets.ts";
 
 import { THEME_BPM, THEME_LAYERS, THEME_STEPS } from "./theme.ts";
 import type { ThemeLayer } from "./theme.ts";
@@ -192,4 +192,4 @@ class RollbackAudio {
 
 const rollbackAudio = new RollbackAudio();
 
-export { noteRate, rollbackAudio };
+export { rollbackAudio };

@@ -118,7 +118,7 @@ A refused application gets its own status, a reason and who made the call,
 instead of being parked as Available.
 
 - **Used on:** Projects · Declined tab; decline dialog; project dialog.
-- `PUT /v1/guilds/me/projects/{id}/status` — **Changed.** Accepts `declined`
+- `POST /v1/guilds/me/projects/{id}/status` — **Changed.** Accepts `declined`
   and an optional reason; stores `changed_by`.
 - `GET /v1/guilds/me/projects?status=declined` — **Changed.** Filter the list
   by status.
@@ -128,7 +128,7 @@ instead of being parked as Available.
 // StatusEnum
 ongoing | completed | abandoned | pending | declined
 
-// StatusIn (PUT …/projects/{id}/status)
+// StatusIn (POST …/projects/{id}/status)
 { status: StatusEnum, reason?: string }   // max 500, posted to the thread
 
 // StatusOut
@@ -180,7 +180,7 @@ POST /v1/guilds/me/{resource}/{id}/restore
 
 | Method | Path | What it does | Status |
 |---|---|---|---|
-| PUT | `/v1/guilds/me/projects/{id}/status` | Accepts `declined` and an optional reason | Changed |
+| POST | `/v1/guilds/me/projects/{id}/status` | Accepts `declined` and an optional reason | Changed |
 | GET | `/v1/guilds/me/projects?status=` | Filter the list by status | Changed |
 | DELETE | `/v1/guilds/me/projects/{id}` | Soft delete; unlinks the pin; thread and wiki stay | New |
 | POST | `/v1/guilds/me/projects/{id}/restore` | Undo within 30 days | New |

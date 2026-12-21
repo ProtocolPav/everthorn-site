@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { MINECRAFT_ITEM_OPTIONS, formatNamespacedId } from "@/config/minecraft-options.ts";
-import { REWARD_HEAT_STYLES } from "@/components/features/quests/config/reward-heat.ts";
+import { REWARD_HEAT_STYLES } from "@/components/features/quests/editor/fields/reward/reward-heat.ts";
 import { REWARD_OPTIONS_MAP } from "@/components/features/quests/config/reward-options.ts";
 import { useRewardStatistics } from "@/components/features/quests/hooks/use-reward-statistics.ts";
 import { getItemTexture } from "@/lib/item-textures.ts";

@@ -4,7 +4,7 @@ import type { RewardUsageOut } from "@/api/nexuscore/model";
 import { RewardUsageBars } from "@/components/features/quests/editor/fields/reward/reward-usage-bars.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
-import { REWARD_HEAT_STYLES } from "@/components/features/quests/config/reward-heat.ts";
+import { REWARD_HEAT_STYLES } from "@/components/features/quests/editor/fields/reward/reward-heat.ts";
 import { getRewardHeat } from "@/components/features/quests/lib/reward-statistics.ts";
 import { cn } from "@/lib/utils.ts";
 

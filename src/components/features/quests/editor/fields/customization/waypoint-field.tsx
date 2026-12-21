@@ -5,17 +5,25 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
-import { SeamlessSelect } from "@/components/common/seamless-select.tsx";
+import { SeamlessSelect, type SeamlessSelectOption } from "@/components/common/seamless-select.tsx";
 import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { CustomizationCard } from "@/components/features/quests/editor/fields/customization/customization-card.tsx";
-import { DIMENSION_OPTIONS } from "@/components/features/quests/config/dimension-options.ts";
+import { DimensionIcon } from "@/components/admin/dimension.tsx";
 import { CUSTOMIZATIONS } from "@/components/features/quests/config/customization-options.ts";
 import { WAYPOINT_TYPE_OPTIONS } from "@/components/features/quests/config/waypoint-type-options.ts";
 import { useFieldContext } from "@/hooks/use-form-context.ts";
 import { useFieldValidity } from "@/hooks/use-field-validity.ts";
 import type { Coordinates } from "@/lib/coordinates.ts";
+import { DIMENSIONS } from "@/lib/projects.ts";
 import type { Waypoint, WaypointCustomization } from "@/api/nexuscore/model";
 import type { WaypointWaypointType } from "@/api/nexuscore/model/waypointWaypointType.ts";
+
+// Each dimension with the block the live map uses for it.
+const DIMENSION_OPTIONS: SeamlessSelectOption[] = DIMENSIONS.map(({ value, label }) => ({
+    value,
+    label,
+    renderIcon: () => <DimensionIcon dimension={value} className="size-3.5" />,
+}));
 
 // The map's layers and the dimensions waypoints are shown in. The subway is in the overworld.
 const DIMENSION_TO_LAYER: Record<string, string> = {

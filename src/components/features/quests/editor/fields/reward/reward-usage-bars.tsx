@@ -1,5 +1,5 @@
 import type { RewardUsageWeek } from "@/api/nexuscore/model";
-import { REWARD_HEAT_STYLES } from "@/components/features/quests/config/reward-heat.ts";
+import { REWARD_HEAT_STYLES } from "@/components/features/quests/editor/fields/reward/reward-heat.ts";
 import { RECENT_WEEKS, type RewardHeat } from "@/components/features/quests/lib/reward-statistics.ts";
 import { cn } from "@/lib/utils.ts";
 

@@ -22,7 +22,7 @@ import {GripVertical} from "lucide-react";
 import React from "react";
 import {QuickLookSection} from "@/components/features/quests/editor/fields/objective/quick-look.tsx";
 import {FieldInfoTooltip} from "@/components/common/field-info-tooltip.tsx";
-import {CUSTOMIZATION_FIELD_MAP} from "@/components/features/quests/config/customization-fields.ts";
+import {CUSTOMIZATION_FIELD_MAP} from "@/components/features/quests/editor/fields/customization/customization-fields.ts";
 import {fieldMetaHasErrors} from "@/components/features/quests/lib/form-utils.ts";
 import {Customizations} from "@/api/nexuscore/model";
 

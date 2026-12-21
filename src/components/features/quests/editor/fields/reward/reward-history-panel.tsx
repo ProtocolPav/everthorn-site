@@ -1,7 +1,7 @@
 import type { RewardUsageOut } from "@/api/nexuscore/model";
 import { RewardUsageBars } from "@/components/features/quests/editor/fields/reward/reward-usage-bars.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { REWARD_HEAT_STYLES } from "@/components/features/quests/config/reward-heat.ts";
+import { REWARD_HEAT_STYLES } from "@/components/features/quests/editor/fields/reward/reward-heat.ts";
 import { daysSinceLastGiven, getRewardHeat, usageRatio } from "@/components/features/quests/lib/reward-statistics.ts";
 import { cn } from "@/lib/utils.ts";
 

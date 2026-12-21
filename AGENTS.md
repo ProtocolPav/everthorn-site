@@ -37,7 +37,7 @@ src/
 │   ├── ui/           # shadcn/ui primitives (45+ files, managed via shadcn CLI)
 │   ├── admin/        # Shared admin dashboard parts; what exists is tracked in docs/design/components/
 │   ├── common/       # Custom reusable components (our own library: SeamlessSelect, VirtualizedCombobox, etc.)
-│   ├── features/     # One folder per feature (quests, map, projects, players, rollback, wiki, ...)
+│   ├── features/     # One folder per feature (quests, map, projects, players, wiki, ...; rollback is temporary)
 │   ├── layout/       # Layout components (header, footer, admin sidebar, page header)
 │   └── errors/       # Error boundary components
 ├── api/nexuscore/    # Orval-generated NexusCore client (don't edit by hand)
@@ -67,9 +67,36 @@ src/components/features/<feature>/
 Group a big feature's components into sub-folders by screen or part (for
 example `quests/board`, `quests/editor`, `map/layers`, `map/controls`). Only
 move something to `src/hooks`, `src/lib`, `src/config` or `components/common`
-once a second feature needs it. Rollback is the strict case: everything it
-uses stays in `features/rollback`, including its Minecraft UI kit, asset
-script and generated files.
+once a second feature needs it.
+
+### Rollback is temporary
+
+Rollback (the yearly recap at `/rollback`) will be removed from the codebase
+in future. Keep it easy to delete:
+
+- Nothing outside Rollback imports from `features/rollback`, except the
+  entry points listed below. If another screen needs one of its parts, move
+  that part out to shared code first (as `NugIcon` and `ItemTextureIcon` were).
+- Rollback may import shared code (`components/common`, `src/lib`, `map/lib`),
+  never the other way round.
+- Rollback-only code stays in `features/rollback`, even code that would
+  normally live elsewhere: its Minecraft UI kit (`mc/`), server code
+  (`server/`), the asset sync script (`scripts/`) and generated files
+  (`generated/`).
+
+Everything outside that folder that belongs to Rollback, so the removal
+misses nothing. Keep this list current when you add an entry point:
+
+- Routes: `src/routes/(no-layout)/rollback.*.tsx`, `src/routes/admin/rollback.tsx`,
+  `src/routes/api/rollback/card.$gamertag.tsx`
+- `RollbackPrewarm` in `src/routes/__root.tsx` and `RollbackSection` in
+  `src/routes/_main/index.tsx`
+- The `mc-ui.css` import in `src/styles/globals.css`
+- `public/mc/` (served by URL, so it can't live in the feature folder)
+- Tests: `tests/components/features/rollback/`
+- `package.json`: the `sync:mc` script and the `pngjs` dependency (`satori`
+  and `@resvg/resvg-js` stay: the quest overview image uses them)
+- README: the "Minecraft assets" section
 
 ## Code Style
 

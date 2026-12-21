@@ -87,9 +87,23 @@ newest one.
 | [daily-past.jpg](daily-past.jpg) | Closed dailies with finish rates and a 30-day chart |
 | [daily-templates.jpg](daily-templates.jpg) | Templates with weight and finish rate |
 
-Finishes per hour need request 09, finisher heads request 08, the Past chart
-request 10, template finish rates request 11, "Edited by" request 12.
-Everything else works today.
+Built at `/admin/quests/daily`, with the tab in `?tab=` (`past`, `now`,
+`templates`); the old `/admin/quests/daily/templates` list redirects to the
+Templates tab. The sidebar count is the coming week's days that need a fix
+(not generated, or the same template as the day before), from
+`countDailyIssues` in `src/lib/daily-board.ts`.
+
+What waits on NexusCore:
+
+- **Finishes per hour** (request 09): shown as Coming soon on the live cards.
+- **Recent finisher heads** (request 08) and **"Edited by"** (request 12): left
+  out; edited days show "Edited" and the date.
+- **Template finish rates** (request 11): left out of the template cards.
+- **Past chart** (request 10): works today by loading each of the last 30
+  dailies' statistics; request 10 would make it one call. Past dailies don't
+  say which template they came from, so the Past list leaves it out.
+- **Yesterday's template**: the single-day endpoint has no `template_id`, so
+  yesterday's live card leaves the template line out.
 
 ## Map and pins
 

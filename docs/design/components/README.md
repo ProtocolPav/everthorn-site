@@ -37,7 +37,7 @@ each new part there too.
 | Stat chip | `stat-chip.tsx` | Built | The home page's server chip (was `features/geode-panel/chips/info-chip.tsx`), now by `tone`. Optional `graph` drawn with Mini chart |
 | Split bar | `split-bar.tsx` | Built | How one group splits by status, as one bar cut into tone parts on the track, e.g. a quest's players: finished, playing, not started, failed or dropped |
 | Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
-| Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children` |
+| Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children`. `DateTile` takes `top="weekday"` (weekday over the day, for schedules) and `utc` (for dailies, which run on UTC days) |
 | Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar` (shadcn `Progress`), `TabStacked`, `TabSpark` (Mini chart) |
 | Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge`, `Item` and `Tooltip`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request, `ComingSoonTooltip` around a disabled button |
 | Dimension | `dimension.tsx` | Built | `DimensionIcon` and `DimensionName`: the grass block, netherrack and end stone the live map uses for its layers. Use them wherever a dimension is named |

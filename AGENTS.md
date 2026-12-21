@@ -33,9 +33,8 @@ Run `bun run test` and `bun run check` before you commit. CI
 check fails, its message says what to move where. No lint or format scripts
 are configured. To typecheck manually: `bunx tsc --noEmit` (run
 `bun run build` or `bun run dev` once first, to generate `routeTree.gen.ts`).
-Three known errors remain: the `/technical` link in `guidelines/addons.tsx`,
-the commented-out `QuestsSection` on the home page and the PostHog plugin
-typing in `vite.config.ts`. Don't add new ones.
+Two known errors remain: the `/technical` link in `guidelines/addons.tsx` and
+the commented-out `QuestsSection` on the home page. Don't add new ones.
 
 ## Project Structure
 

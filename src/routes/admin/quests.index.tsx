@@ -17,7 +17,7 @@ import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
 import { InfoTabs, TabLine, TabSegments, type TabSegment } from '@/components/admin/info-tabs.tsx'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
 import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
-import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getQuestFlags, getRotationQuests, isLongRunning } from '@/lib/quest-board.ts'
+import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getQuestFlags, getRotationQuests, getTimelineWindow, isLongRunning } from '@/lib/quest-board.ts'
 
 const boardSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
@@ -75,7 +75,9 @@ function QuestBoardPage() {
         }
     }, [quests])
 
-    const gap = useMemo(() => findScheduleGap(current), [current])
+    // The timeline stretches to fit the last scheduled quest, however far ahead it is.
+    const timeline = useMemo(() => getTimelineWindow(current), [current])
+    const gap = useMemo(() => findScheduleGap(current, new Date(), timeline), [current, timeline])
     const suggestion = useMemo(() => (gap ? findRerunSuggestion(quests ?? [], gap.from) : null), [gap, quests])
     const attention = countNeedingAttention(current, statsById)
 
@@ -167,6 +169,7 @@ function QuestBoardPage() {
                     <NowAndNext
                         quests={current}
                         statsById={statsById}
+                        timeline={timeline}
                         footer={gap ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
                     />
                 )}

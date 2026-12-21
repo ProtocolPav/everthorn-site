@@ -106,6 +106,26 @@ export function getQuestFlags(
     return flags;
 }
 
+/**
+ * The stretch of time the board timeline covers: from a week ago to at least
+ * five weeks ahead, or further when a scheduled quest ends later, in whole weeks.
+ */
+export interface TimelineWindow {
+    /** Start of the timeline, ms since the epoch: midnight a week ago. */
+    origin: number;
+    /** Length in days, a multiple of 7. */
+    span: number;
+}
+
+/** The timeline window that fits every live and scheduled quest in `quests`. */
+export function getTimelineWindow(quests: Pick<QuestOut, "end_time">[] = [], now: Date = new Date()): TimelineWindow {
+    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
+    const lastEnd = quests.reduce((latest, quest) => Math.max(latest, new Date(quest.end_time).getTime()), 0);
+    const needed = Math.ceil((lastEnd - origin) / DAY_MS);
+    const span = Math.max(TIMELINE_SPAN, Math.ceil(needed / 7) * 7);
+    return { origin, span };
+}
+
 export interface TimelineBar {
     /** Left edge as a share of the timeline width, 0–1. */
     left: number;
@@ -116,24 +136,23 @@ export interface TimelineBar {
 /** Where a quest's window sits on the board timeline, or null when it falls outside it. */
 export function getTimelineBar(
     quest: Pick<QuestOut, "start_time" | "end_time">,
-    now: Date = new Date(),
+    window: TimelineWindow = getTimelineWindow(),
 ): TimelineBar | null {
-    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
-    const toDays = (value: string) => (new Date(value).getTime() - origin) / DAY_MS;
+    const toDays = (value: string) => (new Date(value).getTime() - window.origin) / DAY_MS;
 
     const start = Math.max(toDays(quest.start_time), 0);
-    const end = Math.min(toDays(quest.end_time), TIMELINE_SPAN);
-    if (end <= 0 || start >= TIMELINE_SPAN || end <= start) return null;
+    const end = Math.min(toDays(quest.end_time), window.span);
+    if (end <= 0 || start >= window.span || end <= start) return null;
 
-    return { left: start / TIMELINE_SPAN, width: Math.max((end - start) / TIMELINE_SPAN, 0.01) };
+    return { left: start / window.span, width: Math.max((end - start) / window.span, 0.01) };
 }
 
 /** Position of "today" on the timeline, 0–1. */
-export function getTimelineToday(): number {
-    return TIMELINE_DAYS_BEFORE / TIMELINE_SPAN;
+export function getTimelineToday(window: TimelineWindow = getTimelineWindow()): number {
+    return TIMELINE_DAYS_BEFORE / window.span;
 }
 
-/** A mark on the board timeline: each week from a week ago to five weeks ahead. Today is the second. */
+/** A mark on the board timeline: one each week from a week ago. Today is the second. */
 export interface TimelineWeek {
     date: Date;
     /** Position on the timeline, 0–1. */
@@ -141,11 +160,10 @@ export interface TimelineWeek {
 }
 
 /** The weekly marks on the board timeline, today included, from its start to its end. */
-export function getTimelineWeeks(now: Date = new Date()): TimelineWeek[] {
-    const start = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
+export function getTimelineWeeks(window: TimelineWindow = getTimelineWindow()): TimelineWeek[] {
     const weeks: TimelineWeek[] = [];
-    for (let day = 0; day <= TIMELINE_SPAN; day += 7) {
-        weeks.push({ date: new Date(start + day * DAY_MS), position: day / TIMELINE_SPAN });
+    for (let day = 0; day <= window.span; day += 7) {
+        weeks.push({ date: new Date(window.origin + day * DAY_MS), position: day / window.span });
     }
     return weeks;
 }
@@ -157,8 +175,15 @@ export interface ScheduleGap {
     left: number;
 }
 
-/** The stretch at the end of the timeline with no live or scheduled quest, if any. */
-export function findScheduleGap(quests: QuestOut[], now: Date = new Date()): ScheduleGap | null {
+/**
+ * The stretch with no live or scheduled quest, when nothing covers the next
+ * five weeks. `left` places it on the given timeline window.
+ */
+export function findScheduleGap(
+    quests: QuestOut[],
+    now: Date = new Date(),
+    window: TimelineWindow = getTimelineWindow([], now),
+): ScheduleGap | null {
     const upcoming = quests.filter((quest) => getQuestLifecycle(quest, now) !== "expired");
     const lastEnd = upcoming.reduce(
         (latest, quest) => Math.max(latest, new Date(quest.end_time).getTime()),
@@ -168,8 +193,7 @@ export function findScheduleGap(quests: QuestOut[], now: Date = new Date()): Sch
     const horizon = startOfDay(now).getTime() + TIMELINE_DAYS_AFTER * DAY_MS;
     if (lastEnd >= horizon) return null;
 
-    const origin = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
-    return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - origin) / DAY_MS / TIMELINE_SPAN) };
+    return { from: new Date(lastEnd), left: Math.min(1, (lastEnd - window.origin) / DAY_MS / window.span) };
 }
 
 /** The quests in the rotation: live or scheduled, and not long-running. */

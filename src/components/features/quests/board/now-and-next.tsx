@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { formatDate } from "date-fns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarIcon, ClockIcon, CopyIcon, DotsThreeIcon, PencilSimpleIcon, PlayIcon, StopCircleIcon, UsersIcon } from "@phosphor-icons/react";
@@ -13,8 +13,8 @@ import {
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { rowClasses } from "@/components/admin/item-row.tsx";
-import { SplitBar } from "@/components/admin/split-bar.tsx";
 import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
+import { QuestPlayersCell } from "@/components/features/quests/board/quest-players-cell.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
@@ -25,8 +25,11 @@ import {
     getPlayingCount,
     getTimelineBar,
     getTimelineWeeks,
+    getTimelineWindow,
     pluralDays,
     type QuestFlag,
+    type TimelineWeek,
+    type TimelineWindow,
 } from "@/lib/quest-board.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
 import { cn } from "@/lib/utils.ts";
@@ -36,6 +39,8 @@ interface NowAndNextProps {
     /** Live and scheduled quests. */
     quests: QuestOut[];
     statsById: Map<number, QuestStatisticsOut>;
+    /** The stretch of time the timeline covers; long enough for the last scheduled quest. */
+    timeline: TimelineWindow;
     /** Extra rows after the quests, e.g. the schedule gap. */
     footer?: React.ReactNode;
 }
@@ -59,61 +64,45 @@ function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
     });
 }
 
+/** The stretch of time every row's timeline covers, set by Now and next. */
+const TimelineContext = createContext<TimelineWindow>(getTimelineWindow());
+
 /**
  * The board timeline's track: the empty bar, a faint mark each week, and a
  * brighter one for today. The marks sit on top of the bars and overhang the
  * track, so the weeks read across a quest's bar too.
  */
 function TimelineTrack({ className, children, ...props }: React.ComponentProps<"div">) {
-    const weeks = getTimelineWeeks();
+    const timeline = useContext(TimelineContext);
+    const weeks = getTimelineWeeks(timeline);
+    // About a dozen marks at most, so a long timeline doesn't turn into a comb.
+    const step = Math.ceil((weeks.length - 1) / 12);
     return (
         <div data-slot="timeline-track" role="img" className={cn("relative h-1.5 rounded-full bg-track", className)} {...props}>
             {children}
-            {weeks.slice(1, -1).map((week, index) => (
-                <span
-                    key={week.position}
-                    aria-hidden="true"
-                    className={cn(
-                        "absolute -inset-y-1 w-px -translate-x-1/2 rounded-full",
-                        index === 0 ? "-inset-y-1.5 w-0.5 bg-foreground/60" : "bg-foreground/20",
-                    )}
-                    style={{ left: `${week.position * 100}%` }}
-                />
-            ))}
+            {weeks.map((week, index) =>
+                index === 0 || index === weeks.length - 1 || (index - 1) % step !== 0 ? null : (
+                    <span
+                        key={week.position}
+                        aria-hidden="true"
+                        className={cn(
+                            "absolute -inset-y-1 w-px -translate-x-1/2 rounded-full",
+                            index === 1 ? "-inset-y-1.5 w-0.5 bg-foreground/60" : "bg-foreground/20",
+                        )}
+                        style={{ left: `${week.position * 100}%` }}
+                    />
+                ),
+            )}
         </div>
     );
 }
 
-/**
- * Everyone who accepted a quest, split by where they are: finished green,
- * playing sky, not started grey, failed or dropped red. Above it, how many
- * accepted and the share who finished.
- */
-function QuestPlayersCell({ stats, className }: { stats?: QuestStatisticsOut; className?: string }) {
-    if (!stats || stats.total_accepts === 0) {
-        return <span className={cn("text-sm text-muted-foreground", className)}>—</span>;
-    }
-    return (
-        <div data-slot="quest-players-cell" className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-            <span className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-                <span>
-                    {stats.total_accepts.toLocaleString()} <span className="text-muted-foreground">accepted</span>
-                </span>
-                <span className="text-muted-foreground">
-                    <span className="text-foreground">{Math.round(stats.completion_rate * 100)}%</span> done
-                </span>
-            </span>
-            <SplitBar
-                label={`${stats.total_accepts.toLocaleString()} accepted`}
-                parts={[
-                    { value: stats.total_completed, tone: "green", label: "Finished" },
-                    { value: getPlayingCount(stats), tone: "sky", label: "Playing" },
-                    { value: stats.total_pending, tone: "grey", label: "Not started" },
-                    { value: stats.total_failed + stats.total_abandoned, tone: "red", label: "Failed or dropped" },
-                ]}
-            />
-        </div>
-    );
+/** Which weeks get a date above the timeline: today, then evenly spaced, about seven in all. */
+function labelledWeeks(weeks: TimelineWeek[]): { week: TimelineWeek; index: number }[] {
+    const step = Math.ceil((weeks.length - 1) / 7);
+    return weeks
+        .map((week, index) => ({ week, index }))
+        .filter(({ index }) => (index === 0 ? step === 1 : (index - 1) % step === 0));
 }
 
 function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatisticsOut }) {
@@ -125,7 +114,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
     const id = `${quest.quest_id}`;
     const live = getQuestLifecycle(quest) === "active";
     const flags = getQuestFlags(quest, stats);
-    const bar = getTimelineBar(quest);
+    const bar = getTimelineBar(quest, useContext(TimelineContext));
     const start = new Date(quest.start_time);
     const end = new Date(quest.end_time);
 
@@ -270,23 +259,21 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 }
 
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
-function NowAndNext({ quests, statsById, footer }: NowAndNextProps) {
-    const weeks = getTimelineWeeks();
+function NowAndNext({ quests, statsById, timeline, footer }: NowAndNextProps) {
+    const weeks = getTimelineWeeks(timeline);
+    const labels = labelledWeeks(weeks);
     const rows = useMemo(() => sortNowAndNext(quests), [quests]);
 
     return (
-        <div data-slot="now-and-next" className="@container flex flex-col gap-2">
-            <p className="px-1 pt-1 text-xs text-muted-foreground">
-                From a week ago to five weeks ahead, marked weekly. Today is the brighter line.
-            </p>
-
+        <TimelineContext.Provider value={timeline}>
+        <div data-slot="now-and-next" className="@container flex flex-col gap-2 pt-1">
             <div className="overflow-x-auto">
                 <div className="flex flex-col gap-2 @4xl:min-w-[54rem]">
                     <div className={cn(ROW_GRID, "items-end px-3 pt-1 text-xs text-muted-foreground")}>
                         <span className="@max-4xl:hidden">Quest</span>
                         {/* In a narrow card only the timeline's dates are labelled, across the full width. */}
                         <div className="relative h-4 @max-4xl:col-span-2">
-                            {weeks.map((week, index) => (
+                            {labels.map(({ week, index }) => (
                                 <span
                                     key={week.position}
                                     className={cn(
@@ -318,6 +305,7 @@ function NowAndNext({ quests, statsById, footer }: NowAndNextProps) {
                 </div>
             </div>
         </div>
+        </TimelineContext.Provider>
     );
 }
 

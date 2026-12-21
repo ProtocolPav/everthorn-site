@@ -13,7 +13,7 @@ import {Customizations, ObjectiveOutObjectiveType} from "@/api/nexuscore/model";
 export type CustomizationId = keyof Customizations
 
 type CustomizationMap = {
-    [K in keyof Customizations]: {
+    [K in keyof Customizations]-?: {
         customization_id: K;
         display: string;
         icon: PhosphorIcon;

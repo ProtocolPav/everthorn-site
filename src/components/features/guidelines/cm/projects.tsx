@@ -1,8 +1,7 @@
 import GuidelineItem from "../guideline-item";
 import {Alert, AlertDescription} from "@/components/ui/alert";
-import {BoundingBoxIcon, CheckCircleIcon, GlobeIcon, InfoIcon, MapPinIcon} from "@phosphor-icons/react";
+import {BoundingBoxIcon, CheckCircleIcon, MapPinIcon} from "@phosphor-icons/react";
 import {Badge} from "@/components/ui/badge";
-import * as React from "react";
 
 export default function CMProjects() {
     return (

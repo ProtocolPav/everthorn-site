@@ -26,7 +26,7 @@ export function getCustomizationHint(id: CustomizationId, value: Record<string, 
             return `Around ${coordStr}  ↔ ${value.horizontal_radius ?? '?'}${vertical}`;
         }
         case 'waypoint':
-            return `${value.waypoints.length ?? '0'} waypoints`
+            return `${(value.waypoints as unknown[] | undefined)?.length ?? 0} waypoints`
     }
 }
 

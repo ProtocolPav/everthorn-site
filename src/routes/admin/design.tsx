@@ -43,6 +43,15 @@ import {
     TabSpark,
     TabStacked,
 } from "@/components/admin/info-tabs.tsx";
+import {
+    AddFilterButton,
+    ClearFiltersButton,
+    FilterBar,
+    FilterOptionsPill,
+    FilterPill,
+    FilterSearch,
+    FilterThisButton,
+} from "@/components/admin/filter-bar.tsx";
 import { DateTile, IconTile, ItemRow } from "@/components/admin/item-row.tsx";
 import { PlayerHead, type PlayerHeadSize } from "@/components/admin/player-head.tsx";
 import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/player-row.tsx";
@@ -89,6 +98,7 @@ function DesignPage() {
             <PlayersSection />
             <DataSection />
             <ControlsSection />
+            <FilterBarSection />
             <InfoTabsSection />
             <StatesSection />
             <LiveSection />
@@ -309,7 +319,7 @@ function ControlsSection() {
                         <Button size="sm" variant="ghost">Cancel</Button>
                         <Button size="sm" variant="destructive">Force kill</Button>
                     </div>
-                    <Label>Search and filters</Label>
+                    <Label>Search and filters on screens not moved to the filter bar yet</Label>
                     <div className="flex flex-wrap items-center gap-2">
                         <InputGroup className="h-8 max-w-72">
                             <InputGroupAddon>
@@ -571,6 +581,94 @@ function LiveSection() {
                 <div className="flex flex-col gap-1">
                     <SessionDivider kind="joined">Joined · 13:02 · Overworld</SessionDivider>
                     <SessionDivider kind="left">Left · 11:48 · played 2h 10m</SessionDivider>
+                </div>
+            </div>
+        </AdminCard>
+    );
+}
+
+/** The filter bar: search, pills, + Filter and Clear all, as on the Activity log. */
+function FilterBarSection() {
+    const [search, setSearch] = useState("");
+    const [roles, setRoles] = useState<string[]>(["cm"]);
+    const [status, setStatus] = useState<string[]>([]);
+    const [since, setSince] = useState("");
+    const [showSince, setShowSince] = useState(false);
+    const filtered = search !== "" || roles.length > 0 || status.length > 0 || since !== "";
+
+    return (
+        <AdminCard>
+            <AdminCardHeader
+                title="Filter bar"
+                description="Search on the left, then one pill per filter; the pill is the control and shows what's set. / focuses search, F adds a filter."
+            />
+            <div className="flex flex-col gap-3 px-1">
+                <FilterBar
+                    end={
+                        <>
+                            {filtered && (
+                                <ClearFiltersButton
+                                    onClear={() => {
+                                        setSearch("");
+                                        setRoles([]);
+                                        setStatus([]);
+                                        setSince("");
+                                        setShowSince(false);
+                                    }}
+                                />
+                            )}
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                                <b className="text-sm text-foreground">32</b> results
+                            </span>
+                        </>
+                    }
+                >
+                    <FilterSearch value={search} onChange={setSearch} placeholder="Search players…" />
+                    <FilterOptionsPill
+                        label="Role"
+                        icon={<UsersIcon />}
+                        options={[
+                            { value: "owner", label: "Owner" },
+                            { value: "cm", label: "Community Manager" },
+                            { value: "member", label: "Member" },
+                        ]}
+                        selected={roles}
+                        onSelectedChange={setRoles}
+                    />
+                    <FilterOptionsPill
+                        label="Status"
+                        icon={<CheckIcon />}
+                        single
+                        options={[
+                            { value: "online", label: "Online", hint: 8 },
+                            { value: "left", label: "Left", hint: 140 },
+                        ]}
+                        selected={status}
+                        onSelectedChange={setStatus}
+                    />
+                    {(showSince || since) && (
+                        <FilterPill label="Joined" icon={<ClockIcon />} value={since} onClear={() => setSince("")} contentClassName="w-48 p-1">
+                            {["This week", "This month", "This year"].map((option) => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60"
+                                    onClick={() => setSince(option)}
+                                >
+                                    {option}
+                                </button>
+                            ))}
+                        </FilterPill>
+                    )}
+                    <AddFilterButton
+                        filters={showSince || since ? [] : [{ key: "joined", label: "Joined", icon: <ClockIcon />, description: "A custom editor in a pill" }]}
+                        onAdd={() => setShowSince(true)}
+                    />
+                </FilterBar>
+                <div className="group/row flex items-center gap-2 rounded-xl bg-row px-3 py-2 text-sm">
+                    <PlayerName player={kaelith} size={24} />
+                    <FilterThisButton label="Only Kaelith" onClick={() => setSearch("Kaelith")} />
+                    <span className="ml-auto text-xs text-muted-foreground">Hover a row: the funnel filters by that value.</span>
                 </div>
             </div>
         </AdminCard>

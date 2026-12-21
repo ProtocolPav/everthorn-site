@@ -5,9 +5,9 @@ import { formatDate, formatDistanceToNowStrict, startOfYear, subDays } from "dat
 
 import type { UserOut, UserSortBy } from "@/api/nexuscore/model";
 import { useDebounce } from "@/hooks/use-debounce.ts";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll.ts";
 import { useOnlinePlayers, usePlayerCount, usePlayerDirectory, type PlayerFilters } from "@/hooks/use-players.ts";
 import { cn } from "@/lib/utils.ts";
-import { Button } from "@/components/ui/button.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
@@ -53,7 +53,7 @@ function joinedRange(filter: JoinedFilter): Pick<PlayerFilters, "joined_after" |
 
 /**
  * Every member: search, the All / Online / Patrons / Left tabs, filters and a
- * sort, a page at a time. Each row opens the player's profile.
+ * sort. More rows load as you scroll; each row opens the player's profile.
  */
 export function PlayerDirectory({ className }: { className?: string }) {
     const [search, setSearch] = useState("");
@@ -89,6 +89,11 @@ export function PlayerDirectory({ className }: { className?: string }) {
     const directory = usePlayerDirectory({ ...byShow[show], sort_by: SORTS[sort].by, sort_order: SORTS[sort].order });
     const players = directory.data?.pages.flatMap((page) => page.items) ?? [];
     const total = directory.data?.pages[0]?.total ?? 0;
+    const sentinelRef = useInfiniteScroll(
+        Boolean(directory.hasNextPage) && !directory.isFetchingNextPage,
+        () => directory.fetchNextPage(),
+        players.length,
+    );
     const filtered = Boolean(term) || role !== "any" || level !== "any" || joined !== "any";
 
     return (
@@ -187,15 +192,11 @@ export function PlayerDirectory({ className }: { className?: string }) {
                 />
             )}
 
-            <div className="flex items-center justify-between px-1 pb-1">
-                <span className="text-xs text-muted-foreground">
-                    Showing {players.length.toLocaleString()} of {total.toLocaleString()}
-                </span>
-                {directory.hasNextPage && (
-                    <Button variant="outline" size="sm" onClick={() => directory.fetchNextPage()} disabled={directory.isFetchingNextPage}>
-                        {directory.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                )}
+            {/* Scrolling near this loads the next page. */}
+            <div ref={sentinelRef} className="px-1 pb-1 text-xs text-muted-foreground">
+                {directory.isFetchingNextPage
+                    ? "Loading more…"
+                    : `Showing ${players.length.toLocaleString()} of ${total.toLocaleString()}`}
             </div>
         </AdminCard>
     );

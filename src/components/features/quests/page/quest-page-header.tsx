@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useParams } from "@tanstack/react-router";
 import { formatDate } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -9,6 +10,7 @@ import {
     HashIcon,
     PencilSimpleIcon,
     PlayIcon,
+    ScrollIcon,
     StopCircleIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
@@ -19,123 +21,172 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
+import { AdminCard } from "@/components/admin/card.tsx";
+import { IconTile } from "@/components/admin/item-row.tsx";
+import { ProblemNote } from "@/components/admin/problem-note.tsx";
+import { Tag } from "@/components/admin/tag.tsx";
+import { questTypeTone } from "@/components/admin/tone.ts";
 import { ConfirmDialog } from "@/components/common/confirm-dialog.tsx";
-import { QuestTypeBadge } from "@/components/features/quests/quest-type-badge.tsx";
+import { QuestTypeTag } from "@/components/features/quests/quest-type-tag.tsx";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
+import { useGetQuestV1GuildsMeQuestsQuestIdGet } from "@/api/nexuscore/quests/quests.ts";
 import { useQuestActions } from "@/hooks/use-quest-actions.ts";
 import { getQuestLifecycle } from "@/lib/quest-lifecycle.ts";
-import { daysFromNow, pluralDays } from "@/lib/quest-board.ts";
+import { daysFromNow, getQuestFlags, pluralDays, type QuestFlagFix } from "@/lib/quest-board.ts";
 import { QUEST_EXTENSION_DAYS } from "@/config/quests/constants.ts";
-import { cn } from "@/lib/utils.ts";
-import type { QuestOut } from "@/api/nexuscore/model";
+import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
-const statusStyles = {
-    active: { pill: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", dot: "bg-emerald-500" },
-    scheduled: { pill: "bg-amber-500/10 text-amber-800 dark:text-amber-300", dot: "bg-amber-500" },
-    expired: { pill: "bg-muted text-muted-foreground", dot: "bg-muted-foreground/60" },
-} as const;
+/** Where the quest is in its life, as a tag: green while it runs, grey before and after. */
+function QuestStatusTag({ quest }: { quest: QuestOut }) {
+    const lifecycle = getQuestLifecycle(quest);
+    const end = new Date(quest.end_time);
+    if (lifecycle === "active") {
+        const days = Math.max(daysFromNow(end), 1);
+        return (
+            <Tag tone={days <= 3 ? "red" : "green"} dot>
+                Live · {pluralDays(days)} left
+            </Tag>
+        );
+    }
+    if (lifecycle === "scheduled") return <Tag dot>Opens {formatDate(new Date(quest.start_time), "MMM d")}</Tag>;
+    return <Tag>Ended {formatDate(end, "MMM d")}</Tag>;
+}
 
-/** The quest's identity and the actions that make sense for where it is in its life. */
-function QuestPageHeader({ quest }: { quest: QuestOut }) {
+interface QuestPageHeaderProps {
+    quest: QuestOut;
+    stats?: QuestStatisticsOut;
+    onFix: (fix: QuestFlagFix) => void;
+}
+
+/** The quest's identity: what it is, when it runs, who made it, and anything that needs fixing. */
+function QuestPageHeader({ quest, stats, onFix }: QuestPageHeaderProps) {
+    const start = new Date(quest.start_time);
+    const end = new Date(quest.end_time);
+    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000);
+    const flags = getQuestFlags(quest, stats);
+
+    return (
+        <AdminCard data-slot="quest-page-header" className="flex-row items-start gap-4 p-4">
+            <IconTile tone={questTypeTone(quest.quest_type)} className="size-14 rounded-xl [&_svg]:size-6">
+                <ScrollIcon />
+            </IconTile>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h1 className="text-2xl leading-tight font-bold text-balance">{quest.title}</h1>
+                    <QuestStatusTag quest={quest} />
+                    <QuestTypeTag type={quest.quest_type} />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                    {formatDate(start, "MMM d")} – {formatDate(end, "MMM d, yyyy")} · {pluralDays(days)} · #{quest.quest_id}
+                    {quest.created_by?.username && (
+                        <>
+                            {" "}
+                            · by <span className="text-foreground">{quest.created_by.username}</span>
+                        </>
+                    )}
+                </p>
+                <p className="max-w-[80ch] text-sm leading-relaxed text-muted-foreground">
+                    {quest.description || "No description yet."}
+                </p>
+                {flags.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-2">
+                        {flags.map((flag) => (
+                            <ProblemNote
+                                key={flag.text}
+                                tone={flag.kind === "bad" ? "red" : "amber"}
+                                problem={flag.text}
+                                fix={flag.fixLabel}
+                                onFix={() => onFix(flag.fix)}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+        </AdminCard>
+    );
+}
+
+/**
+ * The quest page's actions in the top bar: the one that fits where the quest
+ * is in its life, Edit, and the rest in a menu. Reads the quest from the
+ * shared query cache.
+ */
+function QuestPageActions() {
+    const { id } = useParams({ strict: false }) as { id?: string };
+    const { data: quest } = useGetQuestV1GuildsMeQuestsQuestIdGet(Number(id), { query: { enabled: Boolean(id) } });
+    if (!quest) return null;
+    return <QuestActionButtons quest={quest} />;
+}
+
+function QuestActionButtons({ quest }: { quest: QuestOut }) {
     const { openEditor } = useQuestEditor();
     const { extend, expireNow, startNow, resume } = useQuestActions(quest);
     const [confirm, setConfirm] = useState<"end" | "start" | null>(null);
-
     const lifecycle = getQuestLifecycle(quest);
     const start = new Date(quest.start_time);
-    const end = new Date(quest.end_time);
-
-    const status =
-        lifecycle === "active"
-            ? `Live, ${pluralDays(Math.max(daysFromNow(end), 1))} left`
-            : lifecycle === "scheduled"
-                ? `Opens ${formatDate(start, "MMM d")}`
-                : `Ended ${formatDate(end, "MMM d")}`;
 
     function rerun() {
         openEditor({ kind: "duplicate", sourceId: quest.quest_id }, { title: `Copy of ${quest.title}` });
     }
 
     return (
-        <header data-slot="quest-page-header" className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="font-almendra text-3xl leading-tight text-balance md:text-4xl">{quest.title}</h1>
-                <div className="flex items-center gap-1.5">
-                    <Button size="sm" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
-                        <PencilSimpleIcon />
-                        Edit
+        <>
+            {lifecycle === "active" && (
+                <Button size="sm" variant="outline" onClick={extend}>
+                    <ClockIcon />
+                    Extend {QUEST_EXTENSION_DAYS} days
+                </Button>
+            )}
+            {lifecycle === "scheduled" && (
+                <Button size="sm" variant="outline" onClick={() => setConfirm("start")}>
+                    <PlayIcon />
+                    Start now…
+                </Button>
+            )}
+            {lifecycle === "expired" && (
+                <Button size="sm" variant="outline" onClick={rerun}>
+                    <CopyIcon />
+                    Rerun
+                </Button>
+            )}
+            <Button size="sm" onClick={() => openEditor({ kind: "edit", questId: quest.quest_id })}>
+                <PencilSimpleIcon />
+                Edit
+            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button size="icon-sm" variant="outline" aria-label="More actions">
+                        <DotsThreeIcon weight="bold" />
                     </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                    {lifecycle === "expired" ? (
+                        <DropdownMenuItem onClick={resume}>
+                            <ClockCounterClockwiseIcon /> Run {QUEST_EXTENSION_DAYS} more days
+                        </DropdownMenuItem>
+                    ) : (
+                        <DropdownMenuItem onClick={rerun}>
+                            <CopyIcon /> {lifecycle === "active" ? "Rerun as new quest" : "Copy as new quest"}
+                        </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                        onClick={() => {
+                            void navigator.clipboard.writeText(`${quest.quest_id}`);
+                            toast.success("Quest ID copied");
+                        }}
+                    >
+                        <HashIcon /> Copy quest ID
+                    </DropdownMenuItem>
                     {lifecycle === "active" && (
-                        <Button size="sm" variant="outline" onClick={extend}>
-                            <ClockIcon />
-                            Extend {QUEST_EXTENSION_DAYS} days
-                        </Button>
-                    )}
-                    {lifecycle === "scheduled" && (
-                        <Button size="sm" variant="outline" onClick={() => setConfirm("start")}>
-                            <PlayIcon />
-                            Start now…
-                        </Button>
-                    )}
-                    {lifecycle === "expired" && (
-                        <Button size="sm" variant="outline" onClick={rerun}>
-                            <CopyIcon />
-                            Rerun
-                        </Button>
-                    )}
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button size="icon-sm" variant="outline" aria-label="More actions">
-                                <DotsThreeIcon weight="bold" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                            {lifecycle === "expired" ? (
-                                <DropdownMenuItem onClick={resume}>
-                                    <ClockCounterClockwiseIcon /> Run {QUEST_EXTENSION_DAYS} more days
-                                </DropdownMenuItem>
-                            ) : (
-                                <DropdownMenuItem onClick={rerun}>
-                                    <CopyIcon /> {lifecycle === "active" ? "Rerun as new quest" : "Copy as new quest"}
-                                </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                                onClick={() => {
-                                    void navigator.clipboard.writeText(`${quest.quest_id}`);
-                                    toast.success("Quest ID copied");
-                                }}
-                            >
-                                <HashIcon /> Copy quest ID
+                        <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onClick={() => setConfirm("end")}>
+                                <StopCircleIcon /> End now…
                             </DropdownMenuItem>
-                            {lifecycle === "active" && (
-                                <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem variant="destructive" onClick={() => setConfirm("end")}>
-                                        <StopCircleIcon /> End now…
-                                    </DropdownMenuItem>
-                                </>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm">
-                <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold", statusStyles[lifecycle].pill)}>
-                    <span className={cn("size-1.5 rounded-full", statusStyles[lifecycle].dot)} aria-hidden="true" />
-                    {status}
-                </span>
-                <QuestTypeBadge short type={quest.quest_type} className="shadow-none" />
-                <span className="text-muted-foreground">
-                    {formatDate(start, "MMM d")} to {formatDate(end, "MMM d, yyyy")}
-                </span>
-                {quest.tags.length > 0 && <span className="text-muted-foreground">{quest.tags.join(", ")}</span>}
-                <span className="text-muted-foreground">#{quest.quest_id}</span>
-            </div>
-
-            <p className="max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
-                {quest.description || "No description yet."}
-            </p>
+                        </>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
 
             <ConfirmDialog
                 open={confirm === "end"}
@@ -154,8 +205,8 @@ function QuestPageHeader({ quest }: { quest: QuestOut }) {
                 confirmLabel="Start now"
                 onConfirm={startNow}
             />
-        </header>
+        </>
     );
 }
 
-export { QuestPageHeader };
+export { QuestPageActions, QuestPageHeader, QuestStatusTag };

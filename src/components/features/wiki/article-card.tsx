@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import { getCategoryBadge } from "@/config/wiki-options";
+import { getCategoryBadge } from "@/components/features/wiki/config/wiki-options";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import {formatDate} from "date-fns";
 import {PageOut} from "@/api/nexuscore/model";

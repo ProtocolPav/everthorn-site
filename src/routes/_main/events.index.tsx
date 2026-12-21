@@ -5,7 +5,7 @@ import {CalendarIcon, ClockIcon, ConfettiIcon, GlobeIcon, SparkleIcon, TrophyIco
 import {cn} from "@/lib/utils"
 import {events, EventData} from "@/config/events.ts"
 import {format} from "date-fns";
-import {PageHeader} from "@/components/features/page-header.tsx";
+import {PageHeader} from "@/components/layout/page-header.tsx";
 
 export const Route = createFileRoute('/_main/events/')({
   component: Events,

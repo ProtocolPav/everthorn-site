@@ -1,6 +1,6 @@
 // components/features/application-form/generic-step.tsx
 import { Button } from "@/components/ui/button";
-import { StepProps, StepType } from "@/types/application-step";
+import { StepProps, StepType } from "@/components/features/application-form/types";
 import { useStore } from "@tanstack/react-form";
 import { FieldRenderer } from "./field-renderer";
 import { WelcomeStep } from "./welcome";

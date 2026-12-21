@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DownloadSimpleIcon, LockIcon, VaultIcon } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
-import { PageHeader } from "@/components/features/page-header.tsx"
+import { PageHeader } from "@/components/layout/page-header.tsx"
 import {useEverthornMember} from "@/hooks/use-everthorn-member.ts";
 
 export const Route = createFileRoute('/_main/downloads')({

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { StepProps } from "@/types/application-step";
+import { StepProps } from "@/components/features/application-form/types";
 import { Check, SendHorizonal } from "lucide-react";
 import { motion } from "motion/react";
 

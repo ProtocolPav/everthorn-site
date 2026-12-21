@@ -11,7 +11,7 @@ import {
     Users,
     Wrench
 } from "lucide-react";
-import { ApplicationFormValues, StepType } from "@/types/application-step";
+import { ApplicationFormValues, StepType } from "@/components/features/application-form/types";
 
 export const BASE_STEPS: StepType[] = [
     {

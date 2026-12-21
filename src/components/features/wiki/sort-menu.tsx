@@ -1,6 +1,6 @@
 import { SeamlessSelect } from "@/components/common/seamless-select";
-import { WIKI_SORT_OPTIONS } from "@/config/wiki-options";
-import type { WikiSearchState } from "@/hooks/use-wiki-search";
+import { WIKI_SORT_OPTIONS } from "@/components/features/wiki/config/wiki-options";
+import type { WikiSearchState } from "@/components/features/wiki/hooks/use-wiki-search";
 
 interface WikiSortMenuProps {
     activeSortBy: WikiSearchState["sortBy"];

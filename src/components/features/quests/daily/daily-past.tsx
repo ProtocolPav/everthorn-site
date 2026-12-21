@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bar, BarChart, XAxis } from "recharts";
-import { ClockCounterClockwiseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart.tsx";
+import { FilterBar, FilterCount, FilterSearch } from "@/components/admin/filter-bar.tsx";
 import { DateTile, rowClasses } from "@/components/admin/item-row.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { DailyObjectiveText, formatUtc } from "@/components/features/quests/daily/daily-parts.tsx";
@@ -130,11 +130,13 @@ function PastDailyRow({ quest }: { quest: QuestOut }) {
 interface DailyPastProps {
     /** Dailies that have closed, any order. */
     quests: QuestOut[];
+    /** Search on titles, kept in the page address by the caller. */
+    query: string;
+    onQueryChange: (query: string) => void;
 }
 
 /** Closed dailies, newest first, grouped by week, with the last month as a chart. */
-function DailyPast({ quests }: DailyPastProps) {
-    const [query, setQuery] = useState("");
+function DailyPast({ quests, query, onQueryChange }: DailyPastProps) {
     const [shownCount, setShownCount] = useState(PAGE_SIZE);
     const sorted = useMemo(() => [...quests].sort((a, b) => b.start_time.localeCompare(a.start_time)), [quests]);
     const filtered = useMemo(() => {
@@ -172,14 +174,9 @@ function DailyPast({ quests }: DailyPastProps) {
     const newest = dailyDate(sorted[0]);
     return (
         <div data-slot="daily-past" className="@container flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-end gap-2 px-1 pt-1">
-                <InputGroup className="h-8 w-full max-w-64">
-                    <InputGroupAddon>
-                        <MagnifyingGlassIcon />
-                    </InputGroupAddon>
-                    <InputGroupInput value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" aria-label="Search past dailies" />
-                </InputGroup>
-            </div>
+            <FilterBar className="px-1 pt-1" end={<FilterCount total={filtered.length} noun="closed" />}>
+                <FilterSearch value={query} onChange={onQueryChange} placeholder="Search titles…" />
+            </FilterBar>
 
             <PastChart quests={recent} stats={recentStats} />
 

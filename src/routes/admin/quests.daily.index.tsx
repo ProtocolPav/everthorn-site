@@ -27,6 +27,8 @@ import type { DailyQuestOut, DailyTemplateOut } from '@/api/nexuscore/model'
 const dailySearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the default tab.
     tab: z.enum(['past', 'now', 'templates']).optional().catch(undefined),
+    /** The open tab's search (Past and Templates). */
+    q: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/quests/daily/')({
@@ -70,6 +72,7 @@ function PageSkeleton() {
 function DailyQuestsPage() {
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
+    const setQuery = (q: string) => navigate({ search: (prev) => ({ ...prev, q: q || undefined }), replace: true })
     const today = toUtcDateString(new Date())
 
     const upcomingQuery = useListUpcomingDailyQuestsV1GuildsMeQuestsDailyUpcomingGet()
@@ -127,7 +130,7 @@ function DailyQuestsPage() {
                 layout="fill"
                 value={tab}
                 onValueChange={(next) =>
-                    navigate({ search: (prev) => ({ ...prev, tab: next === 'now' ? undefined : next }), replace: true })
+                    navigate({ search: (prev) => ({ ...prev, tab: next === 'now' ? undefined : next, q: undefined }), replace: true })
                 }
                 tabs={[
                     {
@@ -191,8 +194,8 @@ function DailyQuestsPage() {
                         <FurtherAhead dailies={further} />
                     </div>
                 )}
-                {tab === 'past' && <DailyPast quests={past} />}
-                {tab === 'templates' && <DailyTemplates templates={templates ?? []} />}
+                {tab === 'past' && <DailyPast quests={past} query={search.q ?? ''} onQueryChange={setQuery} />}
+                {tab === 'templates' && <DailyTemplates templates={templates ?? []} query={search.q ?? ''} onQueryChange={setQuery} />}
             </InfoTabs>
         </div>
     )

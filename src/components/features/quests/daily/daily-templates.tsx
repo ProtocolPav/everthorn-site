@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { DiceFiveIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, StackIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx";
+import { FilterBar, FilterSearch } from "@/components/admin/filter-bar.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { TemplateCard } from "@/components/features/quests/daily/template-card.tsx";
 import { DeleteTemplateDialog } from "@/components/features/quests/daily/delete-template-dialog.tsx";
@@ -53,8 +53,14 @@ function TemplateActions({ template }: { template: DailyTemplateOut }) {
 }
 
 /** Every template, on then off, with search. Each day is rolled from the ones that are on. */
-function DailyTemplates({ templates }: { templates: DailyTemplateOut[] }) {
-    const [query, setQuery] = useState("");
+interface DailyTemplatesProps {
+    templates: DailyTemplateOut[];
+    /** Search on name, title and targets, kept in the page address by the caller. */
+    query: string;
+    onQueryChange: (query: string) => void;
+}
+
+function DailyTemplates({ templates, query, onQueryChange }: DailyTemplatesProps) {
     const shares = useMemo(() => templateShares(templates), [templates]);
     const { enabled, disabled } = useMemo(() => {
         const list = templates.filter((template) => matchesTemplate(template, query)).sort((a, b) => a.name.localeCompare(b.name));
@@ -84,28 +90,19 @@ function DailyTemplates({ templates }: { templates: DailyTemplateOut[] }) {
 
     return (
         <div data-slot="daily-templates" className="@container flex flex-col gap-3 pt-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <SectionLabel title={`On · ${enabled.length}`} />
-                <div className="flex items-center gap-2">
-                    <InputGroup className="h-8 w-56">
-                        <InputGroupAddon>
-                            <MagnifyingGlassIcon />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search name, title or target"
-                            aria-label="Search templates"
-                        />
-                    </InputGroup>
+            <FilterBar
+                end={
                     <Button size="sm" asChild>
                         <Link to="/admin/quests/daily/templates/$templateId" params={{ templateId: "new" }}>
                             <PlusIcon />
                             New template
                         </Link>
                     </Button>
-                </div>
-            </div>
+                }
+            >
+                <FilterSearch value={query} onChange={onQueryChange} placeholder="Search name, title or target…" />
+            </FilterBar>
+            <SectionLabel title={`On · ${enabled.length}`} />
 
             {templates.length === 0 ? (
                 <EmptyState icon={<StackIcon />} title="No templates yet" description="Create one so each day has something to roll." />
@@ -115,7 +112,7 @@ function DailyTemplates({ templates }: { templates: DailyTemplateOut[] }) {
                     title="No templates match"
                     description={`Nothing found for “${query}”.`}
                     action={
-                        <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+                        <Button size="sm" variant="outline" onClick={() => onQueryChange("")}>
                             Clear search
                         </Button>
                     }

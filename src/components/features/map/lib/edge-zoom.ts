@@ -1,4 +1,4 @@
-import { MAP_ZOOM } from "../../../../lib/map-projections.ts";
+import { MAP_ZOOM } from "./projections.ts";
 
 /** Screen pixels of vertical thumb travel per zoom level. */
 export const PX_PER_ZOOM_LEVEL = 60;

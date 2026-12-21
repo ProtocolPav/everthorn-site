@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
 import { QuestFormFooter, type SubmitStatus } from "@/components/features/quests/footer/quest-form-footer.tsx";
-import { collectObjectiveReferences, MapReferencesProvider } from "@/components/features/map/map-references.tsx";
+import { collectObjectiveReferences, MapReferencesProvider } from "@/components/features/map/picker/map-references.tsx";
 import { useTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
 import { TemplateMetaBadges } from "@/components/features/quests/daily/template-form/template-meta-badges.tsx";
 import { TemplateObjectiveCard } from "@/components/features/quests/daily/template-form/template-objective-card.tsx";

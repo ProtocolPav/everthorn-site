@@ -1,13 +1,13 @@
 import React, { useMemo } from "react";
 
-import { REGIONS, groupItemsByRegion, REGION_COLLAPSE_ZOOM } from "@/lib/map-regions";
-import type { Region } from "@/lib/map-regions";
-import { createMinecraftBlockStyle, createRegionBadgeStyle, createRegionPolygonStyle } from "@/lib/map-styles";
-import { fromLegacyZoom } from "@/lib/map-projections.ts";
-import { ProjectLayer } from "@/components/features/map/layers/project_layer";
-import { PinLayer } from "@/components/features/map/layers/pin_layer";
+import { REGIONS, groupItemsByRegion, REGION_COLLAPSE_ZOOM } from "@/components/features/map/lib/regions";
+import type { Region } from "@/components/features/map/lib/regions";
+import { createMinecraftBlockStyle, createRegionBadgeStyle, createRegionPolygonStyle } from "@/components/features/map/lib/styles";
+import { fromLegacyZoom } from "@/components/features/map/lib/projections.ts";
+import { ProjectLayer } from "@/components/features/map/layers/project-layer";
+import { PinLayer } from "@/components/features/map/layers/pin-layer";
 import { ClusterLayer } from "@/components/features/map/core/cluster-layer.tsx";
-import type { Toggle } from "@/types/map-toggle";
+import type { Toggle } from "@/components/features/map/types";
 
 import type { PinOut, ProjectOut } from "@/api/nexuscore/model";
 

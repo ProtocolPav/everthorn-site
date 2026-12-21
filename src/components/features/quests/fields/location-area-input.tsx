@@ -1,5 +1,5 @@
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
-import { LocationMapPicker } from "@/components/features/map/location-map-picker.tsx";
+import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { RadiusShapeInput } from "@/components/features/quests/fields/radius-shape-input.tsx";
 import { applyMapArea, isAnyHeight, type Coordinates } from "@/lib/coordinates.ts";
 import { cn } from "@/lib/utils.ts";

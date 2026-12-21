@@ -18,7 +18,7 @@ import {QuestOut} from "@/api/nexuscore/model";
 import {getSubmitErrorMessage} from "@/lib/quest-orval-errors.ts";
 import {getValidationErrors} from "@/lib/quest-form-errors.ts";
 import {DAILY_QUEST_TYPE} from "@/config/quests/constants.ts";
-import {collectObjectiveReferences, MapReferencesProvider} from "@/components/features/map/map-references.tsx";
+import {collectObjectiveReferences, MapReferencesProvider} from "@/components/features/map/picker/map-references.tsx";
 
 interface QuestEditFormProps {
     quest?: QuestOut

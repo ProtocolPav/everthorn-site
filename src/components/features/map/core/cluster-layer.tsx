@@ -10,8 +10,8 @@ import type Geometry from "ol/geom/Geometry";
 import type { Style } from "ol/style";
 import type { StyleFunction } from "ol/style/Style";
 
-import { MAP_ZOOM } from "@/lib/map-projections.ts";
-import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, ensureMapFonts } from "@/lib/map-styles.tsx";
+import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
+import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
 import {
     INTERACTIVE_LAYER_PROPS,
     MARKER_ID,

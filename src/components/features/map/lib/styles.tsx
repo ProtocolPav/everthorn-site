@@ -1,7 +1,7 @@
 // OpenLayers styles for the live map.
 // Markers render on a canvas, so the old Leaflet HTML `divIcon`s are redrawn here pixel for pixel.
 import { Circle as CircleStyle, Fill, Icon, Stroke, Style, Text } from "ol/style";
-import type { Region } from "./map-regions";
+import type { Region } from "./regions";
 
 const pixelRatio = () => (typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1));
 

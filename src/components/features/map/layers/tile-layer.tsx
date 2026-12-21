@@ -1,6 +1,6 @@
 import { RLayerTile } from "rlayers";
 
-import { minecraftViewProjection, tileGrid } from "@/lib/map-projections.ts";
+import { minecraftViewProjection, tileGrid } from "@/components/features/map/lib/projections.ts";
 
 function buildTileUrl(layer: string): string {
     // Tiles go through the /api/geode proxy route. In dev, use the production proxy.

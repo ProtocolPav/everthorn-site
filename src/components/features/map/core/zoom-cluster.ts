@@ -13,7 +13,7 @@ import type { StyleLike } from "ol/style/Style";
 import { RLayerCluster } from "rlayers";
 import type { RLayerClusterProps } from "rlayers";
 
-import { LEGACY_ZOOM_OFFSET } from "@/lib/map-projections.ts";
+import { LEGACY_ZOOM_OFFSET } from "@/components/features/map/lib/projections.ts";
 
 /** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
 export function zoomForResolution(resolution: number): number {

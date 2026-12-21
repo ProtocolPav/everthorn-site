@@ -2,10 +2,10 @@ import { Link } from "@tanstack/react-router";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { Toggle } from "@/types/map-toggle";
-import { CoordinatesControl } from "./controls/coords-control";
-import { PinsControl } from "./controls/pins-control";
-import { LayersControl } from "./controls/layers-control";
+import type { Toggle } from "@/components/features/map/types";
+import { CoordinatesControl } from "./coords-control";
+import { PinsControl } from "./pins-control";
+import { LayersControl } from "./layers-control";
 
 export function ControlBar({
     pins,

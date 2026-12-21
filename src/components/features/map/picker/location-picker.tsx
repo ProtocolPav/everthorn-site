@@ -4,14 +4,14 @@ import { MapTrifoldIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import { DEFAULT_LAYERS } from "@/config/map-defaults.ts";
+import { DEFAULT_LAYERS } from "@/components/features/map/config/map-defaults.ts";
 import { cn } from "@/lib/utils.ts";
-import type { MapArea } from "@/components/features/map/location-picker-map.tsx";
-import { useMapReferences, type MapReference } from "@/components/features/map/map-references.tsx";
+import type { MapArea } from "@/components/features/map/picker/picker-map.tsx";
+import { useMapReferences, type MapReference } from "@/components/features/map/picker/map-references.tsx";
 
 // OpenLayers touches `window` on import, so the map only loads in the browser once the dialog opens
 const LocationPickerMap = lazy(() =>
-    import("@/components/features/map/location-picker-map.tsx").then((m) => ({ default: m.LocationPickerMap })),
+    import("@/components/features/map/picker/picker-map.tsx").then((m) => ({ default: m.LocationPickerMap })),
 );
 
 interface LocationMapPickerProps {

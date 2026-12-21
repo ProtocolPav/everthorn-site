@@ -3,10 +3,10 @@ import React from "react";
 import projectPin from "/map/pins/project.png";
 import abandonedPin from "/map/pins/abandoned.png";
 import completedPin from "/map/pins/completed.png";
-import type { Toggle } from "@/types/map-toggle";
+import type { Toggle } from "@/components/features/map/types";
 import { ProjectCard } from "@/components/features/projects/project-card.tsx";
 import type { ProjectOut } from "@/api/nexuscore/model";
-import { createMarkerIconStyle } from "@/lib/map-styles.tsx";
+import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
 import { MapMarker } from "@/components/features/map/core/map-marker.tsx";
 
 // Pin images are 25.6×41.6, shown at 0.8× and anchored at their bottom-left corner

@@ -2,9 +2,9 @@ import React from "react";
 import { RFeature, RLayerVector } from "rlayers";
 import { Polygon } from "ol/geom";
 
-import { REGIONS } from "@/lib/map-regions";
-import { createRegionPolygonStyle } from "@/lib/map-styles.tsx";
-import type { Toggle } from "@/types/map-toggle";
+import { REGIONS } from "@/components/features/map/lib/regions";
+import { createRegionPolygonStyle } from "@/components/features/map/lib/styles.tsx";
+import type { Toggle } from "@/components/features/map/types";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
 // Region polygons are static, so build their geometry and style once

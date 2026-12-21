@@ -3,10 +3,10 @@ import React from "react";
 import shopPin from "/map/pins/shop.png";
 import relicPin from "/map/pins/relic.png";
 import farmPin from "/map/pins/farm.png";
-import type { Toggle } from "@/types/map-toggle";
-import { PinCard } from "@/components/features/pins/pin-card.tsx";
+import type { Toggle } from "@/components/features/map/types";
+import { PinCard } from "@/components/features/map/pins/pin-card.tsx";
 import type { PinOut } from "@/api/nexuscore/model";
-import { createMarkerIconStyle } from "@/lib/map-styles.tsx";
+import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
 import { MapMarker } from "@/components/features/map/core/map-marker.tsx";
 
 // Pin images are 64×64, anchored at their bottom-center

@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
 import { SeamlessSelect } from "@/components/common/seamless-select.tsx";
-import { LocationMapPicker } from "@/components/features/map/location-map-picker.tsx";
+import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { CustomizationCard } from "@/components/features/quests/fields/customization/customization-card.tsx";
 import { DIMENSION_OPTIONS } from "@/config/project-form-options.ts";
 import { CUSTOMIZATIONS } from "@/config/quests/customization-options.ts";

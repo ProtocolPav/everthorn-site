@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MAP_ZOOM } from "@/lib/map-projections.ts";
-import { PX_PER_ZOOM_LEVEL, dragZoom, zoomTier } from "@/components/features/map/core/edge-zoom";
+import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
+import { PX_PER_ZOOM_LEVEL, dragZoom, zoomTier } from "@/components/features/map/lib/edge-zoom";
 
 describe("dragZoom", () => {
     it("zooms in when dragging up and out when dragging down", () => {

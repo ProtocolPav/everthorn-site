@@ -1,4 +1,4 @@
-import type {Toggle} from "@/types/map-toggle";
+import type {Toggle} from "@/components/features/map/types";
 import project from "/map/ui/project.png";
 import player from "/map/ui/steve.png";
 import farm from "/map/ui/farm.png";

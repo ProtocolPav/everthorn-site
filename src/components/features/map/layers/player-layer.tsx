@@ -7,10 +7,10 @@ import { CircleDashedIcon } from "@phosphor-icons/react";
 import playerPin from "/map/pins/steve.png";
 import netherPlayerPin from "/map/pins/steve_nether.png";
 import endPlayerPin from "/map/pins/steve_end.png";
-import type { Toggle } from "@/types/map-toggle";
+import type { Toggle } from "@/components/features/map/types";
 import type { OnlineMember } from "@/api/nexuscore/model";
 import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
-import { createPlayerIconStyle, loadPlayerIcon } from "@/lib/map-styles.tsx";
+import { createPlayerIconStyle, loadPlayerIcon } from "@/components/features/map/lib/styles.tsx";
 import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
 import {
     INTERACTIVE_LAYER_PROPS,

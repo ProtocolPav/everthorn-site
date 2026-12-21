@@ -6,9 +6,9 @@ import DoubleClickZoom from "ol/interaction/DoubleClickZoom";
 import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
 
-import { WorldTileLayer } from "@/components/features/map/tile-layer.tsx";
+import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
-import { fromLegacyZoom, minecraftViewProjection } from "@/lib/map-projections.ts";
+import { fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 import {
     PICKER_PALETTES,
     PICKER_RADIUS_LINE_STYLE,
@@ -18,8 +18,8 @@ import {
     createPickerRadiusLabelStyle,
     createPickerReferencePointStyle,
     ensureMapFonts,
-} from "@/lib/map-styles.tsx";
-import type { MapReference } from "@/components/features/map/map-references.tsx";
+} from "@/components/features/map/lib/styles.tsx";
+import type { MapReference } from "@/components/features/map/picker/map-references.tsx";
 
 export type PickerMode = "point" | "circle";
 

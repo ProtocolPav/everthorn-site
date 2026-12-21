@@ -329,11 +329,17 @@ function readableId(value: string): string {
  * its free-text description: "Kill 20 blaze", "Reach Coral Point",
  * "Mine 64 sculk +1 more". Falls back to the description when it has no targets.
  */
-export function objectiveShortLabel(objective: Pick<ObjectiveOut, "objective_type" | "targets" | "description">): string {
+export function objectiveShortLabel(
+    objective: Pick<ObjectiveOut, "objective_type" | "targets" | "description"> & Partial<Pick<ObjectiveOut, "logic">>,
+): string {
     const [first, ...rest] = objective.targets;
     if (!first) return objective.description;
 
     const verb = OBJECTIVE_VERBS[objective.objective_type] ?? "Do";
+    // A route of checkpoints reads better as a count than as its first stop.
+    if (first.target_type === "visit" && rest.length > 0) {
+        return `${verb} ${objective.targets.length} places${objective.logic === "sequential" ? " in order" : ""}`;
+    }
     const what =
         first.target_type === "visit"
             ? first.helper_text || "the area"

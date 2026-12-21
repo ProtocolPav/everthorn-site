@@ -49,7 +49,12 @@ function NavBadge({ kind, badges }: { kind: AdminNavBadge; badges: AdminNavBadge
         );
     }
 
-    const count = kind === "pendingProjects" ? badges.pendingProjects : badges.questsNeedingAttention;
+    const count =
+        kind === "pendingProjects"
+            ? badges.pendingProjects
+            : kind === "dailiesNeedingFix"
+              ? badges.dailiesNeedingFix
+              : badges.questsNeedingAttention;
     if (count === 0) return null;
     return (
         <SidebarMenuBadge className="rounded-sm bg-amber-500/10 text-amber-500 tabular-nums peer-hover/menu-button:text-amber-500 peer-data-[active=true]/menu-button:text-amber-500">

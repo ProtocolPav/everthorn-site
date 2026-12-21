@@ -9,7 +9,7 @@ import {
     questBalanceTotal,
     scalePercent,
     usageRatio,
-} from "./reward-statistics.ts";
+} from "@/lib/reward-statistics.ts";
 import type { RewardStatisticsOut, RewardUsageOut } from "@/api/nexuscore/model";
 
 function usage(overrides: Partial<RewardUsageOut>): RewardUsageOut {

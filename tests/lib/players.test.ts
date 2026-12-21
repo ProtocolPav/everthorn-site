@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysAway, formatMemberFor, nextBirthday } from "./players.ts";
+import { daysAway, formatMemberFor, nextBirthday } from "@/lib/players.ts";
 
 const now = new Date(2026, 11, 20, 15);
 

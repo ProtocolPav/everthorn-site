@@ -7,7 +7,7 @@ import {
     getWeekDays,
     isDailyOpen,
     placeOnTimeline,
-} from "./daily-board.ts";
+} from "@/lib/daily-board.ts";
 import type { DailyQuestOut } from "@/api/nexuscore/model";
 
 const TODAY = "2026-12-20";

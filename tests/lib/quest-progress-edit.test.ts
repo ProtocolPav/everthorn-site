@@ -8,7 +8,7 @@ import {
     resetProgress,
     rollbackProgress,
     setProgressStatus,
-} from "./quest-progress-edit.ts";
+} from "@/lib/quest-progress-edit.ts";
 import type { ObjectiveProgressOutStatus, QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 
 const NOW = "2026-12-01T12:00:00.000Z";

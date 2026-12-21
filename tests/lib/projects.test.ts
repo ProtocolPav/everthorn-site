@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dimensionLabel, formatCoordinates, projectStatusLabel, sortProjects } from "./projects.ts";
+import { dimensionLabel, formatCoordinates, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
 
 const project = (name: string, started_on: string | null, status_since: string) => ({ name, started_on, status_since });
 

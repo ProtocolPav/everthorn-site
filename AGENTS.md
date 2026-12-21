@@ -11,7 +11,7 @@ Guidelines for AI agents working in the Everthorn TanStack codebase.
 - **Styling:** Tailwind CSS v4 (CSS-based config in `src/styles/globals.css`), shadcn/ui (New York style)
 - **Icons:** Phosphor Icons (`@phosphor-icons/react`) — preferred. Lucide (`lucide-react`) — secondary, only in shadcn defaults.
 - **Build:** Vite 7, TypeScript 5.7 (strict mode), bun as package manager
-- **Testing:** Vitest with React Testing Library (unit tests next to the code they test, `*.test.ts`)
+- **Testing:** Vitest (`vitest.config.ts`). Tests live in `tests/`, mirroring the path of the code they test (`src/lib/format.ts` → `tests/lib/format.test.ts`), and import it with `@/`
 
 ## Commands
 
@@ -20,7 +20,7 @@ bun run dev          # Start dev server on port 3000
 bun run build        # Production build
 bun run serve        # Preview production build
 bun run test         # Run all tests
-bunx vitest run path/to/file.test.ts   # Run single test file
+bunx vitest run tests/lib/format.test.ts   # Run single test file
 bunx vitest run -t "test name"         # Run tests matching name
 ```
 

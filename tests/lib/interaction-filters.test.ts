@@ -10,7 +10,7 @@ import {
     parseCorner,
     searchFromFilters,
     toInteractionParams,
-} from "./interaction-filters.ts";
+} from "@/lib/interaction-filters.ts";
 
 describe("toInteractionParams", () => {
     it("leaves out empty filters", () => {

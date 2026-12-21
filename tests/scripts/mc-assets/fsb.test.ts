@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeFsb, encodeWav } from "./fsb.ts";
+import { decodeFsb, encodeWav } from "../../../scripts/mc-assets/fsb.ts";
 
 /** Builds a one-sample FSB5 bank (version 1, mono, 44.1 kHz). */
 function bank(codec: number, sampleCount: number, data: Uint8Array): Uint8Array {

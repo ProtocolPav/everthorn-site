@@ -12,7 +12,7 @@ import {
     getTimelineWindow,
     getYearStripBar,
     isLongRunning,
-} from "./quest-board.ts";
+} from "@/lib/quest-board.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
 const NOW = new Date(2026, 11, 1, 12, 0, 0);

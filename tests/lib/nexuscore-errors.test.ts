@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getApiErrorMessage } from './nexuscore-errors'
+import { getApiErrorMessage } from '@/lib/nexuscore-errors'
 
 describe('getApiErrorMessage', () => {
     it('reads a nexuscore error', () => {

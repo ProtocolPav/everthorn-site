@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatShortDuration } from './format.ts'
+import { formatShortDuration } from '@/lib/format.ts'
 
 describe('formatShortDuration', () => {
     it('keeps the two largest units', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANY_HEIGHT_RADIUS, applyMapArea, applyPastedCoordinates, isAnyHeight, parseNumbers } from "./coordinates.ts";
+import { ANY_HEIGHT_RADIUS, applyMapArea, applyPastedCoordinates, isAnyHeight, parseNumbers } from "@/lib/coordinates.ts";
 
 describe("parseNumbers", () => {
     it("reads numbers whatever separates them", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BANNER_BASE, DYE_COLORS, bannerPattern, dyeHex, mcIcon, mcMobFace, mcSound } from "./mc-assets.ts";
+import { BANNER_BASE, DYE_COLORS, bannerPattern, dyeHex, mcIcon, mcMobFace, mcSound } from "@/lib/mc-assets.ts";
 
 describe("mc-assets", () => {
     it("knows all 16 dye colours", () => {

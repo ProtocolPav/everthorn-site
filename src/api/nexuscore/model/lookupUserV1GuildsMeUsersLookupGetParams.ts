@@ -9,5 +9,5 @@
 export type LookupUserV1GuildsMeUsersLookupGetParams = {
 gamertag?: string;
 whitelist?: string;
-discord_id?: number;
+discord_id?: number | string | null;
 };

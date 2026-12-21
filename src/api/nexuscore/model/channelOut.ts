@@ -9,6 +9,9 @@
 export interface ChannelOut {
   /** The type of channel */
   channel_type: string;
-  /** The channel ID */
-  channel_id: number;
+  /**
+     * The channel ID
+     * @pattern ^[0-9]+$
+     */
+  channel_id: string;
 }

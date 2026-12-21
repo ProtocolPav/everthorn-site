@@ -8,7 +8,7 @@
 
 export interface ProjectUpdate {
   name?: string | null;
-  thread_id?: number | null;
+  thread_id?: number | string | null;
   coordinates?: number[] | null;
   description?: string | null;
   completed_on?: string | null;

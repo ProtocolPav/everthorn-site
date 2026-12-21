@@ -30,7 +30,7 @@ thorny_ids?: number[] | null;
 /**
  * Only these Discord user IDs
  */
-user_ids?: number[] | null;
+user_ids?: (number | string)[] | null;
 /**
  * Exact gamertag match, ignoring case
  */

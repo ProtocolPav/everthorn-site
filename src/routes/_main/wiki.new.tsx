@@ -74,8 +74,8 @@ function WikiNewPage() {
             updated_at: new Date().toISOString(),
             author: {
                 thorny_id: thornyUser?.thorny_id ?? 0,
-                user_id: 0,
-                guild_id: 0,
+                user_id: "0",
+                guild_id: "0",
                 join_date: new Date().toISOString(),
                 username: thornyUser?.username ?? "You",
                 birthday: null,

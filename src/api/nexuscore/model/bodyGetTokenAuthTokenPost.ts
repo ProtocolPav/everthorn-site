@@ -16,7 +16,7 @@ export interface BodyGetTokenAuthTokenPost {
      * > [!warning]
      * > Used only for master clients looking to perform guild-scoped actions.
      */
-  guild_id?: number | null;
+  guild_id?: number | string | null;
   /** The client ID */
   client_id?: string | null;
   /** The raw client secret */

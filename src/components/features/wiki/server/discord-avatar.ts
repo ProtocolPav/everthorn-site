@@ -1,12 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 
+import type { UserOut } from "@/api/nexuscore/model";
 import { getNexuscoreToken } from "@/lib/nexuscore-token.ts";
 
-/**
- * The Discord ID of a player, read as text. NexusCore sends Discord IDs as JSON
- * numbers, which are too big for a JavaScript number, so `UserOut.user_id` on the
- * client is rounded and can't be used to look anyone up.
- */
+/** The Discord ID of a player. NexusCore sends it as a string, so it is exact. */
 async function discordIdOf(thornyId: number): Promise<string | null> {
     const token = await getNexuscoreToken();
     const response = await fetch(`${import.meta.env.VITE_NEXUSCORE_API_URL}/v1/guilds/me/users/${thornyId}`, {
@@ -14,7 +11,8 @@ async function discordIdOf(thornyId: number): Promise<string | null> {
     });
     if (!response.ok) return null;
 
-    return (await response.text()).match(/"user_id"\s*:\s*"?(\d+)/)?.[1] ?? null;
+    const user: UserOut = await response.json();
+    return user.user_id;
 }
 
 /**

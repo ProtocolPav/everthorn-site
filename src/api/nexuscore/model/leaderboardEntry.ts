@@ -10,5 +10,9 @@ export interface LeaderboardEntry {
   /** The value of the leaderboard, if it's playtime then it is seconds, etc. */
   value: number;
   thorny_id: number;
-  discord_id: number;
+  /**
+     * The Discord user ID
+     * @pattern ^[0-9]+$
+     */
+  discord_id: string;
 }

@@ -9,8 +9,11 @@ import type { ChannelOut } from './channelOut.ts';
 import type { FeatureOut } from './featureOut.ts';
 
 export interface GuildOut {
-  /** The Discord guild ID */
-  guild_id: number;
+  /**
+     * The Discord guild ID
+     * @pattern ^[0-9]+$
+     */
+  guild_id: string;
   /** The name of the guild */
   name: string;
   /** The guild's currency name (plural) */

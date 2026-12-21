@@ -13,7 +13,7 @@ export interface ProjectOut {
   project_id: number;
   /** The name of the project */
   name: string;
-  thread_id: number | null;
+  thread_id: string | null;
   /** The coordinates of the project */
   coordinates: number[];
   /** A short description of the project */

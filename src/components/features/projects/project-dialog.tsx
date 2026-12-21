@@ -19,7 +19,7 @@ import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
 import { useProjectActions } from "@/components/features/projects/hooks/use-project-actions.ts";
 import { cn } from "@/lib/utils.ts";
 import { DIMENSIONS } from "@/lib/dimensions.ts";
-import { PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
+import { PROJECT_STATUS_LABEL, discordThreadUrl, projectStatusLabel } from "@/lib/projects.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
@@ -142,8 +142,7 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
     const statusChanged = draft.status !== project.status;
     const changeCount = Object.keys(changes).length + (statusChanged ? 1 : 0);
     const canSave = changeCount > 0 && draft.name.trim().length > 0 && draft.coordinates.every(Number.isFinite);
-    const threadUrl =
-        project.thread_id && guild.data ? `https://discord.com/channels/${guild.data.guild_id}/${project.thread_id}` : undefined;
+    const threadUrl = project.thread_id && guild.data ? discordThreadUrl(guild.data.guild_id, project.thread_id) : undefined;
     const linkedPin = pins.data?.find((pin) => pin.id === draft.pin_id);
 
     async function save() {

@@ -42,6 +42,14 @@ export function projectMilestone(
     return { kind: "started", date: projectDate(project) };
 }
 
+/**
+ * A project's Discord thread. Takes the IDs as NexusCore sends them, as strings:
+ * a Discord ID is too big for a JavaScript number, which would round it.
+ */
+export function discordThreadUrl(guildId: string, threadId: string): string {
+    return `https://discord.com/channels/${guildId}/${threadId}`;
+}
+
 /** Where the world map opens on these coordinates. */
 export function projectMapUrl(coordinates: number[]): string {
     return `/map?x=${Math.round(coordinates[0])}&z=${Math.round(coordinates[2])}&zoom=3`;

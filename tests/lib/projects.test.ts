@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoordinates, projectMapUrl, projectMilestone, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
+import { discordThreadUrl, formatCoordinates, projectMapUrl, projectMilestone, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
 
 const project = (name: string, started_on: string | null, status_since: string) => ({ name, started_on, status_since });
 
@@ -74,5 +74,14 @@ describe("projectMilestone", () => {
 describe("projectMapUrl", () => {
     it("opens the map on the project's x and z", () => {
         expect(projectMapUrl([1204.4, 64, -332.6])).toBe("/map?x=1204&z=-333&zoom=3");
+    });
+});
+
+describe("discordThreadUrl", () => {
+    it("keeps IDs too big for a JavaScript number exact", () => {
+        // Parsed as JSON numbers they become 611008530077712400 and 1318260519453270000
+        expect(discordThreadUrl("611008530077712395", "1318260519453270117")).toBe(
+            "https://discord.com/channels/611008530077712395/1318260519453270117",
+        );
     });
 });

@@ -10,10 +10,16 @@ import type { ProfileOut } from './profileOut.ts';
 export interface UserOut {
   /** The ThornyID of a user. This is a unique number */
   thorny_id: number;
-  /** The Discord user ID. */
-  user_id: number;
-  /** The Discord guild ID this user is registered in. */
-  guild_id: number;
+  /**
+     * The Discord user ID.
+     * @pattern ^[0-9]+$
+     */
+  user_id: string;
+  /**
+     * The Discord guild ID this user is registered in.
+     * @pattern ^[0-9]+$
+     */
+  guild_id: string;
   /** The date the ThornyID was created. Usually when a user joins the guild */
   join_date: string;
   username: string | null;

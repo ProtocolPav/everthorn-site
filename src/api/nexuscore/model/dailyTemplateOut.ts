@@ -53,7 +53,10 @@ export interface DailyTemplateOut {
   reward_picks?: number;
   /** The daily template ID */
   template_id: number;
-  /** The guild this template belongs to */
-  guild_id: number;
+  /**
+     * The guild this template belongs to
+     * @pattern ^[0-9]+$
+     */
+  guild_id: string;
   created_at: string;
 }

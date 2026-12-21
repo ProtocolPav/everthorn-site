@@ -9,8 +9,11 @@
 export interface OnlineMember {
   /** The ThornyID of the user */
   thorny_id: number;
-  /** The Discord ID of the user */
-  user_id: number;
+  /**
+     * The Discord ID of the user
+     * @pattern ^[0-9]+$
+     */
+  user_id: string;
   /** The date and time when the session started */
   session: string;
   /** The username of the user */

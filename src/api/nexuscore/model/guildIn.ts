@@ -8,7 +8,7 @@
 
 export interface GuildIn {
   /** The Discord guild ID */
-  guild_id: number;
+  guild_id: number | string;
   /** The name of the guild */
   name: string;
 }

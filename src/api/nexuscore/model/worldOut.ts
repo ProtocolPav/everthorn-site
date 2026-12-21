@@ -7,8 +7,11 @@
  */
 
 export interface WorldOut {
-  /** The guild ID that corresponds to this world */
-  guild_id: number;
+  /**
+     * The guild ID that corresponds to this world
+     * @pattern ^[0-9]+$
+     */
+  guild_id: string;
   /** The Overworld border size */
   overworld_border: number;
   /** The Nether border size */

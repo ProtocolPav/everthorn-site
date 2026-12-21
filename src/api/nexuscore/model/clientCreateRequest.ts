@@ -11,7 +11,7 @@ export interface ClientCreateRequest {
   /** The name of the client */
   client_name: string;
   /** The guild ID of the client */
-  guild_id: number;
+  guild_id: number | string;
   /** The requested scopes of the client */
   scopes: Scope[];
 }

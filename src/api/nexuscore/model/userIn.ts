@@ -8,6 +8,6 @@
 
 export interface UserIn {
   /** The Discord user ID. */
-  user_id: number;
+  user_id: number | string;
   username: string | null;
 }

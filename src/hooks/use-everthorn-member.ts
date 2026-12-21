@@ -5,10 +5,10 @@ import { authClient } from "@/lib/auth-client";
 export function useEverthornMember() {
     const { data: session, isPending: isSessionLoading } = authClient.useSession();
 
-    const discordId = session?.user?.discord_id as unknown as number;
+    const discordId = session?.user?.discord_id;
 
     const { data: thornyUser, isLoading, error } = useLookupUserV1GuildsMeUsersLookupGet(
-        { discord_id: discordId ?? 0 },
+        { discord_id: discordId },
         {
             query: {
                 enabled: !!discordId,

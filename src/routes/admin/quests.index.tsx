@@ -1,14 +1,13 @@
 import { useMemo } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { ScrollIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ClockCounterClockwiseIcon, InfinityIcon, ScrollIcon, SunHorizonIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NewQuestButton } from '@/components/features/quests/editor/new-quest-button.tsx'
 import { QuestSearch } from '@/components/features/quests/search/quest-search.tsx'
-import { BoardStats } from '@/components/features/quests/board/board-stats.tsx'
 import { NowAndNext } from '@/components/features/quests/board/now-and-next.tsx'
 import { ScheduleGapRow } from '@/components/features/quests/board/schedule-gap-row.tsx'
 import { PastQuests, type PastQuestsState } from '@/components/features/quests/board/past-quests.tsx'
@@ -16,11 +15,14 @@ import { LongRunningQuests } from '@/components/features/quests/board/long-runni
 import { useListQuestsV1GuildsMeQuestsGet } from '@/api/nexuscore/quests/quests.ts'
 import { REGULAR_QUEST_LIST_PARAMS } from '@/config/quests/constants.ts'
 import { useQuestBoardStats } from '@/hooks/use-quest-board-stats.ts'
+import { InfoTabs, TabLine, TabSegments, type TabSegment } from '@/components/admin/info-tabs.tsx'
 import { getQuestLifecycle } from '@/lib/quest-lifecycle.ts'
-import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getRotationQuests, isLongRunning } from '@/lib/quest-board.ts'
+import type { QuestOut, QuestStatisticsOut } from '@/api/nexuscore/model'
+import { countNeedingAttention, findRerunSuggestion, findScheduleGap, getQuestFlags, getRotationQuests, isLongRunning } from '@/lib/quest-board.ts'
 
 const boardSearchSchema = z.object({
     // .catch() so stale or hand-edited URLs fall back to the defaults instead of erroring.
+    tab: z.enum(['past', 'now', 'long']).optional().catch(undefined),
     show: z.enum(['all', 'attention', 'live', 'scheduled']).optional().catch(undefined),
     year: z.string().optional().catch(undefined),
     type: z.string().optional().catch(undefined),
@@ -45,20 +47,13 @@ export const Route = createFileRoute('/admin/quests/')({
 
 function BoardSkeleton() {
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-5">
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-11 w-44" />
-                    <Skeleton className="h-5 w-64" />
-                </div>
-                <div className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:flex lg:w-auto">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                        <Skeleton key={index} className="h-[58px] rounded-xl lg:w-48" />
-                    ))}
-                </div>
+        <div className="flex flex-col gap-2 p-2 md:p-4">
+            <div className="grid grid-cols-3 gap-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                    <Skeleton key={index} className="h-20 rounded-xl" />
+                ))}
             </div>
-            <Skeleton className="h-96 w-full rounded-2xl" />
-            <Skeleton className="h-80 w-full rounded-xl" />
+            <Skeleton className="h-96 w-full rounded-xl" />
         </div>
     )
 }
@@ -67,7 +62,7 @@ function QuestBoardPage() {
     const { data: quests, isLoading, isError, error, refetch } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS)
     const search = Route.useSearch()
     const navigate = useNavigate({ from: Route.fullPath })
-    const { statsById, summary, isLoading: statsLoading } = useQuestBoardStats(quests)
+    const { statsById } = useQuestBoardStats(quests)
 
     function onChange(updates: Partial<BoardSearch>) {
         navigate({ search: (prev) => ({ ...prev, ...updates }), replace: true })
@@ -131,51 +126,95 @@ function QuestBoardPage() {
         )
     }
 
+    const tab = search.tab ?? 'now'
+    const pastYear = pastState.year === 'all' ? null : pastState.year
+
     return (
-        <div className="mx-auto flex max-w-[86rem] flex-col gap-6 px-4 py-6 sm:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-5">
-                <div>
-                    <h1 className="font-almendra text-4xl leading-none">Quests</h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                        {live} live, {scheduled} scheduled
-                        {longRunning.length > 0 && `, ${longRunning.length} long-running`}.{' '}
-                        {attention > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => onChange({ show: 'attention' })}
-                                className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-300"
-                            >
-                                {attention} {attention === 1 ? 'needs' : 'need'} your attention.
-                            </button>
-                        )}
-                    </p>
-                </div>
-                <BoardStats summary={summary} isLoading={statsLoading} />
-            </div>
-
-            <NowAndNext
-                quests={current}
-                statsById={statsById}
-                filter={show}
-                onFilterChange={(value) => onChange({ show: value === 'all' ? undefined : value })}
-                footer={gap && (show === 'all' || show === 'attention') ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
-                extraAttention={gap ? 1 : 0}
-            />
-
-            {longRunning.length > 0 && <LongRunningQuests quests={longRunning} statsById={statsById} />}
-
-            <PastQuests
-                quests={past}
-                state={pastState}
-                onChange={(updates) =>
-                    onChange({
-                        ...updates,
-                        // Keep the URL short: defaults are left out.
-                        ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
-                        ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
-                    })
-                }
-            />
+        <div className="flex flex-col gap-2 p-2 md:p-4">
+            <InfoTabs
+                label="Quest board sections"
+                layout="fill"
+                value={tab}
+                onValueChange={(next) => onChange({ tab: next === 'now' ? undefined : next })}
+                tabs={[
+                    {
+                        value: 'past',
+                        icon: <ClockCounterClockwiseIcon />,
+                        label: 'Past',
+                        count: past.length,
+                        summary: pastYear
+                            ? `${past.filter((quest) => new Date(quest.start_time).getFullYear() === Number(pastYear)).length} ended in ${pastYear}`
+                            : 'Every year',
+                        indicator: <TabLine fade="left" />,
+                    },
+                    {
+                        value: 'now',
+                        icon: <SunHorizonIcon />,
+                        label: 'Now and next',
+                        count: current.length,
+                        summary: (
+                            <span className="inline-flex flex-wrap items-center gap-x-2">
+                                <span className="size-1.5 rounded-full bg-green-500" aria-hidden="true" /> {live} live
+                                <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden="true" /> {scheduled} scheduled
+                                {attention > 0 && <span className="text-amber-500">· {attention} need attention</span>}
+                            </span>
+                        ),
+                        indicator: <NowAndNextLine quests={current} statsById={statsById} gap={Boolean(gap)} />,
+                    },
+                    {
+                        value: 'long',
+                        icon: <InfinityIcon />,
+                        label: 'Long-running',
+                        count: longRunning.length,
+                        summary: 'Run longer than 90 days',
+                        indicator: <TabLine fade="right" />,
+                    },
+                ]}
+            >
+                {tab === 'now' && (
+                    <NowAndNext
+                        quests={current}
+                        statsById={statsById}
+                        filter={show}
+                        onFilterChange={(value) => onChange({ show: value === 'all' ? undefined : value })}
+                        footer={gap && (show === 'all' || show === 'attention') ? <ScheduleGapRow gap={gap} suggestion={suggestion} /> : null}
+                        extraAttention={gap ? 1 : 0}
+                    />
+                )}
+                {tab === 'long' && <LongRunningQuests quests={longRunning} statsById={statsById} />}
+                {tab === 'past' && (
+                    <PastQuests
+                        quests={past}
+                        state={pastState}
+                        onChange={(updates) =>
+                            onChange({
+                                ...updates,
+                                // Keep the URL short: defaults are left out.
+                                ...(updates.type !== undefined && { type: updates.type === 'all' ? undefined : updates.type }),
+                                ...(updates.sort !== undefined && { sort: updates.sort === 'newest' ? undefined : updates.sort }),
+                            })
+                        }
+                    />
+                )}
+            </InfoTabs>
         </div>
     )
+}
+
+/**
+ * The Now and next tab's line: one segment per quest in start order, a tick
+ * for today, red or amber where a quest has a problem, and a hatched end when
+ * nothing is planned.
+ */
+function NowAndNextLine({ quests, statsById, gap }: { quests: QuestOut[]; statsById: Map<number, QuestStatisticsOut>; gap: boolean }) {
+    const ordered = [...quests].sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+    const segments: TabSegment[] = ordered.map((quest) => {
+        const flags = getQuestFlags(quest, statsById.get(quest.quest_id))
+        const live = getQuestLifecycle(quest) === 'active'
+        const tone = flags.some((flag) => flag.kind === 'bad') ? 'red' : flags.length ? 'amber' : live ? 'green' : 'grey'
+        return { tone, label: flags[0] ? `${quest.title}: ${flags[0].text}` : quest.title }
+    })
+    if (gap) segments.push({ tone: 'amber', hatched: true, label: 'Nothing planned' })
+    const today = ordered.filter((quest) => getQuestLifecycle(quest) === 'active').length
+    return <TabSegments segments={segments} marker={today} />
 }

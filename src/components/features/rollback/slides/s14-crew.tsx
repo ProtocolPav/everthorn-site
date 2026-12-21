@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import type { CrewMateOut } from "@/types/rollback";
+import type { CrewMateOut } from "@/components/features/rollback/types";
 
 import { CountUp, PopIn, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";

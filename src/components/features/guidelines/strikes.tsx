@@ -2,14 +2,11 @@ import GuidelineItem from "./guideline-item";
 import {
     WarningIcon,
     XCircleIcon,
-    ShieldWarningIcon,
     GavelIcon,
     ClockIcon,
-    ArrowRightIcon, InfoIcon, CheckCircleIcon, BoundingBoxIcon, LineVerticalIcon, CaretRightIcon
+    InfoIcon, LineVerticalIcon
 } from "@phosphor-icons/react";
-import * as React from "react";
-import { cn } from "@/lib/utils";
-import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
+import {Alert, AlertDescription} from "@/components/ui/alert";
 import {Badge} from "@/components/ui/badge";
 
 export default function StrikesRules() {

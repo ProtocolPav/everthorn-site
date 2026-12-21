@@ -14,8 +14,8 @@ import {
     useGenerateDailyQuestV1GuildsMeQuestsDailyGeneratePost,
 } from "@/api/nexuscore/daily-quests/daily-quests.ts";
 import { invalidateListQuestsV1GuildsMeQuestsGet } from "@/api/nexuscore/quests/quests.ts";
-import { getDailyTimelineWindow, placeOnTimeline, type WeekDay } from "@/lib/daily-board.ts";
-import { getSubmitErrorMessage } from "@/lib/quest-orval-errors.ts";
+import { getDailyTimelineWindow, placeOnTimeline, type WeekDay } from "@/components/features/quests/daily/lib/daily-board.ts";
+import { getSubmitErrorMessage } from "@/components/features/quests/lib/quest-orval-errors.ts";
 import { cn } from "@/lib/utils.ts";
 import type { DailyQuestOut } from "@/api/nexuscore/model";
 

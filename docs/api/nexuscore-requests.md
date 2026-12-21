@@ -24,6 +24,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 11 | [Template statistics](#11-template-statistics) | Designed | Dailies |
 | 12 | [Edited by](#12-edited-by) | Designed · part of 13 | Quests |
 | 13 | [Activity feed](#13-activity-feed) | Proposed | Everything |
+| 14 | [Quest board overview](#14-quest-board-overview) | Proposed | Quests |
 
 ---
 
@@ -45,6 +46,23 @@ request 13 (`/activity?quest_id=`).
   objective index, amount, time, and `changed_by` for staff edits. Rewards go
   on `finished`.
 - **Until then:** the tab shows a Coming soon banner over sample events.
+
+### 14 Quest board overview
+
+The quest board and the sidebar count load statistics one quest at a time
+(`useQuestBoardStats`). One endpoint could return everything at once.
+
+- **Used on:** Quests board, sidebar · Quests count.
+- `GET /v1/guilds/me/quests/statistics/overview` — **New.** Returns:
+  - `counts`: `total`, `active`, `scheduled`, `expired`, `ending_within_7d`.
+  - `engagement_30d`: `accepts`, `started`, `completed`, `failed`,
+    `unique_players`, `avg_completion_rate`, `median_completion_seconds`
+    (nullable).
+  - `daily_rollup_30d`: one `{ date, accepts, completions }` per day.
+  - `top_quests`: `{ quest_id, title, accepts, completion_rate }`.
+  - `needs_attention`: `{ quest_id, title, reason, detail }`, where `reason` is
+    `low_start_rate`, `high_dropoff` or `ending_soon_no_completions`.
+- **Until then:** the board requests each quest's statistics separately.
 
 ### 08 Players on one quest
 

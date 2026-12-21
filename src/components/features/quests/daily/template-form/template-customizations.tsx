@@ -9,24 +9,24 @@ import { Slider } from "@/components/ui/slider.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
 import { VirtualizedCombobox } from "@/components/common/virtualized-combobox.tsx";
-import { CustomizationCard } from "@/components/features/quests/fields/customization/customization-card.tsx";
-import { ConsequenceToggle } from "@/components/features/quests/fields/customization/consequence-toggle.tsx";
-import { LocationAreaInput } from "@/components/features/quests/fields/location-area-input.tsx";
+import { CustomizationCard } from "@/components/features/quests/editor/fields/customization/customization-card.tsx";
+import { ConsequenceToggle } from "@/components/features/quests/editor/fields/customization/consequence-toggle.tsx";
+import { LocationAreaInput } from "@/components/features/quests/editor/fields/location-area-input.tsx";
 import { RandomCountInput } from "@/components/features/quests/daily/template-form/random-count-input.tsx";
 import { withTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
-import { CUSTOMIZATIONS } from "@/config/quests/customization-options.ts";
+import { CUSTOMIZATIONS } from "@/components/features/quests/config/customization-options.ts";
 import {
     describeAllowedTypes,
     getTemplateCustomizationDefault,
     isTemplateCustomizationAllowed,
     TEMPLATE_CUSTOMIZATION_IDS,
     type TemplateCustomizationId,
-} from "@/config/quests/daily-template-options.ts";
+} from "@/components/features/quests/config/daily-template-options.ts";
 import { formatNamespacedId, MINECRAFT_ITEM_OPTIONS } from "@/config/minecraft-options.ts";
 import { ANY_HEIGHT_RADIUS } from "@/lib/coordinates.ts";
 import { formatDuration } from "@/lib/format.ts";
-import { formatRandomCount, lowestRandomCount } from "@/lib/random-count.ts";
-import type { DailyTemplateFormValues, TemplateCustomizationsFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import { formatRandomCount, lowestRandomCount } from "@/components/features/quests/daily/lib/random-count.ts";
+import type { DailyTemplateFormValues, TemplateCustomizationsFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 import type { RandomCount } from "@/api/nexuscore/model";
 
 const label = "text-sm text-muted-foreground";

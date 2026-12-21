@@ -17,7 +17,8 @@ import { formatDistanceToNowStrict } from "date-fns";
 import type { InteractionOut, OnlineMember, UserOut } from "@/api/nexuscore/model";
 import { useListInteractionsV1GuildsMeInteractionsGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
-import { groupInteractions } from "@/lib/activity.ts";
+import { dimensionLabel, isDimension } from "@/lib/dimensions.ts";
+import { groupInteractions } from "@/components/features/players/lib/activity.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
@@ -36,12 +37,6 @@ const ACTION: Record<InteractionOut["type"], { verb: string; icon: React.ReactNo
     use: { verb: "Used", icon: <HandTapIcon />, tone: "grey" },
     die: { verb: "Died to", icon: <SkullIcon />, tone: "red" },
     scriptevent: { verb: "Script event", icon: <CodeIcon />, tone: "violet" },
-};
-
-const DIMENSION: Record<string, string> = {
-    "minecraft:overworld": "Overworld",
-    "minecraft:the_nether": "Nether",
-    "minecraft:the_end": "The End",
 };
 
 /** A fresh row is one from the last two minutes. */
@@ -139,7 +134,7 @@ function LocationPanel({ online, location, dimension }: { online: boolean; locat
             <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5">
                     <span className={online ? "size-1.5 rounded-full bg-green-500" : "size-1.5 rounded-full bg-muted-foreground"} />
-                    {dimension ? (DIMENSION[dimension] ?? formatNamespacedId(dimension)) : "Unknown"}
+                    {dimension ? (isDimension(dimension) ? dimensionLabel(dimension) : formatNamespacedId(dimension)) : "Unknown"}
                 </span>
                 {location && <span className="rounded-md bg-muted px-2 py-0.5 font-mono">{location.join(", ")}</span>}
             </div>

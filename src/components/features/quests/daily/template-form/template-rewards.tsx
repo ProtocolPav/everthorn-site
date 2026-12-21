@@ -7,17 +7,17 @@ import { Input } from "@/components/ui/input.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
 import { VirtualizedCombobox } from "@/components/common/virtualized-combobox.tsx";
-import { RewardCard } from "@/components/features/quests/fields/reward/reward-card.tsx";
-import { MetadataSelect } from "@/components/features/quests/fields/reward/metadata-select.tsx";
+import { RewardCard } from "@/components/features/quests/editor/fields/reward/reward-card.tsx";
+import { MetadataSelect } from "@/components/features/quests/editor/fields/reward/metadata-select.tsx";
 import { RandomCountInput } from "@/components/features/quests/daily/template-form/random-count-input.tsx";
 import { withTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
 import { formatNamespacedId, MINECRAFT_ITEM_OPTIONS } from "@/config/minecraft-options.ts";
-import { formatRandomCount } from "@/lib/random-count.ts";
-import { fieldMetaHasErrors } from "@/lib/form-utils.ts";
+import { formatRandomCount } from "@/components/features/quests/daily/lib/random-count.ts";
+import { fieldMetaHasErrors } from "@/components/features/quests/lib/form-utils.ts";
 import { cn } from "@/lib/utils.ts";
-import type { DailyTemplateFormValues, RewardOptionFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import type { DailyTemplateFormValues, RewardOptionFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 import type { RandomCount } from "@/api/nexuscore/model";
-import type { RewardMetadata } from "@/types/quests";
+import type { RewardMetadata } from "@/components/features/quests/types";
 
 function RewardOptionEditor({
     reward,

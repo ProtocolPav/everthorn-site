@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import { formatRandomCount } from "@/lib/random-count.ts";
+import { formatRandomCount } from "@/components/features/quests/daily/lib/random-count.ts";
 import { cn } from "@/lib/utils.ts";
 import type { RandomCount } from "@/api/nexuscore/model";
 
@@ -13,7 +13,7 @@ import type { RandomCount } from "@/api/nexuscore/model";
  * Parses what an admin types into a RandomCount:
  * "7" → choices [7], "5-8" → range 5–8, "5, 10, 20" or "5 / 10 / 20" → choices.
  */
-export function parseRandomCount(text: string): RandomCount | null {
+function parseRandomCount(text: string): RandomCount | null {
     const trimmed = text.trim();
     if (!trimmed) return null;
 

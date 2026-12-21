@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
 
-import { mcExtra } from "@/lib/mc-assets.ts";
+import { mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
 
 import { POP, SNAP, STAGGER } from "./motion.ts";
@@ -209,15 +209,4 @@ function useTimeline(steps: Array<[number, () => void]>): void {
     }, []);
 }
 
-/** A number that becomes true after a delay (ms), for simple sequencing. */
-function useAfter(ms: number): boolean {
-    const [done, setDone] = useState(ms <= 0);
-    useEffect(() => {
-        if (ms <= 0) return;
-        const timer = window.setTimeout(() => setDone(true), ms);
-        return () => window.clearTimeout(timer);
-    }, [ms]);
-    return done;
-}
-
-export { ChunkLoad, CountUp, Cracks, PopIn, Reveal, Stamp, seeded, stagger, useAfter, useTimeline };
+export { ChunkLoad, CountUp, Cracks, PopIn, Reveal, Stamp, seeded, stagger, useTimeline };

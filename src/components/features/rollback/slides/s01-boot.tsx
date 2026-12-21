@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 
-import { McButton } from "@/components/common/mc/index.ts";
+import { McButton } from "@/components/features/rollback/mc/index.ts";
 
 import { CountUp, PopIn, Stamp, useTimeline } from "../motion-kit.tsx";
 import { FAST, POP, STAGGER } from "../motion.ts";

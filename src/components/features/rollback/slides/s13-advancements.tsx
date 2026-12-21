@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from "motion/react";
 
-import { McBanner, McToast } from "@/components/common/mc/index.ts";
-import { bannerPattern, bannerPatternName, dyeHex, mcExtra } from "@/lib/mc-assets.ts";
-import type { BannerLayerOut, BannerOut, BannerSlot } from "@/types/rollback";
+import { McBanner, McToast } from "@/components/features/rollback/mc/index.ts";
+import { bannerPatternName, mcExtra } from "@/components/features/rollback/lib/mc-assets.ts";
+import type { BannerLayerOut, BannerOut, BannerSlot } from "@/components/features/rollback/types";
 
 import { CountUp, Reveal, Stamp, stagger, useTimeline } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";
@@ -20,27 +20,6 @@ function ExtraIcon({ name, size = 30 }: { name: string; size?: number }) {
     const src = mcExtra(name);
     if (!src) return <span className="inline-block" style={{ width: size, height: size }} />;
     return <img src={src} alt="" width={size} height={size} draggable={false} className="[image-rendering:pixelated]" />;
-}
-
-/** A small swatch of one banner pattern in its dye colour. */
-function PatternSwatch({ layer, size = 30 }: { layer: BannerLayerOut; size?: number }) {
-    const src = bannerPattern(layer.pattern);
-    return (
-        <span className="relative inline-block bg-[#2a2420]" style={{ width: size / 2, height: size }}>
-            {src ? (
-                <span
-                    className="absolute inset-0"
-                    style={{
-                        backgroundColor: dyeHex(layer.color),
-                        maskImage: `url(${src})`,
-                        WebkitMaskImage: `url(${src})`,
-                        maskSize: "100% 100%",
-                        WebkitMaskSize: "100% 100%",
-                    }}
-                />
-            ) : null}
-        </span>
-    );
 }
 
 interface PatternToastProps {
@@ -181,4 +160,4 @@ function QuestsSlide({ rollback, play }: SlideProps) {
     );
 }
 
-export { PatternSwatch, PatternToast, QuestsSlide };
+export { PatternToast, QuestsSlide };

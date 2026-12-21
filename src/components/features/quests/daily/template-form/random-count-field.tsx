@@ -1,6 +1,6 @@
 import { Field, FieldLabel } from "@/components/ui/field.tsx";
 import { useFieldContext } from "@/hooks/use-form-context.ts";
-import { getErrorMessage } from "@/lib/quest-form-errors.ts";
+import { getErrorMessage } from "@/components/features/quests/lib/quest-form-errors.ts";
 import { RandomCountInput } from "@/components/features/quests/daily/template-form/random-count-input.tsx";
 import type { RandomCount } from "@/api/nexuscore/model";
 

@@ -2,19 +2,19 @@ import React, { useEffect, useRef } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { RMap, useOL } from "rlayers";
 
-import { ControlBar } from "@/components/features/map/control-bar";
+import { ControlBar } from "@/components/features/map/controls/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
-import { WorldTileLayer } from "@/components/features/map/tile-layer.tsx";
-import type { Toggle } from "@/types/map-toggle";
+import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
+import type { Toggle } from "@/components/features/map/types";
 
-import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/config/map-defaults.ts";
-import { PlayerLayer } from "@/components/features/map/layers/player_layer.tsx";
-import ContextMenu from "@/components/features/map/context-menu.tsx";
-import { RegionalLayerManager } from "@/components/features/map/regional-layer-manager.tsx";
-import { RegionLayer } from "@/components/features/map/layers/region_layer.tsx";
+import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
+import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
+import ContextMenu from "@/components/features/map/controls/context-menu.tsx";
+import { RegionalLayerManager } from "@/components/features/map/layers/regional-layer-manager.tsx";
+import { RegionLayer } from "@/components/features/map/layers/region-layer.tsx";
 import { MapInteractionProvider } from "@/components/features/map/core/map-interaction-context.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
-import { MAP_ZOOM, fromLegacyZoom, minecraftViewProjection } from "@/lib/map-projections.ts";
+import { MAP_ZOOM, fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 
 import type { OnlineMember, PinOut, ProjectOut } from "@/api/nexuscore/model";
 import { useGetOnlineMembersV1GuildsMeOnlineGet } from "@/api/nexuscore/guilds/guilds.ts";

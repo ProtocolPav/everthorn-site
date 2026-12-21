@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import { McBanner, McButton } from "@/components/common/mc/index.ts";
-import { mcGround } from "@/lib/mc-assets.ts";
+import { McBanner, McButton } from "@/components/features/rollback/mc/index.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
 import { cn } from "@/lib/utils.ts";
-import type { BannerOut } from "@/types/rollback";
+import type { BannerOut } from "@/components/features/rollback/types";
 
 import { Reveal, Stamp, seeded } from "../motion-kit.tsx";
 import { FAST, POP } from "../motion.ts";

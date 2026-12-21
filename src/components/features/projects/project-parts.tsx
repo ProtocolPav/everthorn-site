@@ -141,4 +141,4 @@ function appliedAgo(project: Pick<ProjectOut, "status_since">) {
     return `applied ${formatDistanceToNowStrict(new Date(project.status_since), { addSuffix: true })}`;
 }
 
-export { appliedAgo, OpenProjectLink, projectLinkClass, ProjectCoordinates, ProjectCover, ProjectListRow, ProjectStatusTag, ProjectTile };
+export { appliedAgo, OpenProjectLink, projectLinkClass, ProjectCover, ProjectListRow, ProjectStatusTag, ProjectTile };

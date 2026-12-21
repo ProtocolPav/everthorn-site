@@ -3,15 +3,10 @@ import GuidelineItem from "../guideline-item";
 import {Alert, AlertDescription} from "@/components/ui/alert";
 import {
     ChatIcon,
-    GlobeIcon,
     HandDepositIcon,
     HeartIcon,
     InfoIcon,
-    VoicemailIcon,
-    WrenchIcon,
-    XCircleIcon
 } from "@phosphor-icons/react";
-import * as React from "react";
 
 export default function GeneralDuties() {
     return (

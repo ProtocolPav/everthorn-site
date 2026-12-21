@@ -1,0 +1,15 @@
+{
+  "path": ["src"],
+  "ignore": [
+    "src/api/nexuscore/**",
+    "src/routeTree.gen.ts",
+    "src/components/ui/**",
+    "src/components/editor/**",
+    "src/components/features/rollback/generated/**"
+  ],
+  "minLines": 10,
+  "minTokens": 80,
+  "threshold": 1,
+  "reporters": ["console"],
+  "noColors": true
+}

@@ -7,7 +7,7 @@ import { useGetPlaytimeLeaderboardV1GuildsMeLeaderboardPlaytimeMonthGet } from "
 import { useListUsersV1GuildsMeUsersGet } from "@/api/nexuscore/users/users.ts";
 import { useOnlinePlayers } from "@/hooks/use-players.ts";
 import { formatPlaytime } from "@/lib/format.ts";
-import { daysAway, nextBirthday } from "@/lib/players.ts";
+import { daysAway, nextBirthday } from "@/components/features/players/lib/players.ts";
 import { cn } from "@/lib/utils.ts";
 import { Progress } from "@/components/ui/progress.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";

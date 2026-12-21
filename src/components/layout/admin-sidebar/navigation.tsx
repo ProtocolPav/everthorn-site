@@ -16,7 +16,7 @@ import {
     type AdminNavBadge,
     type AdminNavItem,
 } from "@/config/admin-navigation.ts";
-import { useAdminNavBadges, type AdminNavBadges } from "@/hooks/use-admin-nav-badges.ts";
+import { useAdminNavBadges, type AdminNavBadges } from "@/components/layout/admin-sidebar/use-nav-badges.ts";
 
 /**
  * Collapsed to icons, shadcn fades group labels out and slides them up over

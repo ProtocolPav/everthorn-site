@@ -1,14 +1,9 @@
-import {Badge} from "@/components/ui/badge";
 import GuidelineItem from "../guideline-item";
 import {Alert, AlertDescription} from "@/components/ui/alert";
 import {
     BookIcon,
-    FolderPlusIcon,
     HandWavingIcon,
-    HardDrivesIcon,
-    ImageBrokenIcon,
     InfoIcon, PlusCircleIcon,
-    QuestionMarkIcon
 } from "@phosphor-icons/react";
 
 export default function NewRecruitProcedures() {

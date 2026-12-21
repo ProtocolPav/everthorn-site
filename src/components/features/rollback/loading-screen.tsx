@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-import { McButton, McPanel } from "@/components/common/mc/index.ts";
-import { mcGround } from "@/lib/mc-assets.ts";
-import type { RollbackStatusOut } from "@/types/rollback";
+import { McButton, McPanel } from "@/components/features/rollback/mc/index.ts";
+import { mcGround } from "@/components/features/rollback/lib/mc-assets.ts";
+import type { RollbackStatusOut } from "@/components/features/rollback/types";
 
-import { ROLLBACK_OPENS_AT } from "@/config/rollback.ts";
+import { ROLLBACK_OPENS_AT } from "@/components/features/rollback/config.ts";
 
 import { formatCountdown, useCountdown } from "./countdown.ts";
 import { SNAP } from "./motion.ts";

@@ -17,7 +17,3 @@ export const signIn = async () => {
         callbackURL: currentPath
     })
 }
-
-export const signOut = async () => {
-    await authClient.signOut()
-}

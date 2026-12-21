@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { signIn } from "@/lib/auth-client.ts";
-import { getMyRollback, getRollbackServer, recordRollbackView } from "@/lib/rollback-server.ts";
+import { getMyRollback, getRollbackServer, recordRollbackView } from "@/components/features/rollback/server/rollback-server.ts";
 
 import { ComingSoonScreen, GateScreen, LoadingScreen } from "./loading-screen.tsx";
 import { ROLLBACK_SLIDES } from "./slides/index.ts";

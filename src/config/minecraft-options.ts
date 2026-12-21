@@ -48,17 +48,8 @@ function createOptions(
     return [...generatedOptions, ...customOptions]
 }
 
-// Base Minecraft options
-export const MINECRAFT_BLOCK_OPTIONS = createOptions(
-    Object.values(MinecraftBlockTypes)
-)
-
 export const MINECRAFT_ITEM_OPTIONS = createOptions(
     Object.values(MinecraftItemTypes)
-)
-
-export const MINECRAFT_ENTITY_OPTIONS = createOptions(
-    Object.values(MinecraftEntityTypes)
 )
 
 export const MINECRAFT_ENCHANTMENT_OPTIONS = createOptions(

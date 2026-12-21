@@ -1,7 +1,7 @@
 import {createFileRoute, Link} from "@tanstack/react-router";
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "motion/react";
-import { useWikiSearch } from "@/hooks/use-wiki-search";
+import { useWikiSearch } from "@/components/features/wiki/hooks/use-wiki-search";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { WikiHero } from "@/components/features/wiki/hero.tsx";
 import { WikiCategoryTabs } from "@/components/features/wiki/category-tabs.tsx";
@@ -9,7 +9,7 @@ import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";
 import {WikiSortMenu} from "@/components/features/wiki/sort-menu.tsx";
 import {MagnifyingGlassIcon, XCircleIcon, NewspaperClippingIcon, PlusIcon} from "@phosphor-icons/react";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import type { WikiSearchState } from "@/hooks/use-wiki-search";
+import type { WikiSearchState } from "@/components/features/wiki/hooks/use-wiki-search";
 import { useListWikiPagesV1GuildsMeWikiGetInfinite } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import type { ListWikiPagesV1GuildsMeWikiGetParams } from "@/api/nexuscore/model/listWikiPagesV1GuildsMeWikiGetParams.ts";
 import { useEverthornMember } from "@/hooks/use-everthorn-member";

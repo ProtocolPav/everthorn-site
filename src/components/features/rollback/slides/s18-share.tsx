@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { McBanner, McButton } from "@/components/common/mc/index.ts";
-import { ROLLBACK_YEAR } from "@/config/rollback.ts";
-import { recordRollbackView } from "@/lib/rollback-server.ts";
+import { McBanner, McButton } from "@/components/features/rollback/mc/index.ts";
+import { ROLLBACK_YEAR } from "@/components/features/rollback/config.ts";
+import { recordRollbackView } from "@/components/features/rollback/server/rollback-server.ts";
 import { cn } from "@/lib/utils.ts";
-import type { BannerOut, TitleOut } from "@/types/rollback";
+import type { BannerOut, TitleOut } from "@/components/features/rollback/types";
 
 import { CountUp, PopIn, Reveal, stagger } from "../motion-kit.tsx";
 import { POP, SNAP } from "../motion.ts";

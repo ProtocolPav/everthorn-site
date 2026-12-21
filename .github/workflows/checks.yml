@@ -1,0 +1,27 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - name: Tests
+        run: bun run test
+
+      - name: Import rules (dependency-cruiser)
+        run: bun run check:deps
+
+      - name: Dead files, exports and packages (knip)
+        run: bun run check:dead
+
+      - name: Copied code (jscpd)
+        run: bun run check:dupes
+

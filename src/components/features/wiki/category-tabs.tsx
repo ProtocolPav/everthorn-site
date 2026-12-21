@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { getVisibleCategories } from "@/config/wiki-options";
+import { getVisibleCategories } from "@/components/features/wiki/config/wiki-options";
 import { motion, AnimatePresence } from "motion/react";
 import { useRef, useEffect, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";

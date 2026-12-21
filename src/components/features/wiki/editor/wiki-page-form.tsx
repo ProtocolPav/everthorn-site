@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useEverthornMember } from "@/hooks/use-everthorn-member";
-import { getVisibleCategories, getAssignableCategories } from "@/config/wiki-options.ts";
+import { getVisibleCategories, getAssignableCategories } from "@/components/features/wiki/config/wiki-options.ts";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import { cn } from "@/lib/utils";

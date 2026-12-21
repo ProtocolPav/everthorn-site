@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { renderCardPng } from "@/lib/rollback/card-image.tsx";
-import { isGamertag, loadSharedRollback } from "@/lib/rollback-server.ts";
+import { renderCardPng } from "@/components/features/rollback/server/card-image.tsx";
+import { isGamertag, loadSharedRollback } from "@/components/features/rollback/server/rollback-server.ts";
 
 /** Rendered cards, newest last. A card only changes when the year's data is recomputed. */
 const CACHE_SIZE = 200;

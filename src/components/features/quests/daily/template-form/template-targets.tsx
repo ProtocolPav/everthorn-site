@@ -6,13 +6,13 @@ import { Field, FieldLabel } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { VirtualizedCombobox } from "@/components/common/virtualized-combobox.tsx";
 import { FieldInfoTooltip } from "@/components/common/field-info-tooltip.tsx";
-import { LocationAreaInput } from "@/components/features/quests/fields/location-area-input.tsx";
+import { LocationAreaInput } from "@/components/features/quests/editor/fields/location-area-input.tsx";
 import { withTemplateForm } from "@/components/features/quests/daily/template-form/template-form.ts";
-import { TARGET_ENTITY_CONFIG } from "@/config/quests/target-options.ts";
-import { isTemplateCustomizationAllowed, TEMPLATE_CUSTOMIZATION_IDS } from "@/config/quests/daily-template-options.ts";
-import { createTargetOption } from "@/lib/daily-template-conversion.ts";
+import { TARGET_ENTITY_CONFIG } from "@/components/features/quests/config/target-options.ts";
+import { isTemplateCustomizationAllowed, TEMPLATE_CUSTOMIZATION_IDS } from "@/components/features/quests/config/daily-template-options.ts";
+import { createTargetOption } from "@/components/features/quests/daily/lib/daily-template-conversion.ts";
 import { cn } from "@/lib/utils.ts";
-import type { DailyTemplateFormValues } from "@/lib/schemas/daily-template-form.tsx";
+import type { DailyTemplateFormValues } from "@/components/features/quests/schemas/daily-template-form.tsx";
 
 const label = "text-sm text-muted-foreground";
 

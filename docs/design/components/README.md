@@ -64,13 +64,9 @@ surface.
 
 ## Existing parts to replace
 
-Parts built before this design that do the same job as a shared component.
-Each one moves over when its screen is rebuilt; don't copy them into new
-screens.
-
-| Existing | Where | Replace with | When |
-|---|---|---|---|
-| Avatar in `InteractionCard` | `features/interactions/` | Player name | Activity log |
+Every part built before this design that did the same job as a shared
+component has been replaced. If you find another, move it over rather than
+copying it into a new screen.
 
 `ProjectStatusBadge` stays for the public site. The admin uses `Tag` with the
 colours in [`admin.md`](../admin.md): quest types through `QuestTypeTag`

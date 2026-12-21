@@ -24,7 +24,8 @@ Coming Up reads events from the site config until request 07.
 | [player-profile.jpg](player-profile.jpg) | Profile: header, chips, playtime charts, live map with activity feed, Recent Sessions, Quests, Projects, Character, Account |
 
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
-endpoints. Past sessions and Joined/Left markers need request 04; the weekly
+endpoints. The directory uses the filter bar (search, Status, Role, Level,
+Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
 Top Playtime switch needs request 05. Until the Map & pins step builds the
 shared map parts, "Where they are" shows the position as text with a link to
 the live map instead of a map that follows the player.
@@ -41,7 +42,9 @@ the live map instead of a map that follows the player.
 | [project-delete-dialog.jpg](project-delete-dialog.jpg) | Delete with type-to-confirm |
 | [project-toasts.jpg](project-toasts.jpg) | Toasts with Undo |
 
-Built at `/admin/projects`. The tab, filters, view and the open project
+Built at `/admin/projects`. The Projects tab uses the filter bar (search,
+Status with counts, Owner, Dimension, Sort, grid or list); the image still
+shows the older pill filters. The tab, filters, view and the open project
 live in the URL (`?tab=applications`, `?project=42`), so the home Projects
 card and a player's Projects card open the same dialog. Approve, status
 changes and edits (name, description, owner, dimension, coordinates, map pin)
@@ -62,8 +65,9 @@ the wiki page, and projects start as applications in Discord.
 | [quest-activity.jpg](quest-activity.jpg) | Single quest, Activity tab (Coming soon) |
 | [quest-player-panel.jpg](quest-player-panel.jpg) | One player's progress in a side panel |
 
-Built at `/admin/quests` and `/admin/quests/$id`. The board's tab, filters
-and the open player panel live in the URL (`?tab=past`, `?tab=results`,
+Built at `/admin/quests` and `/admin/quests/$id`. Past quests and a quest's
+Players tab use the filter bar (search, Year, Type, Sort; search and Status).
+The board's tab, filters and the open player panel live in the URL (`?tab=past`, `?tab=results`,
 `?player=1002`). The quest's actions (Extend, Edit and the menu) sit in the top
 bar. The four chips stay on the single quest page for now, while we decide
 what the tabs replace. The Players tab works today but loads every member
@@ -88,7 +92,7 @@ newest one.
 | [daily-templates.jpg](daily-templates.jpg) | Templates with weight and finish rate |
 
 Built at `/admin/quests/daily`, with the tab in `?tab=` (`past`, `now`,
-`templates`); the old `/admin/quests/daily/templates` list redirects to the
+`templates`) and Past's and Templates' search on the filter bar in `?q=`; the old `/admin/quests/daily/templates` list redirects to the
 Templates tab. The sidebar count is the coming week's days that need a fix
 (not generated, or the same template as the day before when more than one
 template is on), from

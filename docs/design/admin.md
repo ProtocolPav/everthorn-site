@@ -169,8 +169,9 @@ restyled with classes, so behaviour and accessibility come from shadcn.
   right. Used for quests, events, projects, sessions and feed items.
 - **Tag:** the tint recipe at 20px high.
 - **Pill tabs:** shadcn `Tabs` (`TabsList` and `TabsTrigger`) as they are:
-  a grey track with the selected pill raised; optional counts. For filters
-  and ranges inside a card.
+  a grey track with the selected pill raised. For switching how something is
+  shown: a chart's range (Week / Month), grid or list. Never for filtering a
+  list; statuses are a Status pill on the filter bar.
 - **Info tabs:** see below.
 - **Filter bar:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
@@ -182,16 +183,18 @@ restyled with classes, so behaviour and accessibility come from shadcn.
 
 ## Patterns
 
-### Info tabs vs pill tabs
+### Info tabs, filters and pill tabs
 
 - **Info tabs** split a page into 2–4 **stages of work**: what is waiting on
   you, the main list, the archive. Each tab has an icon, a label, a count, a
   one-line summary and an indicator (line, segments, bar, stacked bar or
   spark). The tabs sit on the page; the selected tab is the card's grey and
   joins the top of the card it opens.
-- **Pill tabs** narrow things down inside one tab: statuses, types, ranges.
+- **The filter bar** narrows things down inside one tab: statuses, types,
+  owners. A status is a Status pill with a count next to each option.
+- **Pill tabs** only switch a view or a range; they never filter.
 - Never make a status a tab. Projects is *Applications · Projects · Declined*,
-  with Ongoing, Available and Completed as pill filters inside Projects.
+  with Ongoing, Available and Completed in the Status pill inside Projects.
 - If info tabs show a count, don't repeat it in stat chips above them.
 
 ### Lists and tables
@@ -287,9 +290,9 @@ Don't:
 
 ## Filter bar
 
-How a list is searched and filtered (`src/components/admin/filter-bar.tsx`,
-first used on the Activity log's Interactions tab). Screens move over to it
-one at a time; until then they keep their own search and menus.
+How every admin list is searched and filtered
+(`src/components/admin/filter-bar.tsx`): the Activity log, Players, Projects,
+past quests, a quest's players, and daily Past and Templates.
 
 - **Layout:** search on the left, then one pill per filter, then **+ Filter**.
   On the right: Clear all (only when something is set), the result count,
@@ -302,7 +305,10 @@ one at a time; until then they keep their own search and menus.
   edge ("Dimension ▾"). Set, it fills and reads like a phrase ("Action · Mine,
   Place"), past two values a count, with × to remove it.
   - `FilterOptionsPill` for lists: several values by default, `single` for
-    one, a search box past 7 options.
+    one, a search box past 7 options, an icon and a count (`hint`) per
+    option. Statuses are a single-choice Status pill with counts.
+  - `SortPill` in the bar's `end`: always set, never filled, no ×.
+  - `FilterCount` in the bar's `end` for "N results".
   - `FilterPill` with its own editor for anything else: players (the player
     picker), an area (two corners, applied together), time (quick windows
     first, then a custom range).

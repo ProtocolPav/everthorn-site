@@ -133,14 +133,21 @@ export function getTimelineToday(): number {
     return TIMELINE_DAYS_BEFORE / TIMELINE_SPAN;
 }
 
-/** Date labels for the start, middle and end of the timeline. */
-export function getTimelineTicks(now: Date = new Date()): { start: Date; middle: Date; end: Date } {
-    const today = startOfDay(now).getTime();
-    return {
-        start: new Date(today - TIMELINE_DAYS_BEFORE * DAY_MS),
-        middle: new Date(today + (TIMELINE_SPAN / 2 - TIMELINE_DAYS_BEFORE) * DAY_MS),
-        end: new Date(today + TIMELINE_DAYS_AFTER * DAY_MS),
-    };
+/** A mark on the board timeline: each week from a week ago to five weeks ahead. Today is the second. */
+export interface TimelineWeek {
+    date: Date;
+    /** Position on the timeline, 0–1. */
+    position: number;
+}
+
+/** The weekly marks on the board timeline, today included, from its start to its end. */
+export function getTimelineWeeks(now: Date = new Date()): TimelineWeek[] {
+    const start = startOfDay(now).getTime() - TIMELINE_DAYS_BEFORE * DAY_MS;
+    const weeks: TimelineWeek[] = [];
+    for (let day = 0; day <= TIMELINE_SPAN; day += 7) {
+        weeks.push({ date: new Date(start + day * DAY_MS), position: day / TIMELINE_SPAN });
+    }
+    return weeks;
 }
 
 export interface ScheduleGap {

@@ -26,8 +26,7 @@ import {
     getQuestFlags,
     getPlayingCount,
     getTimelineBar,
-    getTimelineTicks,
-    getTimelineToday,
+    getTimelineWeeks,
     pluralDays,
     type QuestFlag,
 } from "@/lib/quest-board.ts";
@@ -66,6 +65,31 @@ function sortNowAndNext(quests: QuestOut[]): QuestOut[] {
         const key = aLive === 0 ? "end_time" : "start_time";
         return new Date(a[key]).getTime() - new Date(b[key]).getTime();
     });
+}
+
+/**
+ * The board timeline's track: the empty bar, a faint mark each week, and a
+ * brighter one for today. The marks sit on top of the bars and overhang the
+ * track, so the weeks read across a quest's bar too.
+ */
+function TimelineTrack({ className, children, ...props }: React.ComponentProps<"div">) {
+    const weeks = getTimelineWeeks();
+    return (
+        <div data-slot="timeline-track" role="img" className={cn("relative h-1.5 rounded-full bg-track", className)} {...props}>
+            {children}
+            {weeks.slice(1, -1).map((week, index) => (
+                <span
+                    key={week.position}
+                    aria-hidden="true"
+                    className={cn(
+                        "absolute -inset-y-1 w-px -translate-x-1/2 rounded-full",
+                        index === 0 ? "-inset-y-1.5 w-0.5 bg-foreground/60" : "bg-foreground/20",
+                    )}
+                    style={{ left: `${week.position * 100}%` }}
+                />
+            ))}
+        </div>
+    );
 }
 
 function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatisticsOut }) {
@@ -131,24 +155,18 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     </span>
                 </div>
 
-                <div
-                    className="relative h-1.5 rounded-full bg-muted @max-4xl:col-span-2 @max-4xl:row-start-2"
-                    role="img"
+                <TimelineTrack
+                    className="@max-4xl:col-span-2 @max-4xl:row-start-2"
                     aria-label={`${formatDate(start, "PPP")} to ${formatDate(end, "PPP")}`}
                     title={`${formatDate(start, "PPP p")} to ${formatDate(end, "PPP p")}`}
                 >
-                    <span
-                        aria-hidden="true"
-                        className="absolute -inset-y-1.5 w-0.5 rounded-full bg-foreground/40"
-                        style={{ left: `${getTimelineToday() * 100}%` }}
-                    />
                     {bar && (
                         <span
-                            className={cn("absolute inset-y-0 rounded-full", live ? "bg-green-500" : "bg-muted-foreground/40")}
+                            className={cn("absolute inset-y-0 rounded-full", live ? "bg-green-500" : "bg-muted-foreground/50")}
                             style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
                         />
                     )}
-                </div>
+                </TimelineTrack>
 
                 <span className="text-right text-sm tabular-nums @max-4xl:hidden">
                     {live && stats ? getPlayingCount(stats).toLocaleString() : "—"}
@@ -158,7 +176,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
                     <Progress
                         value={finishRate ?? 0}
                         aria-label="Finished"
-                        className={cn("h-1 flex-1 bg-muted", toneProgress.green)}
+                        className={cn("h-1 flex-1 bg-track", toneProgress.green)}
                     />
                     <span className="w-9 text-right text-sm tabular-nums">{finishRate === null ? "—" : `${finishRate}%`}</span>
                 </div>
@@ -240,10 +258,7 @@ function NowAndNextRow({ quest, stats }: { quest: QuestOut; stats?: QuestStatist
 
 /** Live and scheduled quests on one timeline, with their numbers, problems and actions. */
 function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAttention = 0 }: NowAndNextProps) {
-    const ticks = getTimelineTicks();
-    const today = getTimelineToday();
-    // A date label is dropped when "Today" would sit on top of it.
-    const clearOfToday = (position: number) => Math.abs(today - position) > 0.22;
+    const weeks = getTimelineWeeks();
 
     const groups = useMemo(() => {
         const live = quests.filter((quest) => getQuestLifecycle(quest) === "active");
@@ -269,7 +284,7 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
     return (
         <div data-slot="now-and-next" className="@container flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
-                <p className="text-xs text-muted-foreground">From a week ago to five weeks ahead. Today is the line.</p>
+                <p className="text-xs text-muted-foreground">From a week ago to five weeks ahead, marked weekly. Today is the brighter line.</p>
                 <Tabs value={filter} onValueChange={(value) => onFilterChange(value as NowAndNextFilter)}>
                     <TabsList aria-label="Show">
                         {chips.map((chip) => (
@@ -295,14 +310,19 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
                         <span className="@max-4xl:hidden">Quest</span>
                         {/* In a narrow card only the timeline's dates are labelled, across the full width. */}
                         <div className="relative h-4 @max-4xl:col-span-2">
-                            {clearOfToday(0) && <span className="absolute left-0">{formatDate(ticks.start, "MMM d")}</span>}
-                            <span className="absolute -translate-x-1/2 font-bold text-foreground" style={{ left: `${today * 100}%` }}>
-                                Today
-                            </span>
-                            {clearOfToday(0.5) && (
-                                <span className="absolute left-1/2 -translate-x-1/2">{formatDate(ticks.middle, "MMM d")}</span>
-                            )}
-                            {clearOfToday(1) && <span className="absolute right-0">{formatDate(ticks.end, "MMM d")}</span>}
+                            {weeks.map((week, index) => (
+                                <span
+                                    key={week.position}
+                                    className={cn(
+                                        "absolute whitespace-nowrap",
+                                        index === 0 ? "left-0" : index === weeks.length - 1 ? "right-0" : "-translate-x-1/2",
+                                        index === 1 && "font-bold text-foreground",
+                                    )}
+                                    style={index === 0 || index === weeks.length - 1 ? undefined : { left: `${week.position * 100}%` }}
+                                >
+                                    {index === 1 ? "Today" : formatDate(week.date, "MMM d")}
+                                </span>
+                            ))}
                         </div>
                         <span className="text-right @max-4xl:hidden">Playing</span>
                         <span className="@max-4xl:hidden">Finished</span>
@@ -326,4 +346,4 @@ function NowAndNext({ quests, statsById, filter, onFilterChange, footer, extraAt
     );
 }
 
-export { NowAndNext, ROW_GRID as NOW_AND_NEXT_ROW_GRID };
+export { NowAndNext, ROW_GRID as NOW_AND_NEXT_ROW_GRID, TimelineTrack };

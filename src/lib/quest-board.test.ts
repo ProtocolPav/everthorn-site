@@ -7,6 +7,8 @@ import {
     getQuestFlags,
     getRerunWindow,
     getTimelineBar,
+    getTimelineToday,
+    getTimelineWeeks,
     isLongRunning,
 } from "./quest-board.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
@@ -133,5 +135,18 @@ describe("isLongRunning", () => {
     it("flags quests that run for months or years", () => {
         expect(isLongRunning(quest({ start_time: day(0), end_time: day(91) }))).toBe(true);
         expect(isLongRunning(quest({ start_time: day(-170), end_time: day(1126) }))).toBe(true);
+    });
+});
+
+describe("getTimelineWeeks", () => {
+    it("marks each week from a week ago to five weeks ahead, with today second", () => {
+        const now = new Date(2026, 11, 21, 15, 30);
+        const weeks = getTimelineWeeks(now);
+        expect(weeks).toHaveLength(7);
+        expect(weeks[0].position).toBe(0);
+        expect(weeks[6].position).toBe(1);
+        expect(weeks[1].date).toEqual(new Date(2026, 11, 21));
+        expect(weeks[2].date).toEqual(new Date(2026, 11, 28));
+        expect(weeks[1].position).toBeCloseTo(getTimelineToday());
     });
 });

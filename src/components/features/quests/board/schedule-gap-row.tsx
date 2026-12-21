@@ -1,7 +1,7 @@
 import { formatDate } from "date-fns";
 import { ArrowCounterClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button.tsx";
-import { NOW_AND_NEXT_ROW_GRID } from "@/components/features/quests/board/now-and-next.tsx";
+import { NOW_AND_NEXT_ROW_GRID, TimelineTrack } from "@/components/features/quests/board/now-and-next.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useQuestEditor } from "@/components/features/quests/editor/quest-editor-dialog.tsx";
 import { getRerunWindow, type ScheduleGap } from "@/lib/quest-board.ts";
@@ -53,12 +53,12 @@ function ScheduleGapRow({ gap, suggestion }: ScheduleGapRowProps) {
                         : "Players will have no quest to take."}
                 </p>
             </div>
-            <div className="relative h-1.5 rounded-full bg-muted @max-4xl:col-span-2" role="img" aria-label={`No quest planned after ${from}`}>
+            <TimelineTrack className="@max-4xl:col-span-2" aria-label={`No quest planned after ${from}`}>
                 <span
                     className="absolute inset-y-0 right-0 rounded-full bg-[repeating-linear-gradient(135deg,currentColor_0_3px,transparent_3px_6px)] text-amber-500"
                     style={{ left: `${gap.left * 100}%` }}
                 />
-            </div>
+            </TimelineTrack>
             <div className="col-span-2 flex min-w-0 justify-end gap-1.5 @max-4xl:justify-start @4xl:col-span-3">
                 {suggestion && (
                     <Button size="sm" className="min-w-0 shrink" onClick={rerun} title={`Rerun ${suggestion.title}`}>

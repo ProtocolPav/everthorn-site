@@ -85,7 +85,7 @@ function DailyTemplates({ templates }: { templates: DailyTemplateOut[] }) {
     return (
         <div data-slot="daily-templates" className="@container flex flex-col gap-3 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <SectionLabel title={`On · ${enabled.length}`}>Each day is rolled from these. Weight sets how often each comes up.</SectionLabel>
+                <SectionLabel title={`On · ${enabled.length}`} />
                 <div className="flex items-center gap-2">
                     <InputGroup className="h-8 w-56">
                         <InputGroupAddon>
@@ -129,7 +129,7 @@ function DailyTemplates({ templates }: { templates: DailyTemplateOut[] }) {
                     )}
                     {disabled.length > 0 && (
                         <>
-                            <SectionLabel title={`Turned off · ${disabled.length}`}>Not used for new days. Days already rolled from them are kept.</SectionLabel>
+                            <SectionLabel title={`Turned off · ${disabled.length}`} />
                             <div className={GRID}>{disabled.map(card)}</div>
                         </>
                     )}

@@ -58,8 +58,7 @@ function DailyTimeline({ today, dailies, issues }: DailyTimelineProps) {
     return (
         <section data-slot="daily-timeline" className="flex flex-col gap-2">
             <SectionLabel title="Timeline">
-                {dayLabel(window.days[0])} – {dayLabel(window.days[window.days.length - 1])} · each daily opens at 00:00 UTC and stays open
-                30 hours
+                {dayLabel(window.days[0])} – {dayLabel(window.days[window.days.length - 1])}
             </SectionLabel>
             <div className="overflow-x-auto rounded-xl bg-row p-3">
                 <div className="relative min-w-[44rem]">
@@ -226,8 +225,7 @@ function DailyWeek({ week, templateNameOf }: DailyWeekProps) {
     return (
         <section data-slot="daily-week" className="flex flex-col gap-2">
             <SectionLabel title={`This week · ${ready} of ${week.length} ready`}>
-                {fixes > 0 && <span className="text-amber-500">{fixes} need a fix · </span>}
-                edit a day to change it without touching its template
+                {fixes > 0 && <span className="text-amber-500">{fixes} need a fix</span>}
             </SectionLabel>
             <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4 @6xl:grid-cols-7">
                 {week.map((day) => (
@@ -243,9 +241,7 @@ function FurtherAhead({ dailies }: { dailies: DailyQuestOut[] }) {
     return (
         <section data-slot="further-ahead" className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
-                <SectionLabel title={`Further ahead · ${dailies.length}`}>
-                    Days generated early so they could be edited. They keep their place when the week rolls on.
-                </SectionLabel>
+                <SectionLabel title={`Further ahead · ${dailies.length}`} />
             </div>
             {dailies.length === 0 ? (
                 <p className="rounded-xl bg-row px-3 py-4 text-center text-xs text-muted-foreground">Nothing generated past the coming week.</p>

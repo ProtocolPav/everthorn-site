@@ -57,7 +57,7 @@ function DailyLiveCard({ daily, templateName, canReroll }: DailyLiveCardProps) {
     const rate = stats && took > 0 ? Math.round(stats.completion_rate * 100) : null;
 
     return (
-        <AdminCard data-slot="daily-live-card" className="@container gap-4 p-4">
+        <AdminCard data-slot="daily-live-card" className="@container gap-4 bg-row p-4">
             <div className="flex items-start gap-3">
                 <DateTile date={daily.quest_date + "T00:00:00Z"} top="weekday" utc />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -99,7 +99,7 @@ function DailyLiveCard({ daily, templateName, canReroll }: DailyLiveCardProps) {
             {isLoading ? (
                 <Skeleton className="h-20 rounded-xl" />
             ) : (
-                <div className="grid grid-cols-2 gap-4 rounded-xl bg-row p-3 @lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 rounded-xl bg-background/60 p-3 @lg:grid-cols-4">
                     <Stat label="Took" value={took} note={stats ? `${stats.total_started} started` : "—"} />
                     <Stat
                         label="Finished"

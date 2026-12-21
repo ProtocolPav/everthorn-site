@@ -164,9 +164,7 @@ function DailyQuestsPage() {
                 {tab === 'now' && (
                     <div className="@container flex flex-col gap-5 pt-1">
                         <section data-slot="daily-live" className="flex flex-col gap-2">
-                            <SectionLabel title={`Live · ${live.length}`}>
-                                Dailies open at 00:00 UTC and run 30 hours, so yesterday's overlaps today's until 06:00 UTC.
-                            </SectionLabel>
+                            <SectionLabel title={`Live · ${live.length}`} />
                             {live.length === 0 ? (
                                 <EmptyState
                                     icon={<SunIcon />}

@@ -172,8 +172,7 @@ function DailyPast({ quests }: DailyPastProps) {
     const newest = dailyDate(sorted[0]);
     return (
         <div data-slot="daily-past" className="@container flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
-                <p className="text-xs text-muted-foreground">Closed dailies, newest first. Times are UTC.</p>
+            <div className="flex flex-wrap items-center justify-end gap-2 px-1 pt-1">
                 <InputGroup className="h-8 w-full max-w-64">
                     <InputGroupAddon>
                         <MagnifyingGlassIcon />

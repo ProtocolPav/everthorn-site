@@ -13,6 +13,7 @@ import { RLayerCluster } from "rlayers";
 import type { RLayerClusterProps } from "rlayers";
 
 import { motionLook, planTransition, travelled, type Cluster as PinCluster, type ClusterMotion } from "@/components/features/map/lib/cluster-motion.ts";
+import { BEHIND_BLOCK, BLOCK_SIZE, sameSpotReach } from "@/components/features/map/lib/cluster-radius.ts";
 import { LEGACY_ZOOM_OFFSET, zoomForResolution } from "@/components/features/map/lib/projections.ts";
 import { crowdedNames, measureName } from "@/components/features/map/lib/region-names.ts";
 import { GATHERED_UP_TO, regionAt, type RegionShape } from "@/components/features/map/lib/regions.ts";
@@ -42,6 +43,16 @@ function membersOf(feature: Feature<Geometry>): Feature<Geometry>[] {
     return (feature.get("features") as Feature<Geometry>[] | undefined) ?? [];
 }
 
+/** The larger of the distances along x and z, because groups form within a square. */
+function apart(a: Coordinate, b: Coordinate): number {
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+}
+
+function middleOf(pins: Feature<Geometry>[]): Coordinate {
+    const sum = pins.map((pin) => pointOf(pin).getCoordinates()).reduce(([x, z], at) => [x + at[0], z + at[1]], [0, 0]);
+    return [sum[0] / pins.length, sum[1] / pins.length];
+}
+
 interface Flight {
     feature: Feature<Geometry>;
     motion: ClusterMotion;
@@ -63,6 +74,8 @@ interface DrawnCluster extends PinCluster<Feature<Geometry>> {
 interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
     /** Cluster radius in px for a whole zoom level (Leaflet.markercluster `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
+    /** The fewest pins that make a group at a whole zoom level. Without it, groups are left as they are. */
+    fewestForZoom?: (zoom: number) => number;
 }
 
 /**
@@ -72,6 +85,7 @@ interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
  */
 export class ZoomCluster extends Cluster<Feature<Geometry>> {
     private readonly distanceForZoom: (zoom: number) => number;
+    private readonly fewestForZoom?: (zoom: number) => number;
     private zoom: number | undefined;
     private animation: ClusterAnimation | null = null;
     /** The map is about to draw, so a refresh can't wait. */
@@ -83,9 +97,10 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     /** Which region each pin is in. Pins don't move. */
     private regionOfPin = new WeakMap<Feature<Geometry>, RegionShape | null>();
 
-    constructor({ distanceForZoom, ...options }: ZoomClusterOptions) {
+    constructor({ distanceForZoom, fewestForZoom, ...options }: ZoomClusterOptions) {
         super(options);
         this.distanceForZoom = distanceForZoom;
+        this.fewestForZoom = fewestForZoom;
     }
 
     override loadFeatures(extent: Extent, resolution: number, projection: Projection): void {
@@ -142,6 +157,7 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         this.crowded = new Set();
         if (!this.regions) {
             super.cluster();
+            this.tidyGroups();
             return;
         }
         if (this.resolution === undefined || !this.source) return;
@@ -167,6 +183,7 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
             }
             this.features.push(cluster);
         }
+        this.tidyGroups();
 
         if (gathers) {
             const blocks = this.features
@@ -178,6 +195,62 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
                 return { width: layout?.width ?? 0, height: layout?.size ?? 0 };
             });
         }
+    }
+
+    /**
+     * Makes the groups easier on the eye. Too few pins for a group fall apart, except on the same spot. Groups
+     * that would overlap become one, and take in the pins that would be hidden behind them.
+     */
+    private tidyGroups(): void {
+        if (!this.fewestForZoom || this.zoom === undefined || this.resolution === undefined) return;
+        const fewest = this.fewestForZoom(this.zoom);
+        const { resolution } = this;
+        const crowds: { members: Feature<Geometry>[]; at: Coordinate; region: RegionShape | null }[] = [];
+        const loose: Feature<Geometry>[] = [];
+        const rest: Feature<Geometry>[] = [];
+
+        for (const cluster of this.features) {
+            const members = membersOf(cluster);
+            if (cluster.get(CLUSTER_REGION)) rest.push(cluster);
+            else if (members.length < fewest) loose.push(...members);
+            else crowds.push({ members, at: pointOf(cluster).getCoordinates(), region: this.regions && this.regionOf(members[0]) });
+        }
+
+        for (let i = 0; i < crowds.length; i++) {
+            for (let k = i + 1; k < crowds.length; k++) {
+                const [one, other] = [crowds[i], crowds[k]];
+                if (one.region !== other.region || apart(one.at, other.at) > BLOCK_SIZE * resolution) continue;
+                const members = [...one.members, ...other.members];
+                crowds[i] = { members, at: middleOf(members), region: one.region };
+                crowds.splice(k, 1);
+                // It moved, so it may reach others now
+                k = i;
+            }
+        }
+
+        const joined = new Map(crowds.map((crowd) => [crowd, [...crowd.members]]));
+        const alone = loose.filter((pin) => {
+            const region = this.regions && this.regionOf(pin);
+            const crowd = crowds.find(
+                (candidate) => candidate.region === region && apart(candidate.at, pointOf(pin).getCoordinates()) <= BEHIND_BLOCK * resolution,
+            );
+            if (crowd) joined.get(crowd)?.push(pin);
+            return !crowd;
+        });
+
+        const reach = sameSpotReach(this.zoom);
+        const groups = [...joined.values()];
+        for (let left = alone; left.length > 0; ) {
+            const [first, ...others] = left;
+            const isClose = (pin: Feature<Geometry>) =>
+                reach !== null && apart(pointOf(pin).getCoordinates(), pointOf(first).getCoordinates()) <= reach;
+            groups.push([first, ...others.filter(isClose)]);
+            left = others.filter((pin) => !isClose(pin));
+        }
+        this.features = [...rest, ...groups.map((members) => {
+            const [x, z] = middleOf(members);
+            return this.createCluster(members, [x, z, x, z]);
+        })];
     }
 
     private recluster(): void {
@@ -285,6 +358,7 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
 }
 
 export interface RLayerZoomClusterProps extends Omit<RLayerClusterProps, "distance" | "style"> {
+    fewestForZoom?: (zoom: number) => number;
     distanceForZoom: (zoom: number) => number;
     style: StyleLike;
 }
@@ -295,9 +369,9 @@ export class RLayerZoomCluster extends RLayerCluster {
     declare source: ZoomCluster;
 
     protected override createSource(props: Readonly<RLayerClusterProps>): BaseObject[] {
-        const { distanceForZoom, style } = props as unknown as RLayerZoomClusterProps;
+        const { distanceForZoom, fewestForZoom, style } = props as unknown as RLayerZoomClusterProps;
         this.cluster = new SourceVector<Feature<Geometry>>({ features: props.features });
-        this.source = new ZoomCluster({ source: this.cluster, distanceForZoom });
+        this.source = new ZoomCluster({ source: this.cluster, distanceForZoom, fewestForZoom });
         this.ol = new LayerVector<SourceVector<Feature<Geometry>>, Feature<Geometry>>({
             ...props,
             source: this.source,

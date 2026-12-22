@@ -4,7 +4,8 @@ import type { MapBrowserEvent } from "ol";
 import type Feature from "ol/Feature";
 import type { FeatureLike } from "ol/Feature";
 import type { Coordinate } from "ol/coordinate";
-import { boundingExtent, getCenter, getHeight, getWidth } from "ol/extent";
+import { easeOut } from "ol/easing";
+import { boundingExtent, getCenter } from "ol/extent";
 import { LineString, Point, Polygon } from "ol/geom";
 import type Geometry from "ol/geom/Geometry";
 import type { Style } from "ol/style";
@@ -20,6 +21,8 @@ import {
 } from "@/components/features/map/core/map-interaction-context.tsx";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
+import { GATHERED_UP_TO } from "@/components/features/map/lib/regions.ts";
+import { SHORT_FLIGHT_MS, openingZoom } from "@/components/features/map/lib/visit-camera.ts";
 import { regionNameTarget } from "@/components/features/map/lib/land-styles.ts";
 import { CLUSTER_REGION, CLUSTER_GHOST, CLUSTER_LOOK, RLayerZoomCluster } from "@/components/features/map/core/zoom-cluster.ts";
 import { PIN_KIND, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
@@ -72,14 +75,17 @@ function useClusterPosition(markerId: string, coordinate: Coordinate): ClusterPo
 interface ClusterLayerProps {
     /** Cluster radius in px per whole OL zoom (Leaflet `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
+    /** The fewest markers that make a group per whole OL zoom. */
+    fewestForZoom: (zoom: number) => number;
     /** Groups stay inside these regions, or `null` to ignore regions. */
     regions: RegionShape[] | null;
     /** Kept up to date with which region names have markers gathered in them, and which have no room. */
     regionNames: RegionNames;
-    /** Fan markers out when they still overlap at max zoom (Leaflet `spiderfyOnMaxZoom`). */
-    spiderfyOnMaxZoom?: boolean;
     children: React.ReactNode;
 }
+
+/** How much closer a clicked group is shown than the zoom where it comes apart. */
+const PAST_OPENING = 0.5;
 
 function membersOf(feature: FeatureLike): Feature<Geometry>[] {
     return (feature.get("features") as Feature<Geometry>[] | undefined) ?? [];
@@ -144,9 +150,9 @@ function spiderOffsets(count: number): [number, number][] {
 
 function ClusterLayer({
     distanceForZoom,
+    fewestForZoom,
     regions,
     regionNames,
-    spiderfyOnMaxZoom = true,
     children,
 }: ClusterLayerProps) {
     const { map } = useOL();
@@ -158,10 +164,6 @@ function ClusterLayer({
     const [unclustered, setUnclustered] = React.useState<Map<string, Point>>(() => new Map());
     const [spider, setSpider] = React.useState<SpiderState | null>(null);
     const [outline, setOutline] = React.useState<Coordinate[] | null>(null);
-
-    // Keep the latest props for OL callbacks without re-registering them
-    const propsRef = React.useRef({ distanceForZoom, spiderfyOnMaxZoom });
-    propsRef.current = { distanceForZoom, spiderfyOnMaxZoom };
 
     React.useEffect(() => layerRef.current?.source.setRegions(regions), [regions]);
 
@@ -236,18 +238,17 @@ function ClusterLayer({
                 if (members.length < 2) return false;
 
                 const view = map.getView();
-                const size = map.getSize();
+                const currentZoom = view.getZoom() ?? MAP_ZOOM.default;
                 const coordinates = members.map(coordinateOf);
-                const extent = boundingExtent(coordinates);
-                const zoom = Math.floor(view.getZoom() ?? MAP_ZOOM.default);
-                const maxZoomResolution = view.getResolutionForZoom(MAP_ZOOM.max);
-                const spanAtMaxZoom = Math.max(getWidth(extent), getHeight(extent)) / maxZoomResolution;
-                const { distanceForZoom: radius, spiderfyOnMaxZoom: canSpiderfy } = propsRef.current;
+                const center = getCenter(boundingExtent(coordinates));
+                const zoom = openingZoom(
+                    coordinates.map(([x, z]) => ({ x, z })),
+                    feature.get(CLUSTER_REGION) ? Math.max(currentZoom, GATHERED_UP_TO) : currentZoom,
+                );
 
-                // Still overlapping at max zoom: fan the markers out
-                if (canSpiderfy && zoom >= MAP_ZOOM.max && spanAtMaxZoom <= radius(MAP_ZOOM.max)) {
-                    const resolution = view.getResolution() ?? maxZoomResolution;
-                    const center = getCenter(extent);
+                // They never come apart, so fan the markers out
+                if (zoom === null) {
+                    const resolution = view.getResolution() ?? 1;
                     const offsets = spiderOffsets(members.length);
                     setSpider({
                         ids: new Set(members.map((m) => m.get(MARKER_ID) as string)),
@@ -262,18 +263,10 @@ function ClusterLayer({
                     return true;
                 }
 
-                // Otherwise zoom to the cluster's bounds (at least one level in)
-                const fitResolution = size ? view.getResolutionForExtent(extent, size) : maxZoomResolution;
-                const fitZoom = view.getZoomForResolution(fitResolution) ?? zoom + 1;
-                if (fitZoom <= zoom + 1) {
-                    view.animate({
-                        center: (feature.getGeometry() as Point).getCoordinates(),
-                        zoom: Math.min(zoom + 1, MAP_ZOOM.max),
-                        duration: 250,
-                    });
-                } else {
-                    view.fit(extent, { padding: [60, 60, 60, 60], maxZoom: MAP_ZOOM.max, duration: 250 });
-                }
+                // Just past where it comes apart, so the surroundings stay in view
+                const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                view.cancelAnimations();
+                view.animate({ center, zoom: Math.min(zoom + PAST_OPENING, MAP_ZOOM.max), duration: reducedMotion ? 0 : SHORT_FLIGHT_MS, easing: easeOut });
                 return true;
             },
             hover: (feature) => {
@@ -317,6 +310,7 @@ function ClusterLayer({
             <RLayerZoomCluster
                 ref={layerRef}
                 distanceForZoom={distanceForZoom}
+                fewestForZoom={fewestForZoom}
                 style={style}
                 zIndex={MAP_LAYER_Z.markers}
                 properties={INTERACTIVE_LAYER_PROPS}

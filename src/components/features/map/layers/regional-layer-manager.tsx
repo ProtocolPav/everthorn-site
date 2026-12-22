@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { clusterRadius } from "@/components/features/map/lib/cluster-radius.ts";
+import { clusterRadius, fewestInGroup } from "@/components/features/map/lib/cluster-radius.ts";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 import { ProjectLayer } from "@/components/features/map/layers/project-layer";
@@ -38,7 +38,7 @@ export function RegionalLayerManager({ projects, pins, toggles, currentLayerId, 
     const shops = useMemo(() => pins.filter((p) => p.pin_type === "shop"), [pins]);
 
     return (
-        <ClusterLayer distanceForZoom={clusterRadius} regions={regions} regionNames={regionNames}>
+        <ClusterLayer distanceForZoom={clusterRadius} fewestForZoom={fewestInGroup} regions={regions} regionNames={regionNames}>
             <ProjectLayer all_projects={projects} toggle={toggles.projects} currentlayer={currentLayerId} />
             <PinLayer pins={relics} toggle={toggles.landmarks} projectSlugs={projectSlugs} currentlayer={currentLayerId} />
             <PinLayer pins={farms} toggle={toggles.farms} projectSlugs={projectSlugs} currentlayer={currentLayerId} />

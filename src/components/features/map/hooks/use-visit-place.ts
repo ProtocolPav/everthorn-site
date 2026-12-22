@@ -6,9 +6,8 @@ import { freezeGround } from "@/components/features/map/core/frozen-ground.ts";
 import { useMapInteraction } from "@/components/features/map/core/map-interaction-context.tsx";
 import { SPOT, type Place } from "@/components/features/map/lib/map-search.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
-import { arrivalZoom, flightZoom } from "@/components/features/map/lib/visit-camera.ts";
+import { SHORT_FLIGHT_MS, arrivalZoom, flightZoom } from "@/components/features/map/lib/visit-camera.ts";
 
-const SHORT_FLIGHT_MS = 700;
 const LONG_FLIGHT_MS = 1300;
 /** A pin arrives this far below the middle of the screen, in pixels, so its card fits above it. */
 const ROOM_FOR_CARD = 90;

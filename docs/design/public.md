@@ -118,6 +118,9 @@ bottom for the text.
 - The card is the one way to show a wiki page or a project as a tile: the wiki
   grid, the landing page marquee and the map popup all use it.
   `WikiArticleCardBySlug` loads one by its slug.
+- A landmark, shop or farm on the map has no wiki page yet, so for now it uses a
+  temporary copy of this card (`PinCard`): its kind, up to 4 lines of
+  description and coordinates to copy, and no link.
 - The map popup shows it 288px wide (`w-72`): big enough to read, small enough
   to leave the map visible.
 

@@ -50,7 +50,7 @@ const PinMarker = React.memo(function PinMarker({ pin, kind }: { pin: PinOut; ki
             label={pin.name}
             labelPriority={get_priority(pin)}
             labelOffset={[-12, -11]}
-            popup={<PinCard className="w-84" pin={pin} />}
+            popup={<div className="w-72"><PinCard pin={pin} /></div>}
         />
     );
 });

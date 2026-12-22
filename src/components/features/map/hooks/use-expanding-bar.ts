@@ -1,21 +1,40 @@
 import React from "react";
 
+import { isAimingAt, type ScreenPoint } from "@/components/features/map/lib/aim-cone.ts";
+
 /** Resting on a button this long opens it, so passing over the bar doesn't. */
 const HOVER_OPEN_MS = 120;
 const HOVER_CLOSE_MS = 300;
+/** With a panel open, resting on the other button this long switches to it, so slipping onto it doesn't. */
+const HOVER_SWITCH_MS = 100;
+/** On the way down into the open panel, the other button waits this long after the mouse's last move. */
+const AIMING_SWITCH_MS = 250;
+/** The mouse's direction is only clear after a few pixels. */
+const AIM_STEP_PX = 4;
+/** How far into the panel the cone reaches. Closer by, it would be so wide that sideways counts as down. */
+const AIM_DEPTH_PX = 60;
 
 /**
  * Which panel the control bar is expanded to. A mouse can open one by resting on its button, and it
- * folds away when the mouse leaves; a click or tap keeps it open until the map is used or Esc is pressed.
+ * folds away when the mouse leaves. Crossing the other button on the way into the open panel doesn't
+ * switch to it. A click or tap keeps it open until the map is used or Esc is pressed.
  */
 export function useExpandingBar<Id extends string>() {
     const barRef = React.useRef<HTMLDivElement>(null);
     const timer = React.useRef<number | undefined>(undefined);
     const [{ openId, held }, setState] = React.useState<{ openId: Id | null; held: boolean }>({ openId: null, held: false });
 
-    const cancel = () => window.clearTimeout(timer.current);
+    /** The other button, while the mouse is on it and might switch to it. */
+    const candidate = React.useRef<Id | null>(null);
+    const lastPoint = React.useRef<ScreenPoint | null>(null);
+    const aiming = React.useRef(false);
+
+    const cancel = () => {
+        window.clearTimeout(timer.current);
+        candidate.current = null;
+    };
     const after = (ms: number, action: () => void) => {
-        cancel();
+        window.clearTimeout(timer.current);
         timer.current = window.setTimeout(action, ms);
     };
     const close = () => {
@@ -23,7 +42,25 @@ export function useExpandingBar<Id extends string>() {
         setState({ openId: null, held: false });
     };
 
-    React.useEffect(() => cancel, []);
+    const switchAfter = (ms: number, id: Id) => {
+        candidate.current = id;
+        after(ms, () => {
+            candidate.current = null;
+            setState(({ held }) => ({ openId: id, held }));
+        });
+    };
+
+    /** Follows where the mouse is heading. */
+    const track = (e: React.PointerEvent) => {
+        const point = { x: e.clientX, y: e.clientY };
+        const last = lastPoint.current;
+        if (last && Math.hypot(point.x - last.x, point.y - last.y) < AIM_STEP_PX) return;
+        lastPoint.current = point;
+        const panel = barRef.current?.querySelector("[data-slot=map-control-panel]")?.getBoundingClientRect();
+        aiming.current = !!last && !!panel && isAimingAt(last, point, { left: panel.left, right: panel.right, y: panel.top + AIM_DEPTH_PX });
+    };
+
+    React.useEffect(() => () => window.clearTimeout(timer.current), []);
 
     React.useEffect(() => {
         if (!openId) return;
@@ -54,17 +91,25 @@ export function useExpandingBar<Id extends string>() {
         ref: barRef,
         onPointerLeave: (e: React.PointerEvent) => {
             if (e.pointerType !== "mouse") return;
+            cancel();
+            lastPoint.current = null;
             after(HOVER_CLOSE_MS, () => setState((state) => (state.held ? state : { openId: null, held: false })));
         },
         onPointerEnter: cancel,
+        onPointerMove: (e: React.PointerEvent) => {
+            if (e.pointerType !== "mouse") return;
+            track(e);
+            if (candidate.current && aiming.current) switchAfter(AIMING_SWITCH_MS, candidate.current);
+        },
     };
 
     const triggerProps = (id: Id) => ({
         "aria-expanded": openId === id,
         onPointerEnter: (e: React.PointerEvent) => {
             if (e.pointerType !== "mouse" || openId === id) return;
-            // Once the bar is open, moving to the other button switches right away
-            after(openId ? 0 : HOVER_OPEN_MS, () => setState(({ held }) => ({ openId: id, held })));
+            track(e);
+            if (!openId) after(HOVER_OPEN_MS, () => setState(({ held }) => ({ openId: id, held })));
+            else switchAfter(aiming.current ? AIMING_SWITCH_MS : HOVER_SWITCH_MS, id);
         },
         onPointerLeave: (e: React.PointerEvent) => {
             if (e.pointerType === "mouse") cancel();

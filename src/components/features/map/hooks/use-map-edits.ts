@@ -93,6 +93,13 @@ export function useMapEdits() {
             // Not in the history: the API can't delete them yet (request 03), so adding one can't be undone
             createPin: (pin: PinIn) => addTo(PINS, createPinV1PinsPost(pin)),
             createProject: (project: ProjectIn) => addTo(PROJECTS, createProjectV1GuildsMeProjectsPost(project)),
+            /** Shows a region like this without saving it. `null` takes it off the map. */
+            previewRegion: (id: string, region: Region | null) => {
+                setRegions((regions) => {
+                    if (!region) return regions.filter((other) => other.id !== id);
+                    return regions.some((other) => other.id === id) ? regions.map((other) => (other.id === id ? region : other)) : [...regions, region];
+                });
+            },
             /** Adds a region or changes one. TODO: Save it once the API has regions (request 20). */
             saveRegion: (region: Region, label: string) => {
                 let before: Region | undefined;

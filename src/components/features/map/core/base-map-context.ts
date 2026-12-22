@@ -2,6 +2,7 @@ import React from "react";
 
 import type { PinOut, ProjectOut } from "@/api/nexuscore/model";
 import type { Place } from "@/components/features/map/lib/map-search.ts";
+import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 import type { Toggle } from "@/components/features/map/types";
 
 /** A click or tap on the map. */
@@ -34,6 +35,8 @@ export interface MapExtension {
     children?: React.ReactNode;
     /** Shows every pin on its own, so each can be grabbed. */
     ungrouped?: boolean;
+    /** Also shows the regions inside others that are too small to see from here, to work on them. */
+    showsEveryRegion?: boolean;
     /** Return `true` to handle a click instead of the map. */
     onClick?: (click: MapClick) => boolean;
     /** The mouse cursor over a marker, or over the map (`null`). */
@@ -49,6 +52,8 @@ interface BaseMapValue {
     pins: PinOut[];
     /** Whether pins of this kind are drawn. Kinds that are on their way out still are. */
     isDrawn: (kind: string) => boolean;
+    /** Every region as it's drawn, largest first. */
+    regions: RegionShape[];
     /** Shows another layer. */
     showLayer: (id: string) => void;
     /** Shows a place's layer and its kind of pin. */

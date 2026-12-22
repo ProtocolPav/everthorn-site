@@ -1,4 +1,10 @@
-import { ArrowsOutCardinalIcon, HandIcon, PencilSimpleIcon, PlusIcon, PolygonIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+    ArrowsOutCardinalIcon,
+    HandIcon,
+    PlusIcon,
+    PolygonIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 
 import { SHOWS_PREVIEW } from "@/components/features/map/config/preview-places.ts";
 import { useBaseMap } from "@/components/features/map/core/base-map-context.ts";
@@ -7,7 +13,6 @@ import { EDITOR_THINGS, thingOf } from "@/components/features/map/editor/editor-
 import { ChoiceButton } from "@/components/features/map/editor/editor-parts.tsx";
 import { MoveTool } from "@/components/features/map/editor/tools/move-tool.tsx";
 import { REGION_LAYER, RegionDrawTool, RegionTool } from "@/components/features/map/editor/tools/region-tools.tsx";
-import { useMapRegions } from "@/components/features/map/hooks/use-map-regions.ts";
 
 const REGION = "region";
 
@@ -52,26 +57,9 @@ function AddTools() {
     return adding === REGION ? <RegionDrawTool /> : null;
 }
 
-/** The region being edited. It's gone when adding it was undone. */
-function useEditedRegion() {
-    const { regionId } = useEditor();
-    return useMapRegions().find(({ id }) => id === regionId);
-}
-
 function RegionHint() {
-    const region = useEditedRegion();
     const { seenLayerId } = useBaseMap();
-    if (seenLayerId !== REGION_LAYER) return ONLY_OVERWORLD;
-    return region ? "Drag corners or edges. Alt-click a corner to remove it." : "Click a region to edit it.";
-}
-
-function RegionChoices() {
-    const { openDialog } = useEditor();
-    const region = useEditedRegion();
-    if (!region) return null;
-    return (
-        <ChoiceButton icon={PencilSimpleIcon} label={region.name} onClick={() => openDialog({ type: "region", region, isNew: false })} />
-    );
+    return seenLayerId === REGION_LAYER ? "Click a region to edit it." : ONLY_OVERWORLD;
 }
 
 /** How close to the outline a click still belongs to it, in px. */
@@ -102,6 +90,8 @@ export const EDITOR_MODES: EditorMode[] = [
             if (thing) openDialog({ type: "new", thing, spot: spotAt(Math.floor(x), Math.floor(z)) });
         },
         cursor: () => "crosshair",
+        showsEveryRegion: ({ adding }) => adding === REGION,
+        hasPanel: ({ dialog }) => dialog?.type === "region",
         Hint: AddHint,
         Choices: AddChoices,
         Tools: AddTools,
@@ -111,10 +101,11 @@ export const EDITOR_MODES: EditorMode[] = [
         label: "Regions",
         icon: PolygonIcon,
         comingSoon: REGIONS_WAIT,
-        onClick: (click, { pickRegionAt }) => pickRegionAt(click),
-        cursor: () => "default",
+        onClick: (click, { clickRegion }) => clickRegion(click),
+        showsEveryRegion: () => true,
+        cursor: (_, { regionTool }) => (regionTool === "erase" ? "pointer" : regionTool === "hole" || regionTool === "part" ? "crosshair" : "default"),
+        hasPanel: ({ regionId }) => regionId !== null,
         Hint: RegionHint,
-        Choices: RegionChoices,
         Tools: RegionTool,
     },
     { id: "remove", label: "Remove", icon: TrashIcon, comingSoon: "The API can't delete places yet" },

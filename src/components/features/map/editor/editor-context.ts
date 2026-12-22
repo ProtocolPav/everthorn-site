@@ -42,9 +42,13 @@ export interface EditorMode {
     comingSoon?: string;
     /** Shows every pin on its own. */
     ungrouped?: boolean;
+    /** Whether the regions inside others show from afar too. */
+    showsEveryRegion?: (editor: Editor) => boolean;
     /** Handles clicks. Without it they open cards, like on the public map. */
     onClick?: (click: MapClick, editor: Editor) => void;
-    cursor?: (markerId: string | null) => string | undefined;
+    cursor?: (markerId: string | null, editor: Editor) => string | undefined;
+    /** Hides the hint and choices, for when a panel of its own takes over. */
+    hasPanel?: (editor: Editor) => boolean;
     /** One line that says what to do. */
     Hint?: React.ComponentType;
     /** Its own buttons, next to the hint. */
@@ -53,10 +57,15 @@ export interface EditorMode {
     Tools?: React.ComponentType;
 }
 
+/** A section of the region panel. Each has one tool or more. */
+export type RegionSection = "shape" | "colour" | "style" | "border" | "fill" | "name" | "pins";
+/** What the mouse does to the region being edited, which also says what section is open. With most of them it only picks another one. */
+export type RegionTool = "corners" | "hole" | "part" | "erase" | Exclude<RegionSection, "shape"> | "none";
+
 export type EditorDialog =
     | { type: "edit"; thing: EditorThing; id: number }
     | { type: "new"; thing: EditorThing; spot: EditorSpot }
-    | { type: "region"; region: Region; isNew: boolean };
+    | { type: "region"; region: Region };
 
 export interface Editor extends HistoryState {
     mode: EditorMode;
@@ -68,11 +77,13 @@ export interface Editor extends HistoryState {
     openDialog: (dialog: EditorDialog | null) => void;
     /** The region being edited. */
     regionId: string | null;
-    selectRegion: (id: string | null) => void;
+    selectRegion: (id: string | null, tool?: RegionTool) => void;
+    regionTool: RegionTool;
+    setRegionTool: (tool: RegionTool) => void;
     /** A block on the layer that's shown, at a usual height. */
     spotAt: (x: number, z: number) => EditorSpot;
-    /** Edits the region that was clicked, or none. */
-    pickRegionAt: (click: MapClick) => void;
+    /** Picks the region that was clicked, or erases a piece of the one being edited. */
+    clickRegion: (click: MapClick) => void;
     edits: MapEdits;
     takeBack: () => void;
     doAgain: () => void;

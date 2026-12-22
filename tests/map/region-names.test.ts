@@ -30,9 +30,28 @@ describe("layOutName", () => {
         expect(layOutName("Aerondite", 300, 2 ** 0.35, false, () => 0.75)).toBeNull();
     });
 
+    it("stays longer on a small region, which only appears up close", () => {
+        const small = (scale: number) => layOutName("Mill", 150, scale, false, () => 0.75, 1, 150);
+        expect(small(2)).not.toBeNull();
+        expect(small(4)).toBeNull();
+    });
+
     it("leaves out what can't be read, unless pins are gathered in it", () => {
         expect(layOut(1 / 32)).toBeNull();
         expect(layOut(1 / 32, true)!.size).toBe(12);
+    });
+
+    it("is easy to read as soon as it's drawn", () => {
+        for (let scale = 1 / 32; scale < 0.5; scale *= 1.1) {
+            const layout = layOut(scale);
+            if (layout) expect(layout.size).toBeGreaterThanOrEqual(14);
+        }
+    });
+
+    it("follows the size it was set to, and hides at 0", () => {
+        const sized = (size: number) => layOutName("Aerondite", 1200, 0.25, true, () => 0.75, size);
+        expect(sized(2)!.size).toBeCloseTo(sized(1)!.size * 2);
+        expect(sized(0)).toBeNull();
     });
 });
 

@@ -1,12 +1,12 @@
 import React from "react";
 import { RFeature, RLayerVector } from "rlayers";
-import { Point, Polygon } from "ol/geom";
+import { MultiPolygon, Point } from "ol/geom";
 
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 import { useLandLook } from "@/components/features/map/hooks/use-land-look.ts";
 import { regionNameStyle, regionStyle } from "@/components/features/map/lib/land-styles.ts";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
-import { ringOf } from "@/components/features/map/lib/region-shape.ts";
+import { outlinesOf, toPolygons } from "@/components/features/map/lib/region-shape.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 
 /** How far a name reaches from its middle, in px. It's still drawn while its middle is this far off screen. */
@@ -28,8 +28,8 @@ export const RegionLayer = React.memo(function RegionLayer({ visible, regions, r
         () =>
             regions.map((shape) => ({
                 id: shape.region.id,
-                border: new Polygon([ringOf(shape.border)]),
-                borderStyle: regionStyle(shape.region, look),
+                border: new MultiPolygon(toPolygons(shape.border)),
+                borderStyle: regionStyle(shape, outlinesOf(shape.border), look),
                 name: new Point([shape.name.x, shape.name.z]),
                 nameStyle: regionNameStyle(shape, look, regionNames),
             })),

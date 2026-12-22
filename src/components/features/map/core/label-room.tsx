@@ -65,7 +65,7 @@ function LabelRoom({ regions, regionNames }: LabelRoomProps) {
             return (regionsRef.current ?? []).flatMap((shape) => {
                 const { region, name } = shape;
                 if (regionNames.crowded.has(region.id)) return [];
-                const layout = measureName(region.name, name.width, 1 / resolution, regionNames.gathered.has(region.id));
+                const layout = measureName(shape, 1 / resolution, regionNames.gathered.has(region.id));
                 const pixel = layout && map.getPixelFromCoordinate([name.x, name.z]);
                 if (!pixel) return [];
                 const [x, y] = [origin.left + pixel[0], origin.top + pixel[1]];

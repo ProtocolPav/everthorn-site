@@ -30,7 +30,7 @@ interface EditorDialogFrameProps {
 }
 
 /** The look of the editor's small dialogs. */
-export function EditorDialogFrame({ icon: TitleIcon, title, description, onClose, children }: EditorDialogFrameProps) {
+function EditorDialogFrame({ icon: TitleIcon, title, description, onClose, children }: EditorDialogFrameProps) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl border-0 bg-card p-4 sm:max-w-md">

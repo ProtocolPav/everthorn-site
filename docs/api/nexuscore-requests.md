@@ -370,24 +370,41 @@ knows which of the two it is.
 
 ### 20 Map regions
 
-Named areas of the Overworld, like the Shroomlands: a name, a colour and an
-outline. Staff draw them in the Map Editor and everyone sees them on the map.
+Named areas of the Overworld, like the Shroomlands: a name, a colour, a look and
+their land. Staff draw them in the Map Editor and everyone sees them on the map.
 
 - **Used on:** Map Editor, public map.
 
 ```
-{ id, name, color: "#e11d48", polygon: [[x, z], ...] }
+{
+  id, name, color: "#e11d48",
+  parts: [{ outline: [[x, z], ...], holes: [[[x, z], ...], ...] }, ...],
+  style: { line: "solid" | "double" | "dashed" | "dotted" | "none",
+           line_color: "#f8fafc" | null, width: 2,
+           fill: "glow" | "edge" | "plain" | "striped" | "crossed" | "dotted" | "none",
+           strength: 1, wander: 16 },
+  pins: "own" | "around" | "loose",
+  name_spot: [x, z] | null,
+  name_size: 1
+}
 ```
 
 | Method | Path | What it does | Status |
 |---|---|---|---|
 | GET | `/v1/guilds/me/regions` | Every region | New |
 | POST | `/v1/guilds/me/regions` | Add one | New |
-| PATCH | `/v1/guilds/me/regions/{id}` | Change its name, colour or outline | New |
+| PATCH | `/v1/guilds/me/regions/{id}` | Change any of its fields | New |
 | DELETE | `/v1/guilds/me/regions/{id}` | Soft delete, with `/restore` as in 03 | New |
 
-- **The outline** is at least 3 corners on whole blocks, in order, without
+- **Parts** are land that isn't connected, at least one. **Holes** are land inside
+  a part that isn't in the region.
+- **Every outline** is at least 3 corners on whole blocks, in order, without
   repeating the first one at the end.
+- **Style:** without a `line_color` the border has the region's colour. `width` is 1 to 8, `strength` 0.2 to 3 and `wander` 0 to 48 blocks.
+  It could be one JSON column: only the map reads it.
+- **Pins:** whether its pins group within it, with the region around it, or never.
+- **Name:** without a `name_spot` the map finds one. A `name_size` of 0 hides it.
+- **Regions inside regions** need no field: the map works it out from the land.
 - **Undo:** undoing an added region deletes it, and redoing it restores it.
 - **Staff only** to change, public to read.
 - **Until then:** the tools work in development on made-up regions, and

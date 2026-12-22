@@ -202,6 +202,8 @@ function ClusterLayer({
     React.useEffect(() => {
         let cancelled = false;
         void ensureMapFonts().then(() => {
+            // Names have another size now, so groups may have to move
+            if (!cancelled) layerRef.current?.source.refresh();
             if (!cancelled) layerRef.current?.ol.changed();
         });
         return () => {

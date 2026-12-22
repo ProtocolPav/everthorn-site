@@ -6,7 +6,8 @@ import { EditorButton, EditorPanel } from "@/components/features/map/editor/edit
 
 /** The modes, and under them what the current one can do. */
 export function EditorDock() {
-    const { mode, setMode } = useEditor();
+    const editor = useEditor();
+    const { mode, setMode } = editor;
     const { Hint, Choices } = mode;
 
     return (
@@ -27,7 +28,7 @@ export function EditorDock() {
                     </EditorButton>
                 ))}
             </EditorPanel>
-            {Hint && (
+            {Hint && !mode.hasPanel?.(editor) && (
                 <EditorPanel className="max-w-full flex-wrap items-center">
                     {Choices && <Choices />}
                     <p className="flex min-h-9 items-center px-2 text-xs leading-4 text-white/80">
@@ -41,14 +42,14 @@ export function EditorDock() {
 
 /** Undo and redo, in the corner. */
 export function HistoryPanel() {
-    const { undo, redo, saving, takeBack, doAgain } = useEditor();
+    const { undo, redo, saving, dialog, takeBack, doAgain } = useEditor();
 
     return (
         <EditorPanel role="group" aria-label="History" className="flex-col @3xl:flex-row">
-            <EditorButton size="icon" disabled={!undo} onClick={takeBack} aria-label="Undo" title={undo ? `Undo: ${undo}` : "Undo"}>
+            <EditorButton size="icon" disabled={!undo || !!dialog} onClick={takeBack} aria-label="Undo" title={undo ? `Undo: ${undo}` : "Undo"}>
                 {saving ? <CircleNotchIcon weight="bold" className="animate-spin" /> : <ArrowUUpLeftIcon weight="bold" />}
             </EditorButton>
-            <EditorButton size="icon" disabled={!redo} onClick={doAgain} aria-label="Redo" title={redo ? `Redo: ${redo}` : "Redo"}>
+            <EditorButton size="icon" disabled={!redo || !!dialog} onClick={doAgain} aria-label="Redo" title={redo ? `Redo: ${redo}` : "Redo"}>
                 <ArrowUUpRightIcon weight="bold" />
             </EditorButton>
             <span role="status" className="sr-only">

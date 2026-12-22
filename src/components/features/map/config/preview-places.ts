@@ -1,11 +1,22 @@
-import type { Region } from "@/components/features/map/types";
+import { NEW_REGION, REGION_LOOKS } from "@/components/features/map/config/region-looks.ts";
+import type { Corner, Region } from "@/components/features/map/types";
+
+interface Sample extends Partial<Region> {
+    id: string;
+    name: string;
+    color: string;
+    polygon: Corner[];
+    holes?: Corner[][];
+    /** Land that isn't connected to the rest. */
+    island?: Corner[];
+}
 
 /**
  * Made-up regions, to try out how they look. Only the dev server shows them: production builds leave them out.
  * The southwest, the lakes and the far north are left without a region on purpose. The real ones have to come
  * from the API (ProtocolPav/nexuscore#109).
  */
-const PREVIEW_REGIONS: Region[] = [
+const SAMPLES: Sample[] = [
     {
         id: "aerondite",
         name: "Aerondite",
@@ -69,6 +80,7 @@ const PREVIEW_REGIONS: Region[] = [
             [1450, 220], [1420, 560], [1280, 740], [1000, 720], [790, 640], [700, 440], [640, 230], [500, 110],
             [460, -20],
         ],
+        holes: [[[950, 200], [1100, 150], [1200, 300], [1080, 420], [940, 350]]],
     },
     {
         id: "redmarch",
@@ -116,6 +128,7 @@ const PREVIEW_REGIONS: Region[] = [
             [-1390, 100], [-1450, 380], [-1410, 600], [-1180, 720], [-920, 630], [-800, 700], [-850, 850], [-1000, 960],
             [-1060, 1180], [-1200, 1080], [-1290, 870], [-1560, 900], [-1800, 700], [-2020, 480],
         ],
+        island: [[-1750, 1000], [-1600, 950], [-1500, 1080], [-1620, 1200], [-1760, 1140]],
     },
     {
         id: "greenreach",
@@ -135,7 +148,21 @@ const PREVIEW_REGIONS: Region[] = [
             [1010, 1900], [1000, 1580], [1160, 1560], [1250, 1790], [1480, 1620], [1380, 1300],
         ],
     },
+    {
+        id: "old-town",
+        name: "Old Town",
+        color: "#f59e0b",
+        pins: "around",
+        style: REGION_LOOKS[1].style,
+        polygon: [[20, -60], [200, -70], [260, 60], [180, 160], [30, 140], [-20, 40]],
+    },
 ];
+
+const PREVIEW_REGIONS = SAMPLES.map(({ polygon, holes = [], island, ...region }): Region => ({
+    ...NEW_REGION,
+    ...region,
+    parts: [{ outline: polygon, holes }, ...(island ? [{ outline: island, holes: [] }] : [])],
+}));
 
 export const SHOWS_PREVIEW = import.meta.env.DEV;
 export const MAP_REGIONS = SHOWS_PREVIEW ? PREVIEW_REGIONS : [];

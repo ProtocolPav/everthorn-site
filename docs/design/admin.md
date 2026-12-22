@@ -257,10 +257,41 @@ and cards. Don't draw a second look for it.
   narrow, the dock moves under the control bar.
 - **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
   Under them is a panel for the current mode only, with its choices and one
-  line that says what to do; Pan has none. Undo and redo are in the corner.
+  line that says what to do; Pan has none. Something with more to it than that,
+  like a region, gets one panel on the left that takes over (`hasPanel`). Undo and redo are in the corner.
   Esc goes back to Pan.
-- **Regions** are drawn through every corner, and wander a little in between.
-  `BORDER_WANDER` (`map/lib/land-shapes.ts`) sets how far.
+- **Regions** can have holes, separate parts and other regions inside them. The
+  smaller one is drawn on top, and a click picks the innermost.
+  - Borders go through every corner and wander in between, as far as the region
+    says. A side two regions share takes the smaller wander, so it stays one line.
+  - Everything about a region is in its one panel: a list of settings that each show
+    their value (`PanelSection`), with one open at a time. The open one also sets
+    what the mouse does on the map, so there's no second toolbar.
+  - Parts that aren't connected share one name, on the largest. A part that needs
+    its own name or look is a region of its own.
+  - A region's look shrinks with its size on the screen (`region-scale.ts`), so
+    lines never take over a small one. Borders are drawn inside their own land, so neighbours don't overlap.
+  - A region inside another only shows once it's large enough on the screen: a
+    medium one from the middle zooms, a small one up close. Its name and its own
+    groups of pins wait with it. The Regions tools always show all of them.
+  - Looks to start from are in `map/config/region-looks.ts` and colours in
+    `region-colours.ts`. Every detail can be changed after, to any colour.
+  - Each region says what happens to its pins: group within it, group with the
+    region around it, or never group.
+  - Names find their own spot: large, in the middle and next to the regions inside.
+    They can be dragged, put on a suggested spot, resized or hidden.
+  - Names come before groups. A group in the way slides to the closest free spot in
+    its region, and joins another group only when none is free. This holds
+    at every zoom, also for a name that only appears between two zoom levels. Single pins never
+    move, because they mark a real place.
+- **Panels look like the control bar**, not like admin cards: `EditorPanel` and
+  `EditorButton` and the pixel font. Solid white is only for the option that's
+  picked. No pictures of the map in them: the map behind shows the change. They're as wide as the control bar and right
+  under it; on phones they're at the bottom.
+- **Panels beside the map:** when a form changes how something on the map looks,
+  use a panel next to it instead of a dialog over it, and show the changes right
+  away. Each change saves by itself and is one step in the history (a slider when
+  it's let go), so there's no Save button. Only something new has Cancel and Add.
 - **Things and modes are separate:** a kind of place (pin, project) is one
   entry in `editor-things.tsx` with its forms and how it moves. A mode is one
   entry in `editor-modes.tsx`.

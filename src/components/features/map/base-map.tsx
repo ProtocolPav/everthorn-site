@@ -196,7 +196,8 @@ export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests 
         [extensions, projectsQuery.data, pinsQuery.data],
     );
     const mapRegions = useMapRegions();
-    const regions = useMemo(() => shapeRegions(mapRegions, places), [mapRegions, places]);
+    const showsAll = extensions.some((extension) => extension.showsEveryRegion);
+    const regions = useMemo(() => shapeRegions(mapRegions, places, showsAll), [mapRegions, places, showsAll]);
     const { time, setTime, daylight } = useDaylight(places, remembers);
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
@@ -210,6 +211,7 @@ export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests 
         seenLayerId,
         projects: projectsQuery.data ?? NO_PROJECTS,
         pins: pinsQuery.data ?? NO_PINS,
+        regions,
         isDrawn: (kind: string) => !!drawnPins[kind]?.visible,
         showLayer: travel,
         reveal: reveal_place,

@@ -3,7 +3,7 @@ import { RFeature } from "rlayers";
 import { Point } from "ol/geom";
 import type { Style } from "ol/style";
 
-import { MARKER_ID, useMapInteraction } from "@/components/features/map/core/map-interaction-context.tsx";
+import { MARKER_ID, useMapInteraction, useRequestedMarker } from "@/components/features/map/core/map-interaction-context.tsx";
 import { useClusterPosition } from "@/components/features/map/core/cluster-layer.tsx";
 import { PIN_KIND, useLabelState } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
@@ -56,6 +56,7 @@ function MapMarker({
     const position = useClusterPosition(id, coordinate);
     const labelState = useLabelState(kind);
     const isSelected = selectedId === id;
+    useRequestedMarker(id, position !== null && !position.leaving && labelState !== "away");
 
     // Leaflet closes a popup when its marker is absorbed into a cluster or removed from the map
     React.useEffect(() => {

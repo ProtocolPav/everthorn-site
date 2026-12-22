@@ -15,6 +15,7 @@ import {
     INTERACTIVE_LAYER_PROPS,
     MARKER_ID,
     useMapInteraction,
+    useRequestedMarker,
 } from "@/components/features/map/core/map-interaction-context.tsx";
 import { useGlidingPoint } from "@/components/features/map/hooks/use-gliding-point.ts";
 import { useFollowPlayer } from "@/components/features/map/hooks/use-follow-player.ts";
@@ -138,6 +139,7 @@ function PlayerMarker({ player, isCM, currentlayer, onTravel }: PlayerMarkerProp
 
     const { stage } = useStage();
     const labelState = useLabelState("players");
+    useRequestedMarker(id, labelState !== "away");
     const stagedStyle = React.useCallback(
         () => stage.dress(style, { id, kinds: ["players"], at: point.getCoordinates() }),
         [stage, style, id, point],

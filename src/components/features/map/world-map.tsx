@@ -11,6 +11,7 @@ import { useStoredToggles } from "@/components/features/map/hooks/use-stored-tog
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
+import { listPlaces, type Place } from "@/components/features/map/lib/map-search.ts";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
 import { shapeRegions } from "@/components/features/map/lib/regions.ts";
 import { SHOWS_PREVIEW } from "@/components/features/map/config/preview-places.ts";
@@ -79,7 +80,13 @@ export default function WorldMap() {
     const position: [number, number] = urlX !== undefined && urlZ !== undefined ? [urlX, urlZ] : [0, 0];
     const initialZoom = urlZoom !== undefined ? fromLegacyZoom(urlZoom) : MAP_ZOOM.default;
 
-    const [pintoggles, setpintoggles] = useStoredToggles("everthorn-map-pins", DEFAULT_PINS);
+    const [storedPins, setpintoggles] = useStoredToggles("everthorn-map-pins", DEFAULT_PINS);
+    // A place found with the search shows its kind of pin, without changing the visitor's saved pins until they do
+    const [foundKind, setFoundKind] = useState<string | null>(null);
+    const pintoggles = useMemo(
+        () => (foundKind ? storedPins.map((pin) => (pin.id === foundKind ? { ...pin, visible: true } : pin)) : storedPins),
+        [storedPins, foundKind],
+    );
     const [storedLayers, setlayertoggles] = useStoredToggles("everthorn-map-layers", DEFAULT_LAYERS);
 
     // A link opens on its own layer, without changing the visitor's saved one until they pick a layer
@@ -90,6 +97,7 @@ export default function WorldMap() {
 
     function toggle_pin(id: string) {
         setpintoggles(pintoggles.map((pin) => (pin.id === id ? { ...pin, visible: !pin.visible } : pin)));
+        setFoundKind(null);
     }
 
     function update_layers(id: string) {
@@ -103,6 +111,11 @@ export default function WorldMap() {
         setLinkedLayer(id);
         // The camera jumps too, so the old layer's pins can't stay to leave slowly
         setSeenLayerId(id);
+    }
+
+    function reveal_place({ kind, layer }: Place) {
+        setFoundKind(storedPins.some((pin) => pin.id === kind && !pin.visible) ? kind : null);
+        if (layer !== activeLayerId) travel(layer);
     }
 
     // A failed request never takes the map down: it keeps the last data, retries, and says so in the Pins menu
@@ -150,6 +163,10 @@ export default function WorldMap() {
             ),
         [projectsQuery.data, pinsQuery.data],
     );
+    const searchable = useMemo(
+        () => listPlaces(projectsQuery.data ?? NO_PROJECTS, pinsQuery.data ?? NO_PINS),
+        [projectsQuery.data, pinsQuery.data],
+    );
     const regions = useMemo(() => shapeRegions(places), [places]);
     const { time, setTime, daylight } = useDaylight(places);
     const groupingRegions = showsRegions ? regions : null;
@@ -186,6 +203,8 @@ export default function WorldMap() {
                         online_players={players?.length}
                         players={players ?? NO_PLAYERS}
                         failed_pins={failed_pins}
+                        places={searchable}
+                        reveal_place={reveal_place}
                     />
                     <EdgeZoomControl />
                     <FollowPill players={players ?? NO_PLAYERS} />

@@ -50,6 +50,12 @@ export function useExpandingBar<Id extends string>() {
         });
     };
 
+    /** Whether someone is typing in the open panel, which passing over another button mustn't end. */
+    const isTyping = () => {
+        const focused = document.activeElement;
+        return focused instanceof HTMLInputElement && !!barRef.current?.contains(focused);
+    };
+
     /** Follows where the mouse is heading. */
     const track = (e: React.PointerEvent) => {
         const point = { x: e.clientX, y: e.clientY };
@@ -75,6 +81,8 @@ export function useExpandingBar<Id extends string>() {
             if (panel?.contains(document.activeElement)) {
                 barRef.current?.querySelector<HTMLElement>("[aria-expanded=true]")?.focus();
             }
+            // Only the panel: Esc also lets go of a followed player
+            e.preventDefault();
             close();
         };
 
@@ -106,7 +114,7 @@ export function useExpandingBar<Id extends string>() {
     const triggerProps = (id: Id) => ({
         "aria-expanded": openId === id,
         onPointerEnter: (e: React.PointerEvent) => {
-            if (e.pointerType !== "mouse" || openId === id) return;
+            if (e.pointerType !== "mouse" || openId === id || isTyping()) return;
             track(e);
             if (!openId) after(HOVER_OPEN_MS, () => setState(({ held }) => ({ openId: id, held })));
             else switchAfter(aiming.current ? AIMING_SWITCH_MS : HOVER_SWITCH_MS, id);
@@ -121,5 +129,8 @@ export function useExpandingBar<Id extends string>() {
         },
     });
 
-    return { openId, barProps, triggerProps };
+    /** Keeps the open panel open when the mouse leaves. */
+    const hold = () => setState((state) => (state.held || !state.openId ? state : { ...state, held: true }));
+
+    return { openId, held, hold, close, barProps, triggerProps };
 }

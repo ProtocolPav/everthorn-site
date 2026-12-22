@@ -1,18 +1,26 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
-import { PushPinIcon, StackIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PushPinIcon, StackIcon } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { useExpandingBar } from "@/components/features/map/hooks/use-expanding-bar.ts";
+import { listPlayers, type Place } from "@/components/features/map/lib/map-search.ts";
 import { cn } from "@/lib/utils";
 import { CoordinatesControl } from "./coords-control";
 import { LayersPanel } from "./layers-panel";
 import { PinsPanel } from "./pins-panel";
+import { SearchPanel } from "./search-panel";
 
-type PanelId = "layers" | "pins";
+type PanelId = "layers" | "pins" | "search";
 
-type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> & React.ComponentProps<typeof LayersPanel>;
+type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
+    React.ComponentProps<typeof LayersPanel> & {
+        /** Every project and pin, to search in. */
+        places: Place[];
+        /** Shows a found place's layer and its kind of pin. */
+        reveal_place: (place: Place) => void;
+    };
 
 const BAR_BUTTON = "rounded-lg hover:bg-white/15 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/70 dark:hover:bg-white/15";
 
@@ -78,10 +86,13 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
     );
 }
 
-/** The map's controls. The bar is its own menu: it grows downwards to show the layers or the pins. */
-export function ControlBar({ layers, update_layers, time, set_time, ...pinsProps }: ControlBarProps) {
+/** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
+export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, ...pinsProps }: ControlBarProps) {
     const panelId = React.useId();
-    const { openId, barProps, triggerProps } = useExpandingBar<PanelId>();
+    const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
+    // Kept here, so it's still there after a look at the pins
+    const [query, setQuery] = React.useState("");
+    const online = React.useMemo(() => listPlayers(pinsProps.players), [pinsProps.players]);
     const activeLayer = layers.find((layer) => layer.visible);
     const visibleCount = pinsProps.pins.filter((pin) => pin.visible).length;
 
@@ -121,14 +132,31 @@ export function ControlBar({ layers, update_layers, time, set_time, ...pinsProps
                     <PushPinIcon weight="fill" className="size-5" />
                     <span className="text-sm leading-none tabular-nums">{visibleCount}</span>
                 </BarButton>
+                <BarButton {...triggerProps("search")} aria-controls={panelId} aria-label="Search the map">
+                    <MagnifyingGlassIcon weight="bold" className="size-5" />
+                </BarButton>
             </div>
 
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>
                     panel === "layers" ? (
                         <LayersPanel layers={layers} update_layers={update_layers} time={time} set_time={set_time} />
-                    ) : (
+                    ) : panel === "pins" ? (
                         <PinsPanel {...pinsProps} layer={activeLayer?.id ?? "overworld"} />
+                    ) : (
+                        <SearchPanel
+                            places={places}
+                            online={online}
+                            pins={pinsProps.pins}
+                            layer={activeLayer?.id ?? "overworld"}
+                            failed={pinsProps.failed_pins.length > 0}
+                            query={query}
+                            onQueryChange={setQuery}
+                            focused={held && openId === "search"}
+                            onHold={hold}
+                            onReveal={reveal_place}
+                            onClose={close}
+                        />
                     )
                 }
             </ExpandingPanel>

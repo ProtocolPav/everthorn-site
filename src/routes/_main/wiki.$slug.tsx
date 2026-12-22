@@ -5,6 +5,8 @@ import { WikiArticleHeader } from "@/components/features/wiki/page/article-heade
 import { WikiArticleTags } from "@/components/features/wiki/page/article-tags.tsx";
 import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";
 import { WikiContentEditor } from "@/components/features/wiki/editor/wiki-content-editor.tsx";
+import { wikiShareTags } from "@/components/features/wiki/lib/share-tags.ts";
+import { getWikiShareInfo } from "@/components/features/wiki/server/share-info.ts";
 import { WikiArticleDetailSkeleton } from "@/components/features/wiki/page/article-skeleton.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
@@ -13,41 +15,12 @@ import {useEverthornMember} from "@/hooks/use-everthorn-member"
 
 export const Route = createFileRoute("/_main/wiki/$slug")({
     component: WikiArticlePage,
-    head: ({ params }) => ({
-        meta: [
-            {
-                property: 'og:title',
-                content: `Everthorn Chronicles`,
-            },
-            {
-                property: 'og:description',
-                content: "A community-made encyclopedia of Everthorn.",
-            },
-            {
-                property: 'og:image',
-                content: `${import.meta.env.VITE_BASE_URL}/og/wiki.png`,
-            },
-            {
-                property: 'og:url',
-                content: `${import.meta.env.VITE_BASE_URL}/wiki/${params.slug}`,
-            },
-            {
-                name: 'twitter:title',
-                content: `Everthorn Chronicles`
-            },
-            {
-                name: 'twitter:description',
-                content: "A community-made encyclopedia of Everthorn."
-            },
-            {
-                name: 'twitter:image',
-                content: `${import.meta.env.VITE_BASE_URL}/og/wiki.png`,
-            },
-            {
-                name: 'twitter:url',
-                content: `${import.meta.env.VITE_BASE_URL}/wiki/${params.slug}`,
-            }
-        ],
+    // Only previews of shared links need this, and those are read from the server's
+    // HTML. Moving around inside the site doesn't wait for it.
+    loader: ({ params }) => (typeof window === "undefined" ? getWikiShareInfo({ data: params.slug }) : null),
+    staleTime: Infinity,
+    head: ({ params, loaderData }) => ({
+        meta: wikiShareTags(params.slug, loaderData, import.meta.env.VITE_BASE_URL),
     }),
 });
 

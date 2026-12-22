@@ -53,14 +53,6 @@ export const Route = createRootRoute({
                 content: `${import.meta.env.VITE_BASE_URL}/og/main.png`,
             },
             {
-                property: 'og:image:width',
-                content: '1920',
-            },
-            {
-                property: 'og:image:height',
-                content: '1080',
-            },
-            {
                 property: 'og:title',
                 content: 'Everthorn',
             },
@@ -120,7 +112,6 @@ function RootDocument({children}: { children: React.ReactNode }) {
     return (
         <html lang="en">
         <head>
-            <title>Everthorn</title>
             <HeadContent/>
         </head>
         <body>

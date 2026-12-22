@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { RMap, useOL } from "rlayers";
 
@@ -104,7 +104,8 @@ export default function WorldMap() {
         [playersQuery.data, isCM],
     );
 
-    const pinStage = usePinStage(pintoggles, null);
+    const [pointedAt, setPointedAt] = useState<string | null>(null);
+    const pinStage = usePinStage(pintoggles, pointedAt);
     const drawnPins = pinStage.drawn;
 
     const activeLayerId = layertoggles.filter((toggle) => toggle.visible)[0]?.id || "overworld";
@@ -129,10 +130,9 @@ export default function WorldMap() {
                         layers={layertoggles}
                         update_layers={update_layers}
                         toggle_pin={toggle_pin}
+                        point_at_pin={setPointedAt}
                         online_players={players?.length}
                         players={players ?? NO_PLAYERS}
-                        projects={projectsQuery.data ?? NO_PROJECTS}
-                        places={pinsQuery.data ?? NO_PINS}
                         failed_pins={failed_pins}
                     />
                     <EdgeZoomControl />

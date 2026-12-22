@@ -69,7 +69,7 @@ describe("pins on a new layer", () => {
         expect(queued).toBe(1);
         stage.dress(style, pin);
         expect(frames).toHaveLength(0);
-        vi.advanceTimersByTime(1100);
+        vi.advanceTimersByTime(1600);
         stage.dress(style, pin);
         expect(frames).toHaveLength(1);
     });

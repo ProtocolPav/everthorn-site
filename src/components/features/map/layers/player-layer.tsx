@@ -17,6 +17,8 @@ import {
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
 import { useGlidingPoint } from "@/components/features/map/hooks/use-gliding-point.ts";
+import { useFollowPlayer } from "@/components/features/map/hooks/use-follow-player.ts";
+import { playerMarkerId } from "@/components/features/map/lib/player-marker-id.ts";
 import { useLabelState, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { findPlayerHead } from "@/components/features/map/lib/player-heads.ts";
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
@@ -95,11 +97,12 @@ interface PlayerMarkerProps {
     player: OnlineMember;
     isCM: boolean;
     currentlayer: string;
+    onTravel: (layer: string) => void;
 }
 
-function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
+function PlayerMarker({ player, isCM, currentlayer, onTravel }: PlayerMarkerProps) {
     const [icons, setIcons] = React.useState(fallbackIcons);
-    const { hoveredId } = useMapInteraction();
+    const { hoveredId, selectedId, deselect } = useMapInteraction();
 
     React.useEffect(() => {
         if (!player.xuid) return;
@@ -112,11 +115,17 @@ function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
         };
     }, [player.xuid]);
 
-    const id = `player:${player.thorny_id}`;
+    const id = playerMarkerId(player);
+    const following = selectedId === id;
+    const stop = React.useCallback(() => deselect(id), [deselect, id]);
+    // They went offline, or the players were hidden
+    React.useEffect(() => stop, [stop]);
+
     const [x, z] = get_coordinates(player, currentlayer);
     // A block in the Nether is eight on the other layers
     const furthest = player.dimension === "minecraft:nether" && currentlayer !== "nether" ? FURTHEST_MOVE * 8 : FURTHEST_MOVE;
     const point = useGlidingPoint({ x, z, layer: currentlayer, furthest });
+    useFollowPlayer({ following, point, dimension: player.dimension, layer: currentlayer, onTravel, onStop: stop });
     const properties = React.useMemo(() => ({ [MARKER_ID]: id }), [id]);
 
     const { src, underground } = getPlayerIcon(player, icons);
@@ -164,10 +173,13 @@ export function PlayerLayer({
     players,
     toggle,
     currentlayer,
+    onTravel,
 }: {
     players: OnlineMember[];
     toggle: Toggle;
     currentlayer: string;
+    /** The map follows a player to another dimension, shown by this layer. */
+    onTravel: (layer: string) => void;
 }) {
     const { isCM } = useEverthornMember();
 
@@ -181,6 +193,7 @@ export function PlayerLayer({
                     player={player}
                     isCM={isCM}
                     currentlayer={currentlayer}
+                    onTravel={onTravel}
                 />
             ))}
         </RLayerVector>

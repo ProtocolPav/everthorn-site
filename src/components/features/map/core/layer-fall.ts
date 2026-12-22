@@ -7,6 +7,7 @@ import type XYZ from "ol/source/XYZ";
 import type { TileSourceEvent } from "ol/source/Tile";
 import { getRenderPixel } from "ol/render";
 
+import { takeFrozenGround } from "@/components/features/map/core/frozen-ground.ts";
 import { chunkLook, chunksPerSide, type ChunkLook } from "@/components/features/map/lib/chunk-look.ts";
 import { DROP_MS, ENTRANCE_MS, LONGEST_FRAME_MS, patterOf, rippled } from "@/components/features/map/lib/pin-look.ts";
 import { tileGrid } from "@/components/features/map/lib/projections.ts";
@@ -62,6 +63,7 @@ export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onS
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let pattern: SwitchPattern | null = null;
     let turns: { size: string; of: (x: number, y: number) => number } | null = null;
+    const frozenGround = takeFrozenGround(map);
     const tiles = new Map<string, LoadedTile>();
     const created = performance.now();
     let loading = 0;
@@ -157,6 +159,7 @@ export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onS
     const handlePostrender = (event: RenderEvent) => {
         const context = event.context as CanvasRenderingContext2D;
         context.restore();
+        if (frozenGround) context.drawImage(frozenGround, 0, 0, context.canvas.width, context.canvas.height);
         if (clock === null || !event.frameState) return;
         context.save();
         const { chunks, complete } = chunksOnScreen(event.frameState, clock);

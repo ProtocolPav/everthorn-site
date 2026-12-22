@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { RMap, useOL } from "rlayers";
 
+import { FollowPill } from "@/components/features/map/controls/follow-pill.tsx";
 import { ControlBar } from "@/components/features/map/controls/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
@@ -93,6 +94,13 @@ export default function WorldMap() {
         setLinkedLayer(undefined);
     }
 
+    /** Goes along with a followed player. Like a link, this doesn't change the visitor's saved layer. */
+    function travel(id: string) {
+        setLinkedLayer(id);
+        // The camera jumps too, so the old layer's pins can't stay to leave slowly
+        setSeenLayerId(id);
+    }
+
     // A failed request never takes the map down: it keeps the last data, retries, and says so in the Pins menu
     const playersQuery = useGetOnlineMembersV1GuildsMeOnlineGet({ query: { refetchInterval: 1000 } });
     const projectsQuery = useListProjectsV1GuildsMeProjectsGet({ query: { refetchInterval: retryWhenFailed } });
@@ -151,10 +159,11 @@ export default function WorldMap() {
                         failed_pins={failed_pins}
                     />
                     <EdgeZoomControl />
+                    <FollowPill players={players ?? NO_PLAYERS} />
                     <LabelRoom />
                     <ContextMenu layer={activeLayer} canTeleport={isCM} />
 
-                    <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={seenLayerId} />
+                    <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={seenLayerId} onTravel={travel} />
 
                     <RegionLayer toggle={drawnPins[5]} />
 

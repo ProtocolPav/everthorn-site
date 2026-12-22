@@ -9,7 +9,7 @@ import { ENTRANCE_MS, LONGEST_FRAME_MS, patterOf, pinLook, rippled, type MotionL
 
 const EXIT_MS = 380;
 const POINT_OUT_MS = 140;
-const HOLD_AT_MOST_MS = 1000;
+const HOLD_AT_MOST_MS = 1500;
 /** Looks are rounded to these, so each style is only made once. */
 const SCALE_STEP = 0.04;
 const STRETCH_STEP = 0.02;
@@ -127,6 +127,8 @@ export class PinStage {
         if (this.held === undefined) return;
         clearTimeout(this.held);
         this.held = undefined;
+        // Only now it's known in which order the layer comes in
+        this.aim(latestPattern());
         this.redraw();
     }
 

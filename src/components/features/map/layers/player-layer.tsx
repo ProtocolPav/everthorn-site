@@ -1,6 +1,5 @@
 import React from "react";
 import { RFeature, RLayerVector } from "rlayers";
-import { Point } from "ol/geom";
 import type { Style } from "ol/style";
 import { CircleDashedIcon } from "@phosphor-icons/react";
 
@@ -17,12 +16,13 @@ import {
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
+import { useGlidingPoint } from "@/components/features/map/hooks/use-gliding-point.ts";
 import { useLabelState, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { findPlayerHead } from "@/components/features/map/lib/player-heads.ts";
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
-/** Same as `react-leaflet-tracking-marker`'s `duration`. */
-const MOVE_DURATION_MS = 100;
+/** Blocks someone can fly between two positions; one may be missed. */
+const FURTHEST_MOVE = 150;
 
 /** Players keep moving during a zoom or drag. OpenLayers takes these, but rlayers' types leave them out. */
 const KEEPS_MOVING = { updateWhileAnimating: true, updateWhileInteracting: true };
@@ -64,28 +64,6 @@ function get_coordinates(player: OnlineMember, layer: string): [number, number] 
     if (layer !== "nether" && player.dimension === "minecraft:nether") return [x * 8, z * 8];
     if (layer === "nether" && player.dimension !== "minecraft:nether") return [x / 8, z / 8];
     return [x, z];
-}
-
-/** A point that glides to new coordinates instead of jumping (replaces `react-leaflet-tracking-marker`). */
-function useTrackedPoint(x: number, z: number): Point {
-    const [point] = React.useState(() => new Point([x, z]));
-
-    React.useEffect(() => {
-        const [fromX, fromZ] = point.getCoordinates();
-        if (fromX === x && fromZ === z) return;
-
-        const start = performance.now();
-        let frame = 0;
-        const step = (now: number) => {
-            const t = Math.min(1, (now - start) / MOVE_DURATION_MS);
-            point.setCoordinates([fromX + (x - fromX) * t, fromZ + (z - fromZ) * t]);
-            if (t < 1) frame = requestAnimationFrame(step);
-        };
-        frame = requestAnimationFrame(step);
-        return () => cancelAnimationFrame(frame);
-    }, [point, x, z]);
-
-    return point;
 }
 
 function usePlayerStyle(src: string, underground: boolean, opacity: number, fallback: string): Style {
@@ -136,7 +114,9 @@ function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
 
     const id = `player:${player.thorny_id}`;
     const [x, z] = get_coordinates(player, currentlayer);
-    const point = useTrackedPoint(x, z);
+    // A block in the Nether is eight on the other layers
+    const furthest = player.dimension === "minecraft:nether" && currentlayer !== "nether" ? FURTHEST_MOVE * 8 : FURTHEST_MOVE;
+    const point = useGlidingPoint({ x, z, layer: currentlayer, furthest });
     const properties = React.useMemo(() => ({ [MARKER_ID]: id }), [id]);
 
     const { src, underground } = getPlayerIcon(player, icons);

@@ -1,3 +1,5 @@
+import { fromLegacyZoom } from "@/components/features/map/lib/projections.ts";
+
 export interface Box {
     left: number;
     top: number;
@@ -16,23 +18,50 @@ export interface LabelBox extends Box {
     permanent: boolean;
 }
 
-/** Space a name needs around it to appear. Once shown it needs less, so names don't flicker while zooming. */
-const ROOM_TO_APPEAR = 6;
-const ROOM_TO_STAY = 1;
+interface Room {
+    /** Space in px that a name needs around it to appear. */
+    appear: number;
+    /** Once shown it needs less, so names don't flicker while zooming. */
+    stay: number;
+}
+
+/** From afar only some names show, spread out, so the map stays easy to look at. */
+const ROOM_FROM_AFAR: Room = { appear: 36, stay: 26 };
+/** Up close people are looking for a place, so every name that fits shows. */
+const ROOM_UP_CLOSE: Room = { appear: 6, stay: 1 };
+const AFAR_UP_TO = fromLegacyZoom(-1);
+const UP_CLOSE_FROM = fromLegacyZoom(1);
+
+/** The space names need at an OL zoom. */
+export function roomAt(zoom: number): Room {
+    const closeness = Math.min(1, Math.max(0, (zoom - AFAR_UP_TO) / (UP_CLOSE_FROM - AFAR_UP_TO)));
+    const between = (afar: number, close: number) => afar + (close - afar) * closeness;
+    return {
+        appear: between(ROOM_FROM_AFAR.appear, ROOM_UP_CLOSE.appear),
+        stay: between(ROOM_FROM_AFAR.stay, ROOM_UP_CLOSE.stay),
+    };
+}
 
 function overlaps(a: Box, b: Box, room: number): boolean {
     return a.left - room < b.right && a.right + room > b.left && a.top - room < b.bottom && a.bottom + room > b.top;
 }
 
-/** The ids of the names that fit without covering each other or another marker's icon, plus every permanent one. */
-export function labelsWithRoom(labels: LabelBox[], icons: (Box & { id: string })[]): Set<string> {
+/**
+ * The ids of the names that fit without crowding each other or covering another marker's icon, plus every
+ * permanent one.
+ */
+export function labelsWithRoom(
+    labels: LabelBox[],
+    icons: (Box & { id: string })[],
+    { appear, stay }: Room = ROOM_UP_CLOSE,
+): Set<string> {
     const placed = labels.filter((label) => label.permanent);
     const ordered = labels
         .filter((label) => !label.permanent)
         .sort((a, b) => a.priority - b.priority || Number(b.shown) - Number(a.shown));
 
     for (const label of ordered) {
-        const room = label.shown ? ROOM_TO_STAY : ROOM_TO_APPEAR;
+        const room = label.shown ? stay : appear;
         if (placed.some((other) => overlaps(label, other, room))) continue;
         if (icons.some((icon) => icon.id !== label.id && overlaps(label, icon, 0))) continue;
         placed.push(label);
@@ -44,7 +73,7 @@ export function labelsWithRoom(labels: LabelBox[], icons: (Box & { id: string })
 export function labelsUnder(hovered: LabelBox, labels: LabelBox[]): Set<string> {
     return new Set(
         labels
-            .filter((label) => label.id !== hovered.id && !label.permanent && overlaps(label, hovered, ROOM_TO_STAY))
+            .filter((label) => label.id !== hovered.id && !label.permanent && overlaps(label, hovered, ROOM_UP_CLOSE.stay))
             .map((label) => label.id),
     );
 }

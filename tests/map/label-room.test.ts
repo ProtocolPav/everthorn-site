@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { labelsUnder, labelsWithRoom, stackPermanent, type LabelBox } from "@/components/features/map/lib/label-room";
+import { labelsUnder, labelsWithRoom, roomAt, stackPermanent, type LabelBox } from "@/components/features/map/lib/label-room";
+import { fromLegacyZoom } from "@/components/features/map/lib/projections";
 
 const label = (id: string, left: number, options: Partial<LabelBox> = {}): LabelBox => ({
     id, left, right: left + 50, top: 0, bottom: 20, priority: 1, shown: false, permanent: false, ...options,
@@ -36,6 +37,22 @@ describe("labelsWithRoom", () => {
         const player = (id: string, left: number) => label(id, left, { permanent: true });
         const icon = { id: "x", left: 0, right: 20, top: 0, bottom: 20 };
         expect(fitting([label("place", 10, { shown: true }), player("a", 0), player("b", 20)], [icon])).toEqual(["a", "b"]);
+    });
+});
+
+describe("roomAt", () => {
+    it("spreads names out from afar, and lets them all in up close", () => {
+        const neighbours = [label("a", 0), label("b", 65)];
+        const shownAt = (zoom: number) => fitting(neighbours, [], roomAt(fromLegacyZoom(zoom)));
+        expect(shownAt(-2)).toEqual(["a"]);
+        expect(shownAt(1)).toEqual(["a", "b"]);
+    });
+
+    it("always asks less of a name that is already showing", () => {
+        for (const zoom of [-5, -1, -0.5, 0, 1, 6]) {
+            const { appear, stay } = roomAt(fromLegacyZoom(zoom));
+            expect(appear).toBeGreaterThan(stay);
+        }
     });
 });
 

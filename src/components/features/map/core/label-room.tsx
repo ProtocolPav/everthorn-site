@@ -10,7 +10,7 @@ import {
 } from "@/components/features/map/core/map-interaction-context.tsx";
 import { measureName, type RegionNames } from "@/components/features/map/lib/region-names.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
-import { labelsUnder, labelsWithRoom, stackPermanent, type Box } from "@/components/features/map/lib/label-room.ts";
+import { labelsUnder, labelsWithRoom, roomAt, stackPermanent, type Box } from "@/components/features/map/lib/label-room.ts";
 
 const UPDATE_EVERY_MS = 120;
 /** Half the size of a cluster's block, and the core of a pin's icon (it stands on its point). */
@@ -97,7 +97,11 @@ function LabelRoom({ regions, regionNames }: LabelRoomProps) {
                 };
             });
             const labels = stackPermanent(resting);
-            const fitting = labelsWithRoom(labels, [...iconBoxes(origin), ...regionNameBoxes(origin)]);
+            const fitting = labelsWithRoom(
+                labels,
+                [...iconBoxes(origin), ...regionNameBoxes(origin)],
+                roomAt(map.getView().getZoom() ?? 0),
+            );
             const hovered = labels[elements.findIndex((element) => element.dataset.hovered === "true")];
             const covered = hovered ? labelsUnder(hovered, labels) : new Set<string>();
 

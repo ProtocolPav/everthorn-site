@@ -26,8 +26,8 @@ Coming Up reads events from the site config until request 07.
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
 endpoints. The directory uses the filter bar (search, Status, Role, Level,
 Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
-Top Playtime switch needs request 05. Until the Map & pins step builds the
-shared map parts, "Where they are" shows the position as text with a link to
+Top Playtime switch needs request 05. Until it gets
+an embedded map (`BaseMap`), "Where they are" shows the position as text with a link to
 the live map instead of a map that follows the player.
 
 ## Projects
@@ -112,14 +112,10 @@ What waits on NexusCore:
 
 ## Map and pins
 
-| Image | State |
-|---|---|
-| [map-pins.jpg](map-pins.jpg) | Map with the pins panel and the Layers menu open |
-| [map-pin-edit.jpg](map-pin-edit.jpg) | Editing a pin while dragging it |
-| [map-right-click.jpg](map-right-click.jpg) | Right-click menu |
-| [map-new-pin.jpg](map-new-pin.jpg) | New pin from the right-click spot |
-
-Works with today's pin endpoints. Delete needs request 03.
+No drawings: the Map Editor (`/admin/map`) is the public map with editing
+tools. The rules are under [Map](../admin.md#map). Removing pins needs request
+03, and saving regions request 20; until then the region tools only work in
+development.
 
 ## Activity log
 

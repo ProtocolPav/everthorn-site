@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoordinates, projectMapUrl, projectMilestone, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
+import { formatCoordinates, projectMilestone, projectStatusLabel, sortProjects } from "@/lib/projects.ts";
 
 const project = (name: string, started_on: string | null, status_since: string) => ({ name, started_on, status_since });
 
@@ -68,11 +68,5 @@ describe("projectMilestone", () => {
     it("uses the start date while ongoing or available", () => {
         expect(projectMilestone({ ...base, status: "ongoing" })).toEqual({ kind: "started", date: new Date("2025-03-02") });
         expect(projectMilestone({ ...base, status: "abandoned" }).kind).toBe("started");
-    });
-});
-
-describe("projectMapUrl", () => {
-    it("opens the map on the project's x and z", () => {
-        expect(projectMapUrl([1204.4, 64, -332.6])).toBe("/map?x=1204&z=-333&zoom=3");
     });
 });

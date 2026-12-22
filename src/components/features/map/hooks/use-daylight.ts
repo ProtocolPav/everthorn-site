@@ -36,19 +36,20 @@ async function loadDensity(): Promise<Density> {
  * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time.
  * Then use that here, and remove the switcher (`TimePicker` in `layers-panel.tsx`).
  */
-export function useDaylight(builds: number[][]) {
-    const [time, setTime] = React.useState(savedTime);
+export function useDaylight(builds: number[][], remembers: boolean) {
+    const [time, setTime] = React.useState<TimeOfDay>(() => (remembers ? savedTime() : "day"));
     const [daylight] = React.useState(() => new Daylight(time));
 
     React.useEffect(() => daylight.setBuilds(builds), [daylight, builds]);
     React.useEffect(() => {
         daylight.changeTo(time);
+        if (!remembers) return;
         try {
             localStorage.setItem(STORAGE_KEY, time);
         } catch (error) {
             console.error(`Failed to save ${STORAGE_KEY}:`, error);
         }
-    }, [daylight, time]);
+    }, [daylight, time, remembers]);
 
     // Nobody needs them by day
     const isDark = time !== "day";

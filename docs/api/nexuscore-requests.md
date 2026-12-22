@@ -30,6 +30,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
+| 20 | [Map regions](#20-map-regions) | Designed | Map |
 
 ---
 
@@ -364,6 +365,35 @@ knows which of the two it is.
   targets. Today anyone who looks at the data can read the answer.
 - **Until then:** quest makers who want to help add a waypoint or a location.
   The map shows both exactly.
+
+---
+
+### 20 Map regions
+
+Named areas of the Overworld, like the Shroomlands: a name, a colour and an
+outline. Staff draw them in the Map Editor and everyone sees them on the map.
+
+- **Used on:** Map Editor, public map.
+
+```
+{ id, name, color: "#e11d48", polygon: [[x, z], ...] }
+```
+
+| Method | Path | What it does | Status |
+|---|---|---|---|
+| GET | `/v1/guilds/me/regions` | Every region | New |
+| POST | `/v1/guilds/me/regions` | Add one | New |
+| PATCH | `/v1/guilds/me/regions/{id}` | Change its name, colour or outline | New |
+| DELETE | `/v1/guilds/me/regions/{id}` | Soft delete, with `/restore` as in 03 | New |
+
+- **The outline** is at least 3 corners on whole blocks, in order, without
+  repeating the first one at the end.
+- **Undo:** undoing an added region deletes it, and redoing it restores it.
+- **Staff only** to change, public to read.
+- **Until then:** the tools work in development on made-up regions, and
+  changes are gone after a reload. In production they say Coming soon. To
+  connect them, load regions in `use-map-regions.ts` and save them in
+  `use-map-edits.ts`.
 
 ## Activity
 

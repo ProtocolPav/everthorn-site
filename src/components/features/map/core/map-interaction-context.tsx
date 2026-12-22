@@ -4,6 +4,8 @@ import type { MapBrowserEvent } from "ol";
 import type { FeatureLike } from "ol/Feature";
 import type Layer from "ol/layer/Layer";
 
+import type { MapClick } from "@/components/features/map/core/base-map-context.ts";
+
 /**
  * Map-wide marker interaction.
  *
@@ -59,8 +61,19 @@ function resolveMarkerId(feature: FeatureLike): string | null {
     return feature.get(MARKER_ID) ?? null;
 }
 
-function MapInteractionProvider({ children }: { children: React.ReactNode }) {
+interface MapInteractionProviderProps {
+    /** Return `true` to handle a click instead of opening or closing a popup. */
+    onClick?: (click: MapClick) => boolean;
+    /** The cursor over a marker or the map (`null`), or `undefined` for the usual one. */
+    cursor?: (markerId: string | null) => string | undefined;
+    children: React.ReactNode;
+}
+
+function MapInteractionProvider({ onClick, cursor, children }: MapInteractionProviderProps) {
     const { map } = useOL();
+    // The listeners read the latest ones without subscribing again
+    const latest = React.useRef({ onClick, cursor });
+    latest.current = { onClick, cursor };
     const [selectedId, setSelectedId] = React.useState<string | null>(null);
     const [hoveredId, setHoveredId] = React.useState<string | null>(null);
     const [requestedId, request] = React.useState<string | null>(null);
@@ -103,13 +116,14 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
         let hovered: Hit | null = null;
 
         function setHovered(next: Hit | null) {
+            const target = map.getTargetElement();
+            const usual = next ? "pointer" : "";
+            if (target) target.style.cursor = latest.current.cursor?.(next?.markerId ?? null) ?? usual;
             if (hovered?.feature === next?.feature) return;
             if (hovered && !hovered.markerId) handlersRef.current.get(hovered.layer)?.hover?.(null);
             hovered = next;
             if (next && !next.markerId) handlersRef.current.get(next.layer)?.hover?.(next.feature);
             setHoveredId(next?.markerId ?? null);
-            const target = map.getTargetElement();
-            if (target) target.style.cursor = next ? "pointer" : "";
         }
 
         function handlePointerMove(e: MapBrowserEvent) {
@@ -121,6 +135,16 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
         function handleClick(e: MapBrowserEvent) {
             const hit = hitTest(e.pixel);
             request(null);
+
+            const click: MapClick = {
+                markerId: hit?.markerId ?? null,
+                at: [e.coordinate[0], e.coordinate[1]],
+                resolution: map.getView().getResolution() ?? 1,
+            };
+            if (latest.current.onClick?.(click)) {
+                setSelectedId(null);
+                return;
+            }
 
             if (hit?.markerId) {
                 const id = hit.markerId;

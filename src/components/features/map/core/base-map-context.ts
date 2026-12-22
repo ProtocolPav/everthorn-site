@@ -1,0 +1,64 @@
+import React from "react";
+
+import type { PinOut, ProjectOut } from "@/api/nexuscore/model";
+import type { Place } from "@/components/features/map/lib/map-search.ts";
+import type { Toggle } from "@/components/features/map/types";
+
+/** A click or tap on the map. */
+export interface MapClick {
+    /** The marker that was hit, e.g. `pin:12`. Not set for groups. */
+    markerId: string | null;
+    /** Minecraft `[x, z]`, not rounded to a block. */
+    at: [number, number];
+    /** Blocks per pixel. */
+    resolution: number;
+}
+
+/**
+ * Something a map can do besides showing the world, like the visitor's quests or the editor. Every map lists the
+ * ones it wants. Keep it the same object while nothing changes (`useMemo`), because pins redraw along with it.
+ */
+export interface MapExtension {
+    id: string;
+    /** Its own kinds of pins. They come and go like the map's. */
+    kinds?: Toggle[];
+    /** What the search finds besides projects and pins. */
+    places?: Place[];
+    /** A place was found with the search, or has to be shown for another reason. */
+    onReveal?: (place: Place) => void;
+    /** Goes under the buttons of the control bar. */
+    controls?: React.ReactNode;
+    /** Layers, tools and dialogs. They're inside the map, so they can use `useOL` and `useBaseMap`. */
+    children?: React.ReactNode;
+    /** Shows every pin on its own, so each can be grabbed. */
+    ungrouped?: boolean;
+    /** Return `true` to handle a click instead of the map. */
+    onClick?: (click: MapClick) => boolean;
+    /** The mouse cursor over a marker, or over the map (`null`). */
+    cursor?: (markerId: string | null) => string | undefined;
+}
+
+interface BaseMapValue {
+    /** The layer that was picked. */
+    layer: Toggle;
+    /** The layer that can be seen. It follows once the picked one has loaded. */
+    seenLayerId: string;
+    projects: ProjectOut[];
+    pins: PinOut[];
+    /** Whether pins of this kind are drawn. Kinds that are on their way out still are. */
+    isDrawn: (kind: string) => boolean;
+    /** Shows another layer. */
+    showLayer: (id: string) => void;
+    /** Shows a place's layer and its kind of pin. */
+    reveal: (place: Place) => void;
+}
+
+const BaseMapContext = React.createContext<BaseMapValue | null>(null);
+
+export const BaseMapProvider = BaseMapContext.Provider;
+
+export function useBaseMap(): BaseMapValue {
+    const context = React.useContext(BaseMapContext);
+    if (!context) throw new Error("useBaseMap must be used inside <BaseMap>");
+    return context;
+}

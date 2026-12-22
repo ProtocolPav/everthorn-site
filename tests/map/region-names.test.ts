@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { crowdedNames, layOutName } from "@/components/features/map/lib/region-names";
+import { MAP_REGIONS } from "@/components/features/map/config/preview-places";
 import { shapeRegions } from "@/components/features/map/lib/regions";
 
 const layOut = (scale: number, isGathered = false) => layOutName("Aerondite", 1200, scale, isGathered, () => 0.75);
@@ -36,7 +37,7 @@ describe("layOutName", () => {
 });
 
 describe("crowdedNames", () => {
-    const regions = shapeRegions([]);
+    const regions = shapeRegions(MAP_REGIONS, []);
     const sizeOf = () => ({ width: 90, height: 12 });
 
     it("keeps every name when there's room", () => {

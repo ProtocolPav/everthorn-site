@@ -1,22 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
-import WorldMap from "@/components/features/map/world-map.tsx";
+import { MapEditor } from "@/components/features/map/editor/map-editor.tsx";
+import { mapSearchSchema } from "@/components/features/map/schemas/map-search.ts";
 
 export const Route = createFileRoute('/admin/map')({
     staticData: {
         pageTitle: "Map Editor"
     },
-    component: LiveMap,
+    component: AdminMapPage,
+    validateSearch: mapSearchSchema,
     ssr: false,
 })
 
-function LiveMap() {
+function AdminMapPage() {
     return (
-        <div
-            style={{ width: '100%', height: 'calc(100vh - 3.6rem)'}}
-            className={'p-1'}
-        >
-            <div className={'h-full w-full border-2 border-orange-400 rounded-lg overflow-hidden'}>
-                <WorldMap />
+        // The page header is 3.5rem high, with a border
+        <div className="h-[calc(100dvh-3.5rem-1px)] p-2">
+            <div className="isolate h-full overflow-hidden rounded-xl">
+                <MapEditor />
             </div>
         </div>
     );

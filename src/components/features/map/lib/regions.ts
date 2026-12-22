@@ -1,4 +1,3 @@
-import { MAP_REGIONS } from "@/components/features/map/config/preview-places.ts";
 import { roomForName, wander } from "@/components/features/map/lib/land-shapes.ts";
 import { fromLegacyZoom } from "@/components/features/map/lib/projections.ts";
 import type { Region } from "@/components/features/map/types";
@@ -16,11 +15,21 @@ export interface RegionShape {
     name: { x: number; z: number; width: number };
 }
 
-const BORDERS = MAP_REGIONS.map((region) => ({ region, border: wander(region.polygon) }));
+/** Borders are a lot of work, and only change when their region does. */
+const borders = new WeakMap<Region, Spot[]>();
 
-/** Every region, with its name where it covers few of these pins (Minecraft `[x, z]`). */
-export function shapeRegions(pins: number[][]): RegionShape[] {
-    return BORDERS.map(({ region, border }) => ({ region, border, name: roomForName(border, region.name.length, pins) }));
+function borderOf(region: Region): Spot[] {
+    const border = borders.get(region) ?? wander(region.polygon);
+    borders.set(region, border);
+    return border;
+}
+
+/** These regions, with their names where they cover few of these pins (Minecraft `[x, z]`). */
+export function shapeRegions(regions: Region[], pins: number[][]): RegionShape[] {
+    return regions.map((region) => {
+        const border = borderOf(region);
+        return { region, border, name: roomForName(border, region.name.length, pins) };
+    });
 }
 
 export function isInside([x, z]: number[], outline: Spot[]) {

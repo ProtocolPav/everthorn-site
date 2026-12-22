@@ -6,9 +6,10 @@ import VectorSource from "ol/source/Vector";
 
 import { CLUSTER_REGION, ZoomCluster } from "@/components/features/map/core/zoom-cluster";
 import { fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections";
+import { MAP_REGIONS } from "@/components/features/map/config/preview-places";
 import { isInside, regionAt, shapeRegions } from "@/components/features/map/lib/regions";
 
-const REGIONS = shapeRegions([]);
+const REGIONS = shapeRegions(MAP_REGIONS, []);
 const EVERYWHERE = [-5000, -5000, 5000, 5000];
 
 /** Spots on both sides of a region's western border, and one near its eastern border. */

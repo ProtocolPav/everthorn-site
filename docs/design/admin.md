@@ -176,8 +176,7 @@ restyled with classes, so behaviour and accessibility come from shadcn.
 - **Filter bar:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
 - **Live feed row, session divider, Live tag.**
-- **Map parts:** pin markers, project and player markers, clusters, glass
-  controls, the right-click and layers menus.
+- **Map parts:** the public map's own, see [Map](#map).
 - **Dialogs and toasts:** one confirm dialog and one toast pattern.
 - **Coming soon:** a violet tag and a violet banner.
 
@@ -243,14 +242,25 @@ button. New rows arrive lighter with a small green dot. Times are relative
 
 ### Map
 
-- Pin types are shown by **icon**, never by colour: flag for landmarks,
-  sprout for farms, shopfront for shops.
-- Projects are castle markers outlined in their status colour; players are
-  heads with names; nearby pins cluster into a count.
-- Controls float on the map as dark glass: dimension switch top-left,
-  Layers and the main action top-right, coordinates and scale bottom-left,
-  zoom bottom-right.
-- Right-click opens a menu with the coordinates and actions for that spot.
+Every map in the admin is the public map, with the same markers, control bar
+and cards. Don't draw a second look for it.
+
+- **One base, extensions per map:** `BaseMap` shows the world. What else a map
+  can do is a `MapExtension` (`map/core/base-map-context.ts`): layers and
+  tools, a row in the control bar, places to search, and what a click does.
+  Each map lists the ones it wants. The public map lists the quests, the Map
+  Editor its tools. A new map adds an extension, not a new map.
+- **Map Editor modes:** Pan (like the public map), Move, Add, Regions and
+  Remove, as buttons under the control bar, with one line that says what to
+  do. Esc goes back to Pan.
+- **Things and modes are separate:** a kind of place (pin, project) is one
+  entry in `editor-things.tsx` with its forms and how it moves. A mode is one
+  entry in `editor-modes.tsx`.
+- **Saving:** moves and edits save right away, with Undo and Redo buttons
+  (Ctrl/Cmd+Z) instead of a toast. New places save when their form is sent.
+- **Nothing is remembered:** admin maps open with every pin shown, and never
+  touch what the visitor saved for the public map.
+- **Links:** `mapLink` (`lib/map-link.ts`), so the right dimension opens.
 
 ### Numbers, time and words
 
@@ -286,7 +296,7 @@ Don't:
 - Draw charts with vertical grid lines, a left Y axis or a fixed range.
 - Mark patrons with a tag, a coloured name or a tinted row.
 - Make statuses into tabs, or repeat tab counts in stat chips.
-- Colour map pins by type.
+- Give admin maps their own markers or controls.
 
 ## Filter bar
 

@@ -18,6 +18,7 @@ import type { InteractionOut, OnlineMember, UserOut } from "@/api/nexuscore/mode
 import { useListInteractionsV1GuildsMeInteractionsGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
 import { dimensionLabel, isDimension } from "@/lib/dimensions.ts";
+import { mapLink } from "@/lib/map-link.ts";
 import { groupInteractions } from "@/components/features/players/lib/activity.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
@@ -126,7 +127,7 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
 
 /**
  * Dimension and coordinates, with a link to the live map centred on them.
- * The embedded, following map comes with the Map & pins screen.
+ * The embedded, following map can be a `BaseMap` with its own extension.
  */
 function LocationPanel({ online, location, dimension }: { online: boolean; location: number[] | null; dimension: string | null }) {
     return (
@@ -141,11 +142,11 @@ function LocationPanel({ online, location, dimension }: { online: boolean; locat
             <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
                 <MapPinIcon className="size-6 text-muted-foreground" />
                 <p className="text-sm">{online ? "On the server now" : location ? "Last seen here" : "No position yet"}</p>
-                <p className="text-xs text-muted-foreground">The map that follows them comes with Map & pins.</p>
+                <p className="text-xs text-muted-foreground">A map that follows them is coming soon.</p>
             </div>
             {location && (
                 <Button variant="outline" size="sm" asChild className="self-start">
-                    <a href={`/map?x=${location[0]}&z=${location[2]}&zoom=3`} target="_blank" rel="noreferrer">
+                    <a href={mapLink(location, dimension)} target="_blank" rel="noreferrer">
                         Open on the map <ArrowSquareOutIcon />
                     </a>
                 </Button>

@@ -7,12 +7,13 @@ import VectorSource from "ol/source/Vector";
 import { ZoomCluster } from "@/components/features/map/core/zoom-cluster";
 import { clusterRadius, fewestInGroup } from "@/components/features/map/lib/cluster-radius";
 import { minecraftViewProjection } from "@/components/features/map/lib/projections";
+import { MAP_REGIONS } from "@/components/features/map/config/preview-places";
 import { shapeRegions } from "@/components/features/map/lib/regions";
 
 function groupsOf(spots: number[][], legacyZoom: number, byRegion = false) {
     const pins = spots.map((spot) => new Feature<Geometry>(new Point(spot)));
     const source = new ZoomCluster({ source: new VectorSource({ features: pins }), distanceForZoom: clusterRadius, fewestForZoom: fewestInGroup });
-    source.setRegions(byRegion ? shapeRegions([]) : null);
+    source.setRegions(byRegion ? shapeRegions(MAP_REGIONS, []) : null);
     source.loadFeatures([-5000, -5000, 5000, 5000], 2 ** -legacyZoom, minecraftViewProjection);
     return source.getFeatures().map((group) => ({
         pins: (group.get("features") as Feature[]).length,

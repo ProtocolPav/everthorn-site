@@ -20,6 +20,7 @@ import { useProjectActions } from "@/components/features/projects/hooks/use-proj
 import { cn } from "@/lib/utils.ts";
 import { DIMENSIONS } from "@/lib/dimensions.ts";
 import { PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
+import { mapLink } from "@/lib/map-link.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
@@ -109,26 +110,28 @@ interface ProjectDialogProps {
     project: ProjectOut | undefined;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** Saves the changed fields in another way, like the Map Editor, which can undo them. Throws if it fails. */
+    onSave?: (project: ProjectOut, changes: ProjectUpdate) => Promise<void>;
 }
 
 /**
  * One project, centred: cover, links, the approval bar while it is pending,
  * the description and its details. Edits are kept until Save.
  */
-export function ProjectDialog({ project, open, onOpenChange }: ProjectDialogProps) {
+export function ProjectDialog({ project, open, onOpenChange, onSave }: ProjectDialogProps) {
     return (
         <Dialog open={open && Boolean(project)} onOpenChange={onOpenChange}>
             <DialogContent
                 showCloseButton={false}
                 className="max-h-[calc(100dvh-2rem)] gap-2 overflow-y-auto rounded-2xl border-0 bg-card p-2 sm:max-w-4xl [--surface:var(--card)]"
             >
-                {project && <ProjectDialogBody key={project.project_id} project={project} onDone={() => onOpenChange(false)} />}
+                {project && <ProjectDialogBody key={project.project_id} project={project} onSave={onSave} onDone={() => onOpenChange(false)} />}
             </DialogContent>
         </Dialog>
     );
 }
 
-function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: () => void }) {
+function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps, "onSave"> & { project: ProjectOut; onDone: () => void }) {
     const [draft, setDraft] = useState<Draft>(() => draftFrom(project));
     const [saving, setSaving] = useState(false);
     const actions = useProjectActions();
@@ -149,7 +152,7 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
     async function save() {
         setSaving(true);
         try {
-            if (Object.keys(changes).length) await actions.update(project, changes);
+            if (Object.keys(changes).length) await (onSave ?? actions.update)(project, changes);
             if (statusChanged) await actions.setStatus(project, draft.status);
             onDone();
         } catch {
@@ -281,7 +284,7 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
                             onChange={(coordinates) => setDraft({ ...draft, coordinates })}
                             addon={
                                 <Button variant="ghost" size="sm" className="h-full rounded-l-none" asChild>
-                                    <a href={`/admin/map?x=${draft.coordinates[0]}&z=${draft.coordinates[2]}&zoom=3`} target="_blank" rel="noreferrer">
+                                    <a href={mapLink(draft.coordinates, draft.dimension, { editor: true })} target="_blank" rel="noreferrer">
                                         <MapTrifoldIcon />
                                         Map
                                     </a>

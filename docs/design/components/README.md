@@ -19,7 +19,6 @@ new reusable part appears. Screen-specific layouts don't belong here.
 | [controls-and-tabs.jpg](controls-and-tabs.jpg) | Buttons, search and filters, pill tabs, switch, info tabs and their five indicators |
 | [states-and-dialogs.jpg](states-and-dialogs.jpg) | Project card, application row, empty states, confirm dialog, toasts, Coming soon |
 | [quests.jpg](quests.jpg) | Quest tags, board rows, player progress rows, objective cards, daily live card, template cards |
-| [map.jpg](map.jpg) | Pin markers and states, project/player/cluster markers, glass controls, right-click and layers menus |
 
 ## Components
 
@@ -55,8 +54,7 @@ each new part there too.
 | Search | `ui/input-group.tsx` | Built | shadcn `InputGroup` with a magnifying glass addon |
 | Progress | `ui/progress.tsx` | Built | shadcn `Progress`; colour it with `toneProgress` |
 | Confirm dialog | `common/confirm-dialog.tsx` | Built | On shadcn `AlertDialog`. Icon tile, what happens (`consequences`), type to confirm (`confirmText`) |
-| Map markers | `map/markers.tsx` | To build | Pin (by icon), project (by status), player, cluster. Built with the Map & pins screen |
-| Map controls | `map/controls.tsx` | To build | Glass dimension switch, coordinates, zoom, layers and right-click menus |
+| Map | `features/map/base-map.tsx` | Built | The public map for any screen, with `MapExtension`s for what else it does. The Map Editor is `features/map/editor/`. Rules in [admin.md](../admin.md#map) |
 
 Rows set `--surface` to their own grey, so a player head's online dot is
 outlined in the colour behind it. Set it yourself if you put a head on a new

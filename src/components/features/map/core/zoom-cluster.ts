@@ -94,8 +94,8 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     private regions: RegionShape[] | null = null;
     /** Ids of the regions whose name has no room next to the others and the groups. */
     crowded = new Set<string>();
-    /** Which region each pin is in. Pins don't move. */
-    private regionOfPin = new WeakMap<Feature<Geometry>, RegionShape | null>();
+    /** Which region each spot with a pin is in. A pin that's moved gets a new point. */
+    private regionOfSpot = new WeakMap<Point, RegionShape | null>();
 
     constructor({ distanceForZoom, fewestForZoom, ...options }: ZoomClusterOptions) {
         super(options);
@@ -139,15 +139,16 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     setRegions(regions: RegionShape[] | null): void {
         if (regions === this.regions) return;
         this.regions = regions;
-        this.regionOfPin = new WeakMap();
+        this.regionOfSpot = new WeakMap();
         this.refresh();
     }
 
     private regionOf(pin: Feature<Geometry>): RegionShape | null {
-        let region = this.regionOfPin.get(pin);
+        const spot = pointOf(pin);
+        let region = this.regionOfSpot.get(spot);
         if (region === undefined) {
-            region = regionAt(pointOf(pin).getCoordinates(), this.regions ?? []) ?? null;
-            this.regionOfPin.set(pin, region);
+            region = regionAt(spot.getCoordinates(), this.regions ?? []) ?? null;
+            this.regionOfSpot.set(spot, region);
         }
         return region;
     }

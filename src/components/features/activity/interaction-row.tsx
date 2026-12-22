@@ -15,6 +15,7 @@ import { FilterThisButton } from "@/components/admin/filter-bar.tsx";
 import type { Tone } from "@/components/admin/tone.ts";
 import { dimensionLabel, isDimension } from "@/lib/dimensions.ts";
 import { cn } from "@/lib/utils.ts";
+import { mapLink } from "@/lib/map-link.ts";
 
 /** Each action's tag. Grey for the everyday ones; only deaths and script events stand out. */
 const ACTION: Record<InteractionOut["type"], { label: string; icon: React.ReactNode; tone: Tone }> = {
@@ -137,7 +138,7 @@ function InteractionRow({ interaction, player, online, fresh, onFilter }: Intera
                     {x}, {y}, {z}
                 </span>
                 <Button variant="ghost" size="icon" className="size-6 text-muted-foreground" asChild>
-                    <a href={`/map?x=${x}&z=${z}&zoom=4`} target="_blank" rel="noreferrer" aria-label="Open on the map">
+                    <a href={mapLink([x, y, z], interaction.dimension, { zoom: 4 })} target="_blank" rel="noreferrer" aria-label="Open on the map">
                         <MapTrifoldIcon />
                     </a>
                 </Button>

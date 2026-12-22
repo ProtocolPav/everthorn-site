@@ -28,6 +28,8 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 15 | [Wiki pages for pins](#15-wiki-pages-for-pins) | Designed | Map |
 | 16 | [A presence watching you](#16-a-presence-watching-you) | Proposed | Map |
 | 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
+| 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
+| 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
 
 ---
 
@@ -332,6 +334,36 @@ the time in the live world, so visitors see the same sky as the players.
   minute is often enough, because a full Minecraft day takes 20 minutes.
 - **Until then:** visitors pick day, dusk or night themselves in the layers
   panel. Remove that switcher once the map gets the live time.
+
+---
+
+### 18 Dimension of quest areas
+
+The map shows signed-in players where their quest sends them. Waypoints say
+which dimension they are in, but the `location` customization doesn't.
+
+- **New:** `dimension` on `LocationCustomization`, like the one on `Waypoint`.
+  Default: `minecraft:overworld`.
+- **Until then:** the map uses the dimension of the objective's first
+  waypoint, or the Overworld when it has none.
+
+---
+
+### 19 Rough areas for visit objectives
+
+A `visit` objective tells players in words where to go, and that can be a
+riddle. So the map lists only its text, under search, and never where it is.
+For ordinary visits, a rough area on the map would help. Only the quest maker
+knows which of the two it is.
+
+- **Maybe new:** `map_area` on `VisitTargetModel`, off by default: whether the
+  map may show a rough area with the place somewhere inside. It also needs a
+  switch in the quest editor.
+- **If so:** the API makes up that area, and it's never centred on the place.
+- **Also:** a player's quest should leave out the `coordinates` of `visit`
+  targets. Today anyone who looks at the data can read the answer.
+- **Until then:** quest makers who want to help add a waypoint or a location.
+  The map shows both exactly.
 
 ## Activity
 

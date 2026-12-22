@@ -114,7 +114,15 @@ export default function WorldMap() {
     const [pointedAt, setPointedAt] = useState<string | null>(null);
     const activeLayer = layertoggles.find((layer) => layer.visible) ?? DEFAULT_LAYERS[0];
     const activeLayerId = activeLayer.id;
-    const pinStage = usePinStage(pintoggles, pointedAt, activeLayerId);
+
+    // The pins follow the layer that can be seen. While the next one loads, the old layer's pins leave
+    const [seenLayerId, setSeenLayerId] = useState(activeLayerId);
+    const isSwitching = seenLayerId !== activeLayerId;
+    const stagedPins = useMemo(
+        () => (isSwitching ? pintoggles.map((pin) => (pin.id === "players" ? pin : { ...pin, visible: false })) : pintoggles),
+        [isSwitching, pintoggles],
+    );
+    const pinStage = usePinStage(stagedPins, pointedAt, seenLayerId);
     const drawnPins = pinStage.drawn;
 
     return (
@@ -128,7 +136,7 @@ export default function WorldMap() {
 
             <PinStageProvider value={pinStage}>
                 <MapInteractionProvider>
-                    <WorldTileLayer layer={activeLayerId} />
+                    <WorldTileLayer layer={activeLayerId} onPrepare={setSeenLayerId} onAppear={() => pinStage.stage.release()} />
 
                     <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -146,14 +154,14 @@ export default function WorldMap() {
                     <LabelRoom />
                     <ContextMenu layer={activeLayer} canTeleport={isCM} />
 
-                    <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={activeLayerId} />
+                    <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={seenLayerId} />
 
                     <RegionLayer toggle={drawnPins[5]} />
 
                     <RegionalLayerManager
                         projects={projectsQuery.data ?? NO_PROJECTS}
                         pins={pinsQuery.data ?? NO_PINS}
-                        currentLayerId={activeLayerId}
+                        currentLayerId={seenLayerId}
                         toggles={{
                             projects: drawnPins[0],
                             landmarks: drawnPins[2],

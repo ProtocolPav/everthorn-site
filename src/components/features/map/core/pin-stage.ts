@@ -4,10 +4,12 @@ import type { Coordinate } from "ol/coordinate";
 import { Icon, type Style } from "ol/style";
 
 import { INTERACTIVE_LAYER_PROPS } from "@/components/features/map/core/map-interaction-context.tsx";
-import { ENTRANCE_MS, patterOf, pinLook, rippled, type MotionLook } from "@/components/features/map/lib/pin-look.ts";
+import { FROM_THE_MIDDLE, createTurns, latestPattern } from "@/components/features/map/lib/switch-pattern.ts";
+import { ENTRANCE_MS, LONGEST_FRAME_MS, patterOf, pinLook, rippled, type MotionLook } from "@/components/features/map/lib/pin-look.ts";
 
 const EXIT_MS = 380;
 const POINT_OUT_MS = 140;
+const HOLD_AT_MOST_MS = 1000;
 /** Looks are rounded to these, so each style is only made once. */
 const SCALE_STEP = 0.04;
 const STRETCH_STEP = 0.02;
@@ -57,8 +59,10 @@ export class PinStage {
     private readonly pointedOut = new Map<string, Tween>();
     private readonly styles = new WeakMap<Style, Map<string, Style>>();
     private readonly loading = new WeakSet<Icon>();
+    /** Set while pins wait for the ground of a new layer. */
+    private held: ReturnType<typeof setTimeout> | undefined;
     private readonly onPhase: (kind: string, phase: PinPhase) => void;
-    private ripple: { center: Coordinate; reach: number } | null = null;
+    private ripple: { center: Coordinate; resolution: number; size: number[]; turnOf: (x: number, y: number) => number } | null = null;
 
     constructor(shownKinds: string[], onPhase: (kind: string, phase: PinPhase) => void) {
         for (const kind of shownKinds) this.shown.set(kind, { value: 0, target: 1, waiting: true });
@@ -83,7 +87,8 @@ export class PinStage {
         tween.target = Number(visible);
         tween.waiting = visible && tween.value === 0;
         if (visible) {
-            if (tween.waiting) this.aim();
+            // Pins that wait for a new layer come in the layer's order
+            if (tween.waiting && this.held === undefined) this.aim();
             this.onPhase(kind, "arriving");
         } else if (tween.value === 0) {
             this.onPhase(kind, "gone");
@@ -97,15 +102,31 @@ export class PinStage {
         this.play();
     }
 
-    /** Lets the pins drop in again, for when the map shows another layer. Players are on all of them, so they stay. */
+    /**
+     * Lets the pins drop in again, for when the map shows another layer. They wait for `release`, when the
+     * layer starts to appear. Players are on all layers, so they stay.
+     */
     restart(): void {
-        this.aim();
+        this.aim(latestPattern());
+        clearTimeout(this.held);
+        // Pins never stay away, even if the layer doesn't come
+        this.held = setTimeout(() => this.release(), HOLD_AT_MOST_MS);
         for (const [kind, tween] of this.shown) {
-            if (kind === "players" || tween.target === 0) continue;
+            if (kind === "players") continue;
+            const wasLeaving = tween.target === 0 && tween.value > 0;
             tween.value = 0;
+            if (wasLeaving) this.onPhase(kind, "gone");
+            if (tween.target === 0) continue;
             tween.waiting = true;
             this.onPhase(kind, "arriving");
         }
+        this.redraw();
+    }
+
+    release(): void {
+        if (this.held === undefined) return;
+        clearTimeout(this.held);
+        this.held = undefined;
         this.redraw();
     }
 
@@ -124,7 +145,7 @@ export class PinStage {
             const tween = this.shown.get(kind);
             if (!tween) continue;
             // The entrance starts once there's something to see, not while the pins are still loading
-            if (tween.waiting && loaded) {
+            if (tween.waiting && loaded && this.held === undefined) {
                 tween.waiting = false;
                 this.play();
             }
@@ -173,20 +194,23 @@ export class PinStage {
         return Math.max(0, ...[...kinds].map((kind) => this.pointedOut.get(kind)?.value ?? 0));
     }
 
-    /** Remembers the middle of the screen, where the pins start to come in. */
-    private aim(): void {
+    /** Remembers what's on the screen, for the order in which the pins come in. */
+    private aim(pattern = FROM_THE_MIDDLE): void {
         const view = this.map?.getView();
         const center = view?.getCenter();
         const size = this.map?.getSize();
         if (!view || !center || !size) return;
-        this.ripple = { center, reach: (Math.hypot(size[0], size[1]) / 2) * (view.getResolution() ?? 1) };
+        this.ripple = { center, resolution: view.getResolution() ?? 1, size, turnOf: createTurns(pattern, size) };
     }
 
-    /** 0 in the middle of the screen, 1 at its corners. */
+    /** When it's a pin's turn: 0 for the first ones, 1 for the last. */
     private distanceTo([x, z]: Coordinate): number {
         if (!this.ripple) return 0;
-        const { center, reach } = this.ripple;
-        return Math.min(1, Math.hypot(x - center[0], z - center[1]) / reach);
+        const { center, resolution, size, turnOf } = this.ripple;
+        const left = (x - center[0]) / resolution + size[0] / 2;
+        // Minecraft's Z grows southwards, so down the screen
+        const top = (z - center[1]) / resolution + size[1] / 2;
+        return turnOf(left, top);
     }
 
     /** OpenLayers only redraws for images it has drawn, and this one isn't yet. */
@@ -204,7 +228,7 @@ export class PinStage {
     }
 
     private readonly step = (now: number) => {
-        const elapsed = Math.max(0, now - this.lastFrame);
+        const elapsed = Math.min(LONGEST_FRAME_MS, Math.max(0, now - this.lastFrame));
         this.lastFrame = now;
         let moving = false;
         for (const [kind, tween] of this.shown) {

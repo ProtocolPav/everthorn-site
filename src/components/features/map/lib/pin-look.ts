@@ -32,7 +32,9 @@ const DIMMED_OPACITY = 0.3;
 const FALLING = 0.55;
 
 /** How long one pin takes to drop in and settle. */
-const DROP_MS = 400;
+export const DROP_MS = 400;
+/** After a slow frame, animations carry on from where they were instead of skipping ahead. */
+export const LONGEST_FRAME_MS = 40;
 /** How much later the pins at the corners of the screen start than the ones in the middle. */
 const RIPPLE_MS = 440;
 /** Up to this much extra wait per pin, so they patter down instead of landing in neat rings. */

@@ -1,7 +1,6 @@
 // OpenLayers styles for the live map.
 // Markers render on a canvas, so the old Leaflet HTML `divIcon`s are redrawn here pixel for pixel.
 import { Circle as CircleStyle, Fill, Icon, Stroke, Style, Text } from "ol/style";
-import type { Region } from "./regions";
 
 const pixelRatio = () => (typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1));
 
@@ -106,87 +105,6 @@ export function createMinecraftBlockStyle(count: number): Style {
     const style = new Style({
         image: new Icon({ img: canvas, scale: 1 / ratio, anchor: [0.5, 0.5] }),
         zIndex: 1000 + count,
-    });
-    textStyleCache.set(key, style);
-    return style;
-}
-
-// --- 2. REGION BADGE STYLE (collapsed region) --------------------------------------------------
-
-export function createRegionBadgeStyle(region: Region, count: number): Style {
-    const key = `region:${region.id}:${count}`;
-    const cached = textStyleCache.get(key);
-    if (cached) return cached;
-
-    const measure = createCanvas(1, 1).ctx;
-    measure.font = `16px ${FONT_TEN}`;
-    const nameWidth = measure.measureText(region.name).width;
-    measure.font = `12px ${FONT_SEVEN}`;
-    const countText = String(count);
-    const countWidth = Math.max(16, measure.measureText(countText).width) + 12; // padding 4px 6px 2px 6px
-
-    const border = 2;
-    const padX = 8;
-    const padY = 5;
-    const gap = 8;
-    const contentHeight = 18; // count slot: 12px + 4px + 2px padding (stretches the name too)
-    const shadow = 2; // drop shadow: 2px 2px 0 rgba(0,0,0,0.4)
-
-    const width = border * 2 + padX * 2 + nameWidth + gap + countWidth;
-    const height = border * 2 + padY * 2 + contentHeight;
-
-    const { canvas, ctx, ratio } = createCanvas(width + shadow, height + shadow);
-
-    // drop shadow
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.fillRect(shadow, shadow, width, height);
-
-    // border + face
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(0, 0, width, height);
-    ctx.clearRect(border, border, width - border * 2, height - border * 2);
-    ctx.fillStyle = region.color;
-    ctx.fillRect(border, border, width - border * 2, height - border * 2);
-    drawBevel(ctx, border, border, width - border * 2, height - border * 2, "rgba(255,255,255,0.3)", "rgba(0,0,0,0.25)");
-
-    const contentTop = border + padY;
-
-    // region name, text-shadow: 2px 2px 0 rgba(0,0,0,0.4)
-    ctx.font = `16px ${FONT_TEN}`;
-    ctx.textAlign = "left";
-    const nameX = border + padX;
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
-    drawCenteredText(ctx, region.name, nameX + 2, contentTop + 2, contentHeight);
-    ctx.fillStyle = "#fff";
-    drawCenteredText(ctx, region.name, nameX, contentTop, contentHeight);
-
-    // count "slot"
-    const slotX = nameX + nameWidth + gap;
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.beginPath();
-    ctx.roundRect(slotX, contentTop, countWidth, contentHeight, 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,0.6)"; // inset 1px 1px dark
-    ctx.fillRect(slotX + 1, contentTop, countWidth - 2, 1);
-    ctx.fillRect(slotX, contentTop + 1, 1, contentHeight - 2);
-    ctx.fillStyle = "rgba(255,255,255,0.2)"; // bottom lip highlight
-    ctx.fillRect(slotX + 1, contentTop + contentHeight, countWidth - 2, 1);
-
-    ctx.font = `12px ${FONT_SEVEN}`;
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#f0f0f0";
-    // padding 4px top / 2px bottom: optical centering for the pixel font
-    drawCenteredText(ctx, countText, slotX + countWidth / 2, contentTop + 1, contentHeight);
-
-    const style = new Style({
-        image: new Icon({
-            img: canvas,
-            scale: 1 / ratio,
-            // translate(-50%, -50%) of the badge itself, ignoring the drop shadow
-            anchor: [width / 2 / (width + shadow), height / 2 / (height + shadow)],
-        }),
-        zIndex: 2000,
     });
     textStyleCache.set(key, style);
     return style;
@@ -384,14 +302,6 @@ export const PICKER_RADIUS_LINE_STYLE = new Style({
 });
 
 // --- 5. POLYGONS -------------------------------------------------------------------------------
-
-/** Region outline (Leaflet pathOptions: weight 2, fillOpacity 0.2). */
-export function createRegionPolygonStyle(color: string, opacity = 1): Style {
-    return new Style({
-        stroke: new Stroke({ color: withAlpha(color, opacity), width: 2 }),
-        fill: new Fill({ color: withAlpha(color, 0.2) }),
-    });
-}
 
 /** Leaflet.markercluster's default "coverage on hover" polygon (Leaflet default path style). */
 export const CLUSTER_COVERAGE_STYLE = new Style({

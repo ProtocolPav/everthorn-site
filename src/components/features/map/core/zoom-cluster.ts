@@ -13,12 +13,9 @@ import { RLayerCluster } from "rlayers";
 import type { RLayerClusterProps } from "rlayers";
 
 import { motionLook, planTransition, travelled, type Cluster as PinCluster, type ClusterMotion } from "@/components/features/map/lib/cluster-motion.ts";
-import { LEGACY_ZOOM_OFFSET } from "@/components/features/map/lib/projections.ts";
-
-/** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
-export function zoomForResolution(resolution: number): number {
-    return Math.floor(LEGACY_ZOOM_OFFSET - Math.log2(resolution) + 1e-6);
-}
+import { LEGACY_ZOOM_OFFSET, zoomForResolution } from "@/components/features/map/lib/projections.ts";
+import { crowdedNames, measureName } from "@/components/features/map/lib/region-names.ts";
+import { GATHERED_UP_TO, regionAt, type RegionShape } from "@/components/features/map/lib/regions.ts";
 
 function resolutionForZoom(zoom: number): number {
     return 2 ** (LEGACY_ZOOM_OFFSET - zoom);
@@ -28,6 +25,8 @@ function resolutionForZoom(zoom: number): number {
 export const CLUSTER_GHOST = "clusterGhost";
 /** Feature property: how a cluster looks while groups split or merge. */
 export const CLUSTER_LOOK = "clusterLook";
+/** Feature property: the region (`RegionShape`) whose pins are all gathered in this cluster. */
+export const CLUSTER_REGION = "clusterRegion";
 
 const ANIMATION_MS = 320;
 
@@ -56,6 +55,11 @@ interface ClusterAnimation {
     ghosts: Feature<Geometry>[];
 }
 
+/** A cluster as it was drawn before a change. */
+interface DrawnCluster extends PinCluster<Feature<Geometry>> {
+    region?: RegionShape;
+}
+
 interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
     /** Cluster radius in px for a whole zoom level (Leaflet.markercluster `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
@@ -73,6 +77,11 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     /** The map is about to draw, so a refresh can't wait. */
     private drawing = false;
     private refreshQueued = false;
+    private regions: RegionShape[] | null = null;
+    /** Ids of the regions whose name has no room next to the others and the groups. */
+    crowded = new Set<string>();
+    /** Which region each pin is in. Pins don't move. */
+    private regionOfPin = new WeakMap<Feature<Geometry>, RegionShape | null>();
 
     constructor({ distanceForZoom, ...options }: ZoomClusterOptions) {
         super(options);
@@ -108,6 +117,69 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         });
     }
 
+    /**
+     * Keeps groups inside these regions, and zoomed out gathers all of a region's pins where its name is.
+     * `null` groups pins without looking at regions.
+     */
+    setRegions(regions: RegionShape[] | null): void {
+        if (regions === this.regions) return;
+        this.regions = regions;
+        this.regionOfPin = new WeakMap();
+        this.refresh();
+    }
+
+    private regionOf(pin: Feature<Geometry>): RegionShape | null {
+        let region = this.regionOfPin.get(pin);
+        if (region === undefined) {
+            region = regionAt(pointOf(pin).getCoordinates(), this.regions ?? []) ?? null;
+            this.regionOfPin.set(pin, region);
+        }
+        return region;
+    }
+
+    /** Like the stock one, but pins only join others of their own region. */
+    protected override cluster(): void {
+        this.crowded = new Set();
+        if (!this.regions) {
+            super.cluster();
+            return;
+        }
+        if (this.resolution === undefined || !this.source) return;
+        const source = this.source;
+        const reach = this.distance * this.resolution;
+        const gathers = this.zoom !== undefined && this.zoom <= GATHERED_UP_TO;
+        const grouped = new Set<Feature<Geometry>>();
+
+        for (const pin of source.getFeatures()) {
+            if (grouped.has(pin)) continue;
+            const region = this.regionOf(pin);
+            const isGathered = gathers && region !== null;
+            const [x, z] = pointOf(pin).getCoordinates();
+            const extent: Extent = [x - reach, z - reach, x + reach, z + reach];
+            const members = (isGathered ? source.getFeatures() : source.getFeaturesInExtent(extent)).filter(
+                (other) => !grouped.has(other) && this.regionOf(other) === region,
+            );
+            for (const member of members) grouped.add(member);
+            const cluster = this.createCluster(members, extent);
+            if (isGathered && members.length > 1) {
+                cluster.set(CLUSTER_REGION, region, true);
+                pointOf(cluster).setCoordinates([region.name.x, region.name.z]);
+            }
+            this.features.push(cluster);
+        }
+
+        if (gathers) {
+            const blocks = this.features
+                .filter((cluster) => membersOf(cluster).length > 1 && !cluster.get(CLUSTER_REGION))
+                .map((cluster) => pointOf(cluster).getCoordinates());
+            const resolution = this.resolution;
+            this.crowded = crowdedNames(this.regions, blocks, resolution, ({ region, name }) => {
+                const layout = measureName(region.name, name.width, 1 / resolution, true);
+                return { width: layout?.width ?? 0, height: layout?.size ?? 0 };
+            });
+        }
+    }
+
     private recluster(): void {
         if (prefersReducedMotion()) {
             this.stopAnimation();
@@ -122,13 +194,17 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         this.startAnimation(before);
     }
 
-    private drawnClusters(): PinCluster<Feature<Geometry>>[] {
+    private drawnClusters(): DrawnCluster[] {
         return (this.features ?? [])
             .filter((cluster) => !cluster.get(CLUSTER_GHOST))
-            .map((cluster) => ({ members: membersOf(cluster), at: pointOf(cluster).getCoordinates() }));
+            .map((cluster) => ({
+                members: membersOf(cluster),
+                at: pointOf(cluster).getCoordinates(),
+                region: cluster.get(CLUSTER_REGION) as RegionShape | undefined,
+            }));
     }
 
-    private startAnimation(before: PinCluster<Feature<Geometry>>[]): void {
+    private startAnimation(before: DrawnCluster[]): void {
         try {
             this.animate(before);
         } catch (error) {
@@ -138,7 +214,7 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         }
     }
 
-    private animate(before: PinCluster<Feature<Geometry>>[]): void {
+    private animate(before: DrawnCluster[]): void {
         const { moves, leftovers } = planTransition(before, this.drawnClusters());
         const flights: Flight[] = [];
         for (const [index, move] of moves.entries()) {
@@ -148,7 +224,9 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         const ghosts = leftovers.map(({ members, motion, from, to }) => {
             const geometry = new Point(from);
             geometry.set(CLUSTER_GHOST, true, true);
-            const feature = new Feature<Geometry>({ geometry, features: members, [CLUSTER_GHOST]: true });
+            // A group that splits keeps its own list of pins, so it still knows it was a whole region
+            const region = before.find((cluster) => cluster.members === members)?.region;
+            const feature = new Feature<Geometry>({ geometry, features: members, [CLUSTER_GHOST]: true, [CLUSTER_REGION]: region });
             flights.push({ feature, motion, from, to });
             return feature;
         });

@@ -10,3 +10,12 @@ export interface Toggle {
     /** Layers only: a usual ground height (Y) there, copied with a spot's X and Z. */
     height?: number;
 }
+
+export interface Region {
+    id: string;
+    name: string;
+    /** A hex colour. */
+    color: string;
+    /** Its border, as Minecraft `[x, z]`. */
+    polygon: [number, number][];
+}

@@ -1,3 +1,5 @@
+import { ease, hash } from "@/components/features/map/lib/noise.ts";
+
 /** A pin's place in the scene. */
 export interface ParchmentSpot {
     /** The middle of the pin and its name together. */
@@ -14,11 +16,6 @@ const SOFTNESS = 5;
 /** How far the colour has to travel from a pin to fill its area, in pixels. */
 const REACH = 45;
 
-function hash(x: number, y: number) {
-    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return n - Math.floor(n);
-}
-
 /** A rectangle of the scene, in blocks of a few pixels. */
 interface Grid {
     columns: number;
@@ -33,8 +30,6 @@ const SWEEPS = [
     { size: 14, strength: 0.3 },
     { size: 5, strength: 0.18 },
 ];
-
-const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** Adds smooth noise to every block. The same spot always gets the same noise, so the coastlines hold still. */
 function addNoise(coast: Float32Array, { columns, rows, block }: Grid, offset: number[], size: number, strength: number) {

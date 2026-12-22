@@ -8,6 +8,8 @@ import {
     resolveMarkerId,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
+import { measureName, type RegionNames } from "@/components/features/map/lib/region-names.ts";
+import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 import { labelsUnder, labelsWithRoom, stackPermanent, type Box } from "@/components/features/map/lib/label-room.ts";
 
 const UPDATE_EVERY_MS = 120;
@@ -15,17 +17,25 @@ const UPDATE_EVERY_MS = 120;
 const CLUSTER_HALF = 16;
 const ICON = { left: -4, right: 14, top: -22, bottom: 0 };
 
+interface LabelRoomProps {
+    /** The regions whose names are on the map, if any. */
+    regions: RegionShape[] | null;
+    regionNames: RegionNames;
+}
+
 /**
  * Decides which marker names show: those with room, minus any under the name being pointed at.
  * Runs while the map moves, so it writes straight to the labels instead of re-rendering React:
  * `data-room` remembers which names fit, `data-shown` is what's drawn. They differ while pointing
  * at a marker, so the names it covered come back afterwards. Permanent names that would cover each
- * other are stacked.
+ * other are stacked. Names of places make room for the names of regions.
  */
-function LabelRoom() {
+function LabelRoom({ regions, regionNames }: LabelRoomProps) {
     const { map } = useOL();
     const { hoveredId } = useMapInteraction();
     const updateRef = React.useRef<() => void>(undefined);
+    const regionsRef = React.useRef(regions);
+    regionsRef.current = regions;
 
     React.useEffect(() => {
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -50,11 +60,26 @@ function LabelRoom() {
                 });
         }
 
+        function regionNameBoxes(origin: DOMRect): (Box & { id: string })[] {
+            const resolution = map.getView().getResolution() ?? 1;
+            return (regionsRef.current ?? []).flatMap((shape) => {
+                const { region, name } = shape;
+                if (regionNames.crowded.has(region.id)) return [];
+                const layout = measureName(region.name, name.width, 1 / resolution, regionNames.gathered.has(region.id));
+                const pixel = layout && map.getPixelFromCoordinate([name.x, name.z]);
+                if (!pixel) return [];
+                const [x, y] = [origin.left + pixel[0], origin.top + pixel[1]];
+                const half = layout.size / 2 + 2;
+                return [{ id: "", left: x - layout.width / 2 - 2, right: x + layout.width / 2 + 2, top: y - half, bottom: y + half }];
+            });
+        }
+
         function update() {
             clearTimeout(timer);
             timer = undefined;
             const viewport = map.getViewport();
             if (!viewport) return;
+            const origin = viewport.getBoundingClientRect();
             const elements = [...viewport.querySelectorAll<HTMLElement>("[data-label-id]")];
             // Measure everything first, then write, so the browser lays out only once
             const resting = elements.map((element) => {
@@ -72,7 +97,7 @@ function LabelRoom() {
                 };
             });
             const labels = stackPermanent(resting);
-            const fitting = labelsWithRoom(labels, iconBoxes(viewport.getBoundingClientRect()));
+            const fitting = labelsWithRoom(labels, [...iconBoxes(origin), ...regionNameBoxes(origin)]);
             const hovered = labels[elements.findIndex((element) => element.dataset.hovered === "true")];
             const covered = hovered ? labelsUnder(hovered, labels) : new Set<string>();
 
@@ -97,7 +122,7 @@ function LabelRoom() {
             map.un("postrender", schedule);
             clearTimeout(timer);
         };
-    }, [map]);
+    }, [map, regionNames]);
 
     // Pointing at a marker doesn't redraw the map, so update right away
     React.useEffect(() => updateRef.current?.(), [hoveredId]);

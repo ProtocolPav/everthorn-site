@@ -12,13 +12,16 @@ import type { StyleFunction } from "ol/style/Style";
 
 import type { MotionLook } from "@/components/features/map/lib/pin-look.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
-import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
+import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, createMinecraftBlockStyle, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
 import {
     INTERACTIVE_LAYER_PROPS,
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { CLUSTER_GHOST, CLUSTER_LOOK, RLayerZoomCluster, zoomForResolution } from "@/components/features/map/core/zoom-cluster.ts";
+import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
+import type { RegionShape } from "@/components/features/map/lib/regions.ts";
+import { regionNameTarget } from "@/components/features/map/lib/land-styles.ts";
+import { CLUSTER_REGION, CLUSTER_GHOST, CLUSTER_LOOK, RLayerZoomCluster } from "@/components/features/map/core/zoom-cluster.ts";
 import { PIN_KIND, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
@@ -26,7 +29,7 @@ import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
  * A cluster group, the equivalent of a Leaflet.markercluster `<MarkerClusterGroup>`.
  *
  * Put `<RFeature>`s with a `markerId` property and a style inside it. Markers that end up alone
- * render with their own style; groups render with `clusterStyle`. Marker labels and popups should
+ * render with their own style; groups render as a block with their number. Marker labels and popups should
  * use {@link useClusterPosition} so they only show while the marker isn't hidden in a cluster.
  */
 
@@ -69,13 +72,10 @@ function useClusterPosition(markerId: string, coordinate: Coordinate): ClusterPo
 interface ClusterLayerProps {
     /** Cluster radius in px per whole OL zoom (Leaflet `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
-    /** Style for a cluster of `count` markers at whole OL zoom `zoom` (Leaflet `iconCreateFunction`). */
-    clusterStyle: (count: number, zoom: number) => Style;
-    /**
-     * What to outline when hovering a cluster. A polygon (e.g. the region's) with its style, or
-     * `"coverage"` for the convex hull of the cluster's markers (Leaflet `showCoverageOnHover`).
-     */
-    hoverOutline?: { polygon: Coordinate[]; style: Style } | "coverage" | null;
+    /** Groups stay inside these regions, or `null` to ignore regions. */
+    regions: RegionShape[] | null;
+    /** Kept up to date with which region names have markers gathered in them, and which have no room. */
+    regionNames: RegionNames;
     /** Fan markers out when they still overlap at max zoom (Leaflet `spiderfyOnMaxZoom`). */
     spiderfyOnMaxZoom?: boolean;
     children: React.ReactNode;
@@ -144,8 +144,8 @@ function spiderOffsets(count: number): [number, number][] {
 
 function ClusterLayer({
     distanceForZoom,
-    clusterStyle,
-    hoverOutline = "coverage",
+    regions,
+    regionNames,
     spiderfyOnMaxZoom = true,
     children,
 }: ClusterLayerProps) {
@@ -157,11 +157,13 @@ function ClusterLayer({
 
     const [unclustered, setUnclustered] = React.useState<Map<string, Point>>(() => new Map());
     const [spider, setSpider] = React.useState<SpiderState | null>(null);
-    const [outline, setOutline] = React.useState<{ polygon: Coordinate[]; style: Style } | null>(null);
+    const [outline, setOutline] = React.useState<Coordinate[] | null>(null);
 
     // Keep the latest props for OL callbacks without re-registering them
-    const propsRef = React.useRef({ distanceForZoom, hoverOutline, spiderfyOnMaxZoom });
-    propsRef.current = { distanceForZoom, hoverOutline, spiderfyOnMaxZoom };
+    const propsRef = React.useRef({ distanceForZoom, spiderfyOnMaxZoom });
+    propsRef.current = { distanceForZoom, spiderfyOnMaxZoom };
+
+    React.useEffect(() => layerRef.current?.source.setRegions(regions), [regions]);
 
     // Track which markers are on their own, so their labels/popups can show
     React.useEffect(() => {
@@ -170,18 +172,23 @@ function ClusterLayer({
         // Runs on every animation frame too; React only re-renders when the set of points changes
         const update = () => {
             const points = new Map<string, Point>();
+            const gathered = new Set<string>();
             for (const cluster of source.getFeatures()) {
                 const members = membersOf(cluster);
+                const whole = cluster.get(CLUSTER_REGION) as RegionShape | undefined;
+                if (whole && !cluster.get(CLUSTER_GHOST)) gathered.add(whole.region.id);
                 if (members.length === 1) {
                     points.set(members[0].get(MARKER_ID), cluster.getGeometry() as Point);
                 }
             }
+            regionNames.gathered = gathered;
+            regionNames.crowded = source.crowded;
             setUnclustered((prev) => (mapsEqual(prev, points) ? prev : points));
         };
         update();
         source.on("change", update);
         return () => source.un("change", update);
-    }, []);
+    }, [regionNames]);
 
     // Redraw cluster icons once the Minecraft fonts are available
     React.useEffect(() => {
@@ -271,19 +278,9 @@ function ClusterLayer({
             },
             hover: (feature) => {
                 const members = feature ? membersOf(feature) : [];
-                const option = propsRef.current.hoverOutline;
-                if (members.length < 2 || !option) {
-                    setOutline(null);
-                } else if (option === "coverage") {
-                    // Leaflet only draws the coverage for more than 2 markers
-                    setOutline(
-                        members.length > 2
-                            ? { polygon: convexHull(members.map(coordinateOf)), style: CLUSTER_COVERAGE_STYLE }
-                            : null,
-                    );
-                } else {
-                    setOutline(option);
-                }
+                // Leaflet only draws the coverage for more than 2 markers. A whole region has its own border
+                const hasOutline = members.length > 2 && !feature?.get(CLUSTER_REGION);
+                setOutline(hasOutline ? convexHull(members.map(coordinateOf)) : null);
             },
         });
     }, [map, registerLayer]);
@@ -296,10 +293,15 @@ function ClusterLayer({
             const at = (feature.getGeometry() as Point).getCoordinates();
             const motion = feature.get(CLUSTER_LOOK) as MotionLook | undefined;
             if (members.length === 1) return stage.dress(members[0].getStyle() as Style, { id, kinds, at, motion });
+            const whole = feature.get(CLUSTER_REGION) as RegionShape | undefined;
+            // Its name is left out because it's too crowded there
+            if (whole && regionNames.crowded.has(whole.region.id)) return undefined;
+            const block = whole ? regionNameTarget(whole, resolution) : createMinecraftBlockStyle(members.length);
             if (spider && members.some((m) => spider.ids.has(m.get(MARKER_ID)))) return undefined;
-            return stage.dress(clusterStyle(members.length, zoomForResolution(resolution)), { id, kinds, at, motion });
+            if (!block) return undefined;
+            return stage.dress(block, { id, kinds, at, motion });
         },
-        [clusterStyle, spider, stage],
+        [spider, stage, regionNames],
     );
 
     const context = React.useMemo(() => ({ unclustered, spider }), [unclustered, spider]);
@@ -308,7 +310,7 @@ function ClusterLayer({
         <ClusterContext.Provider value={context}>
             {outline && (
                 <RLayerVector zIndex={MAP_LAYER_Z.outlines}>
-                    <RFeature geometry={new Polygon([outline.polygon])} style={outline.style} />
+                    <RFeature geometry={new Polygon([outline])} style={CLUSTER_COVERAGE_STYLE} />
                 </RLayerVector>
             )}
 

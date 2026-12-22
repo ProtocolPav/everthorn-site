@@ -91,3 +91,8 @@ export const tileGrid = new TileGrid({
 
 /** Soft pan constraint, the OL equivalent of Leaflet `maxBounds` + `maxBoundsViscosity`. */
 export const VIEW_EXTENT = EXTENT;
+
+/** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
+export function zoomForResolution(resolution: number): number {
+    return Math.floor(LEGACY_ZOOM_OFFSET - Math.log2(resolution) + 1e-6);
+}

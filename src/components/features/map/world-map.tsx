@@ -10,6 +10,9 @@ import { useStoredToggles } from "@/components/features/map/hooks/use-stored-tog
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
+import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
+import { shapeRegions } from "@/components/features/map/lib/regions.ts";
+import { SHOWS_PREVIEW } from "@/components/features/map/config/preview-places.ts";
 import { ContextMenu } from "@/components/features/map/controls/context-menu.tsx";
 import { RegionalLayerManager } from "@/components/features/map/layers/regional-layer-manager.tsx";
 import { RegionLayer } from "@/components/features/map/layers/region-layer.tsx";
@@ -132,6 +135,24 @@ export default function WorldMap() {
     );
     const pinStage = usePinStage(stagedPins, pointedAt, seenLayerId);
     const drawnPins = pinStage.drawn;
+    // The land is only mapped in the overworld
+    const isShown = (id: string) => seenLayerId === "overworld" && stagedPins.some((pin) => pin.id === id && pin.visible);
+
+    // Not from the staged pins: while the layer switches, the leaving pins would regroup
+    const showsRegions = SHOWS_PREVIEW && seenLayerId === "overworld" && pintoggles.some((pin) => pin.id === "regions" && pin.visible);
+    // Region names keep away from the pins, so they wait until it's known where those are
+    const placesKnown = [projectsQuery, pinsQuery].every((query) => query.data !== undefined || hasFailed(query));
+    const regions = useMemo(
+        () =>
+            shapeRegions(
+                [...(projectsQuery.data ?? []), ...(pinsQuery.data ?? [])].flatMap(({ dimension, coordinates: [x, , z] }) =>
+                    dimension === "minecraft:overworld" ? [[x, z]] : [],
+                ),
+            ),
+        [projectsQuery.data, pinsQuery.data],
+    );
+    const groupingRegions = showsRegions ? regions : null;
+    const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 
     return (
         <RMap
@@ -160,17 +181,19 @@ export default function WorldMap() {
                     />
                     <EdgeZoomControl />
                     <FollowPill players={players ?? NO_PLAYERS} />
-                    <LabelRoom />
+                    <LabelRoom regions={groupingRegions} regionNames={regionNames} />
                     <ContextMenu layer={activeLayer} canTeleport={isCM} />
 
                     <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={seenLayerId} onTravel={travel} />
 
-                    <RegionLayer toggle={drawnPins[5]} />
+                    <RegionLayer visible={isShown("regions") && placesKnown} regions={regions} regionNames={regionNames} />
 
                     <RegionalLayerManager
                         projects={projectsQuery.data ?? NO_PROJECTS}
                         pins={pinsQuery.data ?? NO_PINS}
                         currentLayerId={seenLayerId}
+                        regions={groupingRegions}
+                        regionNames={regionNames}
                         toggles={{
                             projects: drawnPins[0],
                             landmarks: drawnPins[2],

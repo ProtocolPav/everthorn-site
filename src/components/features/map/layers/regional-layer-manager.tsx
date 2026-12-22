@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { REGIONS, groupItemsByRegion, REGION_COLLAPSE_ZOOM } from "@/components/features/map/lib/regions";
 import type { Region } from "@/components/features/map/lib/regions";
 import { createMinecraftBlockStyle, createRegionBadgeStyle, createRegionPolygonStyle } from "@/components/features/map/lib/styles";
+import { clusterRadius } from "@/components/features/map/lib/cluster-radius.ts";
 import { fromLegacyZoom } from "@/components/features/map/lib/projections.ts";
 import { ProjectLayer } from "@/components/features/map/layers/project-layer";
 import { PinLayer } from "@/components/features/map/layers/pin-layer";
@@ -13,7 +14,6 @@ import type { PinOut, ProjectOut } from "@/api/nexuscore/model";
 
 /** OL zoom at and below which a region collapses into a single badge. */
 const COLLAPSE_ZOOM = fromLegacyZoom(REGION_COLLAPSE_ZOOM);
-const CLUSTER_RADIUS = 50;
 const COLLAPSED_RADIUS = 100000;
 
 interface RegionalLayerManagerProps {
@@ -58,11 +58,7 @@ const RegionContent = React.memo(
 RegionContent.displayName = "RegionContent";
 
 function regionDistance(zoom: number) {
-    return zoom <= COLLAPSE_ZOOM ? COLLAPSED_RADIUS : CLUSTER_RADIUS;
-}
-
-function unassignedDistance() {
-    return CLUSTER_RADIUS;
+    return zoom <= COLLAPSE_ZOOM ? COLLAPSED_RADIUS : clusterRadius(zoom);
 }
 
 function blockStyle(count: number) {
@@ -111,7 +107,7 @@ export function RegionalLayerManager({ projects, pins, toggles, currentLayerId }
             })}
 
             {(unassigned.projects.length > 0 || unassigned.pins.length > 0) && (
-                <ClusterLayer distanceForZoom={unassignedDistance} clusterStyle={blockStyle} hoverOutline="coverage">
+                <ClusterLayer distanceForZoom={clusterRadius} clusterStyle={blockStyle} hoverOutline="coverage">
                     <RegionContent
                         projects={unassigned.projects}
                         pins={unassigned.pins}

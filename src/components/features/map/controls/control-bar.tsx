@@ -49,9 +49,10 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
             id={id}
             data-slot="map-control-panel"
             inert={!openId}
-            className="overflow-hidden"
+            // As round as what's inside, so the growing edge never cuts it off square
+            className="mx-1 overflow-hidden rounded-lg"
             initial={false}
-            animate={{ height: openId ? height : 0 }}
+            animate={{ height: openId ? height : 0, marginBottom: openId ? 4 : 0 }}
             transition={
                 // Opening eases out softly. Closing must not: a slow finish leaves a strip of the panel hanging out
                 openId ? { duration: reducedMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] } : { duration: reducedMotion ? 0 : 0.16, ease: "easeIn" }
@@ -64,7 +65,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
                 <div
                     ref={measure}
                     className={cn(
-                        "max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain px-1 pb-1 transition-opacity duration-100",
+                        "max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain transition-opacity duration-100",
                         !openId && "opacity-0",
                     )}
                 >

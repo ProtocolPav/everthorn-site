@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { spotOf } from "@/components/features/map/lib/pin-spots";
 import { parchmentAt, roughness, type ParchmentSpot } from "@/components/features/map/lib/parchment";
 
 const NAMES = ["Projects", "Players", "Landmarks", "Farms", "Shops", "Regions"];
 
-// The panel's real layout: 270px wide, three to a row, the middle column 12px lower
+// The panel's real layout, 270px wide
 const scene = (hidden: (index: number) => number): ParchmentSpot[] =>
     NAMES.map((name, i) => ({
-        x: 45 + (i % 3) * 90,
-        y: 42 + Math.floor(i / 3) * 84 + (i % 3 === 1 ? 12 : 0),
+        ...spotOf(i, 270),
         nameWidth: name.length * 7.2,
         hidden: hidden(i),
     }));
@@ -45,6 +45,6 @@ describe("parchmentAt", () => {
 
     it("spreads the colour outwards from a pin that's being shown", () => {
         const spots = scene((i) => (i === 0 ? 0.5 : 1));
-        expect(at(45, 28, spots)).toBeLessThan(at(4, 28, spots));
+        expect(at(spots[0].x, 28, spots)).toBeLessThan(at(4, 28, spots));
     });
 });

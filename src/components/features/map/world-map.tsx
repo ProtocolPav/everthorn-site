@@ -9,7 +9,7 @@ import { useStoredToggles } from "@/components/features/map/hooks/use-stored-tog
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
-import ContextMenu from "@/components/features/map/controls/context-menu.tsx";
+import { ContextMenu } from "@/components/features/map/controls/context-menu.tsx";
 import { RegionalLayerManager } from "@/components/features/map/layers/regional-layer-manager.tsx";
 import { RegionLayer } from "@/components/features/map/layers/region-layer.tsx";
 import { MapInteractionProvider } from "@/components/features/map/core/map-interaction-context.tsx";
@@ -66,16 +66,22 @@ export default function WorldMap() {
     const searchParams = useSearch({ strict: false });
 
     // Parse coordinates from URL (zoom uses the legacy Leaflet scale, -5 to 6)
-    const urlX = searchParams?.x ? Number(searchParams.x) : undefined;
-    const urlZ = searchParams?.z ? Number(searchParams.z) : undefined;
-    const urlZoom = searchParams?.zoom ? Number(searchParams.zoom) : undefined;
+    const urlX = searchParams?.x !== undefined ? Number(searchParams.x) : undefined;
+    const urlZ = searchParams?.z !== undefined ? Number(searchParams.z) : undefined;
+    const urlZoom = searchParams?.zoom !== undefined ? Number(searchParams.zoom) : undefined;
 
     // Set initial position based on URL params or default (Minecraft [x, z])
     const position: [number, number] = urlX !== undefined && urlZ !== undefined ? [urlX, urlZ] : [0, 0];
     const initialZoom = urlZoom !== undefined ? fromLegacyZoom(urlZoom) : MAP_ZOOM.default;
 
     const [pintoggles, setpintoggles] = useStoredToggles("everthorn-map-pins", DEFAULT_PINS);
-    const [layertoggles, setlayertoggles] = useStoredToggles("everthorn-map-layers", DEFAULT_LAYERS);
+    const [storedLayers, setlayertoggles] = useStoredToggles("everthorn-map-layers", DEFAULT_LAYERS);
+
+    // A link opens on its own layer, without changing the visitor's saved one until they pick a layer
+    const [linkedLayer, setLinkedLayer] = useState(() => DEFAULT_LAYERS.find(({ id }) => id === searchParams?.layer)?.id);
+    const layertoggles = linkedLayer
+        ? storedLayers.map((layer) => ({ ...layer, visible: layer.id === linkedLayer }))
+        : storedLayers;
 
     function toggle_pin(id: string) {
         setpintoggles(pintoggles.map((pin) => (pin.id === id ? { ...pin, visible: !pin.visible } : pin)));
@@ -84,6 +90,7 @@ export default function WorldMap() {
     function update_layers(id: string) {
         const new_layers = layertoggles.map((layer) => ({ ...layer, visible: layer.id === id }));
         setlayertoggles(new_layers);
+        setLinkedLayer(undefined);
     }
 
     // A failed request never takes the map down: it keeps the last data, retries, and says so in the Pins menu
@@ -105,7 +112,8 @@ export default function WorldMap() {
     );
 
     const [pointedAt, setPointedAt] = useState<string | null>(null);
-    const activeLayerId = layertoggles.filter((toggle) => toggle.visible)[0]?.id || "overworld";
+    const activeLayer = layertoggles.find((layer) => layer.visible) ?? DEFAULT_LAYERS[0];
+    const activeLayerId = activeLayer.id;
     const pinStage = usePinStage(pintoggles, pointedAt, activeLayerId);
     const drawnPins = pinStage.drawn;
 
@@ -136,7 +144,7 @@ export default function WorldMap() {
                     />
                     <EdgeZoomControl />
                     <LabelRoom />
-                    <ContextMenu />
+                    <ContextMenu layer={activeLayer} canTeleport={isCM} />
 
                     <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={activeLayerId} />
 

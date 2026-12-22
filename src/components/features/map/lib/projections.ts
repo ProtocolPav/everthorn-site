@@ -70,6 +70,11 @@ export function fromLegacyZoom(zoom: number): number {
     return zoom + LEGACY_ZOOM_OFFSET;
 }
 
+/** The other way around, for links. */
+export function toLegacyZoom(zoom: number): number {
+    return zoom - LEGACY_ZOOM_OFFSET;
+}
+
 function resolutionForZoom(zoom: number): number {
     return 2 ** (LEGACY_ZOOM_OFFSET - zoom);
 }

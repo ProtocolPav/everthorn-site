@@ -7,5 +7,6 @@ export interface Toggle {
     image?: string;
     name: string;
     visible: boolean;
-    description?: string;
+    /** Layers only: a usual ground height (Y) there, copied with a spot's X and Z. */
+    height?: number;
 }

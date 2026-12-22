@@ -50,8 +50,8 @@ export const DEFAULT_PINS: Toggle[] = [
 ];
 
 export const DEFAULT_LAYERS: Toggle[] = [
-    { id: "overworld", name: "Overworld", image: grass_block, visible: true, description: '80' },
-    { id: "subway", name: "Underground", image: deepslate, visible: false, description: '-48' },
-    { id: "nether", name: "Nether", image: netherrack, visible: false, description: '40' },
-    { id: "the_end", name: "The End", image: endstone, visible: false, description: '80' },
+    { id: "overworld", name: "Overworld", image: grass_block, visible: true, height: 80 },
+    { id: "subway", name: "Underground", image: deepslate, visible: false, height: -48 },
+    { id: "nether", name: "Nether", image: netherrack, visible: false, height: 40 },
+    { id: "the_end", name: "The End", image: endstone, visible: false, height: 80 },
 ];

@@ -1,6 +1,6 @@
 import type { Toggle } from "@/components/features/map/types";
 
-/** What a visitor chooses. Names, icons and descriptions always come from the config. */
+/** What a visitor chooses. Names, icons and heights always come from the config. */
 type SavedToggle = Pick<Toggle, "id" | "visible">;
 
 /** Applies saved choices to the defaults, so entries added or restyled in an update still show up. */

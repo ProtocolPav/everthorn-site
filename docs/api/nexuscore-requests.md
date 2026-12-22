@@ -25,6 +25,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 12 | [Edited by](#12-edited-by) | Designed · part of 13 | Quests |
 | 13 | [Activity feed](#13-activity-feed) | Proposed | Everything |
 | 14 | [Quest board overview](#14-quest-board-overview) | Proposed | Quests |
+| 15 | [Wiki pages for pins](#15-wiki-pages-for-pins) | Designed | Map |
 
 ---
 
@@ -278,6 +279,26 @@ one. An events resource lets them be managed from the dashboard.
 - `DELETE /v1/guilds/me/events/{id}` — **New.** Follows request 03.
 - **Until then:** Coming Up reads the config file, and the Events page isn't
   designed yet.
+
+---
+
+## Map
+
+### 15 Wiki pages for pins
+
+A project has a wiki page, so its map popup is that page's card. Landmarks,
+shops and farms should be able to have one too. The link is optional: most
+pins won't have a page at first.
+
+- **Used on:** public map · pin popups; later the Map Editor, to pick the page.
+- `GET /v1/pins` and `GET /v1/pins/{id}` — **Changed.** Add
+  `wiki_slug: string | null`, like `wiki_slug` on a project.
+- `POST /v1/pins`, `PUT /v1/pins/{id}` and `PATCH /v1/pins/{id}` — **Changed.**
+  Accept `wiki_slug`; `null` removes the link. An unknown slug is refused.
+- **Deleting the page** clears `wiki_slug`; the pin stays. Renaming its slug
+  updates the link.
+- **Until then:** the popup is the same card, filled with the pin's own name,
+  description and coordinates. It has a drawn cover and no link.
 
 ---
 

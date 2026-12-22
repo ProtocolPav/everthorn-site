@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
     ArrowSquareOutIcon,
@@ -7,7 +7,6 @@ import {
     ClockIcon,
     HammerIcon,
     HandWavingIcon,
-    MapTrifoldIcon,
     TrashIcon,
     XIcon,
 } from "@phosphor-icons/react";
@@ -18,9 +17,8 @@ import { useGetGuildV1GuildsMeGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
 import { useProjectActions } from "@/components/features/projects/hooks/use-project-actions.ts";
 import { cn } from "@/lib/utils.ts";
-import { DIMENSIONS } from "@/lib/dimensions.ts";
+import { DIMENSIONS, dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
 import { PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
-import { mapLink } from "@/lib/map-link.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
@@ -33,7 +31,11 @@ import { IconTile } from "@/components/admin/item-row.tsx";
 import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { projectStatusTone, toneText } from "@/components/admin/tone.ts";
+import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { ProjectCover, ProjectStatusTag } from "./project-parts.tsx";
+
+// The map needs the browser, and is a lot to load for the rest of the page
+const ProjectMap = lazy(() => import("@/components/features/map/embed/project-map.tsx").then((module) => ({ default: module.ProjectMap })));
 
 const STATUS_ICON: Record<StatusEnum, React.ElementType> = {
     pending: ClockIcon,
@@ -115,8 +117,8 @@ interface ProjectDialogProps {
 }
 
 /**
- * One project, centred: cover, links, the approval bar while it is pending,
- * the description and its details. Edits are kept until Save.
+ * One project, centred: links, its cover and what is around it on the map, the
+ * approval bar while it is pending, the description and its details. Edits are kept until Save.
  */
 export function ProjectDialog({ project, open, onOpenChange, onSave }: ProjectDialogProps) {
     return (
@@ -168,16 +170,12 @@ function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps,
 
     return (
         <>
-            <div className="relative">
-                <ProjectCover project={project} className="h-36 rounded-xl" />
-                <DialogClose asChild>
-                    <Button variant="secondary" size="icon-sm" className="absolute top-2 right-2 bg-black/60 hover:bg-black/80" aria-label="Close">
-                        <XIcon />
-                    </Button>
-                </DialogClose>
-            </div>
-
-            <div className="flex flex-wrap items-start justify-between gap-3 px-2 pt-1">
+            <DialogClose asChild>
+                <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close">
+                    <XIcon />
+                </Button>
+            </DialogClose>
+            <div className="flex flex-wrap items-start justify-between gap-3 pt-1 pr-11 pl-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-2">
                         <DialogTitle className="truncate text-xl leading-7 font-bold">{project.name}</DialogTitle>
@@ -207,6 +205,16 @@ function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps,
                             </a>
                         </Button>
                     )}
+                </div>
+            </div>
+
+            {/* Without a cover, the map gets all the room */}
+            <div className={cn("grid gap-2", project.cover_image && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]")}>
+                {project.cover_image && <ProjectCover project={project} className="h-32 rounded-xl md:h-56" />}
+                <div className="h-56">
+                    <Suspense fallback={<div className="size-full animate-pulse rounded-xl bg-muted" />}>
+                        <ProjectMap project={project} coordinates={draft.coordinates} dimension={draft.dimension} />
+                    </Suspense>
                 </div>
             </div>
 
@@ -283,12 +291,18 @@ function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps,
                             value={draft.coordinates as [number, number, number]}
                             onChange={(coordinates) => setDraft({ ...draft, coordinates })}
                             addon={
-                                <Button variant="ghost" size="sm" className="h-full rounded-l-none" asChild>
-                                    <a href={mapLink(draft.coordinates, draft.dimension, { editor: true })} target="_blank" rel="noreferrer">
-                                        <MapTrifoldIcon />
-                                        Map
-                                    </a>
-                                </Button>
+                                <LocationMapPicker
+                                    pointOnly
+                                    size="sm"
+                                    title="Move the project"
+                                    hint="Click the block where the project is. It moves once you save."
+                                    x={draft.coordinates[0]}
+                                    z={draft.coordinates[2]}
+                                    layer={dimensionLayer(draft.dimension)}
+                                    onSelect={({ x, z }, layer) =>
+                                        setDraft({ ...draft, coordinates: [x, draft.coordinates[1], z], dimension: layerDimension(layer) ?? draft.dimension })
+                                    }
+                                />
                             }
                         />
                     </DetailRow>

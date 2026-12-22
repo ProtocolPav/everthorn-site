@@ -258,7 +258,7 @@ and cards. Don't draw a second look for it.
 - **A map in a card:** `EmbeddedMap` (`map/embed/`) is the same map as a picture in
   a page. It has zoom buttons and nothing else to operate: no control bar, dragging,
   scrolling or clicking, so the page scrolls as if it were an image. Build one
-  component per use on top of it, like `PlayerMap`, with what it shows as an
+  component per use on top of it, like `PlayerMap` and `ProjectMap`, with what it shows as an
   extension. Pointing at a row in a list next to it lights up its marker. Link to
   the full map for looking around.
 - **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.

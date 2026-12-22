@@ -53,6 +53,11 @@ Declined tab wait on request 02 and show as Coming soon; Delete waits on
 request 03. Changing the cover and New project are left out: covers come from
 the wiki page, and projects start as applications in Discord.
 
+The dialog differs from the image: links and Close are at the top, and under them
+is `ProjectMap`, with the project in the middle and what's around it. It takes the
+place of the generated cover; a real cover sits next to it. It moves along with
+unsaved coordinates, and Map next to the coordinates picks a block.
+
 ## Quests
 
 | Image | State |

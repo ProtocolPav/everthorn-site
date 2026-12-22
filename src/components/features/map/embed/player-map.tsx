@@ -1,5 +1,4 @@
 import React from "react";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Point } from "ol/geom";
 import { Fill, RegularShape, Stroke, Style } from "ol/style";
 import { RFeature, RLayerVector } from "rlayers";
@@ -10,8 +9,7 @@ import { useBaseMap, type MapExtension } from "@/components/features/map/core/ba
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 import { useMapInteraction } from "@/components/features/map/core/map-interaction-context.tsx";
 import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
-import { EditorButton, EditorPanel } from "@/components/features/map/editor/editor-parts.tsx";
-import { EmbeddedMap } from "@/components/features/map/embed/embedded-map.tsx";
+import { EmbeddedMap, OpenMapButton } from "@/components/features/map/embed/embedded-map.tsx";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
 import { PlayerPathLayer } from "@/components/features/map/layers/player-path-layer.tsx";
 import { playerMarkerId } from "@/components/features/map/lib/player-marker-id.ts";
@@ -133,24 +131,15 @@ function Follow() {
     return null;
 }
 
-/** To look around, on the full map. */
-function OpenMapButton() {
+function OpenButton() {
     const { location, dimension } = usePlayerMap().player;
-    return (
-        <EditorPanel>
-            <EditorButton asChild size="icon">
-                <a href={mapLink(location, dimension)} target="_blank" rel="noreferrer" aria-label="Open on the map" title="Open on the map">
-                    <ArrowSquareOutIcon weight="bold" />
-                </a>
-            </EditorButton>
-        </EditorPanel>
-    );
+    return <OpenMapButton href={mapLink(location, dimension)} />;
 }
 
 const EXTENSIONS: MapExtension[] = [
     {
         id: "player",
-        corner: <OpenMapButton />,
+        corner: <OpenButton />,
         children: (
             <>
                 <Path />

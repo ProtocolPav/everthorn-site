@@ -33,6 +33,8 @@ export interface MapExtension {
     corner?: React.ReactNode;
     /** Layers, tools and dialogs. They're inside the map, so they can use `useOL` and `useBaseMap`. */
     children?: React.ReactNode;
+    /** Markers the map leaves out, because the extension draws them itself, e.g. `project:12`. */
+    hides?: string[];
     /** Shows every pin on its own, so each can be grabbed. */
     ungrouped?: boolean;
     /** Also shows the regions inside others that are too small to see from here, to work on them. */

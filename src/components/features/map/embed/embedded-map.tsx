@@ -1,5 +1,5 @@
 import React from "react";
-import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { useOL } from "rlayers";
 
 import { BaseMap, type MapStart } from "@/components/features/map/base-map.tsx";
@@ -25,6 +25,19 @@ function ZoomButtons() {
             </EditorButton>
             <EditorButton size="icon" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(-1)}>
                 <MinusIcon weight="bold" />
+            </EditorButton>
+        </EditorPanel>
+    );
+}
+
+/** To look around, on the full map. For an extension's `corner`. */
+export function OpenMapButton({ href }: { href: string }) {
+    return (
+        <EditorPanel>
+            <EditorButton asChild size="icon">
+                <a href={href} target="_blank" rel="noreferrer" aria-label="Open on the map" title="Open on the map">
+                    <ArrowSquareOutIcon weight="bold" />
+                </a>
             </EditorButton>
         </EditorPanel>
     );

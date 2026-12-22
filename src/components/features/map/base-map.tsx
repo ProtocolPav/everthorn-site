@@ -77,9 +77,11 @@ export interface MapStart {
     x: number;
     z: number;
     layer: string;
+    /** On the scale of the `?zoom=` link. */
+    zoom?: number;
 }
 
-/** Close enough to recognise builds, on the scale of the `?zoom=` link. */
+/** Close enough to recognise builds. */
 const START_ZOOM = 1;
 
 interface BaseMapProps {
@@ -98,7 +100,7 @@ export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, 
     // Get URL search parameters
     const pageSearch = useSearch({ strict: false });
     const [opened] = useState(start);
-    const searchParams = opened ? { ...opened, zoom: START_ZOOM } : pageSearch;
+    const searchParams = opened ? { zoom: START_ZOOM, ...opened } : pageSearch;
 
     // Parse coordinates from URL (zoom uses the legacy Leaflet scale, -5 to 6)
     const urlX = searchParams?.x !== undefined ? Number(searchParams.x) : undefined;
@@ -209,6 +211,12 @@ export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, 
         ],
         [extensions, projectsQuery.data, pinsQuery.data],
     );
+    const hidden = useMemo(() => new Set(extensions.flatMap(({ hides = [] }) => hides)), [extensions]);
+    const drawnProjects = useMemo(
+        () => (projectsQuery.data ?? NO_PROJECTS).filter(({ project_id }) => !hidden.has(`project:${project_id}`)),
+        [projectsQuery.data, hidden],
+    );
+    const drawnMapPins = useMemo(() => (pinsQuery.data ?? NO_PINS).filter(({ id }) => !hidden.has(`pin:${id}`)), [pinsQuery.data, hidden]);
     const mapRegions = useMapRegions();
     const showsAll = extensions.some((extension) => extension.showsEveryRegion);
     const regions = useMemo(() => shapeRegions(mapRegions, places, showsAll), [mapRegions, places, showsAll]);
@@ -292,8 +300,8 @@ export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, 
                         {extensions.map(({ id, children }) => children && <Fragment key={id}>{children}</Fragment>)}
 
                         <RegionalLayerManager
-                            projects={projectsQuery.data ?? NO_PROJECTS}
-                            pins={pinsQuery.data ?? NO_PINS}
+                            projects={drawnProjects}
+                            pins={drawnMapPins}
                             currentLayerId={seenLayerId}
                             regions={groupingRegions}
                             regionNames={regionNames}

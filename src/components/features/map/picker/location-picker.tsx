@@ -25,6 +25,9 @@ interface LocationMapPickerProps {
     layer?: string;
     /** Trigger size, to match the CoordinateInput it sits in. */
     size?: "default" | "sm";
+    /** What is being placed, for the title and the hint. */
+    title?: string;
+    hint?: string;
     onSelect: (area: MapArea, layer: string) => void;
 }
 
@@ -69,7 +72,7 @@ function Readout({ axis, value, className }: { axis: string; value: number; clas
  * A "Map" button that opens the world map to pick a block, or a block and a
  * horizontal radius. Made to sit in a CoordinateInput's addon slot.
  */
-function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "overworld", size = "default", onSelect }: LocationMapPickerProps) {
+function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "overworld", size = "default", title, hint: ownHint, onSelect }: LocationMapPickerProps) {
     const [open, setOpen] = useState(false);
     const [layer, setLayer] = useState(initialLayer);
     const [area, setArea] = useState<MapArea | null>(null);
@@ -86,9 +89,11 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
     }
 
     const canUse = !!area && (pointOnly || area.radius > 0);
-    const hint = pointOnly
-        ? "Click the block where the waypoint should appear."
-        : "Click the centre, then click again where the area should end. Right-click to start over.";
+    const hint =
+        ownHint ??
+        (pointOnly
+            ? "Click the block where the waypoint should appear."
+            : "Click the centre, then click again where the area should end. Right-click to start over.");
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -130,7 +135,7 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <MapPanel className="max-w-sm px-3 py-2">
                                             <DialogTitle className="text-sm">
-                                                {pointOnly ? "Place a waypoint" : "Choose an area"}
+                                                {title ?? (pointOnly ? "Place a waypoint" : "Choose an area")}
                                             </DialogTitle>
                                             <DialogDescription className="text-xs">{hint}</DialogDescription>
                                             {references.length > 0 && (

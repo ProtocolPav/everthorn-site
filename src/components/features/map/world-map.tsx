@@ -74,20 +74,8 @@ export default function WorldMap() {
     const [pintoggles, setpintoggles] = useStoredToggles("everthorn-map-pins", DEFAULT_PINS);
     const [layertoggles, setlayertoggles] = useStoredToggles("everthorn-map-layers", DEFAULT_LAYERS);
 
-    function update_pins(id: string, toggle_label?: boolean) {
-        const new_pins = pintoggles.map((pin) => {
-            if (pin.id === id) {
-                return {
-                    ...pin,
-                    visible: toggle_label ? pin.visible : !pin.visible,
-                    label_visible: toggle_label ? !pin.label_visible : pin.label_visible,
-                };
-            } else {
-                return pin;
-            }
-        });
-
-        setpintoggles(new_pins);
+    function toggle_pin(id: string) {
+        setpintoggles(pintoggles.map((pin) => (pin.id === id ? { ...pin, visible: !pin.visible } : pin)));
     }
 
     function update_layers(id: string) {
@@ -124,10 +112,13 @@ export default function WorldMap() {
 
                 <ControlBar
                     pins={pintoggles}
-                    update_pins={update_pins}
                     layers={layertoggles}
                     update_layers={update_layers}
+                    toggle_pin={toggle_pin}
                     online_players={playersQuery.data?.length}
+                    players={playersQuery.data ?? NO_PLAYERS}
+                    projects={projectsQuery.data ?? NO_PROJECTS}
+                    places={pinsQuery.data ?? NO_PINS}
                     failed_pins={failed_pins}
                 />
                 <EdgeZoomControl />

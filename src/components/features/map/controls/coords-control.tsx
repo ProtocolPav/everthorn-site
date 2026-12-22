@@ -37,7 +37,7 @@ export function CoordinatesControl() {
         <div
             data-slot="map-coordinates"
             title="X, Z"
-            className="flex min-w-[110px] justify-center px-2 font-minecraft-seven text-sm tracking-wide whitespace-nowrap tabular-nums"
+            className="min-w-0 flex-1 text-center font-minecraft-seven text-sm tracking-wide whitespace-nowrap tabular-nums"
         >
             {coordinates.x}, {coordinates.z}
         </div>

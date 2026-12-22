@@ -1,11 +1,10 @@
-import { PolygonIcon } from "@phosphor-icons/react";
-
 import type {Toggle} from "@/components/features/map/types";
 import project from "/map/ui/project.png";
 import player from "/map/ui/steve.png";
 import farm from "/map/ui/farm.png";
 import relic from "/map/ui/relic.png";
 import shop from "/map/ui/shop.png";
+import region from "/map/ui/region.png";
 import grass_block from "/map/ui/grass_block.png";
 import netherrack from "/map/ui/netherrack.png";
 import deepslate from "/map/ui/deepslate.png";
@@ -50,7 +49,7 @@ export const DEFAULT_PINS: Toggle[] = [
     {
         id: "regions",
         name: "Regions",
-        icon: PolygonIcon,
+        image: region,
         visible: true,
     },
 ];

@@ -2,15 +2,19 @@ import { useState, useEffect } from "react";
 import { useOL } from "rlayers";
 import type { MapBrowserEvent } from "ol";
 
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-
-export const CoordinatesControl = () => {
+/** The block under the mouse, or the last one touched. Starts at the middle of the map. */
+export function CoordinatesControl() {
     const { map } = useOL();
     const [coordinates, setCoordinates] = useState({ x: 0, z: 0 });
 
     useEffect(() => {
-        const show = ([x, z]: number[]) => setCoordinates({ x: Math.floor(x), z: Math.floor(z) });
+        const show = ([x, z]: number[]) => {
+            const next = { x: Math.floor(x), z: Math.floor(z) };
+            setCoordinates((current) => (current.x === next.x && current.z === next.z ? current : next));
+        };
+
+        const center = map.getView().getCenter();
+        if (center) show(center);
 
         // Desktop: mouse hover. Mobile: touch drag
         const handleMove = (e: MapBrowserEvent) => show(e.coordinate);
@@ -30,10 +34,12 @@ export const CoordinatesControl = () => {
     }, [map]);
 
     return (
-        <Button variant={"invisible"} size="default" className={cn("w-[110px] px-3 transition-all cursor-default")}>
-            <span className="font-minecraft-seven text-sm tracking-wide tabular-nums">
-                {coordinates.x}, {coordinates.z}
-            </span>
-        </Button>
+        <div
+            data-slot="map-coordinates"
+            title="X, Z"
+            className="flex min-w-[110px] justify-center px-2 font-minecraft-seven text-sm tracking-wide whitespace-nowrap tabular-nums"
+        >
+            {coordinates.x}, {coordinates.z}
+        </div>
     );
-};
+}

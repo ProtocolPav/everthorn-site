@@ -160,7 +160,7 @@ function LocationMapPicker({ x, z, radius, pointOnly, layer: initialLayer = "ove
                                                     <SelectContent className="z-[1100]">
                                                         {DEFAULT_LAYERS.map((option) => (
                                                             <SelectItem key={option.id} value={option.id}>
-                                                                <img src={option.image as string} alt="" className="size-4 [image-rendering:pixelated]" />
+                                                                <img src={option.image} alt="" className="size-4 [image-rendering:pixelated]" />
                                                                 {option.name}
                                                             </SelectItem>
                                                         ))}

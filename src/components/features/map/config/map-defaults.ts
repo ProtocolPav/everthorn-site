@@ -1,3 +1,5 @@
+import { PolygonIcon } from "@phosphor-icons/react";
+
 import type {Toggle} from "@/components/features/map/types";
 import project from "/map/ui/project.png";
 import player from "/map/ui/steve.png";
@@ -48,15 +50,14 @@ export const DEFAULT_PINS: Toggle[] = [
     {
         id: "regions",
         name: "Regions",
-        image: shop,
+        icon: PolygonIcon,
         visible: true,
-        label_visible: false,
     },
 ];
 
 export const DEFAULT_LAYERS: Toggle[] = [
     { id: "overworld", name: "Overworld", image: grass_block, visible: true, description: '80' },
-    { id: "subway", name: "Subway", image: deepslate, visible: false, description: '-48' },
+    { id: "subway", name: "Underground", image: deepslate, visible: false, description: '-48' },
     { id: "nether", name: "Nether", image: netherrack, visible: false, description: '40' },
     { id: "the_end", name: "The End", image: endstone, visible: false, description: '80' },
 ];

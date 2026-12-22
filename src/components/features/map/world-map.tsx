@@ -1,11 +1,11 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { RMap, useOL } from "rlayers";
 
 import { ControlBar } from "@/components/features/map/controls/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
-import type { Toggle } from "@/components/features/map/types";
+import { useStoredToggles } from "@/components/features/map/hooks/use-stored-toggles.ts";
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
@@ -20,6 +20,22 @@ import type { OnlineMember, PinOut, ProjectOut } from "@/api/nexuscore/model";
 import { useGetOnlineMembersV1GuildsMeOnlineGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { useListProjectsV1GuildsMeProjectsGet } from "@/api/nexuscore/projects/projects.ts";
 import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
+
+// Stable empties, so layers don't rebuild on every render while data loads
+const NO_PLAYERS: OnlineMember[] = [];
+const NO_PROJECTS: ProjectOut[] = [];
+const NO_PINS: PinOut[] = [];
+
+const FAILED_RETRY_MS = 30_000;
+
+function retryWhenFailed(query: { state: { status: string } }) {
+    return query.state.status === "error" ? FAILED_RETRY_MS : false;
+}
+
+/** Failed, including while it retries a first load (React Query calls that pending again). */
+function hasFailed(query: { isError: boolean; data: unknown; errorUpdateCount: number }) {
+    return query.isError || (query.data === undefined && query.errorUpdateCount > 0);
+}
 
 // Component to handle map navigation from URL params
 function MapNavigator({ x, z, zoom }: { x?: number; z?: number; zoom?: number }) {
@@ -55,64 +71,8 @@ export default function WorldMap() {
     const position: [number, number] = urlX !== undefined && urlZ !== undefined ? [urlX, urlZ] : [0, 0];
     const initialZoom = urlZoom !== undefined ? fromLegacyZoom(urlZoom) : MAP_ZOOM.default;
 
-    // Load initial state from localStorage or use defaults
-    const [pintoggles, setpintoggles] = React.useState<Toggle[]>(() => {
-        if (typeof window === "undefined") return DEFAULT_PINS;
-
-        try {
-            const saved = localStorage.getItem("everthorn-map-pins");
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                // Merge with defaults to handle new pins added in updates
-                return DEFAULT_PINS.map((defaultPin) => {
-                    const savedPin = parsed.find((p: Toggle) => p.id === defaultPin.id);
-                    return savedPin ? { ...defaultPin, ...savedPin } : defaultPin;
-                });
-            }
-        } catch (error) {
-            console.error("Failed to load pin preferences:", error);
-        }
-
-        return DEFAULT_PINS;
-    });
-
-    const [layertoggles, setlayertoggles] = React.useState<Toggle[]>(() => {
-        if (typeof window === "undefined") return DEFAULT_LAYERS;
-
-        try {
-            const saved = localStorage.getItem("everthorn-map-layers");
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                // Merge with defaults to handle new layers added in updates
-                return DEFAULT_LAYERS.map((defaultLayer) => {
-                    const savedLayer = parsed.find((l: Toggle) => l.id === defaultLayer.id);
-                    return savedLayer ? { ...defaultLayer, ...savedLayer } : defaultLayer;
-                });
-            }
-        } catch (error) {
-            console.error("Failed to load layer preferences:", error);
-        }
-
-        return DEFAULT_LAYERS;
-    });
-
-    // Save pins to localStorage whenever they change
-    useEffect(() => {
-        try {
-            localStorage.setItem("everthorn-map-pins", JSON.stringify(pintoggles));
-        } catch (error) {
-            console.error("Failed to save pin preferences:", error);
-        }
-    }, [pintoggles]);
-
-    // Save layers to localStorage whenever they change
-    useEffect(() => {
-        try {
-            localStorage.setItem("everthorn-map-layers", JSON.stringify(layertoggles));
-        } catch (error) {
-            console.error("Failed to save layer preferences:", error);
-        }
-    }, [layertoggles]);
+    const [pintoggles, setpintoggles] = useStoredToggles("everthorn-map-pins", DEFAULT_PINS);
+    const [layertoggles, setlayertoggles] = useStoredToggles("everthorn-map-layers", DEFAULT_LAYERS);
 
     function update_pins(id: string, toggle_label?: boolean) {
         const new_pins = pintoggles.map((pin) => {
@@ -135,29 +95,16 @@ export default function WorldMap() {
         setlayertoggles(new_layers);
     }
 
-    const { data: players, isLoading: playersLoading, isError: playersError } = useGetOnlineMembersV1GuildsMeOnlineGet({
-        query: {
-            refetchInterval: 1000,
-        },
-    });
-    if (playersError) {
-        throw Error();
-    }
-    const all_players: OnlineMember[] = playersLoading || !players ? [] : players;
+    // A failed request never takes the map down: it keeps the last data, retries, and says so in the Pins menu
+    const playersQuery = useGetOnlineMembersV1GuildsMeOnlineGet({ query: { refetchInterval: 1000 } });
+    const projectsQuery = useListProjectsV1GuildsMeProjectsGet({ query: { refetchInterval: retryWhenFailed } });
+    const pinsQuery = useListPinsV1PinsGet({ query: { refetchInterval: retryWhenFailed } });
 
-    const { data: projects, isLoading: projectsLoading, isError: projectsError } = useListProjectsV1GuildsMeProjectsGet();
-    if (projectsError) {
-        throw Error();
-    }
-    const all_projects: ProjectOut[] = projectsLoading || !projects ? [] : projects;
-
-    const { data: pins, isLoading: pinsLoading, isError: pinsError } = useListPinsV1PinsGet();
-    if (pinsError) {
-        throw Error();
-    }
-    const all_pins: PinOut[] = pinsLoading || !pins ? [] : pins;
-
-    const online_players = players?.length ?? 0;
+    const failed_pins = [
+        ...(hasFailed(playersQuery) ? ["players"] : []),
+        ...(hasFailed(projectsQuery) ? ["projects"] : []),
+        ...(hasFailed(pinsQuery) ? ["relics", "farms", "shops"] : []),
+    ];
 
     const activeLayerId = layertoggles.filter((toggle) => toggle.visible)[0]?.id || "overworld";
 
@@ -180,18 +127,19 @@ export default function WorldMap() {
                     update_pins={update_pins}
                     layers={layertoggles}
                     update_layers={update_layers}
-                    online_players={online_players}
+                    online_players={playersQuery.data?.length}
+                    failed_pins={failed_pins}
                 />
                 <EdgeZoomControl />
                 <ContextMenu />
 
-                <PlayerLayer players={all_players} toggle={pintoggles[1]} currentlayer={activeLayerId} />
+                <PlayerLayer players={playersQuery.data ?? NO_PLAYERS} toggle={pintoggles[1]} currentlayer={activeLayerId} />
 
                 <RegionLayer toggle={pintoggles[5]} />
 
                 <RegionalLayerManager
-                    projects={all_projects}
-                    pins={all_pins}
+                    projects={projectsQuery.data ?? NO_PROJECTS}
+                    pins={pinsQuery.data ?? NO_PINS}
                     currentLayerId={activeLayerId}
                     toggles={{
                         projects: pintoggles[0],

@@ -1,5 +1,5 @@
 import React from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Coordinate } from "ol/coordinate";
 
 import { MapOverlay } from "@/components/features/map/core/map-overlay.tsx";
@@ -16,11 +16,16 @@ interface MapPopupProps {
 /** Leaflet used autoPanPadding [11, 60]; OL takes a single margin. */
 const AUTO_PAN_MARGIN = 60;
 
+/** From the card's bottom edge down to the middle of its pin, where the card grows from. */
+const PIN_BELOW = 18;
+
 /**
- * A card that pops out of a marker, the equivalent of a Leaflet `<Popup>`.
+ * A card that grows out of its marker and shrinks back into it, the equivalent of a Leaflet `<Popup>`.
  * Opening/closing is driven by the map-wide selection (see `useMapInteraction`).
  */
 function MapPopup({ open, position, offset = [0, -30], children }: MapPopupProps) {
+    const reducedMotion = useReducedMotion();
+
     return (
         <AnimatePresence>
             {open && (
@@ -30,33 +35,29 @@ function MapPopup({ open, position, offset = [0, -30], children }: MapPopupProps
                     offset={offset}
                     autoPan={AUTO_PAN_MARGIN}
                     stopEvent={true}
-                    className="map-popup drop-shadow-2xl drop-shadow-black/50"
+                    className="map-popup"
                 >
                     <motion.div
                         data-slot="map-popup"
-                        style={{ transformOrigin: "bottom center" }}
-                        initial={{
-                            opacity: 0,
-                            scaleX: 0.2,
-                            scaleY: 0.05,
-                            y: 25,
-                            filter: "blur(8px)",
-                        }}
+                        className="rounded-xl shadow-2xl shadow-black/50 will-change-transform"
+                        style={{ transformOrigin: `50% calc(100% + ${PIN_BELOW}px)` }}
+                        initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.5 }}
                         animate={{
                             opacity: 1,
-                            scaleX: 1,
-                            scaleY: 1,
-                            y: 0,
-                            filter: "blur(0px)",
-                            transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
+                            scale: 1,
+                            transition: {
+                                // A touch of bounce, like the pins when they land
+                                type: "spring",
+                                visualDuration: 0.25,
+                                bounce: 0.2,
+                                // Solid well before it's full size, so the growing shows
+                                opacity: { duration: 0.08, ease: "linear" },
+                            },
                         }}
                         exit={{
                             opacity: 0,
-                            scaleX: 0.05,
-                            scaleY: 0.1,
-                            y: 25,
-                            filter: "blur(12px)",
-                            transition: { duration: 0.22, ease: [0.7, 0, 0.84, 0] },
+                            scale: reducedMotion ? 1 : 0.8,
+                            transition: { duration: 0.14, ease: "easeIn" },
                         }}
                     >
                         {children}

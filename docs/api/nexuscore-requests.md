@@ -291,6 +291,9 @@ A project has a wiki page, so its map popup is that page's card. Landmarks,
 shops and farms should be able to have one too. The link is optional: most
 pins won't have a page at first.
 
+A pin linked to a project (`pin_id` on the project) already opens that
+project's page, so this is for pins without a project.
+
 - **Used on:** public map · pin popups; later the Map Editor, to pick the page.
 - `GET /v1/pins` and `GET /v1/pins/{id}` — **Changed.** Add
   `wiki_slug: string | null`, like `wiki_slug` on a project.

@@ -32,11 +32,13 @@ const RegionContent = React.memo(
     ({
         projects,
         pins,
+        projectSlugs,
         toggles,
         currentLayerId,
     }: {
         projects: ProjectOut[];
         pins: PinOut[];
+        projectSlugs: Map<number, string>;
         toggles: RegionalLayerManagerProps["toggles"];
         currentLayerId: string;
     }) => {
@@ -47,9 +49,9 @@ const RegionContent = React.memo(
         return (
             <>
                 <ProjectLayer all_projects={projects} toggle={toggles.projects} currentlayer={currentLayerId} />
-                <PinLayer pins={relics} toggle={toggles.landmarks} currentlayer={currentLayerId} />
-                <PinLayer pins={farms} toggle={toggles.farms} currentlayer={currentLayerId} />
-                <PinLayer pins={shops} toggle={toggles.shops} currentlayer={currentLayerId} />
+                <PinLayer pins={relics} toggle={toggles.landmarks} projectSlugs={projectSlugs} currentlayer={currentLayerId} />
+                <PinLayer pins={farms} toggle={toggles.farms} projectSlugs={projectSlugs} currentlayer={currentLayerId} />
+                <PinLayer pins={shops} toggle={toggles.shops} projectSlugs={projectSlugs} currentlayer={currentLayerId} />
             </>
         );
     },
@@ -87,6 +89,12 @@ function RegionCluster({ region, children }: { region: Region; children: React.R
 
 export function RegionalLayerManager({ projects, pins, toggles, currentLayerId }: RegionalLayerManagerProps) {
     const { groups, unassigned } = useMemo(() => groupItemsByRegion(projects, pins), [projects, pins]);
+    // A project linked to a pin has no marker of its own: the pin stands for it, and opens its card.
+    // From all projects, since the two can be in different regions
+    const projectSlugs = useMemo(
+        () => new Map(projects.flatMap(({ pin_id, wiki_slug }) => (pin_id === null ? [] : [[pin_id, wiki_slug] as const]))),
+        [projects],
+    );
 
     return (
         <>
@@ -99,6 +107,7 @@ export function RegionalLayerManager({ projects, pins, toggles, currentLayerId }
                         <RegionContent
                             projects={group.projects}
                             pins={group.pins}
+                            projectSlugs={projectSlugs}
                             toggles={toggles}
                             currentLayerId={currentLayerId}
                         />
@@ -111,6 +120,7 @@ export function RegionalLayerManager({ projects, pins, toggles, currentLayerId }
                     <RegionContent
                         projects={unassigned.projects}
                         pins={unassigned.pins}
+                        projectSlugs={projectSlugs}
                         toggles={toggles}
                         currentLayerId={currentLayerId}
                     />

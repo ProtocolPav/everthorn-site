@@ -10,6 +10,9 @@ import { useDaylight } from "@/components/features/map/hooks/use-daylight.ts";
 import { useStoredToggles } from "@/components/features/map/hooks/use-stored-toggles.ts";
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
+import { QUESTS, QuestLayer } from "@/components/features/map/layers/quest-layer.tsx";
+import { useActiveQuests } from "@/components/features/map/hooks/use-active-quests.ts";
+import { questPlaces } from "@/components/features/map/lib/quest-spots.ts";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
 import { listPlaces, type Place } from "@/components/features/map/lib/map-search.ts";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
@@ -114,6 +117,7 @@ export default function WorldMap() {
     }
 
     function reveal_place({ kind, layer }: Place) {
+        if (kind === QUESTS) setQuestsHidden(false);
         setFoundKind(storedPins.some((pin) => pin.id === kind && !pin.visible) ? kind : null);
         if (layer !== activeLayerId) travel(layer);
     }
@@ -136,6 +140,10 @@ export default function WorldMap() {
         [playersQuery.data, isCM],
     );
 
+    const quests = useActiveQuests();
+    const [questsHidden, setQuestsHidden] = useState(false);
+    const showsQuests = quests.length > 0 && !questsHidden;
+
     const [pointedAt, setPointedAt] = useState<string | null>(null);
     const activeLayer = layertoggles.find((layer) => layer.visible) ?? DEFAULT_LAYERS[0];
     const activeLayerId = activeLayer.id;
@@ -147,7 +155,12 @@ export default function WorldMap() {
         () => (isSwitching ? pintoggles.map((pin) => (pin.id === "players" ? pin : { ...pin, visible: false })) : pintoggles),
         [isSwitching, pintoggles],
     );
-    const pinStage = usePinStage(stagedPins, pointedAt, seenLayerId);
+    // Quests come and go like the pins, but only for those who have one, so they're not in the pins panel
+    const staged = useMemo(
+        () => [...stagedPins, { id: QUESTS, name: "Quests", image: "", visible: showsQuests && !isSwitching }],
+        [stagedPins, showsQuests, isSwitching],
+    );
+    const pinStage = usePinStage(staged, pointedAt, seenLayerId);
     const drawnPins = pinStage.drawn;
     // The land is only mapped in the overworld
     const isShown = (id: string) => seenLayerId === "overworld" && stagedPins.some((pin) => pin.id === id && pin.visible);
@@ -164,8 +177,8 @@ export default function WorldMap() {
         [projectsQuery.data, pinsQuery.data],
     );
     const searchable = useMemo(
-        () => listPlaces(projectsQuery.data ?? NO_PROJECTS, pinsQuery.data ?? NO_PINS),
-        [projectsQuery.data, pinsQuery.data],
+        () => [...quests.flatMap(questPlaces), ...listPlaces(projectsQuery.data ?? NO_PROJECTS, pinsQuery.data ?? NO_PINS)],
+        [quests, projectsQuery.data, pinsQuery.data],
     );
     const regions = useMemo(() => shapeRegions(places), [places]);
     const { time, setTime, daylight } = useDaylight(places);
@@ -205,6 +218,9 @@ export default function WorldMap() {
                         failed_pins={failed_pins}
                         places={searchable}
                         reveal_place={reveal_place}
+                        quests={quests}
+                        shows_quests={showsQuests}
+                        toggle_quests={() => setQuestsHidden(showsQuests)}
                     />
                     <EdgeZoomControl />
                     <FollowPill players={players ?? NO_PLAYERS} />
@@ -214,6 +230,13 @@ export default function WorldMap() {
                     <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={seenLayerId} onTravel={travel} />
 
                     <RegionLayer visible={isShown("regions") && placesKnown} regions={regions} regionNames={regionNames} />
+
+                    <QuestLayer
+                        quests={quests}
+                        visible={showsQuests && !isSwitching}
+                        drawn={drawnPins.some(({ id, visible }) => id === QUESTS && visible)}
+                        currentLayer={seenLayerId}
+                    />
 
                     <RegionalLayerManager
                         projects={projectsQuery.data ?? NO_PROJECTS}

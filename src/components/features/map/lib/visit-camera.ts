@@ -44,6 +44,11 @@ export function openingZoom(pins: Point[], currentZoom: number): number | null {
     return null;
 }
 
+/** The closest zoom where an area fits on the screen, with some land around it. */
+export function fittingZoom(radius: number, screen: number): number {
+    return Math.max(MAP_ZOOM.min, fromLegacyZoom(Math.log2(screen / (radius * 2.8))));
+}
+
 /** The zoom at the top of a long flight, where both ends are on the screen, or `null` for a short one. */
 export function flightZoom(distance: number, screen: number, from: number, to: number): number | null {
     const lowest = Math.min(from, to);

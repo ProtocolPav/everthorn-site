@@ -1,11 +1,12 @@
 import React from "react";
-import { MapPinIcon, XIcon } from "@phosphor-icons/react";
+import { EyeIcon, EyeSlashIcon, MapPinIcon, QuestionIcon, XIcon } from "@phosphor-icons/react";
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
 import { useMapSpot } from "@/components/features/map/hooks/use-map-spot.ts";
 import { usePlayerHead } from "@/components/features/map/hooks/use-player-head.ts";
 import { useVisitPlace } from "@/components/features/map/hooks/use-visit-place.ts";
 import { SPOT, nearbyPlaces, readSpot, searchPlaces, type Place } from "@/components/features/map/lib/map-search.ts";
+import { questPlaces, type ActiveQuest } from "@/components/features/map/lib/quest-spots.ts";
 import type { Toggle } from "@/components/features/map/types";
 import { useVisibleHeight } from "@/hooks/use-visible-height.ts";
 import { cn } from "@/lib/utils";
@@ -16,13 +17,14 @@ const MOST_PLAYERS = 4;
 const NEARBY = 5;
 /** What's above and below the list on the screen: the bar, the text field and some air. */
 const AROUND_LIST_PX = 124;
+const QUESTS_HEADING_PX = 36;
 
 function PlaceIcon({ place }: { place: Place }) {
     const head = usePlayerHead(place.kind === "players" ? place.xuid : undefined);
     if (place.kind === SPOT) return <MapPinIcon weight="fill" className="size-5" />;
     return (
         <img
-            src={head ?? DEFAULT_PINS.find((pin) => pin.id === place.kind)?.image}
+            src={head ?? (place.kind === "quests" ? "/textures/star.png" : DEFAULT_PINS.find((pin) => pin.id === place.kind)?.image)}
             alt=""
             draggable={false}
             className={cn(
@@ -39,6 +41,11 @@ interface SearchPanelProps {
     places: Place[];
     /** Everyone online. */
     online: Place[];
+    /** The signed-in player's quests that send them somewhere. */
+    quests: ActiveQuest[];
+    /** Whether they're on the map. */
+    showsQuests: boolean;
+    onToggleQuests: () => void;
     pins: Toggle[];
     /** The map layer being viewed. */
     layer: string;
@@ -55,8 +62,32 @@ interface SearchPanelProps {
     onClose: () => void;
 }
 
-/** Finds places, players and coordinates, and takes you there. Before you type, it lists who's online and what's close by. */
-export function SearchPanel({ places, online, pins, layer, failed, query, onQueryChange, focused, onHold, onReveal, onClose }: SearchPanelProps) {
+function QuestProgress({ quest }: { quest: ActiveQuest }) {
+    if (quest.needed <= 1) return null;
+    return (
+        <span className="shrink-0 font-minecraft-seven text-xs text-amber-300 tabular-nums">
+            {quest.done}/{quest.needed}
+        </span>
+    );
+}
+
+/** Finds places, players and coordinates, and takes you there. Before you type, it lists your quests, who's online and what's close by. */
+export function SearchPanel({
+    places,
+    online,
+    quests,
+    showsQuests,
+    onToggleQuests,
+    pins,
+    layer,
+    failed,
+    query,
+    onQueryChange,
+    focused,
+    onHold,
+    onReveal,
+    onClose,
+}: SearchPanelProps) {
     const listId = React.useId();
     const input = React.useRef<HTMLInputElement>(null);
     const { center } = useMapSpot();
@@ -69,12 +100,14 @@ export function SearchPanel({ places, online, pins, layer, failed, query, onQuer
         () => nearbyPlaces(places.filter(({ kind }) => pins.some((pin) => pin.id === kind && pin.visible)), center, layer, NEARBY),
         [places, pins, center, layer],
     );
+    const questSpots = React.useMemo(() => quests.flatMap(questPlaces), [quests]);
     const found = React.useMemo(() => {
-        if (!isTyping) return [...online.slice(0, MOST_PLAYERS), ...nearby];
+        if (!isTyping) return [...questSpots, ...online.slice(0, MOST_PLAYERS), ...nearby];
         const spot = readSpot(query, layer);
         return [...(spot ? [spot] : []), ...searchPlaces(query, [...online, ...places])];
-    }, [isTyping, query, online, places, nearby, layer]);
-    const results = found.slice(0, MOST_RESULTS);
+    }, [isTyping, query, questSpots, online, places, nearby, layer]);
+    const results = isTyping ? found.slice(0, MOST_RESULTS) : found;
+    const listsQuests = !isTyping && quests.length > 0;
     const more = found.length - results.length;
 
     // By id, so it stays on the same place when someone joins or leaves
@@ -121,6 +154,64 @@ export function SearchPanel({ places, online, pins, layer, failed, query, onQuer
         document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
     };
 
+    const listPlace = (place: Place, options: { indented?: boolean; quest?: ActiveQuest } = {}) => {
+        const index = results.indexOf(place);
+        const elsewhere = place.layer === layer ? undefined : DEFAULT_LAYERS.find(({ id }) => id === place.layer);
+        return (
+            <li
+                key={place.id}
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === active}
+                data-slot="map-search-result"
+                // Keeps the keyboard up until the tap is through, or the list would move under the finger
+                onMouseDown={(e) => e.preventDefault()}
+                onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") setPointedId(place.id);
+                }}
+                onClick={() => go(place)}
+                className={cn(
+                    "flex h-9 cursor-pointer touch-manipulation items-center gap-2 rounded-lg px-2 text-white transition-colors duration-100 active:bg-white/20 aria-selected:bg-white/15 pointer-coarse:h-10",
+                    options.indented && "pl-4",
+                )}
+            >
+                <span className="flex size-6 shrink-0 items-center justify-center">
+                    <PlaceIcon place={place} />
+                </span>
+                <span className="min-w-0 flex-1 truncate font-minecraft-seven text-sm leading-normal">{place.name}</span>
+                <span className="sr-only">{DEFAULT_PINS.find((pin) => pin.id === place.kind)?.name}</span>
+                {elsewhere && <img src={elsewhere.image} alt={`in ${elsewhere.name}`} title={elsewhere.name} className="size-4 shrink-0 object-contain" />}
+                {options.quest && <QuestProgress quest={options.quest} />}
+            </li>
+        );
+    };
+
+    const listQuest = (quest: ActiveQuest) => {
+        const spots = questSpots.filter(({ id }) => quest.spots.some((spot) => spot.id === id));
+        if (spots.length === 1 && quest.clues.length === 0) return listPlace(spots[0], { quest });
+        return (
+            <React.Fragment key={quest.id}>
+                <li role="presentation" data-slot="map-quest-title" className="flex h-8 items-center gap-2 px-2 text-white">
+                    <span className="min-w-0 flex-1 truncate font-minecraft-seven text-sm leading-normal">{quest.title}</span>
+                    <QuestProgress quest={quest} />
+                </li>
+                {spots.map((place) => listPlace(place, { indented: true }))}
+                {quest.clues.map((clue) => (
+                    // Can't be pressed: where it is, is up to the player to find out
+                    <li key={clue} role="presentation" data-slot="map-quest-clue" className="flex gap-2 py-1.5 pr-2 pl-4 text-white">
+                        <span className="flex size-6 shrink-0 items-center justify-center">
+                            <QuestionIcon weight="bold" className="size-4 text-amber-300" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block font-minecraft-seven text-sm leading-snug text-pretty">{clue}</span>
+                            <span className="block text-xs text-white/70">Location unknown</span>
+                        </span>
+                    </li>
+                ))}
+            </React.Fragment>
+        );
+    };
+
     return (
         <div role="search" data-slot="map-search">
             <div className="relative">
@@ -165,41 +256,35 @@ export function SearchPanel({ places, online, pins, layer, failed, query, onQuer
                 )}
             </div>
 
+            {listsQuests && (
+                <div data-slot="map-quests-heading" className="flex h-9 items-center justify-between pl-2 text-xs text-white/70">
+                    Your quests
+                    {questSpots.length > 0 && (
+                        <button
+                            type="button"
+                            aria-label={showsQuests ? "Hide quests on the map" : "Show quests on the map"}
+                            title={showsQuests ? "Hide quests on the map" : "Show quests on the map"}
+                            // Keeps the keyboard as it is
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={onToggleQuests}
+                            className="flex size-9 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/70 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"
+                        >
+                            {showsQuests ? <EyeIcon weight="fill" className="size-5" /> : <EyeSlashIcon weight="fill" className="size-5" />}
+                        </button>
+                    )}
+                </div>
+            )}
+
             <ul
                 id={listId}
                 role="listbox"
-                aria-label={isTyping ? "Results" : "Online and close by"}
-                className={cn("overflow-y-auto overscroll-contain", results.length > 0 && "pt-1")}
-                style={{ maxHeight: visibleHeight - AROUND_LIST_PX }}
+                aria-label={isTyping ? "Results" : listsQuests ? "Your quests, online and close by" : "Online and close by"}
+                className={cn("overflow-y-auto overscroll-contain", results.length > 0 && !listsQuests && "pt-1")}
+                style={{ maxHeight: visibleHeight - AROUND_LIST_PX - (listsQuests ? QUESTS_HEADING_PX : 0) }}
             >
-                {results.map((place, index) => {
-                    const elsewhere = place.layer === layer ? undefined : DEFAULT_LAYERS.find(({ id }) => id === place.layer);
-                    return (
-                        <li
-                            key={place.id}
-                            id={optionId(index)}
-                            role="option"
-                            aria-selected={index === active}
-                            data-slot="map-search-result"
-                            // Keeps the keyboard up until the tap is through, or the list would move under the finger
-                            onMouseDown={(e) => e.preventDefault()}
-                            onPointerMove={(e) => {
-                                if (e.pointerType === "mouse") setPointedId(place.id);
-                            }}
-                            onClick={() => go(place)}
-                            className="flex h-9 cursor-pointer touch-manipulation items-center gap-2 rounded-lg px-2 text-white transition-colors duration-100 active:bg-white/20 aria-selected:bg-white/15 pointer-coarse:h-10"
-                        >
-                            <span className="flex size-6 shrink-0 items-center justify-center">
-                                <PlaceIcon place={place} />
-                            </span>
-                            <span className="min-w-0 flex-1 truncate font-minecraft-seven text-sm leading-normal">{place.name}</span>
-                            <span className="sr-only">{DEFAULT_PINS.find((pin) => pin.id === place.kind)?.name}</span>
-                            {elsewhere && (
-                                <img src={elsewhere.image} alt={`in ${elsewhere.name}`} title={elsewhere.name} className="size-4 shrink-0 object-contain" />
-                            )}
-                        </li>
-                    );
-                })}
+                {listsQuests && quests.map(listQuest)}
+                {listsQuests && results.length > questSpots.length && <li role="presentation" className="mx-2 my-1 h-px bg-white/15" />}
+                {results.slice(listsQuests ? questSpots.length : 0).map((place) => listPlace(place))}
             </ul>
 
             {(more > 0 || (isTyping && results.length === 0)) && (

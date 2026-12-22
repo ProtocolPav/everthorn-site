@@ -14,6 +14,8 @@ export interface Place {
     layer: string;
     x: number;
     z: number;
+    /** How far the place reaches, in blocks. */
+    radius?: number;
     /** For players. */
     xuid?: string | null;
     /** A player only some can see. */
@@ -31,6 +33,7 @@ const KIND_WORDS: Record<string, string> = {
     relics: "landmark",
     farms: "farm",
     shops: "shop",
+    quests: "quest",
 };
 
 /** Every project and pin, as the map shows them. A project linked to a pin is one place, at the pin. */

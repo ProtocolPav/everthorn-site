@@ -129,7 +129,7 @@ function isOffScreen({ left, top, width, height }: ReturnType<typeof boxOf>, { c
     return left > canvas.width || top > canvas.height || left + width < 0 || top + height < 0;
 }
 
-export function regionStyle(region: Region, look: LandLook): Style {
+export function regionStyle(region: Pick<Region, "color">, look: LandLook): Style {
     return new Style({
         renderer: (coordinates, { context, pixelRatio }) => {
             const [border] = coordinates as number[][][];

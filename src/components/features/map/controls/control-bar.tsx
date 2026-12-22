@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useExpandingBar } from "@/components/features/map/hooks/use-expanding-bar.ts";
 import { listPlayers, type Place } from "@/components/features/map/lib/map-search.ts";
+import type { ActiveQuest } from "@/components/features/map/lib/quest-spots.ts";
 import { cn } from "@/lib/utils";
 import { CoordinatesControl } from "./coords-control";
 import { LayersPanel } from "./layers-panel";
@@ -20,6 +21,10 @@ type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
         places: Place[];
         /** Shows a found place's layer and its kind of pin. */
         reveal_place: (place: Place) => void;
+        /** The signed-in player's quests that send them somewhere. */
+        quests: ActiveQuest[];
+        shows_quests: boolean;
+        toggle_quests: () => void;
     };
 
 const BAR_BUTTON = "rounded-lg hover:bg-white/15 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/70 dark:hover:bg-white/15";
@@ -87,7 +92,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
-export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, quests, shows_quests, toggle_quests, ...pinsProps }: ControlBarProps) {
     const panelId = React.useId();
     const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
     // Kept here, so it's still there after a look at the pins
@@ -132,8 +137,22 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
                     <PushPinIcon weight="fill" className="size-5" />
                     <span className="text-sm leading-none tabular-nums">{visibleCount}</span>
                 </BarButton>
-                <BarButton {...triggerProps("search")} aria-controls={panelId} aria-label="Search the map">
+                <BarButton
+                    {...triggerProps("search")}
+                    aria-controls={panelId}
+                    aria-label={quests.length > 0 ? "Search the map and see your quests" : "Search the map"}
+                    className="relative"
+                >
                     <MagnifyingGlassIcon weight="bold" className="size-5" />
+                    {quests.length > 0 && (
+                        // On the corner, so the button stays as wide as without quests
+                        <img
+                            src="/textures/star.png"
+                            alt=""
+                            data-slot="map-quest-star"
+                            className="absolute top-0 right-0 size-4 animate-in [image-rendering:pixelated] [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.9))_drop-shadow(0_1px_1px_rgb(0_0_0/0.6))] duration-200 zoom-in-50 fade-in-0 motion-reduce:animate-none"
+                        />
+                    )}
                 </BarButton>
             </div>
 
@@ -147,6 +166,9 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
                         <SearchPanel
                             places={places}
                             online={online}
+                            quests={quests}
+                            showsQuests={shows_quests}
+                            onToggleQuests={toggle_quests}
                             pins={pinsProps.pins}
                             layer={activeLayer?.id ?? "overworld"}
                             failed={pinsProps.failed_pins.length > 0}

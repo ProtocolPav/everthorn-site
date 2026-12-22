@@ -6,7 +6,7 @@ import { freezeGround } from "@/components/features/map/core/frozen-ground.ts";
 import { useMapInteraction } from "@/components/features/map/core/map-interaction-context.tsx";
 import { SPOT, type Place } from "@/components/features/map/lib/map-search.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
-import { SHORT_FLIGHT_MS, arrivalZoom, flightZoom } from "@/components/features/map/lib/visit-camera.ts";
+import { SHORT_FLIGHT_MS, arrivalZoom, fittingZoom, flightZoom } from "@/components/features/map/lib/visit-camera.ts";
 
 const LONG_FLIGHT_MS = 1300;
 /** A pin arrives this far below the middle of the screen, in pixels, so its card fits above it. */
@@ -30,10 +30,12 @@ export function useVisitPlace({ layer, isShown, places, onReveal }: VisitOptions
         const view = map.getView();
         const [currentZoom, center] = [view.getZoom() ?? MAP_ZOOM.default, view.getCenter() ?? [0, 0]];
         const isPin = place.kind !== "players" && place.kind !== SPOT;
-        const neighbours = isPin
+        // Quests are never in a group, so there's nothing to zoom in past
+        const neighbours = isPin && place.kind !== "quests"
             ? places.filter((other) => other.id !== place.id && other.layer === place.layer && (other.kind === place.kind || isShown(other.kind)))
             : [];
-        const zoom = arrivalZoom(place, neighbours, currentZoom);
+        const screen = Math.min(...(map.getSize() ?? [1000, 1000]));
+        const zoom = Math.min(arrivalZoom(place, neighbours, currentZoom), place.radius ? fittingZoom(place.radius, screen) : MAP_ZOOM.max);
         const target = [place.x, place.z - (isPin ? ROOM_FOR_CARD * view.getResolutionForZoom(zoom) : 0)];
 
         // Lets go of a followed player, who would hold on to the camera
@@ -59,7 +61,7 @@ export function useVisitPlace({ layer, isShown, places, onReveal }: VisitOptions
             return;
         }
         const distance = Math.hypot(target[0] - center[0], target[1] - center[1]);
-        const top = flightZoom(distance, Math.min(...(map.getSize() ?? [1000, 1000])), currentZoom, zoom);
+        const top = flightZoom(distance, screen, currentZoom, zoom);
         const duration = top === null ? SHORT_FLIGHT_MS : LONG_FLIGHT_MS;
         view.animate({ center: target, duration, easing: top === null ? easeOut : inAndOut }, (arrived) => {
             // Someone took over the map on the way

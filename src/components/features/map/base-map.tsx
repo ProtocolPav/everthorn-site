@@ -72,7 +72,19 @@ function MapNavigator({ x, z, zoom }: { x?: number; z?: number; zoom?: number })
     return null;
 }
 
+/** Where a map opens. */
+export interface MapStart {
+    x: number;
+    z: number;
+    layer: string;
+}
+
+/** Close enough to recognise builds, on the scale of the `?zoom=` link. */
+const START_ZOOM = 1;
+
 interface BaseMapProps {
+    /** For a map that's only a part of the page: it opens here instead of where the page's address says, without controls. */
+    start?: MapStart;
     /** What this map can do besides showing the world. Keep the list the same while nothing changes. */
     extensions?: MapExtension[];
     /** Keeps the shown pins, the layer and the time of day in this browser. Otherwise the map always opens with every pin. */
@@ -82,9 +94,11 @@ interface BaseMapProps {
 }
 
 /** The world with its places and players, and the controls to look around. */
-export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
+export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
     // Get URL search parameters
-    const searchParams = useSearch({ strict: false });
+    const pageSearch = useSearch({ strict: false });
+    const [opened] = useState(start);
+    const searchParams = opened ? { ...opened, zoom: START_ZOOM } : pageSearch;
 
     // Parse coordinates from URL (zoom uses the legacy Leaflet scale, -5 to 6)
     const urlX = searchParams?.x !== undefined ? Number(searchParams.x) : undefined;
@@ -238,23 +252,28 @@ export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests 
 
                         <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
-                        <ControlBar
-                            pins={pintoggles}
-                            layers={layertoggles}
-                            update_layers={update_layers}
-                            time={time}
-                            set_time={setTime}
-                            toggle_pin={toggle_pin}
-                            point_at_pin={setPointedAt}
-                            online_players={players?.length}
-                            players={players ?? NO_PLAYERS}
-                            failed_pins={failed_pins}
-                            places={searchable}
-                            reveal_place={reveal_place}
-                            quests={quests}
-                        />
-                        <EdgeZoomControl />
-                        <FollowPill players={players ?? NO_PLAYERS} />
+                        {!opened && (
+                            <>
+                                <ControlBar
+                                    pins={pintoggles}
+                                    layers={layertoggles}
+                                    update_layers={update_layers}
+                                    time={time}
+                                    set_time={setTime}
+                                    toggle_pin={toggle_pin}
+                                    point_at_pin={setPointedAt}
+                                    online_players={players?.length}
+                                    players={players ?? NO_PLAYERS}
+                                    failed_pins={failed_pins}
+                                    places={searchable}
+                                    reveal_place={reveal_place}
+                                    quests={quests}
+                                />
+                                <EdgeZoomControl />
+                                <FollowPill players={players ?? NO_PLAYERS} />
+                                <ContextMenu layer={activeLayer} canTeleport={isCM} />
+                            </>
+                        )}
                         {/* In the middle of the map, or under the control bar where it's too narrow for both. Its open panels cover this */}
                         <div className="@container pointer-events-none absolute inset-x-0 top-0 z-10">
                             <div className="m-2.5 flex flex-col items-start gap-2 pt-[54px] pr-[54px] *:pointer-events-auto @4xl:items-center @4xl:px-0 @4xl:pt-0">
@@ -265,7 +284,6 @@ export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests 
                             </div>
                         </div>
                         <LabelRoom regions={groupingRegions} regionNames={regionNames} />
-                        <ContextMenu layer={activeLayer} canTeleport={isCM} />
 
                         <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins.players} currentlayer={seenLayerId} onTravel={travel} />
 

@@ -255,6 +255,12 @@ and cards. Don't draw a second look for it.
   middle, and small extras in the `corner`, top right. Never in the control bar.
   All of them are one row of `h-9` buttons, so they line up. Where the map is
   narrow, the dock moves under the control bar.
+- **A map in a card:** `EmbeddedMap` (`map/embed/`) is the same map as a picture in
+  a page. It has zoom buttons and nothing else to operate: no control bar, dragging,
+  scrolling or clicking, so the page scrolls as if it were an image. Build one
+  component per use on top of it, like `PlayerMap`, with what it shows as an
+  extension. Pointing at a row in a list next to it lights up its marker. Link to
+  the full map for looking around.
 - **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
   Under them is a panel for the current mode only, with its choices and one
   line that says what to do; Pan has none. Something with more to it than that,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { InteractionOut } from "@/api/nexuscore/model";
-import { groupInteractions } from "@/components/features/players/lib/activity.ts";
+import { actionsOnMap, groupInteractions } from "@/components/features/players/lib/activity.ts";
 
 let id = 0;
 const at = (secondsAgo: number, type: InteractionOut["type"], reference: string): InteractionOut => ({
@@ -34,5 +34,16 @@ describe("groupInteractions", () => {
     it("splits runs with more than a minute between them, and never groups deaths", () => {
         expect(groupInteractions([at(0, "mine", "minecraft:stone"), at(90, "mine", "minecraft:stone")])).toHaveLength(2);
         expect(groupInteractions([at(0, "die", "minecraft:zombie"), at(5, "die", "minecraft:zombie")])).toHaveLength(2);
+    });
+});
+
+describe("actionsOnMap", () => {
+    it("marks each group at its newest block, with what happened", () => {
+        const groups = groupInteractions([at(0, "die", "minecraft:creeper"), at(10, "mine", "minecraft:stone"), at(20, "mine", "minecraft:stone")]);
+        const [death, mined] = actionsOnMap(groups);
+        expect(death.tone).toBe("red");
+        expect(death.label).toMatch(/^Died to Creeper · /);
+        expect(mined.label).toMatch(/^Mined Stone ×2 · /);
+        expect(mined).toMatchObject({ id: `action:${groups[1].latest.interaction_id}`, coordinates: [0, 0, 0], dimension: "minecraft:overworld" });
     });
 });

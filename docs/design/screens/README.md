@@ -26,9 +26,9 @@ Coming Up reads events from the site config until request 07.
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
 endpoints. The directory uses the filter bar (search, Status, Role, Level,
 Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
-Top Playtime switch needs request 05. Until it gets
-an embedded map (`BaseMap`), "Where they are" shows the position as text with a link to
-the live map instead of a map that follows the player.
+Top Playtime switch needs request 05. "Where they are" is
+`PlayerMap`: it always follows the player and only zooms. Its dotted path starts
+when the page opens, because the API doesn't keep past positions.
 
 ## Projects
 

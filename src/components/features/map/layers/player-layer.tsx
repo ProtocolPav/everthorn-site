@@ -17,7 +17,7 @@ import {
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
+import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
 const SKIN_BASE = "https://persona-secondary.franchise.minecraft-services.net/api/v1.0/profile/xuid";
 
@@ -130,11 +130,10 @@ const dimensionLabel: Record<string, string> = {
 interface PlayerMarkerProps {
     player: OnlineMember;
     isCM: boolean;
-    toggle: Toggle;
     currentlayer: string;
 }
 
-function PlayerMarker({ player, isCM, toggle, currentlayer }: PlayerMarkerProps) {
+function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
     const [icons, setIcons] = React.useState(fallbackIcons);
     const { hoveredId } = useMapInteraction();
 
@@ -167,7 +166,10 @@ function PlayerMarker({ player, isCM, toggle, currentlayer }: PlayerMarkerProps)
             <RFeature geometry={point} style={style} properties={properties} />
 
             <MapTooltip
-                visible={(toggle.label_visible ?? false) || hoveredId === id}
+                id={id}
+                priority={LABEL_PRIORITY.players}
+                permanent
+                hovered={hoveredId === id}
                 follow={point}
                 positioning="top-center"
                 // Leaflet: direction "bottom", offset [0, 10], plus the 6px tooltip margin
@@ -207,7 +209,6 @@ export function PlayerLayer({
                     key={player.thorny_id}
                     player={player}
                     isCM={isCM}
-                    toggle={toggle}
                     currentlayer={currentlayer}
                 />
             ))}

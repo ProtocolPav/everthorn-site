@@ -157,5 +157,5 @@ function useMapInteraction(): MapInteractionContextValue {
     return context;
 }
 
-export { MapInteractionProvider, useMapInteraction, MARKER_ID, INTERACTIVE_LAYER_PROPS };
+export { MapInteractionProvider, useMapInteraction, resolveMarkerId, MARKER_ID, INTERACTIVE_LAYER_PROPS };
 export type { LayerHandlers };

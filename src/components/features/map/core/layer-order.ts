@@ -11,3 +11,12 @@ export const MAP_LAYER_Z = {
     spider: 40,
     players: 50,
 } as const;
+
+/** Whose name shows first where there isn't room for all. */
+export const LABEL_PRIORITY = {
+    players: 0,
+    projects: 1,
+    landmarks: 2,
+    shops: 3,
+    farms: 4,
+} as const;

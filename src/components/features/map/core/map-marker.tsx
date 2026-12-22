@@ -18,8 +18,8 @@ interface MapMarkerProps {
     z: number;
     style: Style;
     label: React.ReactNode;
-    /** Permanent label (Leaflet `permanent`). Otherwise the label shows on hover. */
-    labelVisible: boolean;
+    /** Which names go first where there isn't room for all. Lower wins. */
+    labelPriority: number;
     labelOffset?: MapTooltipProps["offset"];
     labelPositioning?: MapTooltipProps["positioning"];
     /** Content of the popup opened by clicking the marker. */
@@ -37,7 +37,7 @@ function MapMarker({
     z,
     style,
     label,
-    labelVisible,
+    labelPriority,
     labelOffset,
     labelPositioning,
     popup,
@@ -64,7 +64,9 @@ function MapMarker({
 
             {position && (
                 <MapTooltip
-                    visible={labelVisible || hoveredId === id}
+                    id={id}
+                    priority={labelPriority}
+                    hovered={hoveredId === id}
                     position={position.coordinate}
                     follow={position.follow}
                     offset={labelOffset}

@@ -13,6 +13,7 @@ import ContextMenu from "@/components/features/map/controls/context-menu.tsx";
 import { RegionalLayerManager } from "@/components/features/map/layers/regional-layer-manager.tsx";
 import { RegionLayer } from "@/components/features/map/layers/region-layer.tsx";
 import { MapInteractionProvider } from "@/components/features/map/core/map-interaction-context.tsx";
+import { LabelRoom } from "@/components/features/map/core/label-room.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
 import { MAP_ZOOM, fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 
@@ -122,6 +123,7 @@ export default function WorldMap() {
                     failed_pins={failed_pins}
                 />
                 <EdgeZoomControl />
+                <LabelRoom />
                 <ContextMenu />
 
                 <PlayerLayer players={playersQuery.data ?? NO_PLAYERS} toggle={pintoggles[1]} currentlayer={activeLayerId} />

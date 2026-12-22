@@ -2,41 +2,37 @@ import { noise } from "@/components/features/map/lib/noise.ts";
 
 type Spot = [number, number];
 
-/** Large sweeps with smaller ones on top, like a coast. In blocks. */
-const SWEEPS = [
-    { size: 230, reach: 42 },
-    { size: 85, reach: 18 },
-    { size: 30, reach: 7 },
+/** How far a border may stray from the straight line between two corners, in blocks. 0 draws straight lines. */
+export const BORDER_WANDER = 16;
+/** Short sides stray less: at most this share of their length. */
+const MOST_OF_SIDE = 0.12;
+/** Bends, with smaller ones on top. Sizes in blocks. */
+const BENDS = [
+    { size: 60, share: 0.7 },
+    { size: 22, share: 0.3 },
 ];
-const STEP = 12;
-
-/** Cuts off the corners of a line. It keeps its ends, unless it's closed. */
-export function smooth(line: Spot[], closed = false): Spot[] {
-    const next = closed ? [...line, line[0]] : line;
-    const cut = next.slice(1).flatMap(([x, z], i): Spot[] => {
-        const [fromX, fromZ] = next[i];
-        return [
-            [fromX * 0.75 + x * 0.25, fromZ * 0.75 + z * 0.25],
-            [fromX * 0.25 + x * 0.75, fromZ * 0.25 + z * 0.75],
-        ];
-    });
-    return closed ? cut : [line[0], ...cut, line[line.length - 1]];
-}
+const STEP = 6;
 
 /**
- * Turns a rough outline into a border that wanders like a coastline. The same spot always wanders the same way,
- * so neighbours that share a border still share it afterwards.
+ * Lets the sides of an outline wander a little, like a border drawn by hand. It always goes through every corner. The
+ * same side wanders the same way in both directions, so neighbours that share corners still share their border.
  */
-export function wander(outline: Spot[]): Spot[] {
-    const round = smooth(outline, true);
-    return round.flatMap(([x, z], i): Spot[] => {
-        const [toX, toZ] = round[(i + 1) % round.length];
-        const steps = Math.max(1, Math.round(Math.hypot(toX - x, toZ - z) / STEP));
+export function wander(outline: Spot[], reach = BORDER_WANDER): Spot[] {
+    return outline.flatMap(([x, z], i): Spot[] => {
+        const [toX, toZ] = outline[(i + 1) % outline.length];
+        const length = Math.hypot(toX - x, toZ - z);
+        const most = Math.min(reach, length * MOST_OF_SIDE);
+        if (most === 0) return [[x, z]];
+        const [acrossX, acrossZ] = [(toZ - z) / length, (x - toX) / length];
+        const steps = Math.max(1, Math.round(length / STEP));
         return Array.from({ length: steps }, (_, step): Spot => {
-            const at = [x + ((toX - x) * step) / steps, z + ((toZ - z) * step) / steps];
-            const shift = (offset: number) =>
-                SWEEPS.reduce((sum, { size, reach }) => sum + noise(at[0] / size + offset, at[1] / size + offset) * reach, 0);
-            return [at[0] + shift(0), at[1] + shift(50)];
+            const along = step / steps;
+            const at = [x + (toX - x) * along, z + (toZ - z) * along];
+            const bend = (offset: number) =>
+                BENDS.reduce((sum, { size, share }) => sum + noise(at[0] / size + offset, at[1] / size + offset) * share, 0);
+            // Straight across the side, and back to nothing at both corners
+            const stray = (bend(0) * acrossX + bend(50) * acrossZ) * Math.SQRT1_2 * most * Math.sqrt(Math.sin(Math.PI * along));
+            return [at[0] + acrossX * stray, at[1] + acrossZ * stray];
         });
     });
 }

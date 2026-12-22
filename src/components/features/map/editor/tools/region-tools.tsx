@@ -20,9 +20,10 @@ import type { Region } from "@/components/features/map/types";
 /** Regions are only on this layer. */
 export const REGION_LAYER = "overworld";
 
-/** The real outlines of these regions, which new corners stick to. */
+/** New corners stick to the outlines of these regions. They're only drawn while the regions are hidden. */
 function Outlines({ regions }: { regions: Region[] }) {
     const { map } = useOL();
+    const { isDrawn } = useBaseMap();
     const outlines = React.useMemo(() => regions.map((region) => new Feature(new Polygon([ringOf(region.polygon)]))), [regions]);
 
     React.useEffect(() => {
@@ -44,6 +45,7 @@ function Outlines({ regions }: { regions: Region[] }) {
         };
     }, [map, outlines]);
 
+    if (isDrawn("regions")) return null;
     return (
         <RLayerVector zIndex={MAP_LAYER_Z.outlines}>
             {outlines.map((outline, i) => (
@@ -89,7 +91,7 @@ function Corners({ region }: { region: Region }) {
     );
 }
 
-/** Shows every region's real outline, and the corners of the one being edited. */
+/** The corners of the region being edited. */
 export function RegionTool() {
     const { seenLayerId } = useBaseMap();
     const { regionId } = useEditor();

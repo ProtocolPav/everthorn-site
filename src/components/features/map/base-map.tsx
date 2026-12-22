@@ -250,11 +250,18 @@ export function BaseMap({ extensions = NO_EXTENSIONS, remembers = false, quests 
                             places={searchable}
                             reveal_place={reveal_place}
                             quests={quests}
-                        >
-                            {extensions.map(({ id, controls }) => controls && <Fragment key={id}>{controls}</Fragment>)}
-                        </ControlBar>
+                        />
                         <EdgeZoomControl />
                         <FollowPill players={players ?? NO_PLAYERS} />
+                        {/* In the middle of the map, or under the control bar where it's too narrow for both. Its open panels cover this */}
+                        <div className="@container pointer-events-none absolute inset-x-0 top-0 z-10">
+                            <div className="m-2.5 flex flex-col items-start gap-2 pt-[54px] pr-[54px] *:pointer-events-auto @4xl:items-center @4xl:px-0 @4xl:pt-0">
+                                {extensions.map(({ id, dock }) => dock && <Fragment key={id}>{dock}</Fragment>)}
+                            </div>
+                            <div className="absolute top-0 right-0 m-2.5 flex flex-col items-end gap-2 *:pointer-events-auto">
+                                {extensions.map(({ id, corner }) => corner && <Fragment key={id}>{corner}</Fragment>)}
+                            </div>
+                        </div>
                         <LabelRoom regions={groupingRegions} regionNames={regionNames} />
                         <ContextMenu layer={activeLayer} canTeleport={isCM} />
 

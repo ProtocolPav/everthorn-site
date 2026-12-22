@@ -46,8 +46,8 @@ export interface EditorMode {
     onClick?: (click: MapClick, editor: Editor) => void;
     cursor?: (markerId: string | null) => string | undefined;
     /** One line that says what to do. */
-    Hint: React.ComponentType;
-    /** More buttons, under the modes. */
+    Hint?: React.ComponentType;
+    /** Its own buttons, next to the hint. */
     Choices?: React.ComponentType;
     /** Drawn on the map while it's on. */
     Tools?: React.ComponentType;

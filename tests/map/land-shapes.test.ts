@@ -1,41 +1,41 @@
 import { describe, expect, it } from "vitest";
 
 import { MAP_REGIONS } from "@/components/features/map/config/preview-places";
-import { roomForName, smooth, wander } from "@/components/features/map/lib/land-shapes";
+import { BORDER_WANDER, roomForName, wander } from "@/components/features/map/lib/land-shapes";
 
 const SQUARE: [number, number][] = [[0, 0], [600, 0], [600, 600], [0, 600]];
 
 describe("wander", () => {
-    it("wanders, but stays near the outline", () => {
-        const border = wander(SQUARE);
-        expect(border.length).toBeGreaterThan(100);
-        const strays = border.map(([x, z]) => Math.min(...[x, z, 600 - x, 600 - z].map(Math.abs)));
-        expect(Math.max(...strays)).toBeGreaterThan(20);
-        for (const [x, z] of border) {
-            expect(Math.min(x, z)).toBeGreaterThan(-70);
-            expect(Math.max(x, z)).toBeLessThan(670);
+    it("goes through every corner, and stays close in between", () => {
+        for (const { polygon } of MAP_REGIONS) {
+            const border = wander(polygon);
+            for (const corner of polygon) expect(border).toContainEqual(corner);
         }
+        const strays = wander(SQUARE).map(([x, z]) => Math.min(...[x, z, 600 - x, 600 - z].map(Math.abs)));
+        expect(Math.max(...strays)).toBeGreaterThan(2);
+        expect(Math.max(...strays)).toBeLessThanOrEqual(BORDER_WANDER);
     });
 
-    it("gives the same border every time", () => {
-        expect(wander(SQUARE)).toEqual(wander(SQUARE));
+    it("draws a shared side the same from both regions", () => {
+        const [there, back] = [wander([[0, 0], [300, 120]]), wander([[300, 120], [0, 0]])];
+        const half = there.length / 2;
+        const onTheWayBack = back.slice(0, half).reverse();
+        there.slice(1, half).forEach(([x, z], i) => {
+            expect(onTheWayBack[i][0]).toBeCloseTo(x);
+            expect(onTheWayBack[i][1]).toBeCloseTo(z);
+        });
     });
-});
 
-describe("smooth", () => {
-    it("keeps the ends of an open line where they are", () => {
-        const line = smooth([[0, 0], [10, 0], [10, 10]]);
-        expect(line[0]).toEqual([0, 0]);
-        expect(line.at(-1)).toEqual([10, 10]);
+    it("can be turned off", () => {
+        expect(wander(SQUARE, 0)).toEqual(SQUARE);
     });
 });
 
 describe("roomForName", () => {
     it("finds room for a name inside every region", () => {
         for (const { name, polygon } of MAP_REGIONS) {
-            const border = wander(polygon);
-            const spot = roomForName(border, name.length, []);
-            const xs = border.map(([x]) => x);
+            const spot = roomForName(polygon, name.length, []);
+            const xs = polygon.map(([x]) => x);
             expect(spot.width, name).toBeGreaterThan((Math.max(...xs) - Math.min(...xs)) / 4);
         }
     });

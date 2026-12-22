@@ -24,8 +24,6 @@ type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
         reveal_place: (place: Place) => void;
         /** The signed-in player's quests that send them somewhere. */
         quests?: QuestControls;
-        /** More controls, under the buttons. */
-        children?: React.ReactNode;
     };
 
 const NO_QUESTS: ActiveQuest[] = [];
@@ -96,7 +94,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
-export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, quests: questControls, children, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, quests: questControls, ...pinsProps }: ControlBarProps) {
     const quests = questControls?.quests ?? NO_QUESTS;
     const panelId = React.useId();
     const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
@@ -160,8 +158,6 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
                     )}
                 </BarButton>
             </div>
-
-            {children}
 
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>

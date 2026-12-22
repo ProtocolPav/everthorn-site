@@ -5,7 +5,7 @@ import { BaseMap } from "@/components/features/map/base-map.tsx";
 import { DEFAULT_LAYERS } from "@/components/features/map/config/map-defaults.ts";
 import { useBaseMap, type MapExtension } from "@/components/features/map/core/base-map-context.ts";
 import { EditorProvider, useEditor, type Editor, type EditorDialog } from "@/components/features/map/editor/editor-context.ts";
-import { EditorControls } from "@/components/features/map/editor/editor-controls.tsx";
+import { EditorDock, HistoryPanel } from "@/components/features/map/editor/editor-panels.tsx";
 import { EDITOR_MODES, NEAR_OUTLINE } from "@/components/features/map/editor/editor-modes.tsx";
 import { EDITOR_THINGS } from "@/components/features/map/editor/editor-things.tsx";
 import { RegionDialog } from "@/components/features/map/editor/region-dialog.tsx";
@@ -120,7 +120,8 @@ export function MapEditor() {
         () => [
             {
                 id: "editor",
-                controls: <EditorControls />,
+                dock: <EditorDock />,
+                corner: <HistoryPanel />,
                 children: <EditorTools layerRef={layerRef} />,
                 ungrouped: mode.ungrouped,
                 onClick: (click) => {

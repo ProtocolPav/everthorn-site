@@ -247,12 +247,20 @@ and cards. Don't draw a second look for it.
 
 - **One base, extensions per map:** `BaseMap` shows the world. What else a map
   can do is a `MapExtension` (`map/core/base-map-context.ts`): layers and
-  tools, a row in the control bar, places to search, and what a click does.
-  Each map lists the ones it wants. The public map lists the quests, the Map
-  Editor its tools. A new map adds an extension, not a new map.
-- **Map Editor modes:** Pan (like the public map), Move, Add, Regions and
-  Remove, as buttons under the control bar, with one line that says what to
-  do. Esc goes back to Pan.
+  tools, panels, places to search, and what a click does. Each map lists the
+  ones it wants. The public map lists the quests, the Map Editor its tools. A
+  new map adds an extension, not a new map.
+- **Where things go:** the control bar, top left, is for looking around and is
+  the same on every map. Extensions put their main tools in the `dock`, top
+  middle, and small extras in the `corner`, top right. Never in the control bar.
+  All of them are one row of `h-9` buttons, so they line up. Where the map is
+  narrow, the dock moves under the control bar.
+- **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
+  Under them is a panel for the current mode only, with its choices and one
+  line that says what to do; Pan has none. Undo and redo are in the corner.
+  Esc goes back to Pan.
+- **Regions** are drawn through every corner, and wander a little in between.
+  `BORDER_WANDER` (`map/lib/land-shapes.ts`) sets how far.
 - **Things and modes are separate:** a kind of place (pin, project) is one
   entry in `editor-things.tsx` with its forms and how it moves. A mode is one
   entry in `editor-modes.tsx`.

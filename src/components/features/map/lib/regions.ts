@@ -9,7 +9,7 @@ export const GATHERED_UP_TO = fromLegacyZoom(-3);
 
 export interface RegionShape {
     region: Region;
-    /** The border as it's drawn. */
+    /** The border as it's drawn. It goes through all of the region's corners. */
     border: Spot[];
     /** Where its name goes, and how wide it can be. */
     name: { x: number; z: number; width: number };

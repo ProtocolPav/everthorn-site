@@ -26,8 +26,10 @@ export interface MapExtension {
     places?: Place[];
     /** A place was found with the search, or has to be shown for another reason. */
     onReveal?: (place: Place) => void;
-    /** Goes under the buttons of the control bar. */
-    controls?: React.ReactNode;
+    /** Panels at the top middle of the map, in a column. For its main tools. As high as the control bar with `h-9` buttons. */
+    dock?: React.ReactNode;
+    /** A panel in the top right corner. Where the map is narrow there's room for one column of buttons next to the control bar. */
+    corner?: React.ReactNode;
     /** Layers, tools and dialogs. They're inside the map, so they can use `useOL` and `useBaseMap`. */
     children?: React.ReactNode;
     /** Shows every pin on its own, so each can be grabbed. */

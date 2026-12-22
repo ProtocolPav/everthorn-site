@@ -4,7 +4,7 @@ import { Circle, Fill, Stroke, Style } from "ol/style";
 const dot = (radius: number, color: string) =>
     new Circle({ radius, fill: new Fill({ color }), stroke: new Stroke({ color: "rgba(0, 0, 0, 0.8)", width: 2 }) });
 
-/** The real outline of the regions that aren't being edited. Their drawn border wanders around it. */
+/** The regions that aren't being edited, while they're hidden on the map. */
 export const OUTLINE_STYLE = new Style({ stroke: new Stroke({ color: "rgba(255, 255, 255, 0.45)", width: 1, lineDash: [4, 4] }) });
 
 const LINE = [

@@ -14,10 +14,6 @@ const REGION = "region";
 const ONLY_OVERWORLD = "Regions are only in the Overworld.";
 const REGIONS_WAIT = SHOWS_PREVIEW ? undefined : "The API has no regions yet";
 
-function PanHint() {
-    return "Click a place to see its card.";
-}
-
 function MoveHint() {
     return "Drag a place to move it, or click it to edit it.";
 }
@@ -74,9 +70,7 @@ function RegionChoices() {
     const region = useEditedRegion();
     if (!region) return null;
     return (
-        <div className="flex">
-            <ChoiceButton icon={PencilSimpleIcon} label={region.name} onClick={() => openDialog({ type: "region", region, isNew: false })} />
-        </div>
+        <ChoiceButton icon={PencilSimpleIcon} label={region.name} onClick={() => openDialog({ type: "region", region, isNew: false })} />
     );
 }
 
@@ -85,7 +79,7 @@ export const NEAR_OUTLINE = 12;
 
 /** Every mode, in the order of their buttons. */
 export const EDITOR_MODES: EditorMode[] = [
-    { id: "pan", label: "Pan", icon: HandIcon, Hint: PanHint },
+    { id: "pan", label: "Pan", icon: HandIcon },
     {
         id: "move",
         label: "Move",
@@ -123,5 +117,5 @@ export const EDITOR_MODES: EditorMode[] = [
         Choices: RegionChoices,
         Tools: RegionTool,
     },
-    { id: "remove", label: "Remove", icon: TrashIcon, comingSoon: "The API can't delete places yet", Hint: PanHint },
+    { id: "remove", label: "Remove", icon: TrashIcon, comingSoon: "The API can't delete places yet" },
 ];

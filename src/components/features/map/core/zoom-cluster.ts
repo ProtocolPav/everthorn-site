@@ -69,11 +69,10 @@ interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
 export class ZoomCluster extends Cluster<Feature<Geometry>> {
     private readonly distanceForZoom: (zoom: number) => number;
     private zoom: number | undefined;
-    /** Set when the next re-cluster comes from a zoom change (and should animate). */
-    private zoomChanged = false;
     private animation: ClusterAnimation | null = null;
-    /** What was drawn before pins started to come or go, until that change animates. */
-    private before: PinCluster<Feature<Geometry>>[] | null = null;
+    /** The map is about to draw, so a refresh can't wait. */
+    private drawing = false;
+    private refreshQueued = false;
 
     constructor({ distanceForZoom, ...options }: ZoomClusterOptions) {
         super(options);
@@ -83,11 +82,12 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     override loadFeatures(extent: Extent, resolution: number, projection: Projection): void {
         const zoom = zoomForResolution(resolution);
         if (zoom !== this.zoom) {
-            this.zoomChanged = this.zoom !== undefined;
             this.zoom = zoom;
             this.distance = this.distanceForZoom(zoom);
         }
+        this.drawing = true;
         super.loadFeatures(extent, resolutionForZoom(zoom), projection);
+        this.drawing = false;
     }
 
     /**
@@ -95,8 +95,20 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
      * zoom changes, and when pins come or go, like when a kind is shown or hidden.
      */
     override refresh(): void {
-        const zoomChanged = this.zoomChanged;
-        this.zoomChanged = false;
+        if (this.drawing) {
+            this.recluster();
+            return;
+        }
+        // Pins come and go one at a time, and each one asks for a refresh. One for all of them is enough
+        if (this.refreshQueued) return;
+        this.refreshQueued = true;
+        queueMicrotask(() => {
+            this.refreshQueued = false;
+            this.recluster();
+        });
+    }
+
+    private recluster(): void {
         if (prefersReducedMotion()) {
             this.stopAnimation();
             super.refresh();
@@ -104,20 +116,10 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         }
 
         // Where everything is drawn right now, so a new change carries on smoothly from a running animation
-        const before = this.before ?? this.drawnClusters();
+        const before = this.drawnClusters();
         this.stopAnimation();
         super.refresh();
-        if (zoomChanged) {
-            this.before = null;
-            this.startAnimation(before);
-        } else if (!this.before) {
-            // Pins come and go one at a time, each with a refresh. Animate them as one change
-            this.before = before;
-            queueMicrotask(() => {
-                this.before = null;
-                this.startAnimation(before);
-            });
-        }
+        this.startAnimation(before);
     }
 
     private drawnClusters(): PinCluster<Feature<Geometry>>[] {

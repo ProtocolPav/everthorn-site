@@ -96,20 +96,21 @@ export function PinsPanel({ pins, toggle_pin, point_at_pin, online_players, fail
                             !pin.visible && "focus-visible:ring-[#2b1a0b]",
                         )}
                     >
-                        <StandingPin pin={pin} xuid={player?.xuid} />
-                        {/* Shown, it wears the same label as on the map. Hidden, it's written on the parchment */}
-                        <span
-                            className={cn(
-                                "flex h-5 items-center gap-1.5 rounded-sm px-1.5 font-minecraft-seven text-xs leading-none whitespace-nowrap transition-colors duration-200",
-                                pin.visible ? "bg-black/70 text-white" : "text-[#2b1a0b]",
-                            )}
-                        >
-                            {pin.name}
+                        <StandingPin pin={pin} xuid={player?.xuid}>
                             <PinStatus
                                 pin={pin}
                                 online={pin.id === "players" ? online_players : undefined}
                                 failed={failed_pins.includes(pin.id)}
                             />
+                        </StandingPin>
+                        {/* Shown, it wears the same label as on the map. Hidden, it's written on the parchment */}
+                        <span
+                            className={cn(
+                                "flex h-5 items-center rounded-sm px-1.5 font-minecraft-seven text-xs leading-none whitespace-nowrap transition-colors duration-200",
+                                pin.visible ? "bg-black/70 text-white" : "text-[#2b1a0b]",
+                            )}
+                        >
+                            {pin.name}
                         </span>
                     </button>
                 ))}

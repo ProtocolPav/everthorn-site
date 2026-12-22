@@ -15,13 +15,15 @@ interface StandingPinProps {
     pin: Toggle;
     /** The player to show, for players. */
     xuid?: string | null;
+    /** Sits on the pin and moves along with it. */
+    children?: React.ReactNode;
 }
 
 /**
  * A kind of pin standing on the map. Hidden, it hovers just off the ground, in brown
  * ink; shown again, it drops into place. Goes inside a `group` button.
  */
-export function StandingPin({ pin, xuid }: StandingPinProps) {
+export function StandingPin({ pin, xuid, children }: StandingPinProps) {
     const head = usePlayerHead(pin.id === "players" ? xuid : undefined);
     return (
         <span data-slot="standing-pin" className="relative flex size-9 items-end justify-center">
@@ -34,7 +36,7 @@ export function StandingPin({ pin, xuid }: StandingPinProps) {
             {/* Moves as one finished picture. Moving the image itself redraws its pixels, which makes them flicker */}
             <span
                 className={cn(
-                    "flex size-full items-end justify-center transition-[translate] duration-250 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-[translate] motion-reduce:transition-none",
+                    "relative flex size-full items-end justify-center transition-[translate] duration-250 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-[translate] motion-reduce:transition-none",
                     // Hidden pins are already off the ground, so they rise from there
                     pin.visible ? "group-hover:-translate-y-0.5" : "-translate-y-1 group-hover:-translate-y-1.5",
                 )}
@@ -52,6 +54,7 @@ export function StandingPin({ pin, xuid }: StandingPinProps) {
                         !pin.visible && "scale-85 [filter:sepia(1)_saturate(1.7)_hue-rotate(-12deg)_brightness(0.6)]",
                     )}
                 />
+                {children}
             </span>
         </span>
     );
@@ -79,17 +82,37 @@ interface PinStatusProps {
     failed: boolean;
 }
 
-/** What's worth knowing about a shown pin: trouble first, then who's online. */
+/** A dark edge all around, so the count reads on any head and ground, and the hard shadow of Minecraft's text. */
+const COUNT_EDGE = ["-1px -1px", "0 -1px", "1px -1px", "-1px 0", "1px 0", "-1px 1px", "0 1px", "1px 1px", "2px 2px"]
+    .map((offset) => `${offset} 0 #0b240b`)
+    .concat("0 0 4px rgb(0 0 0 / 0.6)")
+    .join(", ");
+
+/**
+ * What's worth knowing about a shown pin: trouble first, then who's online. Sits on the icon's corner like
+ * the count on a stack of items in Minecraft, and not in the name, so the name keeps its width.
+ */
 export function PinStatus({ pin, online, failed }: PinStatusProps) {
-    if (!pin.visible || (!failed && online === undefined)) return null;
-    if (failed) {
-        return <WarningIcon role="img" aria-label="Can't update" weight="fill" className="size-3.5 text-amber-400" />;
-    }
+    if (!failed && online === undefined) return null;
     return (
-        <span className="flex items-center gap-1 tabular-nums">
-            <span className="size-1.5 rounded-full bg-green-400" />
-            {online}
-            <span className="sr-only">online</span>
+        <span
+            data-slot="pin-status"
+            className={cn(
+                "absolute right-0 -bottom-1 origin-bottom-right transition-[opacity,scale,visibility] duration-200 motion-reduce:transition-none",
+                !pin.visible && "invisible scale-50 opacity-0",
+            )}
+        >
+            {failed ? (
+                <WarningIcon role="img" aria-label="Can't update" weight="fill" className="size-4 text-amber-400 drop-shadow-[2px_2px_0_#3f2a00]" />
+            ) : (
+                <span
+                    className="block font-minecraft-seven text-base leading-none text-[#55ff55] tabular-nums"
+                    style={{ textShadow: COUNT_EDGE }}
+                >
+                    {online}
+                    <span className="sr-only">online</span>
+                </span>
+            )}
         </span>
     );
 }

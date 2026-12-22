@@ -32,16 +32,24 @@ function paper(slug: string, category: string): string {
     return `data:image/png;base64,${PNG.sync.write(png, { deflateLevel: 1 }).toString("base64")}`;
 }
 
+/** Titles are at most 80 characters, which fit in full at the smallest size. */
 function titleSize(title: string): number {
-    if (title.length <= 16) return 112;
-    if (title.length <= 34) return 84;
-    return 64;
+    if (title.length <= 16) return 136;
+    if (title.length <= 34) return 100;
+    if (title.length <= 52) return 80;
+    return 66;
 }
 
 /** Draws the share picture of a wiki page as PNG bytes. */
 export async function renderShareImage(slug: string, info: WikiShareInfo): Promise<Uint8Array> {
-    const [ten, seven] = await Promise.all([font("minecraft-ten.woff"), font("minecraft-seven.woff")]);
+    const [ten, seven, almendra, jacquard] = await Promise.all([
+        font("minecraft-ten.woff"),
+        font("minecraft-seven.woff"),
+        font("almendra-sc.ttf"),
+        font("jacquard-24.ttf"),
+    ]);
     const summary = info.summary?.trim();
+    const size = titleSize(info.title);
 
     const svg = await satori(
         <div style={{ width: WIDTH, height: HEIGHT, display: "flex", position: "relative" }}>
@@ -68,17 +76,21 @@ export async function renderShareImage(slug: string, info: WikiShareInfo): Promi
                     color: "#fff",
                 }}
             >
+                {/* A span per word, because satori has no word spacing and this font needs some */}
                 <div
                     style={{
-                        display: "block",
-                        lineClamp: 2,
-                        fontFamily: "MinecraftTen",
-                        fontSize: titleSize(info.title),
+                        display: "flex",
+                        flexWrap: "wrap",
+                        columnGap: size * 0.32,
+                        fontFamily: "AlmendraSC",
+                        fontSize: size,
                         lineHeight: 1.05,
-                        textShadow: "0 5px 0 rgba(0,0,0,0.7)",
+                        textShadow: "0 3px 8px rgba(0,0,0,0.6)",
                     }}
                 >
-                    {info.title}
+                    {info.title.split(/\s+/).map((word, i) => (
+                        <span key={i}>{word}</span>
+                    ))}
                 </div>
                 {summary ? (
                     <div
@@ -95,8 +107,10 @@ export async function renderShareImage(slug: string, info: WikiShareInfo): Promi
                         {summary}
                     </div>
                 ) : null}
-                <div style={{ display: "flex", marginTop: 32, fontFamily: "MinecraftSeven", fontSize: 26, color: "#e8a062" }}>
-                    Everthorn Chronicles
+                {/* The wiki's name, lettered like its header */}
+                <div style={{ display: "flex", alignItems: "center", marginTop: 26 }}>
+                    <span style={{ fontFamily: "MinecraftTen", fontSize: 30 }}>EVERTHORN</span>
+                    <span style={{ fontFamily: "Jacquard24", fontSize: 50, marginLeft: 14, color: "#db9152" }}>Chronicles</span>
                 </div>
             </div>
         </div>,
@@ -106,6 +120,8 @@ export async function renderShareImage(slug: string, info: WikiShareInfo): Promi
             fonts: [
                 { name: "MinecraftTen", data: ten, weight: 400, style: "normal" },
                 { name: "MinecraftSeven", data: seven, weight: 400, style: "normal" },
+                { name: "AlmendraSC", data: almendra, weight: 400, style: "normal" },
+                { name: "Jacquard24", data: jacquard, weight: 400, style: "normal" },
             ],
         },
     );

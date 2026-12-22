@@ -133,6 +133,27 @@ bottom for the text.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Motion
+
+Smooth motion makes the public site feel responsive and dependable, so every
+control a visitor uses answers with it. Things grow, fold, press and settle;
+they don't blink in and out.
+
+- **Animate transform and opacity** by default. They stay smooth everywhere.
+- **Animate size when growing is the point:** a control that expands in place,
+  like the map's control bar, animates its height. Do it for one element at a
+  time, on something that floats over the page (so nothing else has to move),
+  and never on anything that repeats, like cards or rows.
+- **Open softly, close decisively.** Opening takes 200 to 300ms and eases out
+  (`cubic-bezier(0.16, 1, 0.3, 1)`). Closing takes about 150ms, fades the
+  content first and doesn't slow down at the end, so no strip of it is left
+  hanging.
+- **Answer every press** with a small change: a button scales to 95%, an icon
+  grows slightly on hover.
+- **Load images in with a fade**, never with a pop.
+- Respect `prefers-reduced-motion`: the same change happens, without the
+  movement.
+
 ## Performance
 
 Public pages put many images in motion (scrolling grids, the landing marquee),

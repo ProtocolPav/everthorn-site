@@ -26,6 +26,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 13 | [Activity feed](#13-activity-feed) | Proposed | Everything |
 | 14 | [Quest board overview](#14-quest-board-overview) | Proposed | Quests |
 | 15 | [Wiki pages for pins](#15-wiki-pages-for-pins) | Designed | Map |
+| 16 | [A presence watching you](#16-a-presence-watching-you) | Proposed | Map |
 
 ---
 
@@ -299,6 +300,22 @@ pins won't have a page at first.
   updates the link.
 - **Until then:** the popup is the same card, filled with the pin's own name,
   description and coordinates. It has a drawn cover and no link.
+
+### 16 A presence watching you
+
+Clicking a player on the public map follows them around. For fun, the game
+tells that player: "You feel a presence watching you...".
+
+- **Used on:** public map · following a player.
+- `POST /v1/guilds/me/online/{thorny_id}/watch` — **New.** The site calls it
+  once when someone starts to follow. The server sends the message to that
+  player in the game, picked at random from a few lines.
+- **Never says who it is,** and the site doesn't send who's watching.
+- **Not too often:** one message per player every ten minutes or so, however
+  many people follow them. The server decides, since anyone can call this.
+- **Hidden or offline players:** answers the same but sends nothing, so it
+  doesn't give away that a hidden player is online.
+- **Until then:** following works, the player just doesn't notice.
 
 ---
 

@@ -5,8 +5,8 @@ guidelines. [brand.md](brand.md) sets the direction (bold, cinematic,
 communal); this file turns it into decisions, the way [admin.md](admin.md)
 does for the dashboard.
 
-It starts with the wiki, the first public area redesigned alongside the admin
-(cards, page headers and project pages). Add to it as other pages are
+It covers the wiki, the first public area redesigned alongside the admin
+(cards, page headers and project pages), and the landing page. Add to it as other pages are
 redesigned, and when something here and the code disagree, fix one of them.
 
 ## Admin and public: share identity, not mood
@@ -116,7 +116,7 @@ bottom for the text.
   2025" while ongoing, "Started …" when available, "Completed Jun 2026" once
   done, "Applied Dec 2026" while pending.
 - The card is the one way to show a wiki page or a project as a tile: the wiki
-  grid, the landing page marquee and the map popup all use it.
+  grid and the map popup both use it.
   `WikiArticleCardBySlug` loads one by its slug.
 - The map popup shows it 288px wide (`w-72`): big enough to read, small enough
   to leave the map visible.
@@ -133,9 +133,40 @@ bottom for the text.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Landing page
+
+One idea carries the page: **a day in Everthorn**. A small block town floats
+behind the text, and scrolling moves the camera through it from dawn to night.
+Then come the real things (builds, the map, postcards, how to join), and at
+sunrise a house builds itself on an empty plot for the visitor. All of it lives
+in `features/landing-page`.
+
+| Part | Where | Rule |
+|---|---|---|
+| The town | `town/town.tsx`, `lib/town-*.ts` | Its own small WebGL2 renderer, planned in a worker and loaded after the text. It stops when it is off screen |
+| Camera stops | `config/town-shots.ts` | One per `data-shot` section, framed twice: `wide` beside the text, `tall` above it |
+| The name | `town/wordmark.tsx` | "Everthorn" is one word, on one line, at every width. Never break it to make it bigger |
+| Text over the town | `TooltipPanel`, `Chapter` | An item tooltip: dark, square, purple edge. Text never sits on the town without one, except in the hero, which has its own dark backing |
+| Buttons | `BlockButton` | A block that sinks when pressed. `tone="pastel"` is for the one main action of a screen |
+| Surfaces | `config/materials.ts`, `BlockEdge` | Darkened dirt and planks behind the sections about real people, joined by stepped edges |
+
+- Use the `wide:` variant (in `globals.css`) for anything that depends on
+  whether the text sits beside the town or under it. It matches the camera's
+  own switch. Keep `md:` for type sizes.
+- `short:` is for screens that are wide but not tall, like a phone on its side
+  or a small side panel. Text and buttons shrink so a whole panel still fits.
+- Blocks, faces and dogs are drawn by us. After changing
+  `config/town-tiles.ts` or `scripts/tiles/`, run `bun run build:town-tiles`.
+- Without WebGL2 the page keeps its sky, name, text and buttons. With reduced
+  motion the camera cuts between stops and the house is empty or finished. Use
+  `useReducedMotion` from `src/hooks`, not the one in `motion/react`: that one
+  leaves the server's starting styles on the page.
+- Copy is friendly and a little dry, and only says what is true of the server.
+  Member counts and minimum ages stay out: they go stale.
+
 ## Performance
 
-Public pages put many images in motion (scrolling grids, the landing marquee),
+Public pages put many images in motion (scrolling grids, the landing page),
 so anything repeated has to be cheap to composite.
 
 - No `mix-blend-mode` and no `backdrop-filter` on anything that repeats. A 4%

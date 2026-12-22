@@ -1,285 +1,75 @@
-import {Carousel, type CarouselApi, CarouselContent, CarouselItem} from "@/components/ui/carousel.tsx";
-import {hero_images} from "@/config/hero-images.ts";
-import {GradientText} from "@/components/ui/shadcn-io/gradient-text";
-import {ButtonGroup} from "@/components/ui/button-group.tsx";
-import {Button} from "@/components/ui/button.tsx";
-import {ChevronLeft, ChevronRight} from "lucide-react";
-import {Link} from "@tanstack/react-router";
-import {LinkIcon} from "@phosphor-icons/react";
-import {cn} from "@/lib/utils.ts";
-import {useEffect, useRef, useState} from "react";
-import Autoplay from "embla-carousel-autoplay";
-import Fade from "embla-carousel-fade";
-import {motion, AnimatePresence} from "motion/react";
+import { Link } from "@tanstack/react-router";
 
-export function HeroCarousel() {
-    const [currentIndex, setCurrentIndex] = useState(0)
-    const [api, setApi] = useState<CarouselApi>()
-    const [progress, setProgress] = useState(0)
+import { BlockButton } from "@/components/features/landing-page/block-button.tsx";
+import { Hotbar } from "@/components/features/landing-page/town/hotbar.tsx";
+import { useOnlinePlayers } from "@/hooks/use-players.ts";
 
-    const isFirstRender = useRef(true)
+function onlineLine(count: number): string {
+    return count === 1 ? "1 player is on right now. They could use some company." : `${count} players are on right now.`;
+}
 
-    useEffect(() => {
-        isFirstRender.current = false
-    }, [])
-
-    const autoplayPlugin = useRef(
-        Autoplay({
-            delay: 10000,
-            stopOnInteraction: false,
-        })
-    )
-
-    const fadePlugin = useRef(Fade())
-
-    useEffect(() => {
-        if (!api) return
-
-        const delay = 10000
-
-        const updateProgress = () => {
-            const timeLeft = autoplayPlugin.current.timeUntilNext()
-            if (timeLeft !== null) {
-                const elapsed = delay - timeLeft
-                const currentProgress = (elapsed / delay) * 100
-                setProgress(currentProgress)
-            }
-        }
-
-        const interval = setInterval(updateProgress, 50)
-
-        return () => {
-            clearInterval(interval)
-        }
-    }, [api])
-
+/** Who is on the server, when anybody is. */
+function OnlineNow() {
+    const { members } = useOnlinePlayers();
+    if (members.length === 0) return null;
     return (
-        <section className="relative w-full overflow-hidden">
-            <Carousel
-                plugins={[autoplayPlugin.current, fadePlugin.current]}
-                className="h-full w-full"
-                opts={{ loop: true, duration: 100 }}
-                setApi={(carouselApi) => {
-                    setApi(carouselApi)
-                    carouselApi?.on('select', () => {
-                        setCurrentIndex(carouselApi.selectedScrollSnap())
-                    })
-                }}
-            >
-                {/* Carousel content */}
-                <div className="relative h-[calc(69vh-var(--navbar-height))] md:h-[calc(100vh-var(--navbar-height))]">
-                    <CarouselContent className="h-full ml-0">
-                        {hero_images.map((project) => (
-                            <CarouselItem key={project.name} className="relative h-[calc(69vh-var(--navbar-height))] w-full pl-0 overflow-hidden md:h-[calc(100vh-var(--navbar-height))]">
-                                {/* Full-width background image */}
-                                <img
-                                    src={project.image}
-                                    alt={project.name}
-                                    className="h-[calc(69vh-var(--navbar-height))] w-auto min-w-full object-cover md:h-[calc(100vh-var(--navbar-height))]"
-                                />
+        <p className="flex items-center gap-2.5 text-[14px] text-white/90 md:text-[15px] short:hidden">
+            <span aria-hidden className="size-2 bg-[#7dff8a] shadow-[0_0_10px_#7dff8a]" />
+            {onlineLine(members.length)}
+        </p>
+    );
+}
 
-                                {/* Gradient overlay - black to transparent, bottom to top */}
-                                <div className="hidden md:block absolute inset-0 bg-linear-to-tr from-black/70 via-black/20 to-transparent pointer-events-none" />
+interface HeroProps {
+    /** Set for members, who are home already. */
+    memberName?: string;
+}
 
-                                <div className="absolute md:hidden inset-0 bg-linear-to-t from-black via-black/30 dark:from-background dark:via-background/30 to-transparent pointer-events-none" />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-
-                    {/* Fixed foreground text content - Desktop Only */}
-                    <div className="hidden md:block absolute bottom-8 md:bottom-20 left-0 right-0 md:right-auto p-4 md:p-10 z-10 max-w-full md:max-w-2xl pointer-events-auto">
-
-                        {/* Title — drops in from above, feels like it lands */}
-                        <motion.div
-                            initial={{ opacity: 0, y: -20, filter: "blur(8px)" }}
-                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            <GradientText
-                                text="Everthorn"
-                                gradient={"linear-gradient(45deg, #ecd4ff 0%, #ecd4ff 10%, #ffd9c4 20%, #fff9d4 30%, #d4ffd4 40%, #d4f4ff 50%, #d4dcff 60%, #e4d4ff 70%, #ffd4eb 80%, #ecd4ff 100%)"}
-                                className={"font-minecraft-ten text-4xl md:text-7xl font-bold tracking-tight mb-2 md:mb-4"}
-                                transition={{duration: 20, repeat: Infinity, ease: 'linear'}}
-                            />
-                        </motion.div>
-
-                        {/* Tagline — fades in word by word feel, slight left drift */}
-                        <motion.p
-                            className="font-minecraft-seven text-sm md:text-lg text-white/90 mb-4 md:mb-8 leading-relaxed"
-                            initial={{ opacity: 0, x: -16 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            You'll join for the Minecraft.
-                            You'll stay for the people.
-                        </motion.p>
-
-                        {/* Buttons — rise up last, crisp */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.7, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            <ButtonGroup>
-                                <Button
-                                    variant="outline"
-                                    size={'lg'}
-                                    className="text-white backdrop-blur-xs"
-                                    onClick={() => {
-                                        api?.scrollPrev()
-                                        autoplayPlugin.current.reset()
-                                    }}
-                                >
-                                    <ChevronLeft className="h-5 w-5" />
-                                </Button>
-
-                                <Button
-                                    variant={"outline"}
-                                    size={'lg'}
-                                    className="w-[220px] text-white backdrop-blur-xs"
-                                    asChild
-                                >
-                                    <Link to={"/"}>
-                                        <AnimatePresence mode="wait">
-                                            <motion.div
-                                                key={currentIndex}
-                                                initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: -10 }}
-                                                transition={{ duration: 0.3 }}
-                                            >
-                                                Explore {hero_images[currentIndex].name}
-                                            </motion.div>
-                                        </AnimatePresence>
-                                    </Link>
-                                </Button>
-
-                                <Button
-                                    variant={"outline"}
-                                    size={'lg'}
-                                    className="text-white backdrop-blur-xs"
-                                    asChild
-                                >
-                                    <Link to={"/apply"}>
-                                        Join Everthorn
-                                    </Link>
-                                </Button>
-
-                                <Button
-                                    variant="outline"
-                                    size={'lg'}
-                                    className="text-white backdrop-blur-xs"
-                                    onClick={() => {
-                                        api?.scrollNext()
-                                        autoplayPlugin.current.reset()
-                                    }}
-                                >
-                                    <ChevronRight className="h-5 w-5" />
-                                </Button>
-                            </ButtonGroup>
-                        </motion.div>
+/** The first screen: the town at dawn, what Everthorn is, and the way in. */
+function Hero({ memberName }: HeroProps) {
+    return (
+        <section data-slot="hero" data-shot="hero" className="relative flex h-svh flex-col justify-end px-5 pb-5 wide:px-10 wide:pb-9 short:px-5 short:pb-5">
+            {/* Dark behind the text. It reaches past the section, so scrolling on never shows where it stops. */}
+            <div aria-hidden className="absolute inset-x-0 -bottom-[34svh] h-[100svh] bg-[linear-gradient(to_top,transparent,rgba(30,16,58,0.94)_34%,rgba(30,16,58,0.94)_68%,transparent)] wide:-bottom-[54svh] wide:h-[114svh] wide:bg-[radial-gradient(ellipse_56%_46.5%_at_0%_52.6%,rgba(30,16,58,0.9)_20%,transparent)] wide:max-lg:-bottom-[74svh] wide:max-lg:h-[144svh] wide:max-lg:bg-[radial-gradient(ellipse_92%_48%_at_0%_48.6%,rgba(30,16,58,0.92)_45%,transparent)]" />
+            <div className="relative flex flex-col gap-5 wide:lg:flex-row wide:lg:items-end wide:lg:justify-between">
+                <div className="pointer-events-auto max-w-[30rem] space-y-4 text-white short:space-y-2.5 [text-shadow:0_1px_12px_rgba(20,12,40,0.7)]">
+                    <p className="font-minecraft-seven text-[23px] leading-[1.15] md:text-[30px] short:text-[20px]">
+                        {memberName ? (
+                            <>Welcome home, {memberName}. Everything's where you left it.</>
+                        ) : (
+                            <>
+                                You'll join for the Minecraft. <br />
+                                You'll stay for the people.
+                            </>
+                        )}
+                    </p>
+                    <p className="max-w-[27rem] text-[16px] leading-relaxed text-white/90 md:text-[17px] short:text-[14px] short:leading-snug">
+                        Everthorn is a survival community on Minecraft Bedrock. We've been building together for seven years, and there's
+                        always room for one more house.
+                    </p>
+                    <div className="flex flex-wrap gap-3 pt-1 [text-shadow:none]">
+                        {memberName ? (
+                            <BlockButton asChild tone="pastel">
+                                <Link to="/map">Open the world map</Link>
+                            </BlockButton>
+                        ) : (
+                            <>
+                                <BlockButton asChild tone="pastel">
+                                    <Link to="/apply">Apply to join</Link>
+                                </BlockButton>
+                                <BlockButton asChild>
+                                    <Link to="/map">World map</Link>
+                                </BlockButton>
+                            </>
+                        )}
                     </div>
-
-                    {/* Project Name Heading - Mobile only */}
-                    <div className="md:hidden absolute flex gap-1 bottom-14 right-0 px-6 z-10 pointer-events-auto items-center">
-                        <AnimatePresence mode="wait">
-                            <motion.h2
-                                key={currentIndex}
-                                className="font-minecraft-ten text-2xl font-bold text-white"
-                                initial={{ opacity: 0, x: 16, filter: "blur(6px)" }}
-                                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                                exit={{ opacity: 0, x: -16, filter: "blur(6px)" }}
-                                transition={{
-                                    duration: 0.5,
-                                    ease: [0.16, 1, 0.3, 1],
-                                    delay: isFirstRender.current ? 0.95 : 0
-                            }}
-                            >
-                                {hero_images[currentIndex].name}
-                            </motion.h2>
-                        </AnimatePresence>
-
-                        <Button size={'icon-sm'} variant={'ghost'} asChild>
-                            <Link to={'/'}>
-                                <LinkIcon/>
-                            </Link>
-                        </Button>
-                    </div>
-
-                    {/* Progress dots - bottom center */}
-                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 pointer-events-auto flex items-center gap-1.5">
-                        {hero_images.map((project, index) => {
-                            const isActive = index === currentIndex
-
-                            return (
-                                <div
-                                    key={project.name}
-                                    className={cn(
-                                        "relative overflow-hidden transition-all duration-300 bg-white/25 rounded-full",
-                                        isActive ? "w-8 h-1.5" : "w-1.5 h-1.5"
-                                    )}
-                                >
-                                    {isActive && (
-                                        <div
-                                            className="h-full bg-white/30 rounded-full transition-all duration-50 ease-linear"
-                                            style={{ width: `${progress}%` }}
-                                        />
-                                    )}
-                                </div>
-                            )
-                        })}
-                    </div>
+                    <OnlineNow />
                 </div>
-            </Carousel>
-
-            {/* Hero Content - Mobile Only */}
-            <div className="md:hidden px-5 text-center mt-2 mb-10">
-
-                {/* Title — drops in from above, blur clears */}
-                <motion.div
-                    initial={{ opacity: 0, y: -16, filter: "blur(8px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                >
-                    <GradientText
-                        text="Everthorn"
-                        gradient={"linear-gradient(45deg, #ecd4ff 0%, #ecd4ff 10%, #ffd9c4 20%, #fff9d4 30%, #d4ffd4 40%, #d4f4ff 50%, #d4dcff 60%, #e4d4ff 70%, #ffd4eb 80%, #ecd4ff 100%)"}
-                        className={"font-minecraft-ten text-6xl font-extrabold tracking-tight mb-2"}
-                        transition={{duration: 20, repeat: Infinity, ease: 'linear'}}
-                    />
-                </motion.div>
-
-                {/* Tagline — drifts in from left */}
-                <motion.p
-                    className="font-minecraft-seven text-xl text-foreground mb-4 leading-relaxed"
-                    initial={{ opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                >
-                    You'll join for the Minecraft. <br/>
-                    You'll stay for the people.
-                </motion.p>
-
-                {/* Button — rises up last */}
-                <motion.div
-                    className="relative inline-flex overflow-hidden rounded-lg p-px"
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.7, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                >
-                    <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#ecd4ff_0%,#ffd9c4_14%,#fff9d4_28%,#d4ffd4_42%,#d4f4ff_56%,#d4dcff_70%,#e4d4ff_84%,#ecd4ff_100%)]" />
-                    <Button
-                        variant={"invisible"}
-                        size={'lg'}
-                        className="relative rounded-lg bg-background"
-                        asChild
-                    >
-                        <Link to={"/apply"}>
-                            Join Everthorn
-                        </Link>
-                    </Button>
-                </motion.div>
+                {/* On short screens it moves beside the buttons. */}
+                <Hotbar className="short:absolute short:right-0 short:bottom-0 short:max-[600px]:hidden" />
             </div>
         </section>
-    )
+    );
 }
+
+export { Hero };

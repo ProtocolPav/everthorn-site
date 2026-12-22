@@ -42,6 +42,10 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+/* Screens wide enough to put a picture beside its text. Matches `tall` in the landing page's town. */
+@custom-variant wide (@media (min-aspect-ratio: 17/20));
+/* Short and wide, like a phone on its side: there is no room for a tall column of text. */
+@custom-variant short (@media (min-aspect-ratio: 17/20) and (max-height: 540px));
 
 body {
     @apply m-0;
@@ -283,3 +287,20 @@ code {
     @apply text-[0.8125rem] leading-relaxed text-muted-foreground;
 }
 
+
+
+/* Landing page: letters and blocks fall into place, squash a little and settle. */
+@keyframes land {
+    0% {
+        transform: translateY(-130%);
+    }
+    62% {
+        transform: translateY(0) scaleY(1);
+    }
+    76% {
+        transform: translateY(5%) scaleY(0.9);
+    }
+    100% {
+        transform: none;
+    }
+}

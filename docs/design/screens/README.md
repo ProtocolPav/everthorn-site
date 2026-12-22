@@ -56,7 +56,7 @@ the wiki page, and projects start as applications in Discord.
 The dialog differs from the image: links and Close are at the top, and under them
 is `ProjectMap`, with the project in the middle and what's around it. It takes the
 place of the generated cover; a real cover sits next to it. It moves along with
-unsaved coordinates, and Map next to the coordinates picks a block.
+unsaved coordinates, and "Edit on map" opens the Map Editor on it, in Move mode.
 
 ## Quests
 

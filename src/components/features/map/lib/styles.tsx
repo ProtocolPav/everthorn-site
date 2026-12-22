@@ -199,107 +199,103 @@ export function createPlayerIconStyle(img: HTMLCanvasElement | string, opacity: 
     return new Style({ image: icon, zIndex: 10 });
 }
 
-// --- 6. LOCATION PICKER -------------------------------------------------------------------------
+// --- 6. SPOTS ----------------------------------------------------------------------------------
+// Gold like quests on the public map. The one being edited is white, like whatever is picked in a panel.
 
-export interface BlockPalette {
-    fill: string;
-    edge: string;
-    light: string;
-    dark: string;
-}
+const SPOT_GOLD = "#fbbf24";
+/** Keeps lines readable on light land. */
+const CASING = "rgba(0,0,0,0.45)";
 
-/** Same palette as the cluster icons: diamond for a chosen area, gold while drawing. */
-export const PICKER_PALETTES = {
-    diamond: { fill: "#64efff", edge: "#005954", light: "rgba(255,255,255,0.5)", dark: "rgba(0,0,0,0.2)" },
-    gold: { fill: "#f0c534", edge: "#594A00", light: "rgba(255,255,255,0.4)", dark: "rgba(0,0,0,0.2)" },
-} satisfies Record<string, BlockPalette>;
-
-/**
- * A small beveled block marking a picked block. Matches the old CSS: 2px border, inset bevel,
- * and a `0 0 0 2px rgba(0,0,0,0.35)` outer ring.
- */
-export function createPickerBlockStyle(c: BlockPalette, size: number): Style {
-    const key = `picker:${c.fill}:${size}`;
-    const cached = iconStyleCache.get(key);
-    if (cached) return cached;
-
-    const ring = 2;
-    const total = size + ring * 2;
-    const { canvas, ctx, ratio } = createCanvas(total, total);
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(0, 0, total, total);
-    ctx.fillStyle = c.edge;
-    ctx.fillRect(ring, ring, size, size);
-    ctx.fillStyle = c.fill;
-    ctx.fillRect(ring + 2, ring + 2, size - 4, size - 4);
-    drawBevel(ctx, ring + 2, ring + 2, size - 4, size - 4, c.light, c.dark);
-
-    const style = new Style({ image: new Icon({ img: canvas, scale: 1 / ratio, anchor: [0.5, 0.5] }), zIndex: 10 });
-    iconStyleCache.set(key, style);
-    return style;
-}
-
-/** The radius circle: solid for the chosen area, dashed while drawing. */
-export function createPickerCircleStyle(c: BlockPalette, drawing: boolean): Style {
-    return new Style({
-        stroke: new Stroke({ color: c.fill, width: drawing ? 2 : 2.5, lineDash: drawing ? [6, 5] : undefined }),
-        fill: new Fill({ color: withAlpha(c.fill, drawing ? 0.12 : 0.16) }),
-    });
-}
-
-/** A faded circle for an area placed elsewhere in the form, shown for reference. */
-export const PICKER_REFERENCE_AREA_STYLE = new Style({
-    stroke: new Stroke({ color: "rgba(255,255,255,0.55)", width: 1.5, lineDash: [4, 4] }),
-    fill: new Fill({ color: "rgba(255,255,255,0.06)" }),
-});
-
-/** A faded dot and its label for a point placed elsewhere in the form. */
-export function createPickerReferencePointStyle(label: string): Style {
-    const key = `picker-ref:${label}`;
+/** A gold block on a spot, with a number or without. */
+export function createSpotBadgeStyle(text: string, active: boolean): Style {
+    const key = `spot:${text}:${active}`;
     const cached = textStyleCache.get(key);
     if (cached) return cached;
 
+    const size = text ? 22 : 16;
+    const ring = 2;
+    const total = size + ring * 2;
+    const c = BLOCK_PALETTES.gold;
+    const { canvas, ctx, ratio } = createCanvas(total, total);
+    ctx.fillStyle = active ? "#fff" : "rgba(0,0,0,0.4)";
+    ctx.fillRect(0, 0, total, total);
+    ctx.fillStyle = c.border;
+    ctx.fillRect(ring, ring, size, size);
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(ring + 2, ring + 2, size - 4, size - 4);
+    drawBevel(ctx, ring + 2, ring + 2, size - 4, size - 4, c.light, c.dark);
+    ctx.font = `12px ${FONT_SEVEN}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#2b2100";
+    drawCenteredText(ctx, text, total / 2, 0, total);
+
     const style = new Style({
-        image: new CircleStyle({
-            radius: 4,
-            fill: new Fill({ color: "rgba(255,255,255,0.75)" }),
-            stroke: new Stroke({ color: "rgba(0,0,0,0.6)", width: 1.5 }),
-        }),
-        text: new Text({
-            text: label,
-            font: `12px ${FONT_SEVEN}`,
-            offsetY: -12,
-            fill: new Fill({ color: "rgba(255,255,255,0.85)" }),
-            stroke: new Stroke({ color: "rgba(0,0,0,0.75)", width: 3 }),
-        }),
-        zIndex: 5,
+        // Always drawn: only names give way to each other
+        image: new Icon({ img: canvas, scale: 1 / ratio, anchor: [0.5, 0.5], declutterMode: "none" }),
+        zIndex: active ? 10 : 5,
     });
     textStyleCache.set(key, style);
     return style;
 }
 
-/** The live radius readout that follows the cursor while drawing an area. */
-export function createPickerRadiusLabelStyle(radius: number): Style {
+/** The name above a spot. */
+export function createSpotNameStyle(name: string): Style {
+    const key = `spot-name:${name}`;
+    const cached = textStyleCache.get(key);
+    if (cached) return cached;
+    const style = new Style({
+        text: new Text({
+            text: name,
+            font: `12px ${FONT_SEVEN}`,
+            offsetY: -26,
+            padding: [5, 6, 3, 7],
+            fill: new Fill({ color: "#fff" }),
+            backgroundFill: new Fill({ color: "rgba(10,10,10,0.8)" }),
+        }),
+        zIndex: 4,
+    });
+    textStyleCache.set(key, style);
+    return style;
+}
+
+export const SPOT_AREA_STYLE = [
+    new Style({ stroke: new Stroke({ color: CASING, width: 4 }), fill: new Fill({ color: withAlpha(SPOT_GOLD, 0.14) }) }),
+    new Style({ stroke: new Stroke({ color: SPOT_GOLD, width: 2 }) }),
+];
+
+export const ACTIVE_AREA_STYLE = [
+    new Style({ stroke: new Stroke({ color: CASING, width: 6 }), fill: new Fill({ color: withAlpha(SPOT_GOLD, 0.24) }) }),
+    new Style({ stroke: new Stroke({ color: "#fff", width: 3 }) }),
+];
+
+/** Around a single block, to find it between the pins. */
+export const ACTIVE_RING_STYLE = new Style({
+    image: new CircleStyle({
+        radius: 22,
+        stroke: new Stroke({ color: "#fff", width: 2.5 }),
+        fill: new Fill({ color: withAlpha(SPOT_GOLD, 0.24) }),
+    }),
+});
+
+/** From the middle to the edge, while that is dragged. */
+export const RADIUS_LINE_STYLE = new Style({ stroke: new Stroke({ color: "#fff", width: 2, lineDash: [2, 5] }) });
+
+/** The radius next to the edge, while it is dragged. */
+export function createRadiusLabelStyle(radius: number): Style {
     return new Style({
         text: new Text({
             text: `${radius} ${radius === 1 ? "block" : "blocks"}`,
-            font: `13px ${FONT_SEVEN}`,
-            offsetX: 14,
-            offsetY: -14,
+            font: `12px ${FONT_SEVEN}`,
+            offsetX: 16,
             textAlign: "left",
-            padding: [3, 5, 1, 5],
-            fill: new Fill({ color: "#1a1400" }),
-            backgroundFill: new Fill({ color: PICKER_PALETTES.gold.fill }),
-            backgroundStroke: new Stroke({ color: PICKER_PALETTES.gold.edge, width: 2 }),
+            padding: [5, 6, 3, 7],
+            fill: new Fill({ color: "#000" }),
+            backgroundFill: new Fill({ color: "#fff" }),
         }),
         zIndex: 20,
     });
 }
-
-/** The line from the centre to the cursor while drawing an area. */
-export const PICKER_RADIUS_LINE_STYLE = new Style({
-    stroke: new Stroke({ color: PICKER_PALETTES.gold.fill, width: 1.5, lineDash: [2, 4] }),
-});
 
 // --- 5. POLYGONS -------------------------------------------------------------------------------
 

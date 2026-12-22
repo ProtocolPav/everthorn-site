@@ -7,3 +7,6 @@ export const mapSearchSchema = z.object({
     zoom: z.number().min(-5).max(6).optional(),
     layer: z.string().optional(),
 });
+
+/** The Map Editor's link also says which mode it starts in. */
+export const mapEditorSearchSchema = mapSearchSchema.extend({ mode: z.enum(["pan", "move"]).optional().catch(undefined) });

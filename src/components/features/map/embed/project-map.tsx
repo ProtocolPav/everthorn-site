@@ -7,7 +7,7 @@ import type { ProjectOut } from "@/api/nexuscore/model";
 import { useBaseMap, type MapExtension } from "@/components/features/map/core/base-map-context.ts";
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
-import { EmbeddedMap, OpenMapButton } from "@/components/features/map/embed/embedded-map.tsx";
+import { EditOnMapButton, EmbeddedMap } from "@/components/features/map/embed/embedded-map.tsx";
 import { projectStyle } from "@/components/features/map/layers/project-layer.tsx";
 import { dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
 import { mapLink } from "@/lib/map-link.ts";
@@ -19,10 +19,12 @@ const SETTLE_MS = 400;
 const MOVE_MS = 500;
 
 interface ProjectMapProps {
-    project: Pick<ProjectOut, "project_id" | "pin_id" | "name" | "status">;
+    project: Pick<ProjectOut, "project_id" | "pin_id" | "name" | "status" | "coordinates" | "dimension">;
     /** Where it is, or would be after saving. */
     coordinates: number[];
     dimension: string;
+    /** It's opened from the Map Editor, so there's no link to it. */
+    inEditor?: boolean;
 }
 
 const ProjectMapContext = React.createContext<ProjectMapProps | null>(null);
@@ -84,13 +86,14 @@ function Camera() {
     return null;
 }
 
-function OpenButton() {
-    const { coordinates, dimension } = useProjectMap();
-    return <OpenMapButton href={mapLink(coordinates, dimension, { editor: true })} />;
+/** The editor has it where it's saved, not where it would be. */
+function EditButton() {
+    const { coordinates, dimension } = useProjectMap().project;
+    return <EditOnMapButton href={mapLink(coordinates, dimension, { editor: "move" })} />;
 }
 
 /** A project in the middle of the map, with what's around it. */
-export function ProjectMap({ project, coordinates, dimension }: ProjectMapProps) {
+export function ProjectMap({ project, coordinates, dimension, inEditor = false }: ProjectMapProps) {
     // Halfway through typing a number there's no position
     const lastKnown = React.useRef(coordinates);
     if (coordinates.every(Number.isFinite)) lastKnown.current = coordinates;
@@ -103,7 +106,7 @@ export function ProjectMap({ project, coordinates, dimension }: ProjectMapProps)
                 id: "project",
                 // A linked pin stands in for it
                 hides: [`project:${project_id}`, `pin:${pin_id}`],
-                corner: <OpenButton />,
+                corner: !inEditor && <EditButton />,
                 children: (
                     <>
                         <Spot />
@@ -112,7 +115,7 @@ export function ProjectMap({ project, coordinates, dimension }: ProjectMapProps)
                 ),
             },
         ],
-        [project_id, pin_id],
+        [project_id, pin_id, inEditor],
     );
     return (
         <ProjectMapContext value={{ project, coordinates: at, dimension }}>

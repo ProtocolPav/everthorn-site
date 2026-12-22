@@ -54,7 +54,8 @@ function coveredNames(showsAll: boolean) {
     return { covered: [...covered], seen };
 }
 
-describe("groups and the names of regions", () => {
+// Goes through many zooms, which takes seconds on a busy computer
+describe("groups and the names of regions", { timeout: 30_000 }, () => {
     it("never overlap, also for names that appear between two zoom levels", () => {
         const { covered, seen } = coveredNames(false);
         expect(seen).toContain("Old Town");

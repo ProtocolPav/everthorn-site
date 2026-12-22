@@ -73,10 +73,10 @@ function EditorTools({ layerRef }: { layerRef: React.RefObject<string> }) {
  * The public map with tools to change what's on it. To add more: a new kind of place goes in `editor-things.tsx`, a
  * new mode in `editor-modes.tsx`. For other maps, make another `MapExtension`.
  */
-export function MapEditor() {
+export function MapEditor({ startMode = EDITOR_MODES[0].id }: { startMode?: string }) {
     const { edits, history, undo, redo, saving } = useMapEdits();
     const regions = useMapRegions();
-    const [modeId, setModeId] = React.useState(EDITOR_MODES[0].id);
+    const [modeId, setModeId] = React.useState(startMode);
     const [adding, setAdding] = React.useState(EDITOR_THINGS[0].id);
     const [dialog, openDialog] = React.useState<EditorDialog | null>(null);
     const [regionId, setRegionId] = React.useState<string | null>(null);

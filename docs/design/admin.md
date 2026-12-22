@@ -260,7 +260,23 @@ and cards. Don't draw a second look for it.
   scrolling or clicking, so the page scrolls as if it were an image. Build one
   component per use on top of it, like `PlayerMap` and `ProjectMap`, with what it shows as an
   extension. Pointing at a row in a list next to it lights up its marker. Link to
-  the full map for looking around.
+  the full map for looking around. What the Map Editor can move, like a project, has
+  "Edit on map" instead, which opens the editor there in Move mode.
+- **Picking a location:** `LocationMapPicker` (`map/picker/`) opens the full map in
+  a dialog, from the Map button in a `CoordinateInput`. One click places an area
+  and the next sets its size, which follows the mouse in between; a click on a
+  pin takes its exact coordinates. Later, drag the middle or the edge, or type the numbers in the dock. The form's other
+  spots show in quest gold, and the one being edited has a white outline. Don't
+  build another picker: both this and the quest map are `SpotMap` with a different
+  list of spots.
+- **Quest map:** `QuestMapButton` (`quests/editor/map/`) opens every spot of a quest
+  at once, each with the number of its objective. The panel on the left does one
+  step at a time: the list of objectives, then one spot with all its fields, or
+  what to add and where. A back arrow returns to the list, and so does a click on
+  empty land: only a drag, typing or "Click to move" moves a spot. The dock only
+  has Cancel and Done. It uses the words of the form (Locate, Require Location,
+  Waypoint), from the same config.
+  The form only changes on Done; Cancel drops everything. It has undo and redo.
 - **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
   Under them is a panel for the current mode only, with its choices and one
   line that says what to do; Pan has none. Something with more to it than that,

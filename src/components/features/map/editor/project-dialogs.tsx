@@ -66,6 +66,7 @@ export function EditProjectDialog({ id, onClose }: { id: number; onClose: () => 
         <ProjectDialog
             project={projects.find((project) => project.project_id === id)}
             open
+            inEditor
             onOpenChange={(open) => !open && onClose()}
             onSave={async (project, changes) => {
                 if (!(await edits.updateProject(project, changes, `Edit ${project.name}`))) throw new Error("Not saved");

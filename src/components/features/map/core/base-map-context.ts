@@ -9,6 +9,8 @@ import type { Toggle } from "@/components/features/map/types";
 export interface MapClick {
     /** The marker that was hit, e.g. `pin:12`. Not set for groups. */
     markerId: string | null;
+    /** A group was hit, which opens when nothing else handles the click. */
+    isGroup: boolean;
     /** Minecraft `[x, z]`, not rounded to a block. */
     at: [number, number];
     /** Blocks per pixel. */

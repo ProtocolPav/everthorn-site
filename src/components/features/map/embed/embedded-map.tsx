@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowSquareOutIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, MinusIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useOL } from "rlayers";
 
 import { BaseMap, type MapStart } from "@/components/features/map/base-map.tsx";
@@ -25,6 +25,20 @@ function ZoomButtons() {
             </EditorButton>
             <EditorButton size="icon" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(-1)}>
                 <MinusIcon weight="bold" />
+            </EditorButton>
+        </EditorPanel>
+    );
+}
+
+/** To move it, in the Map Editor. For an extension's `corner`. */
+export function EditOnMapButton({ href }: { href: string }) {
+    return (
+        <EditorPanel>
+            <EditorButton asChild className="h-9 gap-1.5 px-3">
+                <a href={href} target="_blank" rel="noreferrer">
+                    <PencilSimpleIcon weight="bold" className="size-3.5" />
+                    Edit on map
+                </a>
             </EditorButton>
         </EditorPanel>
     );
@@ -66,7 +80,7 @@ export function EmbeddedMap({ start, extensions, className }: EmbeddedMapProps) 
     const all = React.useMemo(() => [...extensions, PART_OF_A_PAGE], [extensions]);
     return (
         <div data-slot="embedded-map" className={cn("relative isolate size-full overflow-hidden rounded-xl [&_.ol-viewport]:isolate", className)}>
-            <BaseMap start={start} extensions={all} />
+            <BaseMap start={start} controls={false} extensions={all} />
         </div>
     );
 }

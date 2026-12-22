@@ -8,6 +8,7 @@ import {
     MapPinAreaIcon,
 } from "@phosphor-icons/react";
 import { Input } from "@/components/ui/input.tsx";
+import { QuestMapButton } from "@/components/features/quests/editor/map/quest-map-button.tsx";
 import { LocationAreaInput } from "@/components/features/quests/editor/fields/location-area-input.tsx";
 
 const label = "text-sm text-muted-foreground";
@@ -134,6 +135,7 @@ export const VisitTarget = withQuestForm({
                                         <LocationAreaInput
                                             isInvalid={isInvalid}
                                             value={target}
+                                            mapButton={<QuestMapButton spotId={prefix} />}
                                             onChange={(area) => {
                                                 form.setFieldValue(`${prefix}.coordinates`, area.coordinates);
                                                 form.setFieldValue(`${prefix}.horizontal_radius`, area.horizontal_radius);

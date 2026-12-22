@@ -11,7 +11,7 @@ describe("mapLink", () => {
         expect(mapLink([1, 2, 3], null, { zoom: 4 })).toBe("/map?x=1&z=3&zoom=4&layer=overworld");
     });
 
-    it("can open the editor", () => {
-        expect(mapLink([1, 2, 3], "minecraft:the_end", { editor: true })).toBe("/admin/map?x=1&z=3&zoom=3&layer=the_end");
+    it("can open the editor, ready to move things", () => {
+        expect(mapLink([1, 2, 3], "minecraft:the_end", { editor: "move" })).toBe("/admin/map?x=1&z=3&zoom=3&layer=the_end&mode=move");
     });
 });

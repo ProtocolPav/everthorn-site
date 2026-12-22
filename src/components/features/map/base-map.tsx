@@ -85,8 +85,10 @@ export interface MapStart {
 const START_ZOOM = 1;
 
 interface BaseMapProps {
-    /** For a map that's only a part of the page: it opens here instead of where the page's address says, without controls. */
+    /** For a map that's only a part of the page: it opens here instead of where the page's address says. */
     start?: MapStart;
+    /** The control bar and the other ways to look around. */
+    controls?: boolean;
     /** What this map can do besides showing the world. Keep the list the same while nothing changes. */
     extensions?: MapExtension[];
     /** Keeps the shown pins, the layer and the time of day in this browser. Otherwise the map always opens with every pin. */
@@ -96,7 +98,7 @@ interface BaseMapProps {
 }
 
 /** The world with its places and players, and the controls to look around. */
-export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
+export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
     // Get URL search parameters
     const pageSearch = useSearch({ strict: false });
     const [opened] = useState(start);
@@ -260,7 +262,7 @@ export function BaseMap({ start, extensions = NO_EXTENSIONS, remembers = false, 
 
                         <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
-                        {!opened && (
+                        {controls && (
                             <>
                                 <ControlBar
                                     pins={pintoggles}

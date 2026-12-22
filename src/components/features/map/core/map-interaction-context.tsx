@@ -138,6 +138,7 @@ function MapInteractionProvider({ onClick, cursor, children }: MapInteractionPro
 
             const click: MapClick = {
                 markerId: hit?.markerId ?? null,
+                isGroup: !!hit && !hit.markerId,
                 at: [e.coordinate[0], e.coordinate[1]],
                 resolution: map.getView().getResolution() ?? 1,
             };

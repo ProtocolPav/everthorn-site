@@ -17,7 +17,7 @@ import { useGetGuildV1GuildsMeGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { useListPinsV1PinsGet } from "@/api/nexuscore/pins/pins.ts";
 import { useProjectActions } from "@/components/features/projects/hooks/use-project-actions.ts";
 import { cn } from "@/lib/utils.ts";
-import { DIMENSIONS, dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
+import { DIMENSIONS } from "@/lib/dimensions.ts";
 import { PROJECT_STATUS_LABEL, projectStatusLabel } from "@/lib/projects.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
@@ -31,7 +31,6 @@ import { IconTile } from "@/components/admin/item-row.tsx";
 import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { projectStatusTone, toneText } from "@/components/admin/tone.ts";
-import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { ProjectCover, ProjectStatusTag } from "./project-parts.tsx";
 
 // The map needs the browser, and is a lot to load for the rest of the page
@@ -114,26 +113,28 @@ interface ProjectDialogProps {
     onOpenChange: (open: boolean) => void;
     /** Saves the changed fields in another way, like the Map Editor, which can undo them. Throws if it fails. */
     onSave?: (project: ProjectOut, changes: ProjectUpdate) => Promise<void>;
+    /** It's opened from the Map Editor, so its map doesn't link there. */
+    inEditor?: boolean;
 }
 
 /**
  * One project, centred: links, its cover and what is around it on the map, the
  * approval bar while it is pending, the description and its details. Edits are kept until Save.
  */
-export function ProjectDialog({ project, open, onOpenChange, onSave }: ProjectDialogProps) {
+export function ProjectDialog({ project, open, onOpenChange, onSave, inEditor }: ProjectDialogProps) {
     return (
         <Dialog open={open && Boolean(project)} onOpenChange={onOpenChange}>
             <DialogContent
                 showCloseButton={false}
                 className="max-h-[calc(100dvh-2rem)] gap-2 overflow-y-auto rounded-2xl border-0 bg-card p-2 sm:max-w-4xl [--surface:var(--card)]"
             >
-                {project && <ProjectDialogBody key={project.project_id} project={project} onSave={onSave} onDone={() => onOpenChange(false)} />}
+                {project && <ProjectDialogBody key={project.project_id} project={project} onSave={onSave} inEditor={inEditor} onDone={() => onOpenChange(false)} />}
             </DialogContent>
         </Dialog>
     );
 }
 
-function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps, "onSave"> & { project: ProjectOut; onDone: () => void }) {
+function ProjectDialogBody({ project, onSave, inEditor, onDone }: Pick<ProjectDialogProps, "onSave" | "inEditor"> & { project: ProjectOut; onDone: () => void }) {
     const [draft, setDraft] = useState<Draft>(() => draftFrom(project));
     const [saving, setSaving] = useState(false);
     const actions = useProjectActions();
@@ -213,7 +214,7 @@ function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps,
                 {project.cover_image && <ProjectCover project={project} className="h-32 rounded-xl md:h-56" />}
                 <div className="h-56">
                     <Suspense fallback={<div className="size-full animate-pulse rounded-xl bg-muted" />}>
-                        <ProjectMap project={project} coordinates={draft.coordinates} dimension={draft.dimension} />
+                        <ProjectMap project={project} coordinates={draft.coordinates} dimension={draft.dimension} inEditor={inEditor} />
                     </Suspense>
                 </div>
             </div>
@@ -290,20 +291,6 @@ function ProjectDialogBody({ project, onSave, onDone }: Pick<ProjectDialogProps,
                             size="sm"
                             value={draft.coordinates as [number, number, number]}
                             onChange={(coordinates) => setDraft({ ...draft, coordinates })}
-                            addon={
-                                <LocationMapPicker
-                                    pointOnly
-                                    size="sm"
-                                    title="Move the project"
-                                    hint="Click the block where the project is. It moves once you save."
-                                    x={draft.coordinates[0]}
-                                    z={draft.coordinates[2]}
-                                    layer={dimensionLayer(draft.dimension)}
-                                    onSelect={({ x, z }, layer) =>
-                                        setDraft({ ...draft, coordinates: [x, draft.coordinates[1], z], dimension: layerDimension(layer) ?? draft.dimension })
-                                    }
-                                />
-                            }
                         />
                     </DetailRow>
                     <DetailRow label="Map pin">

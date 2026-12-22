@@ -7,7 +7,7 @@ import {convertApiToZod} from "@/components/features/quests/editor/lib/quest-sch
 import {Separator} from "@/components/ui/separator.tsx";
 import {useQuestForm} from "@/components/features/quests/editor/quest-form.ts";
 import {QuestObjectiveCard} from "@/components/features/quests/editor/fields/objective.tsx";
-import {LockSimpleIcon, PlusIcon} from "@phosphor-icons/react";
+import {LockSimpleIcon, MapTrifoldIcon, PlusIcon} from "@phosphor-icons/react";
 import {Sortable, SortableContent, SortableItem} from "@/components/ui/sortable.tsx";
 import {arrayMove} from "@dnd-kit/sortable";
 import {useCallback, useEffect, useMemo, useState} from "react";
@@ -18,7 +18,9 @@ import {QuestOut} from "@/api/nexuscore/model";
 import {getSubmitErrorMessage} from "@/components/features/quests/lib/quest-orval-errors.ts";
 import {getValidationErrors} from "@/components/features/quests/lib/quest-form-errors.ts";
 import {DAILY_QUEST_TYPE} from "@/components/features/quests/config/constants.ts";
-import {collectObjectiveReferences, MapReferencesProvider} from "@/components/features/map/picker/map-references.tsx";
+import {createObjective} from "@/components/features/quests/editor/lib/create-objective.ts";
+import {QuestMapButton} from "@/components/features/quests/editor/map/quest-map-button.tsx";
+import {QuestMapProvider} from "@/components/features/quests/editor/map/quest-map-context.ts";
 
 interface QuestEditFormProps {
     quest?: QuestOut
@@ -31,21 +33,6 @@ interface QuestEditFormProps {
     onDirtyChange?: (dirty: boolean) => void
     /** In a fixed-height container (the editor dialog): the fields scroll and the footer stays at the bottom. */
     docked?: boolean
-}
-
-function createObjective(index: number): ObjectiveFormValues {
-    return {
-        objective_id: index,
-        order_index: index,
-        description: '',
-        display: '',
-        logic: 'and',
-        objective_type: 'kill',
-        targets: [{target_uuid: crypto.randomUUID(), target_type: 'kill', count: undefined, entity: ''}],
-        target_count: 0,
-        customizations: {},
-        rewards: []
-    }
 }
 
 export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyChange, docked = false}: QuestEditFormProps) {
@@ -67,7 +54,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                     : ({
                         created_by: creatorId,
                         range: {},
-                        objectives: [createObjective(0)],
+                        objectives: [createObjective([])],
                     } as QuestFormValues),
         [quest, defaultValues, creatorId],
     )
@@ -121,11 +108,13 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
         },
     })
 
-    // Every point and area in the quest, so each map picker can show the others for reference
-    const objectives = useStore(form.store, (state) => state.values.objectives)
-    const mapReferences = useMemo(
-        () => collectObjectiveReferences(objectives ?? [], (index) => `Objective ${index + 1}`),
-        [objectives],
+    // The map changes every objective at once
+    const questMap = useMemo(
+        () => ({
+            getObjectives: () => form.state.values.objectives ?? [],
+            setObjectives: (objectives: ObjectiveFormValues[]) => form.setFieldValue('objectives', objectives),
+        }),
+        [form],
     )
 
     const isDirty = useStore(form.store, (state) => state.isDirty && submitStatus !== 'success')
@@ -142,7 +131,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
     }, [form]);
 
     return (
-        <MapReferencesProvider references={mapReferences}>
+        <QuestMapProvider value={questMap}>
         <form
             id="quest-editor"
             className={docked ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col'}
@@ -191,6 +180,14 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                     <div>
                         <div className={'text-section-label flex gap-3 items-center mb-2'}>
                             Objectives <Separator className={'flex-1'} />
+                            <QuestMapButton
+                                trigger={
+                                    <Button variant="outline" size="sm" type="button" className="gap-1.5 normal-case tracking-normal">
+                                        <MapTrifoldIcon />
+                                        Edit on map
+                                    </Button>
+                                }
+                            />
                         </div>
 
                         <form.AppField name="objectives" mode="array">
@@ -235,7 +232,7 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                                         size="sm"
                                         type="button"
                                         className="w-fit text-muted-foreground"
-                                        onClick={() => field.pushValue(createObjective(field.state.value.length))}
+                                        onClick={() => field.pushValue(createObjective(field.state.value))}
                                     >
                                         <PlusIcon />
                                         Add Objective
@@ -268,6 +265,6 @@ export function QuestEditForm({quest, defaultValues, onSubmit, onSaved, onDirtyC
                 }}
             </form.Subscribe>
         </form>
-        </MapReferencesProvider>
+        </QuestMapProvider>
     )
 }

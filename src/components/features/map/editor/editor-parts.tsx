@@ -24,6 +24,22 @@ export function EditorPanel({ className, ...props }: React.ComponentProps<"div">
     );
 }
 
+/** On the left under the control bar, and under the dock where that's there too. At the bottom on narrow maps. */
+export function MapSidePanel({ className, ...props }: React.ComponentProps<"div">) {
+    return (
+        <div className="@container pointer-events-none absolute inset-0 z-10">
+            <EditorPanel
+                role="group"
+                className={cn(
+                    "pointer-events-auto absolute inset-x-2.5 bottom-2.5 max-h-[42%] flex-col gap-1.5 overflow-y-auto bg-background/80 p-1.5 shadow-xl @xl:top-[118px] @xl:right-auto @xl:bottom-auto @xl:max-h-[calc(100%-128px)] @xl:w-[280px] @4xl:top-[64px] @4xl:max-h-[calc(100%-74px)]",
+                    className,
+                )}
+                {...props}
+            />
+        </div>
+    );
+}
+
 /** A button in the look of the map's control bar. */
 export function EditorButton({ comingSoon, className, ...props }: EditorButtonProps) {
     const button = <Button type="button" variant="ghost" disabled={!!comingSoon} className={cn(BUTTON, className)} {...props} />;

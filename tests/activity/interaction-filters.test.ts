@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
     EMPTY_INTERACTION_FILTERS,
+    areaBox,
+    areaLabel,
     countMoreFilters,
     dedupeInteractions,
     dayHeading,
@@ -10,6 +12,7 @@ import {
     parseCorner,
     searchFromFilters,
     toInteractionParams,
+    withAreaBox,
 } from "@/components/features/activity/lib/interaction-filters.ts";
 
 describe("toInteractionParams", () => {
@@ -130,5 +133,27 @@ describe("time windows", () => {
         const b = toInteractionParams(filters, 50, Date.UTC(2026, 11, 21, 12, 30, 50));
         expect(a.time_start).toBe("2026-12-21T11:30:00.000Z");
         expect(b.time_start).toBe(a.time_start);
+    });
+});
+
+describe("area", () => {
+    const typed = { ...EMPTY_INTERACTION_FILTERS, from: ["40", "80", "-5"] as [string, string, string], to: ["-20", "60", "60"] as [string, string, string] };
+
+    it("asks for the lowest corner first, because the API finds nothing otherwise", () => {
+        expect(toInteractionParams(typed, 40)).toMatchObject({ coordinates: [-20, 60, -5], coordinates_end: [40, 80, 60] });
+    });
+
+    it("is drawn from above, in one dimension and as high as the world", () => {
+        const box = { west: 1, north: 2, east: 3, south: 4 };
+        const drawn = { ...EMPTY_INTERACTION_FILTERS, ...withAreaBox(EMPTY_INTERACTION_FILTERS, box, "minecraft:nether") };
+        expect(drawn).toMatchObject({ from: ["1", "-64", "2"], to: ["3", "320", "4"], dimensions: ["minecraft:nether"] });
+        expect(areaBox(drawn)).toEqual(box);
+        expect(areaLabel(drawn)).toBe("1, 2 → 3, 4");
+    });
+
+    it("keeps a height that was typed, and can be removed", () => {
+        expect(withAreaBox(typed, areaBox(typed), "minecraft:overworld")).toMatchObject({ from: ["-20", "60", "-5"], to: ["40", "80", "60"] });
+        expect(areaLabel(typed)).toBe("40, 80, -5 → -20, 60, 60");
+        expect(areaBox({ ...typed, ...withAreaBox(typed, null, "minecraft:overworld") })).toBeNull();
     });
 });

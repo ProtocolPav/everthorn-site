@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog.tsx";
-import { EditorButton, EditorPanel } from "@/components/features/map/editor/editor-parts.tsx";
+import { EditorButton, MapSidePanel } from "@/components/features/map/editor/editor-parts.tsx";
 import { SpotHint, SpotNumbers } from "@/components/features/map/picker/spot-map.tsx";
 import { CUSTOMIZATIONS } from "@/components/features/quests/config/customization-options.ts";
 import { OBJECTIVE_TYPES } from "@/components/features/quests/config/form-options.ts";
@@ -264,15 +264,8 @@ function Step(props: SpotPanelProps) {
 /** The quest's spots over the map, one step at a time: the list, one spot, or a new one. */
 export function SpotPanel(props: SpotPanelProps) {
     return (
-        <div className="@container pointer-events-none absolute inset-0 z-10">
-            <EditorPanel
-                role="group"
-                aria-label="Spots in this quest"
-                // Like the panel of a region: under the control bar, and under the dock where that's there too
-                className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 max-h-[42%] flex-col gap-1.5 overflow-y-auto bg-background/80 p-1.5 shadow-xl @xl:top-[118px] @xl:right-auto @xl:bottom-auto @xl:max-h-[calc(100%-128px)] @xl:w-[280px] @4xl:top-[64px] @4xl:max-h-[calc(100%-74px)]"
-            >
-                <Step {...props} />
-            </EditorPanel>
-        </div>
+        <MapSidePanel aria-label="Spots in this quest">
+            <Step {...props} />
+        </MapSidePanel>
     );
 }

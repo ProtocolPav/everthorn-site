@@ -277,6 +277,12 @@ and cards. Don't draw a second look for it.
   has Cancel and Done. It uses the words of the form (Locate, Require Location,
   Waypoint), from the same config.
   The form only changes on Done; Cancel drops everything. It has undo and redo.
+- **Results on a map:** `ActivityMap` (`map/activity/`) is the Activity log's Map
+  view. It takes the place of the list, so it can be dragged and zoomed. Each block
+  where something happened is a square (grey, red for deaths, violet for script
+  events, blue when picked), and a click lists what's around it in a
+  `MapSidePanel`. Two clicks draw the area to filter by, and its sides can be
+  dragged. An area belongs to the dimension it was drawn in.
 - **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
   Under them is a panel for the current mode only, with its choices and one
   line that says what to do; Pan has none. Something with more to it than that,
@@ -381,7 +387,7 @@ past quests, a quest's players, and daily Past and Templates.
   - `SortPill` in the bar's `end`: always set, never filled, no ×.
   - `FilterCount` in the bar's `end` for "N results".
   - `FilterPill` with its own editor for anything else: players (the player
-    picker), an area (two corners, applied together), time (quick windows
+    picker), an area (drawn on the map, or two corners applied together), time (quick windows
     first, then a custom range).
 - **Which pills show:** the 2–3 filters used most are always on the bar. The
   rest wait behind + Filter (or `F`) and stay on the bar once set; an added

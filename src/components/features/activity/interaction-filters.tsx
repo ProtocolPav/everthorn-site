@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { CalendarBlankIcon, ClockIcon, CubeIcon, GlobeHemisphereWestIcon, HandIcon, UsersIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, ClockIcon, CubeIcon, GlobeHemisphereWestIcon, HandIcon, MapTrifoldIcon, UsersIcon, XIcon } from "@phosphor-icons/react";
 
 import type { UserOut } from "@/api/nexuscore/model";
 import { Button } from "@/components/ui/button.tsx";
@@ -24,6 +24,7 @@ import { INTERACTION_ACTIONS } from "@/components/features/activity/interaction-
 import {
     EMPTY_INTERACTION_FILTERS,
     TIME_PRESETS,
+    areaLabel,
     hasInteractionFilters,
     parseCorner,
     type InteractionFilters,
@@ -141,10 +142,22 @@ function CornerInputs({ label, value, onChange }: { label: string; value: [strin
 }
 
 /** Two corners are typed here and only applied together, so half an area never filters. */
-function AreaPill({ filters, onChange, open, onOpenChange }: { filters: InteractionFilters; onChange: Change; open: boolean; onOpenChange: (open: boolean) => void }) {
+function AreaPill({
+    filters,
+    onChange,
+    onDraw,
+    open,
+    onOpenChange,
+}: {
+    filters: InteractionFilters;
+    onChange: Change;
+    onDraw: () => void;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
-    const applied = parseCorner(filters.from) && parseCorner(filters.to);
+    const label = areaLabel(filters);
     const ready = parseCorner(from) && parseCorner(to);
 
     function openChange(next: boolean) {
@@ -159,7 +172,7 @@ function AreaPill({ filters, onChange, open, onOpenChange }: { filters: Interact
         <FilterPill
             label="Area"
             icon={<CubeIcon />}
-            value={applied ? <span className="font-mono text-xs">{`${filters.from.join(", ")} → ${filters.to.join(", ")}`}</span> : undefined}
+            value={label && <span className="font-mono text-xs">{label}</span>}
             onClear={() => onChange({ from: EMPTY_INTERACTION_FILTERS.from, to: EMPTY_INTERACTION_FILTERS.to })}
             open={open}
             onOpenChange={openChange}
@@ -174,9 +187,21 @@ function AreaPill({ filters, onChange, open, onOpenChange }: { filters: Interact
                     onOpenChange(false);
                 }}
             >
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                        onOpenChange(false);
+                        onDraw();
+                    }}
+                >
+                    <MapTrifoldIcon />
+                    Draw on the map
+                </Button>
                 <CornerInputs label="From corner" value={from} onChange={setFrom} />
                 <CornerInputs label="To corner" value={to} onChange={setTo} />
-                <p className="text-xs text-muted-foreground">Everything between the two corners. If nothing shows, try swapping the Z values.</p>
+                <p className="text-xs text-muted-foreground">Everything between the two corners, in any order.</p>
                 <Button type="submit" size="sm" disabled={!ready}>
                     Apply area
                 </Button>
@@ -329,6 +354,8 @@ interface InteractionFilterBarProps {
     onChange: Change;
     playerOf: PlayerOf;
     loading: boolean;
+    /** Opens the map to draw the area on. */
+    onDrawArea: () => void;
     /** Count, Live and Refresh, on the right. */
     end: React.ReactNode;
 }
@@ -337,7 +364,7 @@ interface InteractionFilterBarProps {
  * The Activity log's filter bar: search, Action and Dimension always on the
  * bar, and Player, Area and Time added with + Filter (or F).
  */
-function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChange, playerOf, loading, end }: InteractionFilterBarProps) {
+function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChange, playerOf, loading, onDrawArea, end }: InteractionFilterBarProps) {
     const [added, setAdded] = useState<ExtraFilter[]>([]);
     const [openPill, setOpenPill] = useState<string | null>(null);
     const isSet: Record<ExtraFilter, boolean> = {
@@ -359,7 +386,7 @@ function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChang
     const addable = (
         [
             { key: "players", label: "Player", icon: <UsersIcon />, description: "What chosen players did" },
-            { key: "area", label: "Area", icon: <CubeIcon />, description: "Between two corners" },
+            { key: "area", label: "Area", icon: <CubeIcon />, description: "Drawn on the map or typed" },
             { key: "time", label: "Time", icon: <ClockIcon />, description: "Last hour, day, week or a range" },
         ] as const
     ).filter((filter) => !shown(filter.key));
@@ -415,7 +442,7 @@ function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChang
                 {...openProps("dimension")}
             />
             {shown("players") && <PlayersPill filters={filters} onChange={onChange} playerOf={playerOf} {...openProps("players")} />}
-            {shown("area") && <AreaPill filters={filters} onChange={onChange} {...openProps("area")} />}
+            {shown("area") && <AreaPill filters={filters} onChange={onChange} onDraw={onDrawArea} {...openProps("area")} />}
             {shown("time") && <TimePill filters={filters} onChange={onChange} {...openProps("time")} />}
             <AddFilterButton
                 filters={addable.map((filter) => ({ ...filter }))}

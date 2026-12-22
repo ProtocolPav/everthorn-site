@@ -135,7 +135,9 @@ Built at `/admin/activity`, opening on Interactions (`?tab=highlights` and
 screen on the shared filter bar: search with the `%` wildcard (`/` to focus),
 Action and Dimension pills, and Player, Area and Time behind **+ Filter** (`F`),
 with time windows (last hour, 24 hours, 7 or 30 days) or a custom range. Every
-filter lives in the address, so a filtered view can be shared. Hovering a row
+filter lives in the address, so a filtered view can be shared. A List and Map
+switch (`?view=map`) shows the newest 1000 results on the map, where the area can
+be drawn. Hovering a row
 shows funnel buttons to filter by that player, block or dimension. Rows are
 grouped by day, live every 10 seconds with Pause, and more rows load as you
 scroll. The

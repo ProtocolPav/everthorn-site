@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { LiveToggle } from "@/components/admin/feed-row.tsx";
+import { RangeTabs, type RangeOption } from "@/components/admin/range-tabs.tsx";
 import { playerFromUser } from "@/components/admin/player-row.tsx";
 import { InteractionFilterBar, activeFilters } from "@/components/features/activity/interaction-filters.tsx";
+import { InteractionsMap } from "@/components/features/activity/interactions-map.tsx";
 import { InteractionHeader, InteractionRow } from "@/components/features/activity/interaction-row.tsx";
 import { useGuildUsers } from "@/hooks/use-guild-users.ts";
 import { useUrlSearchText } from "@/hooks/use-url-search-text.ts";
@@ -31,8 +33,17 @@ import {
 } from "@/components/features/activity/lib/interaction-filters.ts";
 
 const PAGE_SIZE = 40;
+/** The map shows them all at once. */
+const MAP_PAGE_SIZE = 1000;
 /** A row from the last two minutes gets the lighter background and a green dot. */
 const FRESH_MS = 2 * 60_000;
+
+export type InteractionsView = "list" | "map";
+
+const VIEWS: RangeOption<InteractionsView>[] = [
+    { value: "list", label: "List" },
+    { value: "map", label: "Map" },
+];
 
 /**
  * Every block mined or placed, mob killed, item used, death and script event,
@@ -42,25 +53,32 @@ interface InteractionsLogProps {
     /** The filters, kept in the page URL by the route. */
     filters: InteractionFilters;
     onFiltersChange: (filters: InteractionFilters) => void;
+    view: InteractionsView;
+    onViewChange: (view: InteractionsView) => void;
 }
 
-function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
+function InteractionsLog({ filters, onFiltersChange, view, onViewChange }: InteractionsLogProps) {
+    const isMap = view === "map";
+    const pageSize = isMap ? MAP_PAGE_SIZE : PAGE_SIZE;
+    const [drawing, setDrawing] = useState(false);
     const [paused, setPaused] = useState(false);
     const [searchText, setSearchText] = useUrlSearchText(filters.search, (search) => onFiltersChange({ ...filters, search }));
 
-    const params = useMemo(() => toInteractionParams(filters, PAGE_SIZE), [filters]);
+    const params = useMemo(() => toInteractionParams(filters, pageSize), [filters, pageSize]);
     const filtered = hasInteractionFilters(filters);
     // Ticks every 10 seconds: moves "last hour" style windows along and ages the fresh dot.
     const now = useNow(10_000);
 
     // The list you scroll through. It isn't polled: refetching every loaded page each tick would
     // cost one request per page.
-    const { data, isPending, isError, error, refetch, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    const { data, isPending, isError, error, refetch, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData } =
         useListInteractionsV1GuildsMeInteractionsGetInfinite(params, {
             query: {
                 initialPageParam: 1,
                 getNextPageParam: (lastPage: InteractionOut[], allPages: InteractionOut[][]) =>
-                    lastPage.length < PAGE_SIZE ? undefined : allPages.length + 1,
+                    lastPage.length < pageSize ? undefined : allPages.length + 1,
+                // The map keeps its marks until the new ones are there
+                placeholderData: isMap ? keepPreviousData : undefined,
             },
         });
     // Live: only the newest page is polled, and its rows go on top of the list.
@@ -117,12 +135,30 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
                     onChange={change}
                     playerOf={playerOf}
                     loading={isFetching && !isFetchingNextPage}
+                    onDrawArea={() => {
+                        onViewChange("map");
+                        setDrawing(true);
+                    }}
                     end={
                         <>
+                            <RangeTabs
+                                label="View"
+                                options={VIEWS}
+                                value={view}
+                                onValueChange={(next) => {
+                                    setDrawing(false);
+                                    onViewChange(next);
+                                }}
+                            />
                             <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                                 <b className="text-sm text-foreground">{interactions.length}</b>{" "}
                                 {hasNextPage ? "loaded" : interactions.length === 1 ? "result" : "results"}
                             </span>
+                            {isMap && hasNextPage && (
+                                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+                                    {isFetchingNextPage ? "Loading…" : "Load older"}
+                                </Button>
+                            )}
                             <LiveToggle paused={paused} onPausedChange={setPaused} />
                             <Button
                                 variant="ghost"
@@ -137,7 +173,7 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
                         </>
                     }
                 />
-                {interactions.length > 0 && !isError && <InteractionHeader />}
+                {!isMap && interactions.length > 0 && !isError && <InteractionHeader />}
             </div>
 
             {isError ? (
@@ -150,6 +186,17 @@ function InteractionsLog({ filters, onFiltersChange }: InteractionsLogProps) {
                             Try again
                         </Button>
                     }
+                />
+            ) : isMap ? (
+                <InteractionsMap
+                    filters={filters}
+                    onChange={change}
+                    interactions={interactions}
+                    playerOf={playerOf}
+                    loading={isPending || isPlaceholderData}
+                    drawing={drawing}
+                    onDrawingChange={setDrawing}
+                    controlsHeight={controlsHeight}
                 />
             ) : isPending ? (
                 <div className="flex flex-col gap-1.5">

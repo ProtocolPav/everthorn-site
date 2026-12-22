@@ -21,6 +21,8 @@ const activitySearchSchema = z.object({
     since: z.enum(['1h', '24h', '7d', '30d']).optional().catch(undefined),
     after: z.string().optional().catch(undefined),
     before: z.string().optional().catch(undefined),
+    // The Interactions tab as a list (the default) or on the map.
+    view: z.enum(['map']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/activity')({
@@ -78,8 +80,12 @@ function ActivityPage() {
                 {tab === 'interactions' && (
                     <InteractionsLog
                         filters={filters}
+                        view={search.view ?? 'list'}
+                        onViewChange={(next) =>
+                            navigate({ search: (prev) => ({ ...prev, view: next === 'map' ? 'map' : undefined }), replace: true })
+                        }
                         onFiltersChange={(next) =>
-                            navigate({ search: (prev) => ({ tab: prev.tab, ...searchFromFilters(next) }), replace: true })
+                            navigate({ search: (prev) => ({ tab: prev.tab, view: prev.view, ...searchFromFilters(next) }), replace: true })
                         }
                     />
                 )}

@@ -1,6 +1,5 @@
 import React from "react";
 import { Point } from "ol/geom";
-import { Fill, RegularShape, Stroke, Style } from "ol/style";
 import { RFeature, RLayerVector } from "rlayers";
 
 import type { OnlineMember } from "@/api/nexuscore/model";
@@ -12,8 +11,10 @@ import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
 import { EmbeddedMap, OpenMapButton } from "@/components/features/map/embed/embedded-map.tsx";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
 import { PlayerPathLayer } from "@/components/features/map/layers/player-path-layer.tsx";
+import type { MapMark } from "@/components/features/map/lib/map-marks.ts";
 import { playerMarkerId } from "@/components/features/map/lib/player-marker-id.ts";
 import { extendPath, type PathStretch } from "@/components/features/map/lib/player-path.ts";
+import { MARK_STYLES, POINTED_MARK_STYLE } from "@/components/features/map/lib/styles.tsx";
 import { dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
 import { mapLink } from "@/lib/map-link.ts";
 
@@ -23,7 +24,7 @@ interface PlayerAction {
     coordinates: number[];
     dimension: string;
     label: string;
-    tone: "grey" | "red" | "violet";
+    tone: MapMark["tone"];
 }
 
 interface PlayerMapProps {
@@ -44,20 +45,7 @@ function usePlayerMap(): PlayerMapProps {
     return context;
 }
 
-const COLOURS: Record<PlayerAction["tone"], string> = { grey: "#e4e4e7", red: "#ef4444", violet: "#8b5cf6" };
-const POINTED = "#0ea5e9";
 const PLAYERS = DEFAULT_PINS.find(({ id }) => id === "players")!;
-
-/** A small block. */
-function blockStyle(color: string, radius: number, zIndex: number): Style {
-    return new Style({
-        zIndex,
-        image: new RegularShape({ points: 4, angle: Math.PI / 4, radius, fill: new Fill({ color }), stroke: new Stroke({ color: "rgba(0, 0, 0, 0.75)", width: 2 }) }),
-    });
-}
-
-const STYLES = Object.fromEntries(Object.entries(COLOURS).map(([tone, color]) => [tone, blockStyle(color, 7, 0)]));
-const POINTED_STYLE = blockStyle(POINTED, 10, 1);
 
 function ActionMarker({ action: { id, coordinates, label, tone } }: { action: PlayerAction }) {
     const { pointedId } = usePlayerMap();
@@ -68,7 +56,7 @@ function ActionMarker({ action: { id, coordinates, label, tone } }: { action: Pl
 
     return (
         <>
-            <RFeature geometry={point} style={isPointed ? POINTED_STYLE : STYLES[tone]} />
+            <RFeature geometry={point} style={isPointed ? POINTED_MARK_STYLE : MARK_STYLES[tone]} />
             {isPointed && (
                 <MapTooltip id={id} priority={LABEL_PRIORITY.players} hovered position={[x, z]} positioning="bottom-center" offset={[0, -12]}>
                     {label}

@@ -53,6 +53,46 @@ export function parseCorner(corner: [string, string, string]): [number, number, 
     return numbers.every(Number.isFinite) ? (numbers as [number, number, number]) : null;
 }
 
+/** The whole height of the world. */
+const WORLD_BOTTOM = -64;
+const WORLD_TOP = 320;
+
+/** The area as seen from above, or null while there isn't one. */
+export function areaBox(filters: InteractionFilters): { west: number; north: number; east: number; south: number } | null {
+    const from = parseCorner(filters.from);
+    const to = parseCorner(filters.to);
+    if (!from || !to) return null;
+    return {
+        west: Math.min(from[0], to[0]),
+        north: Math.min(from[2], to[2]),
+        east: Math.max(from[0], to[0]),
+        south: Math.max(from[2], to[2]),
+    };
+}
+
+/** The filters for an area drawn in a dimension. It keeps a height that was typed, else it's as high as the world. */
+export function withAreaBox(filters: InteractionFilters, box: ReturnType<typeof areaBox>, dimension: string): Partial<InteractionFilters> {
+    if (!box) return { from: EMPTY_INTERACTION_FILTERS.from, to: EMPTY_INTERACTION_FILTERS.to };
+    const from = parseCorner(filters.from);
+    const to = parseCorner(filters.to);
+    const [bottom, top] = from && to ? [Math.min(from[1], to[1]), Math.max(from[1], to[1])] : [WORLD_BOTTOM, WORLD_TOP];
+    return {
+        from: [`${box.west}`, `${bottom}`, `${box.north}`],
+        to: [`${box.east}`, `${top}`, `${box.south}`],
+        dimensions: [dimension],
+    };
+}
+
+/** "-20, -5 → 40, 60", with the heights only where they matter. */
+export function areaLabel(filters: InteractionFilters): string | undefined {
+    const from = parseCorner(filters.from);
+    const to = parseCorner(filters.to);
+    if (!from || !to) return undefined;
+    const isFullHeight = Math.min(from[1], to[1]) <= WORLD_BOTTOM && Math.max(from[1], to[1]) >= WORLD_TOP;
+    const write = (corner: number[]) => (isFullHeight ? [corner[0], corner[2]] : corner).join(", ");
+    return `${write(from)} → ${write(to)}`;
+}
+
 /** The request params for a set of filters. Leaves out anything empty. */
 export function toInteractionParams(
     filters: InteractionFilters,
@@ -68,8 +108,12 @@ export function toInteractionParams(
         ...(filters.types.length > 0 && { interaction_types: filters.types }),
         ...(filters.dimensions.length > 0 && { dimensions: filters.dimensions }),
         ...(filters.thornyIds.length > 0 && { thorny_ids: filters.thornyIds }),
-        // The API wants both corners, or neither.
-        ...(from && to && { coordinates: from, coordinates_end: to }),
+        // The API wants both corners or neither, and finds nothing unless the first is the lowest on every axis.
+        ...(from &&
+            to && {
+                coordinates: from.map((value, axis) => Math.min(value, to[axis])),
+                coordinates_end: from.map((value, axis) => Math.max(value, to[axis])),
+            }),
         ...(filters.since
             ? // Rounded to the minute so the same window reuses its cached pages.
               { time_start: new Date(Math.floor((now - TIME_PRESETS[filters.since].ms) / 60_000) * 60_000).toISOString() }
@@ -80,7 +124,6 @@ export function toInteractionParams(
     };
 }
 
-/** The dimensions the Dimension filter offers. */
 /** Interactions in API order, keeping the first copy of each when pages overlap. */
 export function dedupeInteractions<T extends { interaction_id: number }>(rows: T[]): T[] {
     const seen = new Set<number>();

@@ -20,7 +20,7 @@ function FilterBar({ end, className, children, ...props }: React.ComponentProps<
     return (
         <div data-slot="filter-bar" className={cn("flex flex-wrap items-center gap-1.5", className)} {...props}>
             {children}
-            {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
+            {end && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{end}</div>}
         </div>
     );
 }

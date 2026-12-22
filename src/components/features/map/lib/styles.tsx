@@ -1,6 +1,6 @@
 // OpenLayers styles for the live map.
 // Markers render on a canvas, so the old Leaflet HTML `divIcon`s are redrawn here pixel for pixel.
-import { Circle as CircleStyle, Fill, Icon, Stroke, Style, Text } from "ol/style";
+import { Circle as CircleStyle, Fill, Icon, RegularShape, Stroke, Style, Text } from "ol/style";
 
 const pixelRatio = () => (typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1));
 
@@ -283,9 +283,14 @@ export const RADIUS_LINE_STYLE = new Style({ stroke: new Stroke({ color: "#fff",
 
 /** The radius next to the edge, while it is dragged. */
 export function createRadiusLabelStyle(radius: number): Style {
+    return createSizeLabelStyle(`${radius} ${radius === 1 ? "block" : "blocks"}`);
+}
+
+/** Next to what's being drawn or resized. */
+export function createSizeLabelStyle(text: string): Style {
     return new Style({
         text: new Text({
-            text: `${radius} ${radius === 1 ? "block" : "blocks"}`,
+            text,
             font: `12px ${FONT_SEVEN}`,
             offsetX: 16,
             textAlign: "left",
@@ -316,3 +321,21 @@ function withAlpha(hex: string, alpha: number): string {
     const n = parseInt(full, 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
+
+// --- 7. MARKS ----------------------------------------------------------------------------------
+// Something that happened on a block: grey for the everyday, red for deaths, violet for script events.
+
+function createMarkStyle(color: string, radius: number, zIndex: number): Style {
+    return new Style({
+        zIndex,
+        image: new RegularShape({ points: 4, angle: Math.PI / 4, radius, fill: new Fill({ color }), stroke: new Stroke({ color: "rgba(0, 0, 0, 0.75)", width: 2 }) }),
+    });
+}
+
+export const MARK_STYLES = {
+    grey: createMarkStyle("#e4e4e7", 7, 0),
+    violet: createMarkStyle("#8b5cf6", 7, 1),
+    red: createMarkStyle("#ef4444", 7, 2),
+};
+
+export const POINTED_MARK_STYLE = createMarkStyle("#0ea5e9", 10, 3);

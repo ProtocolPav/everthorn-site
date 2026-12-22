@@ -1,7 +1,7 @@
 import React from "react";
 import { useOL } from "rlayers";
 
-import { PinStage } from "@/components/features/map/core/pin-stage.ts";
+import { PinStage, type PinPhase } from "@/components/features/map/core/pin-stage.ts";
 import type { Toggle } from "@/components/features/map/types";
 
 /** Feature property: the kind of pin it is (a pin toggle's id). */
@@ -13,35 +13,50 @@ interface PinStageValue {
     drawn: Toggle[];
     /** The shown kind being pointed at in the control bar. */
     pointedOut: string | null;
-    /** Kinds whose pins are on their way out. */
-    leaving: string[];
+    /** Kinds whose pins are on their way in or out. */
+    moving: string[];
 }
 
 const PinStageContext = React.createContext<PinStageValue | null>(null);
 
 /** Runs the pins' animations for the pin toggles. `pointedAt` is the kind the control bar is pointing at. */
-function usePinStage(pins: Toggle[], pointedAt: string | null): PinStageValue {
-    // Kinds with pins on the map. It lags behind when a kind is hidden, until its pins have left
-    const [present, setPresent] = React.useState(() => pins.filter((pin) => pin.visible).map((pin) => pin.id));
+function usePinStage(pins: Toggle[], pointedAt: string | null, layer: string): PinStageValue {
+    // It lags behind when a kind is hidden, until its pins have left
+    const [phases, setPhases] = React.useState<Record<string, PinPhase>>(() =>
+        Object.fromEntries(pins.map((pin) => [pin.id, pin.visible ? "arriving" : "gone"])),
+    );
     const [stage] = React.useState(
-        () => new PinStage(present, (kind) => setPresent((kinds) => kinds.filter((id) => id !== kind))),
+        () =>
+            new PinStage(
+                pins.filter((pin) => pin.visible).map((pin) => pin.id),
+                (kind, phase) => setPhases((all) => (all[kind] === phase ? all : { ...all, [kind]: phase })),
+            ),
     );
     const pointedOut = pins.some((pin) => pin.id === pointedAt && pin.visible) ? pointedAt : null;
 
     React.useEffect(() => {
-        setPresent((kinds) => [...new Set([...kinds, ...pins.filter((pin) => pin.visible).map((pin) => pin.id)])]);
         for (const pin of pins) stage.show(pin.id, pin.visible);
     }, [stage, pins]);
     React.useEffect(() => stage.pointOut(pointedOut), [stage, pointedOut]);
 
+    // Before the browser draws the new layer, so its pins aren't there for a moment and then drop in
+    const drawnLayer = React.useRef(layer);
+    React.useLayoutEffect(() => {
+        if (drawnLayer.current === layer) return;
+        drawnLayer.current = layer;
+        stage.restart();
+    }, [stage, layer]);
+
     return React.useMemo(
         () => ({
             stage,
-            drawn: pins.map((pin) => ({ ...pin, visible: pin.visible || present.includes(pin.id) })),
+            drawn: pins.map((pin) => ({ ...pin, visible: pin.visible || phases[pin.id] !== "gone" })),
             pointedOut,
-            leaving: pins.filter((pin) => !pin.visible && present.includes(pin.id)).map((pin) => pin.id),
+            moving: pins
+                .filter((pin) => phases[pin.id] === "arriving" || (!pin.visible && phases[pin.id] !== "gone"))
+                .map((pin) => pin.id),
         }),
-        [stage, pins, present, pointedOut],
+        [stage, pins, phases, pointedOut],
     );
 }
 
@@ -58,10 +73,10 @@ function useStage(): PinStageValue {
     return context;
 }
 
-/** What a pin's name does while its kind, or another one, is pointed at or hidden. */
-function useLabelState(kind: string): "dimmed" | "leaving" | undefined {
-    const { pointedOut, leaving } = useStage();
-    if (leaving.includes(kind)) return "leaving";
+/** What a pin's name does: it comes once its pin has landed, leaves before it, and steps back for other kinds. */
+function useLabelState(kind: string): "dimmed" | "away" | undefined {
+    const { pointedOut, moving } = useStage();
+    if (moving.includes(kind)) return "away";
     // Players' names never step back
     return pointedOut && pointedOut !== kind && kind !== "players" ? "dimmed" : undefined;
 }

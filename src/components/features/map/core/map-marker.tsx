@@ -72,7 +72,7 @@ function MapMarker({
                     id={id}
                     priority={labelPriority}
                     hovered={hoveredId === id}
-                    state={labelState}
+                    state={position.leaving ? "away" : labelState}
                     position={position.coordinate}
                     follow={position.follow}
                     offset={labelOffset}

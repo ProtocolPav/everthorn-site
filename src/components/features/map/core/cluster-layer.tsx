@@ -10,6 +10,7 @@ import type Geometry from "ol/geom/Geometry";
 import type { Style } from "ol/style";
 import type { StyleFunction } from "ol/style/Style";
 
+import type { MotionLook } from "@/components/features/map/lib/pin-look.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
 import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
 import {
@@ -17,7 +18,7 @@ import {
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { CLUSTER_HIDDEN, RLayerZoomCluster, zoomForResolution } from "@/components/features/map/core/zoom-cluster.ts";
+import { CLUSTER_GHOST, CLUSTER_LOOK, RLayerZoomCluster, zoomForResolution } from "@/components/features/map/core/zoom-cluster.ts";
 import { PIN_KIND, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
@@ -48,6 +49,8 @@ interface ClusterPosition {
     coordinate: Coordinate;
     /** The point the marker is drawn at, which moves while clusters split or merge. */
     follow?: Point;
+    /** It's flying into a group. */
+    leaving?: boolean;
 }
 
 /**
@@ -60,7 +63,7 @@ function useClusterPosition(markerId: string, coordinate: Coordinate): ClusterPo
     const spidered = context.spider?.members.find((m) => m.id === markerId);
     if (spidered) return { coordinate: spidered.coordinate };
     const point = context.unclustered.get(markerId);
-    return point ? { coordinate, follow: point } : null;
+    return point ? { coordinate, follow: point, leaving: point.get(CLUSTER_GHOST) === true } : null;
 }
 
 interface ClusterLayerProps {
@@ -169,7 +172,7 @@ function ClusterLayer({
             const points = new Map<string, Point>();
             for (const cluster of source.getFeatures()) {
                 const members = membersOf(cluster);
-                if (members.length === 1 && !cluster.get(CLUSTER_HIDDEN)) {
+                if (members.length === 1) {
                     points.set(members[0].get(MARKER_ID), cluster.getGeometry() as Point);
                 }
             }
@@ -287,13 +290,14 @@ function ClusterLayer({
 
     const style = React.useMemo<StyleFunction>(
         () => (feature, resolution) => {
-            // A merged cluster waits for its children to fly in
-            if (feature.get(CLUSTER_HIDDEN)) return undefined;
             const members = membersOf(feature);
             const kinds = [...new Set(members.map((m) => m.get(PIN_KIND) as string))];
-            if (members.length === 1) return stage.dress(members[0].getStyle() as Style, kinds);
+            const id = members[0].get(MARKER_ID) as string;
+            const at = (feature.getGeometry() as Point).getCoordinates();
+            const motion = feature.get(CLUSTER_LOOK) as MotionLook | undefined;
+            if (members.length === 1) return stage.dress(members[0].getStyle() as Style, { id, kinds, at, motion });
             if (spider && members.some((m) => spider.ids.has(m.get(MARKER_ID)))) return undefined;
-            return stage.dress(clusterStyle(members.length, zoomForResolution(resolution)), kinds);
+            return stage.dress(clusterStyle(members.length, zoomForResolution(resolution)), { id, kinds, at, motion });
         },
         [clusterStyle, spider, stage],
     );

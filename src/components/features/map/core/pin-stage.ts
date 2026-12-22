@@ -1,21 +1,41 @@
 import ImageState from "ol/ImageState";
 import type OlMap from "ol/Map";
+import type { Coordinate } from "ol/coordinate";
 import { Icon, type Style } from "ol/style";
 
 import { INTERACTIVE_LAYER_PROPS } from "@/components/features/map/core/map-interaction-context.tsx";
-import { pinLook } from "@/components/features/map/lib/pin-look.ts";
+import { ENTRANCE_MS, patterOf, pinLook, rippled, type MotionLook } from "@/components/features/map/lib/pin-look.ts";
 
-const SHOW_MS = 300;
-const HIDE_MS = 170;
+const EXIT_MS = 380;
 const POINT_OUT_MS = 140;
-/** Steps an animation is drawn in, so each style is only made once. */
-const STEPS = 24;
+/** Looks are rounded to these, so each style is only made once. */
+const SCALE_STEP = 0.04;
+const STRETCH_STEP = 0.02;
+const LIFT_STEP = 1;
+const OPACITY_STEP = 0.05;
 const ON_TOP_Z = 5000;
 
 interface Tween {
     value: number;
     target: number;
+    /** Starts once the first of its pins can be drawn. */
+    waiting?: boolean;
 }
+
+/** A pin or group to draw. */
+interface Staged {
+    /** The pin's id, or one of the group's. */
+    id: string;
+    kinds: string[];
+    /** Its place on the map. */
+    at: Coordinate;
+    motion?: MotionLook;
+}
+
+/** Whether a kind's pins are dropping in, standing on the map, or gone from it. */
+export type PinPhase = "arriving" | "here" | "gone";
+
+const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 function approach(tween: Tween, change: number): boolean {
     if (tween.value === tween.target) return false;
@@ -25,7 +45,8 @@ function approach(tween: Tween, change: number): boolean {
 }
 
 /**
- * Animates the pins on the map by kind: they drop in, shrink away, and stand out while their kind is
+ * Animates the pins on the map by kind: they drop in one after another from the middle
+ * of the screen outwards, leave the same way back, and stand out while their kind is
  * pointed at in the control bar. Pins are drawn on a canvas, so it changes their style each frame.
  */
 export class PinStage {
@@ -35,15 +56,18 @@ export class PinStage {
     private readonly shown = new Map<string, Tween>();
     private readonly pointedOut = new Map<string, Tween>();
     private readonly styles = new WeakMap<Style, Map<string, Style>>();
-    private readonly onHidden: (kind: string) => void;
+    private readonly loading = new WeakSet<Icon>();
+    private readonly onPhase: (kind: string, phase: PinPhase) => void;
+    private ripple: { center: Coordinate; reach: number } | null = null;
 
-    constructor(shownKinds: string[], onHidden: (kind: string) => void) {
-        for (const kind of shownKinds) this.shown.set(kind, { value: 1, target: 1 });
-        this.onHidden = onHidden;
+    constructor(shownKinds: string[], onPhase: (kind: string, phase: PinPhase) => void) {
+        for (const kind of shownKinds) this.shown.set(kind, { value: 0, target: 1, waiting: true });
+        this.onPhase = onPhase;
     }
 
     attach(map: OlMap): () => void {
         this.map = map;
+        this.aim();
         this.play();
         return () => {
             this.map = null;
@@ -57,6 +81,13 @@ export class PinStage {
         this.shown.set(kind, tween);
         if (tween.target === Number(visible)) return;
         tween.target = Number(visible);
+        tween.waiting = visible && tween.value === 0;
+        if (visible) {
+            if (tween.waiting) this.aim();
+            this.onPhase(kind, "arriving");
+        } else if (tween.value === 0) {
+            this.onPhase(kind, "gone");
+        }
         this.play();
     }
 
@@ -66,42 +97,104 @@ export class PinStage {
         this.play();
     }
 
-    /** A pin's (or a group's) style as it should look right now. */
-    dress(style: Style, kinds: string[]): Style | undefined {
-        const most = (tweens: Map<string, Tween>, keys: Iterable<string>) =>
-            Math.max(0, ...[...keys].map((kind) => Math.round((tweens.get(kind)?.value ?? 0) * STEPS) / STEPS));
-        const shown = most(this.shown, kinds);
-        const pointedOut = most(this.pointedOut, kinds);
-        // Players never step back for other pins
-        const anyPointedOut = kinds.includes("players") ? pointedOut : most(this.pointedOut, this.pointedOut.keys());
-        if (shown === 0) return undefined;
-        if (shown === 1 && anyPointedOut === 0) return style;
+    /** Lets the pins drop in again, for when the map shows another layer. Players are on all of them, so they stay. */
+    restart(): void {
+        this.aim();
+        for (const [kind, tween] of this.shown) {
+            if (kind === "players" || tween.target === 0) continue;
+            tween.value = 0;
+            tween.waiting = true;
+            this.onPhase(kind, "arriving");
+        }
+        this.redraw();
+    }
 
+    /** A pin's (or a group's) style as it should look right now. */
+    dress(style: Style, { id, kinds, at, motion }: Staged): Style | undefined {
         const image = style.getImage();
         if (!(image instanceof Icon)) return style;
         // Its size is only known once it has loaded
-        if (image.getImageState() !== ImageState.LOADED) {
-            image.load();
-            return shown === 1 ? style : undefined;
-        }
+        const loaded = image.getImageState() === ImageState.LOADED;
+        if (!loaded) this.load(image);
 
-        const key = `${shown}:${pointedOut}:${anyPointedOut}`;
+        const distance = this.distanceTo(at);
+        const patter = patterOf(id);
+        let shown = 0;
+        for (const kind of kinds) {
+            const tween = this.shown.get(kind);
+            if (!tween) continue;
+            // The entrance starts once there's something to see, not while the pins are still loading
+            if (tween.waiting && loaded) {
+                tween.waiting = false;
+                this.play();
+            }
+            shown = Math.max(shown, rippled(tween.value, distance, patter));
+        }
+        const pointedOut = this.pointedOutAmount(kinds);
+        // Players never step back for other pins
+        const anyPointedOut = kinds.includes("players") ? pointedOut : this.pointedOutAmount(this.pointedOut.keys());
+        if (shown === 0) return undefined;
+        if (shown === 1 && anyPointedOut === 0 && !motion) return style;
+        if (!loaded) return shown === 1 ? style : undefined;
+
+        const look = pinLook({ shown, pointedOut, anyPointedOut, reducedMotion: prefersReducedMotion() });
+        const scale = roundTo(look.scale * (motion?.scale ?? 1), SCALE_STEP);
+        const stretch = roundTo(look.stretch, STRETCH_STEP);
+        const lift = roundTo(look.lift + (motion?.lift ?? 0), LIFT_STEP);
+        const opacity = roundTo(look.opacity * (motion?.opacity ?? 1), OPACITY_STEP);
+        if (opacity === 0) return undefined;
+
+        const key = `${scale}:${stretch}:${lift}:${opacity}:${look.onTop}`;
         const cached = this.styles.get(style) ?? new Map<string, Style>();
         this.styles.set(style, cached);
         let dressed = cached.get(key);
         if (!dressed) {
-            const look = pinLook({ shown, pointedOut, anyPointedOut, reducedMotion: prefersReducedMotion() });
+            const anchor = image.getAnchor();
+            const size = image.getSize();
+            if (!anchor || !size) return undefined;
             const icon = image.clone();
             const [scaleX, scaleY] = image.getScaleArray();
-            icon.setScale([scaleX * look.scale, scaleY * look.scale]);
-            icon.setDisplacement([0, look.lift]);
-            icon.setOpacity(image.getOpacity() * look.opacity);
+            const width = scale * (2 - stretch);
+            icon.setScale([scaleX * width, scaleY * scale * stretch]);
+            // OpenLayers scales from the anchor, which is a flag's left corner. Keep its middle and its foot in place
+            const middle = (size[0] / 2 - anchor[0]) * scaleX;
+            const foot = (size[1] - anchor[1]) * scaleY;
+            icon.setDisplacement([middle * (1 - width), lift - foot * scale * (1 - stretch)]);
+            icon.setOpacity(image.getOpacity() * opacity);
             dressed = style.clone();
             dressed.setImage(icon);
             if (look.onTop) dressed.setZIndex((style.getZIndex() ?? 0) + ON_TOP_Z);
             cached.set(key, dressed);
         }
         return dressed;
+    }
+
+    private pointedOutAmount(kinds: Iterable<string>): number {
+        return Math.max(0, ...[...kinds].map((kind) => this.pointedOut.get(kind)?.value ?? 0));
+    }
+
+    /** Remembers the middle of the screen, where the pins start to come in. */
+    private aim(): void {
+        const view = this.map?.getView();
+        const center = view?.getCenter();
+        const size = this.map?.getSize();
+        if (!view || !center || !size) return;
+        this.ripple = { center, reach: (Math.hypot(size[0], size[1]) / 2) * (view.getResolution() ?? 1) };
+    }
+
+    /** 0 in the middle of the screen, 1 at its corners. */
+    private distanceTo([x, z]: Coordinate): number {
+        if (!this.ripple) return 0;
+        const { center, reach } = this.ripple;
+        return Math.min(1, Math.hypot(x - center[0], z - center[1]) / reach);
+    }
+
+    /** OpenLayers only redraws for images it has drawn, and this one isn't yet. */
+    private load(image: Icon): void {
+        if (this.loading.has(image)) return;
+        this.loading.add(image);
+        image.listenImageChange(() => this.redraw());
+        image.load();
     }
 
     private play(): void {
@@ -115,9 +208,10 @@ export class PinStage {
         this.lastFrame = now;
         let moving = false;
         for (const [kind, tween] of this.shown) {
-            if (!approach(tween, elapsed / (tween.target ? SHOW_MS : HIDE_MS))) continue;
+            if (tween.waiting || !approach(tween, elapsed / (tween.target ? ENTRANCE_MS : EXIT_MS))) continue;
             moving = true;
-            if (tween.value === 0) this.onHidden(kind);
+            if (tween.value === 1) this.onPhase(kind, "here");
+            if (tween.value === 0) this.onPhase(kind, "gone");
         }
         for (const tween of this.pointedOut.values()) {
             if (approach(tween, elapsed / POINT_OUT_MS)) moving = true;

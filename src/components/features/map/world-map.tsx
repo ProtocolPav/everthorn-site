@@ -105,10 +105,9 @@ export default function WorldMap() {
     );
 
     const [pointedAt, setPointedAt] = useState<string | null>(null);
-    const pinStage = usePinStage(pintoggles, pointedAt);
-    const drawnPins = pinStage.drawn;
-
     const activeLayerId = layertoggles.filter((toggle) => toggle.visible)[0]?.id || "overworld";
+    const pinStage = usePinStage(pintoggles, pointedAt, activeLayerId);
+    const drawnPins = pinStage.drawn;
 
     return (
         <RMap

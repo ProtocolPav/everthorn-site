@@ -24,6 +24,9 @@ import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/laye
 /** Same as `react-leaflet-tracking-marker`'s `duration`. */
 const MOVE_DURATION_MS = 100;
 
+/** Players keep moving during a zoom or drag. OpenLayers takes these, but rlayers' types leave them out. */
+const KEEPS_MOVING = { updateWhileAnimating: true, updateWhileInteracting: true };
+
 interface PlayerIconSources {
     overworld: string;
     nether: string;
@@ -146,7 +149,10 @@ function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
 
     const { stage } = useStage();
     const labelState = useLabelState("players");
-    const stagedStyle = React.useCallback(() => stage.dress(style, ["players"]), [stage, style]);
+    const stagedStyle = React.useCallback(
+        () => stage.dress(style, { id, kinds: ["players"], at: point.getCoordinates() }),
+        [stage, style, id, point],
+    );
 
     return (
         <>
@@ -188,7 +194,7 @@ export function PlayerLayer({
     if (!toggle.visible) return null;
 
     return (
-        <RLayerVector zIndex={MAP_LAYER_Z.players} properties={INTERACTIVE_LAYER_PROPS}>
+        <RLayerVector zIndex={MAP_LAYER_Z.players} {...KEEPS_MOVING} properties={INTERACTIVE_LAYER_PROPS}>
             {players.map((player) => (
                 <PlayerMarker
                     key={player.thorny_id}

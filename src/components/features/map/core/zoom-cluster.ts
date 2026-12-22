@@ -6,13 +6,13 @@ import Feature from "ol/Feature";
 import type Geometry from "ol/geom/Geometry";
 import Point from "ol/geom/Point";
 import type { Coordinate } from "ol/coordinate";
-import { getUid } from "ol/util";
 import type { Extent } from "ol/extent";
 import type { Projection } from "ol/proj";
 import type { StyleLike } from "ol/style/Style";
 import { RLayerCluster } from "rlayers";
 import type { RLayerClusterProps } from "rlayers";
 
+import { motionLook, planTransition, travelled, type Cluster as PinCluster, type ClusterMotion } from "@/components/features/map/lib/cluster-motion.ts";
 import { LEGACY_ZOOM_OFFSET } from "@/components/features/map/lib/projections.ts";
 
 /** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
@@ -24,15 +24,12 @@ function resolutionForZoom(zoom: number): number {
     return 2 ** (LEGACY_ZOOM_OFFSET - zoom);
 }
 
-/** Feature property: an old cluster still flying into its new parent while clusters merge. */
-const CLUSTER_GHOST = "clusterGhost";
-/** Feature property: a merged cluster that waits until its children have flown in. */
-export const CLUSTER_HIDDEN = "clusterHidden";
+/** Property of a cluster and its point: it's only drawn while groups split or merge, and gone after. */
+export const CLUSTER_GHOST = "clusterGhost";
+/** Feature property: how a cluster looks while groups split or merge. */
+export const CLUSTER_LOOK = "clusterLook";
 
-/** Leaflet.markercluster: `transition: transform 0.3s ease-out`. */
-const ANIMATION_MS = 300;
-
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const ANIMATION_MS = 320;
 
 function prefersReducedMotion(): boolean {
     return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -48,6 +45,7 @@ function membersOf(feature: Feature<Geometry>): Feature<Geometry>[] {
 
 interface Flight {
     feature: Feature<Geometry>;
+    motion: ClusterMotion;
     from: Coordinate;
     to: Coordinate;
 }
@@ -56,7 +54,6 @@ interface ClusterAnimation {
     frame: number;
     flights: Flight[];
     ghosts: Feature<Geometry>[];
-    hidden: Feature<Geometry>[];
 }
 
 interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
@@ -75,6 +72,8 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     /** Set when the next re-cluster comes from a zoom change (and should animate). */
     private zoomChanged = false;
     private animation: ClusterAnimation | null = null;
+    /** What was drawn before pins started to come or go, until that change animates. */
+    private before: PinCluster<Feature<Geometry>>[] | null = null;
 
     constructor({ distanceForZoom, ...options }: ZoomClusterOptions) {
         super(options);
@@ -92,111 +91,91 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
     }
 
     /**
-     * Re-clusters, and when that was caused by a zoom change, animates like Leaflet.markercluster:
-     * a cluster that splits sends its children flying out from where it was, and clusters that
-     * merge fly into their new parent, which appears once they arrive.
+     * Re-clusters, and animates how the old groups turn into the new ones (see `planTransition`): when the
+     * zoom changes, and when pins come or go, like when a kind is shown or hidden.
      */
     override refresh(): void {
-        const animate = this.zoomChanged && !prefersReducedMotion();
+        const zoomChanged = this.zoomChanged;
         this.zoomChanged = false;
-
-        // Where everything is drawn right now (mid-flight positions included, so a new zoom
-        // level continues smoothly from an interrupted animation)
-        const previous = animate
-            ? (this.features ?? [])
-                  .filter((cluster) => !cluster.get(CLUSTER_GHOST))
-                  .map((cluster) => ({ cluster, at: pointOf(cluster).getCoordinates() }))
-            : [];
-
-        this.stopAnimation();
-        super.refresh();
-
-        if (animate && previous.length > 0) {
-            try {
-                this.startAnimation(previous);
-            } catch (error) {
-                // The animation is decoration: never let it stop the clusters from rendering
-                console.error("Cluster animation failed", error);
-                this.stopAnimation();
-            }
-        }
-    }
-
-    private startAnimation(previous: { cluster: Feature<Geometry>; at: Coordinate }[]): void {
-        // Which old cluster each marker was in
-        const oldClusterOf = new Map<string, { cluster: Feature<Geometry>; at: Coordinate }>();
-        for (const entry of previous) {
-            for (const member of membersOf(entry.cluster)) oldClusterOf.set(getUid(member), entry);
-        }
-
-        const flights: Flight[] = [];
-        const ghosts: Feature<Geometry>[] = [];
-        const hidden: Feature<Geometry>[] = [];
-
-        for (const cluster of this.features) {
-            const to = pointOf(cluster).getCoordinates();
-            const sources = new Set<{ cluster: Feature<Geometry>; at: Coordinate }>();
-            for (const member of membersOf(cluster)) {
-                const source = oldClusterOf.get(getUid(member));
-                if (source) sources.add(source);
-            }
-
-            if (sources.size === 1) {
-                // Split (or unchanged): fly out from the parent's position
-                const [source] = sources;
-                if (source.at[0] !== to[0] || source.at[1] !== to[1]) {
-                    flights.push({ feature: cluster, from: source.at, to });
-                }
-            } else if (sources.size > 1) {
-                // Merge: the old clusters fly in, the parent waits until they arrive.
-                // OL's clustering isn't hierarchical, so an old cluster can feed several new ones:
-                // each gets its own ghost holding only the markers that go there (so a ghost is
-                // never added twice, and its count/icon matches what it carries).
-                cluster.set(CLUSTER_HIDDEN, true, true);
-                hidden.push(cluster);
-                const carried = new Map<{ cluster: Feature<Geometry>; at: Coordinate }, Feature<Geometry>[]>();
-                for (const member of membersOf(cluster)) {
-                    const source = oldClusterOf.get(getUid(member));
-                    if (!source) continue;
-                    const list = carried.get(source);
-                    if (list) list.push(member);
-                    else carried.set(source, [member]);
-                }
-                for (const [source, members] of carried) {
-                    const ghost = new Feature<Geometry>({
-                        geometry: new Point(source.at),
-                        features: members,
-                        [CLUSTER_GHOST]: true,
-                    });
-                    ghosts.push(ghost);
-                    flights.push({ feature: ghost, from: source.at, to });
-                }
-            }
-        }
-
-        if (flights.length === 0) {
-            for (const cluster of hidden) cluster.set(CLUSTER_HIDDEN, false, true);
+        if (prefersReducedMotion()) {
+            this.stopAnimation();
+            super.refresh();
             return;
         }
 
+        // Where everything is drawn right now, so a new change carries on smoothly from a running animation
+        const before = this.before ?? this.drawnClusters();
+        this.stopAnimation();
+        super.refresh();
+        if (zoomChanged) {
+            this.before = null;
+            this.startAnimation(before);
+        } else if (!this.before) {
+            // Pins come and go one at a time, each with a refresh. Animate them as one change
+            this.before = before;
+            queueMicrotask(() => {
+                this.before = null;
+                this.startAnimation(before);
+            });
+        }
+    }
+
+    private drawnClusters(): PinCluster<Feature<Geometry>>[] {
+        return (this.features ?? [])
+            .filter((cluster) => !cluster.get(CLUSTER_GHOST))
+            .map((cluster) => ({ members: membersOf(cluster), at: pointOf(cluster).getCoordinates() }));
+    }
+
+    private startAnimation(before: PinCluster<Feature<Geometry>>[]): void {
+        try {
+            this.animate(before);
+        } catch (error) {
+            // The animation is decoration: never let it stop the clusters from rendering
+            console.error("Cluster animation failed", error);
+            this.stopAnimation();
+        }
+    }
+
+    private animate(before: PinCluster<Feature<Geometry>>[]): void {
+        const { moves, leftovers } = planTransition(before, this.drawnClusters());
+        const flights: Flight[] = [];
+        for (const [index, move] of moves.entries()) {
+            const feature = this.features[index];
+            if (move) flights.push({ feature, ...move, to: pointOf(feature).getCoordinates() });
+        }
+        const ghosts = leftovers.map(({ members, motion, from, to }) => {
+            const geometry = new Point(from);
+            geometry.set(CLUSTER_GHOST, true, true);
+            const feature = new Feature<Geometry>({ geometry, features: members, [CLUSTER_GHOST]: true });
+            flights.push({ feature, motion, from, to });
+            return feature;
+        });
+        if (flights.length === 0) return;
+
         // Registered before touching any feature, so stopAnimation() can always undo a failed start
-        const animation: ClusterAnimation = { frame: 0, flights, ghosts, hidden };
+        const animation: ClusterAnimation = { frame: 0, flights, ghosts };
         this.animation = animation;
 
-        for (const flight of flights) pointOf(flight.feature).setCoordinates(flight.from);
+        const draw = (t: number) => {
+            for (const { feature, motion, from, to } of flights) {
+                const k = travelled(motion, t);
+                feature.set(CLUSTER_LOOK, motionLook(motion, t), true);
+                pointOf(feature).setCoordinates([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
+            }
+        };
+        draw(0);
         if (ghosts.length > 0) this.addFeatures(ghosts);
 
         const start = performance.now();
         const step = (now: number) => {
-            const animation = this.animation;
-            if (!animation) return;
-            const t = Math.min(1, (now - start) / ANIMATION_MS);
-            const k = easeOut(t);
-            for (const { feature, from, to } of animation.flights) {
-                pointOf(feature).setCoordinates([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
+            if (this.animation !== animation) return;
+            const t = Math.min(1, Math.max(0, (now - start) / ANIMATION_MS));
+            if (t < 1) {
+                draw(t);
+                animation.frame = requestAnimationFrame(step);
+            } else {
+                this.stopAnimation();
             }
-            if (t < 1) animation.frame = requestAnimationFrame(step);
-            else this.stopAnimation();
         };
         animation.frame = requestAnimationFrame(step);
     }
@@ -208,13 +187,15 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         this.animation = null;
         cancelAnimationFrame(animation.frame);
 
+        const ghosts = new Set(animation.ghosts);
         for (const { feature, to } of animation.flights) {
-            if (!feature.get(CLUSTER_GHOST)) pointOf(feature).setCoordinates(to);
+            if (ghosts.has(feature)) {
+                if (this.hasFeature(feature)) this.removeFeature(feature);
+            } else {
+                feature.unset(CLUSTER_LOOK, true);
+                pointOf(feature).setCoordinates(to);
+            }
         }
-        for (const ghost of animation.ghosts) {
-            if (this.hasFeature(ghost)) this.removeFeature(ghost);
-        }
-        for (const cluster of animation.hidden) cluster.set(CLUSTER_HIDDEN, false);
     }
 
     /** The whole zoom level the current clusters were computed for. */
@@ -241,6 +222,9 @@ export class RLayerZoomCluster extends RLayerCluster {
             ...props,
             source: this.source,
             style,
+            // Otherwise the pins hold still until a zoom or drag ends, and groups only split after it
+            updateWhileAnimating: true,
+            updateWhileInteracting: true,
         });
         return [this.ol, this.source, this.cluster];
     }

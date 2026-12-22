@@ -49,6 +49,8 @@ interface LayerFallEvents {
     onPrepare: () => void;
     onStart: () => void;
     onLanded: () => void;
+    /** Puts the time of day over the pieces that have just been drawn, in device px. */
+    onDrawn?: (event: RenderEvent, pieces: (readonly [number, number, number, number])[]) => void;
 }
 
 /**
@@ -56,7 +58,7 @@ interface LayerFallEvents {
  * outwards. It hides the layer's own drawing meanwhile and draws its tiles itself. Its timing is the
  * same as that of the pins, so each pin lands on ground that's already there.
  */
-export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onStart, onLanded }: LayerFallEvents): () => void {
+export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onStart, onLanded, onDrawn }: LayerFallEvents): () => void {
     const source = layer.getSource();
     if (!source) return () => undefined;
 
@@ -143,10 +145,11 @@ export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onS
         context.globalAlpha = opacity;
         context.fillStyle = VOID;
         context.fillRect(...place);
-        if (!tile.image) return;
+        if (!tile.image) return place;
         const partWidth = tile.image.width / perSide;
         const partHeight = tile.image.height / perSide;
         context.drawImage(tile.image, column * partWidth, row * partHeight, partWidth, partHeight, ...place);
+        return place;
     }
 
     const handlePrerender = (event: RenderEvent) => {
@@ -164,8 +167,9 @@ export function letLayerFall(map: OlMap, layer: TileLayer<XYZ>, { onPrepare, onS
         context.save();
         const { chunks, complete } = chunksOnScreen(event.frameState, clock);
         context.imageSmoothingEnabled = false;
-        for (const chunk of chunks) draw(event, chunk);
+        const pieces = chunks.map((chunk) => draw(event, chunk));
         context.restore();
+        onDrawn?.(event, pieces);
         allLanded = complete;
     };
 

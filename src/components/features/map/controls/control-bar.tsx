@@ -79,7 +79,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers or the pins. */
-export function ControlBar({ layers, update_layers, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, time, set_time, ...pinsProps }: ControlBarProps) {
     const panelId = React.useId();
     const { openId, barProps, triggerProps } = useExpandingBar<PanelId>();
     const activeLayer = layers.find((layer) => layer.visible);
@@ -126,7 +126,7 @@ export function ControlBar({ layers, update_layers, ...pinsProps }: ControlBarPr
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>
                     panel === "layers" ? (
-                        <LayersPanel layers={layers} update_layers={update_layers} />
+                        <LayersPanel layers={layers} update_layers={update_layers} time={time} set_time={set_time} />
                     ) : (
                         <PinsPanel {...pinsProps} layer={activeLayer?.id ?? "overworld"} />
                     )

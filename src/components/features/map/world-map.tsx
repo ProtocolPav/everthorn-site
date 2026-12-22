@@ -6,6 +6,7 @@ import { FollowPill } from "@/components/features/map/controls/follow-pill.tsx";
 import { ControlBar } from "@/components/features/map/controls/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
+import { useDaylight } from "@/components/features/map/hooks/use-daylight.ts";
 import { useStoredToggles } from "@/components/features/map/hooks/use-stored-toggles.ts";
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
@@ -142,15 +143,15 @@ export default function WorldMap() {
     const showsRegions = SHOWS_PREVIEW && seenLayerId === "overworld" && pintoggles.some((pin) => pin.id === "regions" && pin.visible);
     // Region names keep away from the pins, so they wait until it's known where those are
     const placesKnown = [projectsQuery, pinsQuery].every((query) => query.data !== undefined || hasFailed(query));
-    const regions = useMemo(
+    const places = useMemo(
         () =>
-            shapeRegions(
-                [...(projectsQuery.data ?? []), ...(pinsQuery.data ?? [])].flatMap(({ dimension, coordinates: [x, , z] }) =>
-                    dimension === "minecraft:overworld" ? [[x, z]] : [],
-                ),
+            [...(projectsQuery.data ?? []), ...(pinsQuery.data ?? [])].flatMap(({ dimension, coordinates: [x, , z] }) =>
+                dimension === "minecraft:overworld" ? [[x, z]] : [],
             ),
         [projectsQuery.data, pinsQuery.data],
     );
+    const regions = useMemo(() => shapeRegions(places), [places]);
+    const { time, setTime, daylight } = useDaylight(places);
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 
@@ -165,7 +166,12 @@ export default function WorldMap() {
 
             <PinStageProvider value={pinStage}>
                 <MapInteractionProvider>
-                    <WorldTileLayer layer={activeLayerId} onPrepare={setSeenLayerId} onAppear={() => pinStage.stage.release()} />
+                    <WorldTileLayer
+                        layer={activeLayerId}
+                        onPrepare={setSeenLayerId}
+                        onAppear={() => pinStage.stage.release()}
+                        daylight={daylight}
+                    />
 
                     <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -173,6 +179,8 @@ export default function WorldMap() {
                         pins={pintoggles}
                         layers={layertoggles}
                         update_layers={update_layers}
+                        time={time}
+                        set_time={setTime}
                         toggle_pin={toggle_pin}
                         point_at_pin={setPointedAt}
                         online_players={players?.length}

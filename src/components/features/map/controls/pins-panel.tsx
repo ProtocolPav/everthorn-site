@@ -28,12 +28,26 @@ interface PinsPanelProps {
 /** The pins drop in one after another when the scene opens. */
 const ENTRANCE_STEP_MS = 35;
 
+const PATCH_HEIGHT = 96;
+/** How far a patch reaches above the middle of its pin and name. */
+const PATCH_ABOVE = 46;
+
 /** About how wide a letter of a name is. */
 const LETTER_WIDTH = 7.2;
 
 function scattered(index: number) {
     const { x, y } = scatterOf(index);
     return `${x}px ${y}px`;
+}
+
+/** A CSS mask with a soft patch around every pin and its name. */
+function softGround(pins: number, width: number) {
+    return Array.from({ length: pins }, (_, index) => {
+        const { x, y } = spotOf(index, width);
+        const patchWidth = width / 3 + 16;
+        const position = `${x - patchWidth / 2}px ${y - PATCH_ABOVE}px`;
+        return `radial-gradient(closest-side, black 40%, transparent) ${position} / ${patchWidth}px ${PATCH_HEIGHT}px no-repeat`;
+    }).join(", ");
 }
 
 /** One piece of the map with every kind of pin standing on it. Around the hidden ones it's an old parchment map, and showing them fills in its colour. */
@@ -67,13 +81,13 @@ export function PinsPanel({ pins, toggle_pin, point_at_pin, online_players, fail
         >
             <MapPicture layer={layer} center={center} zoom={zoom - 1} width={280} height={240} className="opacity-90" />
 
-            <div aria-hidden className="absolute inset-0 grid grid-cols-3 pb-5">
-                {pins.map((pin, index) => (
-                    <span key={pin.id} className="relative" style={{ translate: scattered(index) }}>
-                        <span className="absolute -inset-x-2 -top-1 -bottom-2 bg-black/20 mask-radial-[closest-side] mask-radial-from-40% backdrop-blur-[2px]" />
-                    </span>
-                ))}
-            </div>
+            {/* A soft copy of the map behind each pin. Blurring what's below it live (backdrop-blur) makes phones stutter */}
+            {size.width > 0 && (
+                <div aria-hidden className="absolute inset-0" style={{ mask: softGround(pins.length, size.width) }}>
+                    <MapPicture layer={layer} center={center} zoom={zoom - 1} width={280} height={240} className="blur-[2px]" />
+                    <span className="absolute inset-0 bg-black/20" />
+                </div>
+            )}
             <Parchment
                 width={size.width}
                 height={size.height}

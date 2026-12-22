@@ -5,6 +5,7 @@ import type { Style } from "ol/style";
 
 import { MARKER_ID, useMapInteraction } from "@/components/features/map/core/map-interaction-context.tsx";
 import { useClusterPosition } from "@/components/features/map/core/cluster-layer.tsx";
+import { PIN_KIND, useLabelState } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
 import type { MapTooltipProps } from "@/components/features/map/core/tooltip.tsx";
 import { MapPopup } from "@/components/features/map/core/map-popup.tsx";
@@ -12,6 +13,8 @@ import { MapPopup } from "@/components/features/map/core/map-popup.tsx";
 interface MapMarkerProps {
     /** Unique across the map, e.g. `project:<id>`. */
     id: string;
+    /** Its kind: the id of its pin toggle. */
+    kind: string;
     /** Minecraft X. */
     x: number;
     /** Minecraft Z. */
@@ -33,6 +36,7 @@ interface MapMarkerProps {
  */
 function MapMarker({
     id,
+    kind,
     x,
     z,
     style,
@@ -45,11 +49,12 @@ function MapMarker({
 }: MapMarkerProps) {
     // Stable geometry/properties: a new object would make the cluster source re-cluster
     const geometry = React.useMemo(() => new Point([x, z]), [x, z]);
-    const properties = React.useMemo(() => ({ [MARKER_ID]: id }), [id]);
+    const properties = React.useMemo(() => ({ [MARKER_ID]: id, [PIN_KIND]: kind }), [id, kind]);
     const coordinate = React.useMemo(() => [x, z], [x, z]);
 
     const { selectedId, hoveredId, deselect } = useMapInteraction();
     const position = useClusterPosition(id, coordinate);
+    const labelState = useLabelState(kind);
     const isSelected = selectedId === id;
 
     // Leaflet closes a popup when its marker is absorbed into a cluster or removed from the map
@@ -67,6 +72,7 @@ function MapMarker({
                     id={id}
                     priority={labelPriority}
                     hovered={hoveredId === id}
+                    state={labelState}
                     position={position.coordinate}
                     follow={position.follow}
                     offset={labelOffset}

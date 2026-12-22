@@ -17,29 +17,12 @@ import {
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
+import { useLabelState, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
+import { findPlayerHead } from "@/components/features/map/lib/player-heads.ts";
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
-
-const SKIN_BASE = "https://persona-secondary.franchise.minecraft-services.net/api/v1.0/profile/xuid";
 
 /** Same as `react-leaflet-tracking-marker`'s `duration`. */
 const MOVE_DURATION_MS = 100;
-
-// Cache to avoid redundant 404 checks across re-renders
-const skinAvailabilityCache = new Map<string, Promise<boolean>>();
-
-function hasSkin(xuid: string): Promise<boolean> {
-    let cached = skinAvailabilityCache.get(xuid);
-    if (!cached) {
-        cached = new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve(true);
-            img.onerror = () => resolve(false);
-            img.src = `${SKIN_BASE}/${xuid}/image/avatar`;
-        });
-        skinAvailabilityCache.set(xuid, cached);
-    }
-    return cached;
-}
 
 interface PlayerIconSources {
     overworld: string;
@@ -54,8 +37,8 @@ const fallbackIcons: PlayerIconSources = {
 };
 
 async function resolvePlayerIcons(xuid: string): Promise<PlayerIconSources> {
-    if (!(await hasSkin(xuid))) return fallbackIcons;
-    const head = `${SKIN_BASE}/${xuid}/image/head`;
+    const head = await findPlayerHead(xuid);
+    if (!head) return fallbackIcons;
     return { overworld: head, nether: head, end: head };
 }
 
@@ -161,14 +144,19 @@ function PlayerMarker({ player, isCM, currentlayer }: PlayerMarkerProps) {
         getPlayerIcon(player, fallbackIcons).src,
     );
 
+    const { stage } = useStage();
+    const labelState = useLabelState("players");
+    const stagedStyle = React.useCallback(() => stage.dress(style, ["players"]), [stage, style]);
+
     return (
         <>
-            <RFeature geometry={point} style={style} properties={properties} />
+            <RFeature geometry={point} style={stagedStyle} properties={properties} />
 
             <MapTooltip
                 id={id}
                 priority={LABEL_PRIORITY.players}
                 permanent
+                state={labelState}
                 hovered={hoveredId === id}
                 follow={point}
                 positioning="top-center"
@@ -199,12 +187,9 @@ export function PlayerLayer({
 
     if (!toggle.visible) return null;
 
-    // Hidden players are only shown (faded) to CMs
-    const filtered_players = isCM ? players : players.filter((p) => !p.hidden);
-
     return (
         <RLayerVector zIndex={MAP_LAYER_Z.players} properties={INTERACTIVE_LAYER_PROPS}>
-            {filtered_players.map((player) => (
+            {players.map((player) => (
                 <PlayerMarker
                     key={player.thorny_id}
                     player={player}

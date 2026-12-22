@@ -13,6 +13,8 @@ interface MapTooltipProps extends Pick<MapOverlayProps, "position" | "follow"> {
     hovered: boolean;
     /** Show the name even where there's no room. */
     permanent?: boolean;
+    /** Steps back while other pins are pointed out, or fades away with its own. */
+    state?: "dimmed" | "leaving";
     children: React.ReactNode;
     /** Which side of the label touches the marker point. Defaults to `"center-right"` (label on the left). */
     positioning?: MapOverlayProps["positioning"];
@@ -27,6 +29,7 @@ function MapTooltip({
     priority,
     hovered,
     permanent = false,
+    state,
     children,
     position,
     follow,
@@ -48,8 +51,9 @@ function MapTooltip({
                 data-label-priority={priority}
                 data-hovered={hovered}
                 data-permanent={permanent}
+                data-state={state}
                 className={cn(
-                    "bg-background/70 rounded-sm text-foreground text-xs font-minecraft-seven py-1 px-1.5 whitespace-nowrap shadow-[0_1px_3px_rgba(0,0,0,0.4)] leading-none select-none opacity-0 transition-[opacity,translate] duration-200 data-[hovered=true]:opacity-100 data-[permanent=true]:opacity-100 data-[shown=true]:opacity-100 motion-reduce:transition-none",
+                    "bg-background/70 rounded-sm text-foreground text-xs font-minecraft-seven py-1 px-1.5 whitespace-nowrap shadow-[0_1px_3px_rgba(0,0,0,0.4)] leading-none select-none opacity-0 transition-[opacity,translate] duration-200 data-[hovered=true]:opacity-100 data-[permanent=true]:opacity-100 data-[shown=true]:opacity-100 data-[state=dimmed]:data-[shown=true]:opacity-30 data-[state=leaving]:opacity-0! motion-reduce:transition-none",
                     className,
                 )}
             >

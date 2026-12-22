@@ -18,6 +18,7 @@ import {
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
 import { CLUSTER_HIDDEN, RLayerZoomCluster, zoomForResolution } from "@/components/features/map/core/zoom-cluster.ts";
+import { PIN_KIND, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
 /**
@@ -147,6 +148,7 @@ function ClusterLayer({
 }: ClusterLayerProps) {
     const { map } = useOL();
     const { registerLayer } = useMapInteraction();
+    const { stage } = useStage();
     const layerRef = React.useRef<RLayerZoomCluster>(null);
     const spiderLayerRef = React.useRef<RLayerVector>(null);
 
@@ -288,11 +290,12 @@ function ClusterLayer({
             // A merged cluster waits for its children to fly in
             if (feature.get(CLUSTER_HIDDEN)) return undefined;
             const members = membersOf(feature);
-            if (members.length === 1) return members[0].getStyle() as Style;
+            const kinds = [...new Set(members.map((m) => m.get(PIN_KIND) as string))];
+            if (members.length === 1) return stage.dress(members[0].getStyle() as Style, kinds);
             if (spider && members.some((m) => spider.ids.has(m.get(MARKER_ID)))) return undefined;
-            return clusterStyle(members.length, zoomForResolution(resolution));
+            return stage.dress(clusterStyle(members.length, zoomForResolution(resolution)), kinds);
         },
-        [clusterStyle, spider],
+        [clusterStyle, spider, stage],
     );
 
     const context = React.useMemo(() => ({ unclustered, spider }), [unclustered, spider]);

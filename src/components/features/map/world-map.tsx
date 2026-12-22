@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { RMap, useOL } from "rlayers";
 
@@ -13,10 +13,12 @@ import ContextMenu from "@/components/features/map/controls/context-menu.tsx";
 import { RegionalLayerManager } from "@/components/features/map/layers/regional-layer-manager.tsx";
 import { RegionLayer } from "@/components/features/map/layers/region-layer.tsx";
 import { MapInteractionProvider } from "@/components/features/map/core/map-interaction-context.tsx";
+import { PinStageProvider, usePinStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { LabelRoom } from "@/components/features/map/core/label-room.tsx";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
 import { MAP_ZOOM, fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 
+import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import type { OnlineMember, PinOut, ProjectOut } from "@/api/nexuscore/model";
 import { useGetOnlineMembersV1GuildsMeOnlineGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { useListProjectsV1GuildsMeProjectsGet } from "@/api/nexuscore/projects/projects.ts";
@@ -95,6 +97,16 @@ export default function WorldMap() {
         ...(hasFailed(pinsQuery) ? ["relics", "farms", "shops"] : []),
     ];
 
+    // Hidden players are only shown (faded) to CMs, and the control bar mustn't give them away either
+    const { isCM } = useEverthornMember();
+    const players = useMemo(
+        () => playersQuery.data?.filter((player) => isCM || !player.hidden),
+        [playersQuery.data, isCM],
+    );
+
+    const pinStage = usePinStage(pintoggles, null);
+    const drawnPins = pinStage.drawn;
+
     const activeLayerId = layertoggles.filter((toggle) => toggle.visible)[0]?.id || "overworld";
 
     return (
@@ -106,42 +118,44 @@ export default function WorldMap() {
         >
             <MapViewSetup center={position} zoom={initialZoom} />
 
-            <MapInteractionProvider>
-                <WorldTileLayer layer={activeLayerId} />
+            <PinStageProvider value={pinStage}>
+                <MapInteractionProvider>
+                    <WorldTileLayer layer={activeLayerId} />
 
-                <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
+                    <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
-                <ControlBar
-                    pins={pintoggles}
-                    layers={layertoggles}
-                    update_layers={update_layers}
-                    toggle_pin={toggle_pin}
-                    online_players={playersQuery.data?.length}
-                    players={playersQuery.data ?? NO_PLAYERS}
-                    projects={projectsQuery.data ?? NO_PROJECTS}
-                    places={pinsQuery.data ?? NO_PINS}
-                    failed_pins={failed_pins}
-                />
-                <EdgeZoomControl />
-                <LabelRoom />
-                <ContextMenu />
+                    <ControlBar
+                        pins={pintoggles}
+                        layers={layertoggles}
+                        update_layers={update_layers}
+                        toggle_pin={toggle_pin}
+                        online_players={players?.length}
+                        players={players ?? NO_PLAYERS}
+                        projects={projectsQuery.data ?? NO_PROJECTS}
+                        places={pinsQuery.data ?? NO_PINS}
+                        failed_pins={failed_pins}
+                    />
+                    <EdgeZoomControl />
+                    <LabelRoom />
+                    <ContextMenu />
 
-                <PlayerLayer players={playersQuery.data ?? NO_PLAYERS} toggle={pintoggles[1]} currentlayer={activeLayerId} />
+                    <PlayerLayer players={players ?? NO_PLAYERS} toggle={drawnPins[1]} currentlayer={activeLayerId} />
 
-                <RegionLayer toggle={pintoggles[5]} />
+                    <RegionLayer toggle={drawnPins[5]} />
 
-                <RegionalLayerManager
-                    projects={projectsQuery.data ?? NO_PROJECTS}
-                    pins={pinsQuery.data ?? NO_PINS}
-                    currentLayerId={activeLayerId}
-                    toggles={{
-                        projects: pintoggles[0],
-                        landmarks: pintoggles[2],
-                        farms: pintoggles[3],
-                        shops: pintoggles[4],
-                    }}
-                />
-            </MapInteractionProvider>
+                    <RegionalLayerManager
+                        projects={projectsQuery.data ?? NO_PROJECTS}
+                        pins={pinsQuery.data ?? NO_PINS}
+                        currentLayerId={activeLayerId}
+                        toggles={{
+                            projects: drawnPins[0],
+                            landmarks: drawnPins[2],
+                            farms: drawnPins[3],
+                            shops: drawnPins[4],
+                        }}
+                    />
+                </MapInteractionProvider>
+            </PinStageProvider>
         </RMap>
     );
 }

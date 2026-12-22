@@ -39,10 +39,11 @@ function get_priority(pin: PinOut) {
     }
 }
 
-const PinMarker = React.memo(function PinMarker({ pin }: { pin: PinOut }) {
+const PinMarker = React.memo(function PinMarker({ pin, kind }: { pin: PinOut; kind: string }) {
     return (
         <MapMarker
             id={`pin:${pin.id}`}
+            kind={kind}
             x={pin.coordinates[0]}
             z={pin.coordinates[2]}
             style={get_style(pin)}
@@ -64,7 +65,7 @@ export const PinLayer = React.memo(
         return (
             <>
                 {filtered_pins.map((pin) => (
-                    <PinMarker key={pin.id} pin={pin} />
+                    <PinMarker key={pin.id} pin={pin} kind={toggle.id} />
                 ))}
             </>
         );

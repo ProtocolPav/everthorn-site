@@ -32,6 +32,7 @@ const ProjectMarker = React.memo(function ProjectMarker({ project }: { project: 
     return (
         <MapMarker
             id={`project:${project.project_id}`}
+            kind="projects"
             x={project.coordinates[0]}
             z={project.coordinates[2]}
             style={get_style(project)}

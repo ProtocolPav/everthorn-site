@@ -27,6 +27,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 14 | [Quest board overview](#14-quest-board-overview) | Proposed | Quests |
 | 15 | [Wiki pages for pins](#15-wiki-pages-for-pins) | Designed | Map |
 | 16 | [A presence watching you](#16-a-presence-watching-you) | Proposed | Map |
+| 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
 
 ---
 
@@ -321,6 +322,16 @@ tells that player: "You feel a presence watching you...".
 - **Until then:** following works, the player just doesn't notice.
 
 ---
+
+### 17 Time in the live world
+
+The map can show the Overworld by day, at dusk and at night. It should follow
+the time in the live world, so visitors see the same sky as the players.
+
+- **New:** the world's current time of day, in ticks from 0 to 23999. Once a
+  minute is often enough, because a full Minecraft day takes 20 minutes.
+- **Until then:** visitors pick day, dusk or night themselves in the layers
+  panel. Remove that switcher once the map gets the live time.
 
 ## Activity
 

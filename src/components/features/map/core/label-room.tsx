@@ -8,7 +8,7 @@ import {
     resolveMarkerId,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { labelsUnder, labelsWithRoom, type Box } from "@/components/features/map/lib/label-room.ts";
+import { labelsUnder, labelsWithRoom, stackPermanent, type Box } from "@/components/features/map/lib/label-room.ts";
 
 const UPDATE_EVERY_MS = 120;
 /** Half the size of a cluster's block, and the core of a pin's icon (it stands on its point). */
@@ -19,7 +19,8 @@ const ICON = { left: -4, right: 14, top: -22, bottom: 0 };
  * Decides which marker names show: those with room, minus any under the name being pointed at.
  * Runs while the map moves, so it writes straight to the labels instead of re-rendering React:
  * `data-room` remembers which names fit, `data-shown` is what's drawn. They differ while pointing
- * at a marker, so the names it covered come back afterwards.
+ * at a marker, so the names it covered come back afterwards. Permanent names that would cover each
+ * other are stacked.
  */
 function LabelRoom() {
     const { map } = useOL();
@@ -56,8 +57,9 @@ function LabelRoom() {
             if (!viewport) return;
             const elements = [...viewport.querySelectorAll<HTMLElement>("[data-label-id]")];
             // Measure everything first, then write, so the browser lays out only once
-            const labels = elements.map((element) => {
-                const { left, top, right, bottom } = element.getBoundingClientRect();
+            const resting = elements.map((element) => {
+                // The parent stays put when a name is moved into a stack
+                const { left, top, right, bottom } = element.parentElement!.getBoundingClientRect();
                 return {
                     id: element.dataset.labelId!,
                     priority: Number(element.dataset.labelPriority),
@@ -69,12 +71,14 @@ function LabelRoom() {
                     bottom,
                 };
             });
+            const labels = stackPermanent(resting);
             const fitting = labelsWithRoom(labels, iconBoxes(viewport.getBoundingClientRect()));
             const hovered = labels[elements.findIndex((element) => element.dataset.hovered === "true")];
             const covered = hovered ? labelsUnder(hovered, labels) : new Set<string>();
 
-            for (const element of elements) {
+            for (const [i, element] of elements.entries()) {
                 const id = element.dataset.labelId!;
+                element.style.translate = `${labels[i].left - resting[i].left}px ${labels[i].top - resting[i].top}px`;
                 element.dataset.room = String(fitting.has(id));
                 element.dataset.shown = String(fitting.has(id) && !covered.has(id));
                 // A permanent name can still be under the hovered one, so draw that on top

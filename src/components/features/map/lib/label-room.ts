@@ -48,3 +48,52 @@ export function labelsUnder(hovered: LabelBox, labels: LabelBox[]): Set<string> 
             .map((label) => label.id),
     );
 }
+
+// Optional: stacking is on trial and may go. To remove it, delete everything below, its tests, and in
+// `core/label-room.tsx` the `stackPermanent` call and the `translate` it sets. Nearby players' names
+// then overlap again.
+
+/** Space between names in a stack. */
+const STACK_GAP = 2;
+
+/** Lays names out as one centred list, starting below the lowest marker they belong to. */
+function column(names: LabelBox[]): LabelBox[] {
+    const center = names.reduce((sum, { left, right }) => sum + (left + right) / 2, 0) / names.length;
+    let top = Math.max(...names.map((name) => name.top));
+    return names.map((name) => {
+        const left = Math.round(center - (name.right - name.left) / 2);
+        const box = { ...name, left, right: left + name.right - name.left, top, bottom: top + name.bottom - name.top };
+        top = box.bottom + STACK_GAP;
+        return box;
+    });
+}
+
+/**
+ * Permanent names can't hide, so those that would cover each other are moved into a list instead.
+ * Returns every label, moved or not. The list is ordered by id, so it doesn't shuffle as players move.
+ */
+export function stackPermanent(labels: LabelBox[]): LabelBox[] {
+    let stacks = labels
+        .filter((label) => label.permanent)
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((label) => ({ names: [label], boxes: [label] }));
+
+    // A list takes more space than its names did, so it can reach another one: join those too
+    for (let joined = true; joined; ) {
+        joined = false;
+        for (const stack of stacks) {
+            const touching = stacks.filter(
+                (other) =>
+                    other === stack || other.boxes.some((a) => stack.boxes.some((b) => overlaps(a, b, 0))),
+            );
+            if (touching.length === 1) continue;
+            const names = touching.flatMap((other) => other.names).sort((a, b) => a.id.localeCompare(b.id));
+            stacks = [...stacks.filter((other) => !touching.includes(other)), { names, boxes: column(names) }];
+            joined = true;
+            break;
+        }
+    }
+
+    const moved = new Map(stacks.flatMap((stack) => stack.boxes).map((box) => [box.id, box]));
+    return labels.map((label) => moved.get(label.id) ?? label);
+}

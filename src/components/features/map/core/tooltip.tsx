@@ -49,7 +49,7 @@ function MapTooltip({
                 data-hovered={hovered}
                 data-permanent={permanent}
                 className={cn(
-                    "bg-background/70 rounded-sm text-foreground text-xs font-minecraft-seven py-1 px-1.5 whitespace-nowrap shadow-[0_1px_3px_rgba(0,0,0,0.4)] leading-none select-none opacity-0 transition-opacity duration-200 data-[hovered=true]:opacity-100 data-[permanent=true]:opacity-100 data-[shown=true]:opacity-100 motion-reduce:transition-none",
+                    "bg-background/70 rounded-sm text-foreground text-xs font-minecraft-seven py-1 px-1.5 whitespace-nowrap shadow-[0_1px_3px_rgba(0,0,0,0.4)] leading-none select-none opacity-0 transition-[opacity,translate] duration-200 data-[hovered=true]:opacity-100 data-[permanent=true]:opacity-100 data-[shown=true]:opacity-100 motion-reduce:transition-none",
                     className,
                 )}
             >

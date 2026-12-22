@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { labelsUnder, labelsWithRoom, type LabelBox } from "@/components/features/map/lib/label-room";
+import { labelsUnder, labelsWithRoom, stackPermanent, type LabelBox } from "@/components/features/map/lib/label-room";
 
 const label = (id: string, left: number, options: Partial<LabelBox> = {}): LabelBox => ({
     id, left, right: left + 50, top: 0, bottom: 20, priority: 1, shown: false, permanent: false, ...options,
@@ -44,5 +44,26 @@ describe("labelsUnder", () => {
         const hovered = label("hovered", 0);
         const others = [label("covered", 30), label("apart", 100), label("player", 20, { permanent: true })];
         expect([...labelsUnder(hovered, [hovered, ...others])]).toEqual(["covered"]);
+    });
+});
+
+describe("stackPermanent", () => {
+    const player = (id: string, left: number, top = 0) => label(id, left, { top, bottom: top + 20, permanent: true });
+    const positions = (labels: LabelBox[]) => stackPermanent(labels).map(({ id, left, top }) => [id, left, top]);
+
+    it("leaves names alone when they don't touch, and never moves places", () => {
+        expect(positions([player("a", 0), player("b", 100), label("place", 10)])).toEqual([
+            ["a", 0, 0], ["b", 100, 0], ["place", 10, 0],
+        ]);
+    });
+
+    it("lists touching names in a centred column below the lowest one, ordered by id", () => {
+        expect(positions([player("b", 0), player("a", 20, 10)])).toEqual([["b", 10, 32], ["a", 10, 10]]);
+    });
+
+    it("takes in a name that the list grows into", () => {
+        expect(positions([player("a", 0), player("b", 0), player("c", 0, 30)])).toEqual([
+            ["a", 0, 30], ["b", 0, 52], ["c", 0, 74],
+        ]);
     });
 });

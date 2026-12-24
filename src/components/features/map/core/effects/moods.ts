@@ -33,11 +33,11 @@ vec3 aurora() {
     shootingStars: {
         functions: `
 /** A star that falls over the land: how much of its streak is here, and how brightly it lights up the ground. */
-vec2 fallingStar(vec4 lap) {
+vec2 fallingStar(vec4 lap, float scale) {
     float share = lap.z / 1.1;
     if (share < 0.0 || share > 1.0) return vec2(0.0);
     vec2 way = normalize(vec2(lap.w < 0.5 ? 1.0 : -1.0, 0.3 + lap.w * 0.4));
-    vec2 at = floor((ground_ - lap.xy) / uResolution / 2.0) * 2.0 - way * (share - 0.5) * 620.0;
+    vec2 at = floor((ground_ - lap.xy) / scale / 2.0) * 2.0 - way * (share - 0.5) * 620.0;
     float behind = -dot(at, way);
     float beside = abs(dot(at, vec2(-way.y, way.x)));
     float shine = sin(share * 3.14);
@@ -46,7 +46,7 @@ vec2 fallingStar(vec4 lap) {
 }`,
         sky: `
     for (int i = 0; i < 2; i++) {
-        vec2 star = fallingStar(uLapsShootingStars[i]) * amount * inside;
+        vec2 star = fallingStar(uLapsShootingStars[i * 2], uLapsShootingStars[i * 2 + 1].x) * amount * inside;
         result.rgb += vec3(0.55, 0.70, 1.0) * star.y * 0.5;
         result = over(result, mix(vec3(0.6, 0.78, 1.0), vec3(1.0), star.x), star.x);
     }`,

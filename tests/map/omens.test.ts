@@ -12,4 +12,10 @@ describe("blood moon and eclipse", () => {
             expect(effects).not.toContain("solarEclipse");
         }
     });
+
+    it("have the sky for themselves once the server sends one", () => {
+        const now = new Date("2026-10-31T20:00:00Z");
+        expect(effectsAt({ now, ticks: 18000, weather: "clear", server: "bloodMoon" })).toEqual(["bloodMoon"]);
+        expect(effectsAt({ now, ticks: 6000, weather: "clear", server: "bloodMoon" })).toEqual([]);
+    });
 });

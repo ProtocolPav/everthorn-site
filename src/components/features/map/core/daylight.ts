@@ -4,7 +4,7 @@ import { COARSE, NightLights } from "@/components/features/map/core/night-lights
 import { isPlainDay, skyAt, ticksBetween, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
 import type { Mood } from "@/components/features/map/lib/effects.ts";
 import { dayOf, moonLight } from "@/components/features/map/lib/days.ts";
-import { CELL, CELLS, WORLD_START, type Density } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, WORLD_START, type Density, type Tones } from "@/components/features/map/lib/light-map.ts";
 
 /** The sky follows the picked time with this delay, so a jump becomes a short sunrise or sunset. */
 const GLIDE_SECONDS = 0.22;
@@ -12,6 +12,9 @@ const GLIDE_SECONDS = 0.22;
 const ARRIVED = 4;
 /** The time for about two thirds of a mood to come or go. */
 const MOOD_SECONDS = 0.9;
+/** How often a running time moves on. The light flows in between. */
+const RUN_MS = 250;
+const TICKS_PER_SECOND = 20;
 /**
  * The light is drawn on a small picture of its own, with whole blocks for each px, and then scaled up over the ground.
  * This is the most screen px one of its px may cover less than, from afar: the fewer there are, the faster it is.
@@ -19,6 +22,8 @@ const MOOD_SECONDS = 0.9;
 const SHRINK = 1.5;
 /** Seen closer than this many blocks per px, every block has its own light. */
 const CLOSE = 0.75;
+/** Red light on green grass is only brown. So in a season some of its colour also lies over the ground. */
+const GLOW_SHARE = 0.28;
 
 /** The map's own background (`bg-gray-950`), for places without ground. */
 const VOID = "#030712";
@@ -62,17 +67,20 @@ export class Daylight {
     private hasMood = false;
     private moodShare = 0;
     private asksForTowns = false;
+    private running: { pace: number; timer: ReturnType<typeof setInterval> } | null = null;
     private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
     /** The colours of a season. */
-    private tones?: readonly (readonly number[])[];
+    private tones?: Tones;
     /** Made when it first gets dark. */
     private lights: NightLights | null = null;
     private frame = 0;
     private lastStep = 0;
     /** What the ground is multiplied by: the tint with the light of the lamps in it. */
     private light?: HTMLCanvasElement;
+    /** Only the light of the lamps, for a season with colours. */
+    private glow?: HTMLCanvasElement;
 
     constructor(time: number) {
         this.target = this.seen = time;
@@ -87,6 +95,21 @@ export class Daylight {
     /** The time that can be seen right now, also while it changes. */
     get time() {
         return this.seen;
+    }
+
+    /** How much faster than in the game the time runs by itself. 0 when it stands still. */
+    get pace() {
+        return this.running?.pace ?? 0;
+    }
+
+    /** Lets the time run by itself, `pace` times as fast as in the game. 0 stops it. */
+    run(pace: number) {
+        if (this.running) clearInterval(this.running.timer);
+        this.running = null;
+        if (pace === 0) return this.listeners.forEach((listener) => listener());
+        const timer = setInterval(() => this.setTime(this.target + (TICKS_PER_SECOND * pace * RUN_MS) / 1000), RUN_MS);
+        this.running = { pace, timer };
+        this.listeners.forEach((listener) => listener());
     }
 
     private skyNow() {
@@ -114,8 +137,9 @@ export class Daylight {
     /** Whether it has to be known by now where the towns are. */
     readonly needsTowns = () => this.asksForTowns || skyAt(this.target).lights > 0;
 
-    /** These two work with React's `useSyncExternalStore`. */
+    /** These work with React's `useSyncExternalStore`. */
     readonly getTime = () => this.target;
+    readonly getPace = () => this.pace;
     readonly subscribe = (listener: () => void) => {
         this.listeners.add(listener);
         return () => {
@@ -138,7 +162,7 @@ export class Daylight {
     }
 
     /** The colours of the towns' lights in a season. Without any, they're warm as always. */
-    setTones(tones?: readonly (readonly number[])[]) {
+    setTones(tones?: Tones) {
         if (tones === this.tones) return;
         this.tones = tones;
         this.lights = null;
@@ -186,8 +210,10 @@ export class Daylight {
         const wanted = this.hasMood ? 1 : 0;
         const hasArrived = Math.abs(wanted - this.moodShare) < 0.01;
         this.moodShare = hasArrived ? wanted : wanted + (this.moodShare - wanted) * Math.exp(-seconds / MOOD_SECONDS);
+        const before = this.sky;
         this.sky = this.skyNow();
-        this.showChange();
+        // For most of a day the light stays the same, and then nothing has to be drawn
+        if (before.lights !== this.sky.lights || before.tint.some((part, i) => part !== this.sky.tint[i])) this.showChange();
         this.frame = isThere && hasArrived ? 0 : requestAnimationFrame(this.step);
     };
 
@@ -197,7 +223,7 @@ export class Daylight {
         const { canvas } = context;
         const drawn = this.drawLight(event);
         if (!drawn) return;
-        const { light, fit } = drawn;
+        const { light, glow, fit } = drawn;
         context.save();
         context.globalAlpha = 1;
         if (!parts) {
@@ -208,13 +234,21 @@ export class Daylight {
         }
         context.globalCompositeOperation = "multiply";
         context.imageSmoothingEnabled = !fit.isBlocky;
-        for (const [left, top, width, height] of parts ?? [[0, 0, canvas.width, canvas.height]]) {
-            context.drawImage(light, fit.x + left / fit.size, fit.y + top / fit.size, width / fit.size, height / fit.size, left, top, width, height);
+        const put = (picture: HTMLCanvasElement) => {
+            for (const [left, top, width, height] of parts ?? [[0, 0, canvas.width, canvas.height]]) {
+                context.drawImage(picture, fit.x + left / fit.size, fit.y + top / fit.size, width / fit.size, height / fit.size, left, top, width, height);
+            }
+        };
+        put(light);
+        if (glow) {
+            context.globalCompositeOperation = "source-over";
+            context.globalAlpha = GLOW_SHARE;
+            put(glow);
         }
         context.restore();
     }
 
-    private drawLight({ context: target, frameState }: RenderEvent): { light: HTMLCanvasElement; fit: Fit } | null {
+    private drawLight({ context: target, frameState }: RenderEvent): { light: HTMLCanvasElement; glow?: HTMLCanvasElement; fit: Fit } | null {
         if (!frameState || isPlainDay(this.sky)) return null;
         const { canvas } = target as CanvasRenderingContext2D;
         const { center, resolution } = frameState.viewState;
@@ -240,6 +274,12 @@ export class Daylight {
             // Over the tint, not added to it: that would bring back daylight
             this.lights.draw(light, { left, top, step }, this.sky.lights);
         }
-        return { light: this.light, fit };
+        if (!this.tones || !this.lights || this.sky.lights === 0) return { light: this.light, fit };
+
+        this.glow = sized(this.glow, width, height);
+        const glow = this.glow.getContext("2d");
+        glow?.clearRect(0, 0, width, height);
+        if (glow) this.lights.draw(glow, { left, top, step }, this.sky.lights);
+        return { light: this.light, glow: this.glow, fit };
     }
 }

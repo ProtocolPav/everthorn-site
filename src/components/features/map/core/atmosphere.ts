@@ -63,8 +63,9 @@ export interface Scene {
 export interface SkyLight {
     /** The colour of the light at this time of day, each part 0 to 255. */
     tint: readonly number[];
-    /** In ticks. */
+    /** In ticks, and how much faster than usual it runs. 0 when it stands still. */
     time: number;
+    pace: number;
     /** How brightly each cell of the towns is lit, once that's known. */
     towns: Float32Array | null;
     /** The same for one spot. */
@@ -113,7 +114,6 @@ export class Atmosphere {
     private time = 0;
     private wind = [0, 0];
     private change = 0;
-    private pan = [0, 0];
     /** The border right now, while it moves to its new place. */
     private radius: number | undefined;
     /** How much of each effect there is, on its way in or out. */
@@ -182,7 +182,6 @@ export class Atmosphere {
         const isSame = view && view.resolution === resolution && spot.every((value, i) => value === view.center[i]);
         if (this.view) {
             const moved = spot.map((value, i) => value - this.view!.center[i]);
-            this.pan = this.pan.map((value, i) => value - moved[i] / resolution);
             this.wind = this.wind.map((value, i) => wrap(value + moved[i] * PARALLAX));
             // Also while the map still glides on after a swipe
             const isMoved = moved.some((value) => Math.abs(value) > resolution / 2) || resolution !== this.view.resolution;
@@ -231,7 +230,7 @@ export class Atmosphere {
         // While nothing is drawn, the sky isn't what makes it slow
         if (!this.isBlank) this.sharpness.add(now - this.lastFrame);
         this.lastFrame = now;
-        const isCalm = this.sharpness.isReduced || (this.look.rain < 0.01 && this.fade === 1 && !this.seenEffects().some((id) => effectOf(id).isFast));
+        const isCalm = this.sharpness.isReduced || (this.look.rain < 0.01 && this.fade === 1 && !this.seenEffects().some((id) => this.laps.isFast(id)));
         // A little less, because frames never come exactly on time
         if (now - this.lastDrawn < (isCalm ? FRAME_MS.calm : FRAME_MS.busy) - 4) return;
         const seconds = Math.min(LONGEST_STEP, (now - this.lastDrawn) / 1000);
@@ -283,7 +282,15 @@ export class Atmosphere {
         const { view, size } = this;
         if (!view || this.amounts.size === 0) return;
         const reach = size.map((side) => (side / 2) * view.resolution);
-        this.laps.advance(this.seenEffects(), seconds, { center: view.center, reach, townAt: this.light.townAt });
+        this.laps.advance(this.seenEffects(), seconds, {
+            center: view.center,
+            reach,
+            resolution: view.resolution,
+            townAt: this.light.townAt,
+            radius: this.radius ?? 0,
+            ticks: this.light.time,
+            pace: this.light.pace,
+        });
     }
 
     /** The effects that can be seen from here, in a fixed order. */
@@ -369,7 +376,6 @@ export class Atmosphere {
             uResolution: resolution,
             uWind: this.wind,
             uChange: [this.change, 0],
-            uPan: this.pan,
             uTime: this.time,
             uFade: radius === undefined ? 0 : this.fade,
             uCover: look.cover,

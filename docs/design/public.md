@@ -183,6 +183,12 @@ stays a tool first.
 - **Special effects are part of the world.** They fall onto the land, light it up
   or hide in it, and never slide over the screen like a layer. One at a time is
   enough: nature is small and common, special evenings are rare.
+- **Everything has its place and size in the world.** Effects are measured in
+  blocks, so zooming never moves them off their spot. Creatures are larger than
+  life, and fade when they'd be too small to see. Rain, flakes, petals and
+  sparks keep their place too, and finer ones take over closer up.
+- **What draws attention is short.** Parrots, the disco and the cat last about
+  five minutes of a day or night. Calm effects, like meteors and fog, may stay.
 - **Rare means rare in real days.** Moods like an aurora come a few times a day,
   special evenings twice a week for an hour. Everybody sees the same one.
 - **Seasons are subtle:** other lights in the towns and a few small touches. The

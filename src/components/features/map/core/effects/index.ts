@@ -25,7 +25,7 @@ export function effectPieces(ids: readonly EffectId[]) {
         uniforms: ids
             .map((id) => {
                 const { laps } = effectOf(id);
-                return `uniform float ${amountName(id)};${laps ? `\nuniform vec4 ${lapsName(id)}[${laps.slots}];` : ""}`;
+                return `uniform float ${amountName(id)};${laps ? `\nuniform vec4 ${lapsName(id)}[${laps.slots * (laps.keepsSize ? 2 : 1)}];` : ""}`;
             })
             .join("\n"),
         // Several effects may use the same ones

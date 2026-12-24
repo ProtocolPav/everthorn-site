@@ -34,11 +34,11 @@ float townAt(vec2 ground) {
 }
 
 /**
- * Whether this spot is at most "reach" px away from a place in the world. Ask before calling anything that's only seen
+ * Whether this spot is at most "reach" blocks away from a place in the world. Ask before calling anything that's only seen
  * around it: without a graphics card, leaving a function early saves nothing.
  */
 bool isNear(vec2 place, float reach) {
-    vec2 away = abs(ground_ - place) / uResolution;
+    vec2 away = abs(ground_ - place);
     return max(away.x, away.y) < reach;
 }
 
@@ -69,7 +69,6 @@ uniform vec2 uCenter;      // The block in the middle
 uniform float uResolution; // Blocks per px
 uniform vec2 uWind;        // How far the clouds have moved, in blocks
 uniform vec2 uChange;      // Moves slower, so clouds also change shape
-uniform vec2 uPan;         // How far the ground has moved, in px
 uniform float uTime;
 uniform float uFade;
 
@@ -107,11 +106,37 @@ const float SMALLEST = 6.0;
 ${hasEffects ? EFFECT_TOOLS : ""}
 ${pieces.uniforms}
 
+/**
+ * Rain, flakes, petals and the like are a few px large, but each has its place in the world. Zooming makes them larger or
+ * smaller along with the land. Before that goes too far, others of the right size take over.
+ */
+float unit_;   // Blocks for each of their px
+float larger_; // How many of those twice as large are there, 0 to 1
+/** Draws them, already mixed. "draw" takes a place in their px and gives a vec4. */
+#define ANCHORED(name, draw) vec4 name = vec4(0.0); if (larger_ < 1.0) name = draw(floor(ground / unit_)) * (1.0 - larger_); if (larger_ > 0.0) name += draw(floor(ground / unit_ * 0.5)) * larger_;
+
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
 }
+
+/** A plus sign made of pixels of 2 px, with its middle at 0. Without arms it's a single pixel. */
+float plus(vec2 from, float arms) {
+    vec2 away = abs(floor(from / 2.0));
+    return step(min(away.x, away.y), 0.1) * step(max(away.x, away.y), arms + 0.1);
+}
+
+/** Like "over", for a colour that's multiplied by its opacity already. Without any opacity it only adds light. */
+vec4 onTop(vec4 below, vec4 seen, float amount) {
+    return seen * amount + below * (1.0 - seen.a * amount);
+}
+
+vec4 over(vec4 below, vec3 colour, float opacity) {
+    return vec4(colour * opacity, opacity) + below * (1.0 - opacity);
+}
+
+${pieces.functions}
 
 /** One block of cloud. */
 struct Puff {
@@ -235,12 +260,6 @@ float drops(vec2 px, float size, float width, float gap, float drop, float speed
     return inColumn * onDrop * (0.25 + 0.75 * floor(along * 4.0) / 3.0) * step(id, 0.45 + uRain * 0.55);
 }
 
-/** A plus sign made of pixels of 2 px, with its middle at 0. Without arms it's a single pixel. */
-float plus(vec2 from, float arms) {
-    vec2 away = abs(floor(from / 2.0));
-    return step(min(away.x, away.y), 0.1) * step(max(away.x, away.y), arms + 0.1);
-}
-
 /**
  * Snow seen from above, like the map: each flake sinks onto its own spot on the land and melts there. It's a plus
  * sign with arms of "longest" pixels, which get shorter on the way down. Its shadow on the ground shows how high it
@@ -354,15 +373,27 @@ float burst(vec2 px, vec2 target) {
     return max(spark, step(abs(ring - reach), 0.6) * 0.45) * (1.0 - age);
 }
 
-vec4 over(vec4 below, vec3 colour, float opacity) {
-    return vec4(colour * opacity, opacity) + below * (1.0 - opacity);
-}
+/** Splashes on land, and rings on water. */
+vec4 splashesAt(vec2 at) { return vec4(splashes(at, 0.0), splashes(at, 1.0), 0.0, 0.0); }
 
-${pieces.functions}
+/** Rain, large drops that are only seen from close up, flakes, and the shadows of flakes. */
+vec4 fallingAt(vec2 at) {
+    float rain = max(drops(at + 71.0, 1.0, 9.0, 34.0, 8.0, 420.0) * 0.4, drops(at, 1.0, 17.0, 62.0, 15.0, 620.0) * 0.62);
+    float large = drops(at + 33.0, 2.0, 21.0, 66.0, 12.0, 440.0) * 0.62;
+    if (uResolution > 7.0) return vec4(rain, large, 0.0, 0.0);
+    vec2 flake = settling(at, 23.0, 5.0, 0.0) * 0.8;
+    flake = max(flake, settling(at + 47.0, 43.0, 6.0, 1.0));
+    flake = max(flake, settling(at + 11.0, 71.0, 7.0, 2.0));
+    return vec4(rain, large, flake);
+}
 
 void main() {
     vec2 px = vec2(gl_FragCoord.x, uSize.y * uSharpness - gl_FragCoord.y) / uSharpness;
     vec2 ground = uCenter + (px - uSize * 0.5) * uResolution;
+
+    float zoom = log2(uResolution);
+    unit_ = exp2(floor(zoom + 0.001));
+    larger_ = smoothstep(0.35, 0.65, fract(zoom + 0.001));
 
     // Between two whole zoom levels, larger blocks fade into smaller ones
     float level = max(0.0, log2(uResolution * SMALLEST / BLOCK));
@@ -384,7 +415,6 @@ void main() {
     result = over(result, vec3(0.05, 0.08, 0.15), uGloom * inside * mix(1.0, mix(0.4, 1.3, front), uStorm));
     result = over(result, vec3(0.02, 0.04, 0.10), shade * uShadow * (1.0 - uGloom));
 ${hasEffects ? `
-    vec2 moving = floor(px - uPan);
     vec3 land = texture2D(uClimate, ground / CLIMATE_SIDE + 0.5).rgb;
     float town = ${needsTowns ? "townAt(ground)" : "0.0"};
     ground_ = ground;
@@ -407,11 +437,13 @@ ${pieces.ground}
         float wet = (1.0 - climate.r) * (1.0 - climate.g) * inside;
         vec3 light = mix(uTint, vec3(1.0), 0.35);
         vec3 water = vec3(0.70, 0.82, 1.0) * light;
-        vec2 moving = floor(px - uPan);
         float strength = smoothstep(0.0, 0.4, uRain);
         float near = smoothstep(3.0, 1.0, uResolution);
 
-        result = over(result, water, splashes(moving, step(0.5, climate.b)) * strength * wet * near * 0.8);
+        if (near > 0.0) {
+            ANCHORED(splash, splashesAt)
+            result = over(result, water, (climate.b > 0.5 ? splash.y : splash.x) * strength * wet * near * 0.8);
+        }
         result = sky + result * (1.0 - sky.a);
 
         // It rains everywhere. From afar most of it hangs from the clouds, or it would only be lines over the screen
@@ -419,25 +451,17 @@ ${pieces.ground}
         float hanging = afar > 0.0 ? veil(ground, size) * (1.0 - sky.a) : 0.0;
         float amount = mix(1.0, max(hanging, mix(0.3, 0.75, uStorm)), afar) * strength * mix(1.0, mix(0.75, 1.3, front), uStorm);
         // Heavier and lighter showers move over the land
-        float shower = texture2D(uNoise, (px - uPan) / 1400.0 + uTime * vec2(-0.012, 0.05)).g;
+        float shower = texture2D(uNoise, ground / 1400.0 + uTime * vec2(-0.005, 0.02)).g;
         amount *= mix(0.45, 1.0, shower);
 
         result = over(result, vec3(0.42, 0.50, 0.63) * light, hanging * afar * strength * wet * 0.34);
 
-        float rain = drops(moving + 71.0, 1.0, 9.0, 34.0, 8.0, 420.0) * 0.4;
-        rain = max(rain, drops(moving, 1.0, 17.0, 62.0, 15.0, 620.0) * 0.62);
-        rain = max(rain, drops(floor(px - uPan * 1.15), 2.0, 21.0, 66.0, 12.0, 440.0) * 0.62 * near);
-        result = over(result, water, rain * amount * wet);
-
+        ANCHORED(falling, fallingAt)
+        result = over(result, water, max(falling.x, falling.y * near) * amount * wet);
         // Flakes are small, so from afar only the clouds are left
-        float close = strength * smoothstep(5.0, 2.0, uResolution);
-        if (snow * close > 0.01) {
-            vec2 flake = settling(moving, 23.0, 5.0, 0.0) * 0.8;
-            flake = max(flake, settling(moving + 47.0, 43.0, 6.0, 1.0));
-            flake = max(flake, settling(moving + 11.0, 71.0, 7.0, 2.0));
-            result = over(result, vec3(0.13, 0.20, 0.36), flake.y * snow * close * 0.4);
-            result = over(result, vec3(1.0) * light, flake.x * snow * close);
-        }
+        float close = snow * strength * smoothstep(5.0, 2.0, uResolution);
+        result = over(result, vec3(0.13, 0.20, 0.36), falling.w * close * 0.4);
+        result = over(result, vec3(1.0) * light, falling.z * close);
     }
     if (uStrikeLight > 0.0) {
         vec2 lightning = bolt(px, target, mix(360.0, 150.0, smoothstep(0.5, 8.0, uResolution)));

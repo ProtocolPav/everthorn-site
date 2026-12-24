@@ -1,6 +1,7 @@
 /**
  * How an effect is drawn: pieces of the sky's shader. Each is only part of it while the effect can be seen, so effects
- * cost nothing on all other days. In all of them, `amount` is how much of the effect there is, 0 to 1.
+ * cost nothing on all other days. All of them measure in blocks, or draw with `ANCHORED`, so they stay where they are when
+ * the map is zoomed. In all of them, `amount` is how much of the effect there is, 0 to 1.
  */
 export interface EffectCode {
     /** Functions that the pieces below use. */
@@ -11,7 +12,7 @@ export interface EffectCode {
     shape?: string;
     /** Changes a cloud's `colour`. Knows its `puff`. */
     cloud?: string;
-    /** Changes the `result` under the clouds. Both this and `sky` know `px`, `moving`, `ground`, `land` and `town`. */
+    /** Changes the `result` under the clouds. Both this and `sky` know `ground`, `land` and `town`. */
     ground?: string;
     /** Changes the `result` over the clouds. */
     sky?: string;

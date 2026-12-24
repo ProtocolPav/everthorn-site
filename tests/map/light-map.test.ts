@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CELL, CELLS, DENSITY_SCALE, WORLD_START, gatherLight } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, DENSITY_SCALE, WORLD_START, gatherColours, gatherLight } from "@/components/features/map/lib/light-map.ts";
 
 const evenly = (density: number) => {
     const values = new Uint8Array(CELLS * CELLS).fill(density * DENSITY_SCALE);
@@ -37,5 +37,19 @@ describe("gatherLight", () => {
         expect(Math.max(...town)).toBeLessThanOrEqual(1);
         expect(Math.max(...town) - Math.min(...town)).toBeGreaterThan(0.2);
         expect(around(gatherLight(evenly(9), []), 900, 900)).toEqual(town);
+    });
+});
+
+describe("gatherColours", () => {
+    it("gives each part of a town one clear colour", () => {
+        const colours = gatherColours(evenly(9), [], { colours: [[255, 0, 0], [0, 0, 255]], patch: 8 });
+        const [clear, all] = [0, 0].map(() => ({ count: 0 }));
+        for (let i = 0; i < CELLS * CELLS; i++) {
+            const [red, , blue] = colours.slice(i * 3, i * 3 + 3);
+            if (red + blue === 0) continue;
+            all.count++;
+            if (Math.max(red, blue) > 200) clear.count++;
+        }
+        expect(clear.count / all.count).toBeGreaterThan(0.7);
     });
 });

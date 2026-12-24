@@ -1,12 +1,11 @@
 import type { EffectId } from "@/components/features/map/lib/effects.ts";
+import type { Tones } from "@/components/features/map/lib/light-map.ts";
 
 export type SeasonId = "halloween" | "christmas" | "easter" | "everthorn";
-type Colour = readonly [number, number, number];
 
 interface Season {
     name: string;
-    /** The colours of the towns' lights, one for each lamp. */
-    lights?: readonly Colour[];
+    lights?: Tones;
     /** Small touches, on every day of the season. */
     daily: readonly EffectId[];
     /** Only on the day itself. */
@@ -37,7 +36,7 @@ const fromEaster = (date: Date) => Math.floor((date.getTime() - easterOf(date.ge
 export const SEASONS: Record<SeasonId, Season> = {
     halloween: {
         name: "Halloween",
-        lights: [[255, 128, 32], [255, 150, 48], [186, 92, 255]],
+        lights: { colours: [[255, 128, 32], [255, 150, 48], [186, 92, 255]], patch: 1 },
         daily: ["bats", "purpleFog"],
         onTheDay: [],
         isTheDay: (date) => dateNumber(date) === 1031,
@@ -45,7 +44,7 @@ export const SEASONS: Record<SeasonId, Season> = {
     },
     christmas: {
         name: "Christmas",
-        lights: [[255, 86, 70], [104, 232, 110], [255, 206, 110], [255, 206, 110]],
+        lights: { colours: [[255, 44, 36], [255, 44, 36], [64, 226, 84], [255, 200, 96]], patch: 3 },
         daily: [],
         onTheDay: ["sleigh"],
         isTheDay: (date) => dateNumber(date) === 1224,
@@ -53,14 +52,14 @@ export const SEASONS: Record<SeasonId, Season> = {
     },
     easter: {
         name: "Easter",
-        daily: ["pastelClouds", "eggs", "easterPetals"],
+        daily: ["pastelClouds", "eggs", "petals"],
         onTheDay: [],
         isTheDay: (date) => fromEaster(date) === 0,
         isOn: (date) => fromEaster(date) >= -4 && fromEaster(date) <= 3,
     },
     everthorn: {
         name: "Everthorn Day",
-        lights: [[255, 168, 200], [255, 234, 150], [158, 244, 196], [158, 200, 255]],
+        lights: { colours: [[255, 116, 178], [255, 214, 92], [98, 238, 164], [104, 170, 255], [192, 130, 255]], patch: 8 },
         daily: [],
         onTheDay: ["fireworks"],
         isTheDay: (date) => dateNumber(date) === 614,

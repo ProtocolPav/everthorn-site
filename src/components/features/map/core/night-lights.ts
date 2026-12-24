@@ -1,4 +1,4 @@
-import { CELL, CELLS, WORLD_START, gatherColours, gatherLight, type Density } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, WORLD_START, gatherColours, gatherLight, type Density, type Tones } from "@/components/features/map/lib/light-map.ts";
 
 /** What's drawn, in blocks. */
 export interface LightView {
@@ -38,7 +38,7 @@ export class NightLights {
     /** By place. The ones used last are at the end. */
     private readonly pieces = new Map<string, HTMLCanvasElement>();
 
-    constructor(density: Density | null, builds: number[][], tones?: readonly (readonly number[])[]) {
+    constructor(density: Density | null, builds: number[][], tones?: Tones) {
         this.light = gatherLight(density, builds);
         this.colours = tones ? gatherColours(density, builds, tones) : null;
     }
@@ -107,8 +107,8 @@ export class NightLights {
                     const bytes = (y * side + x) * 4;
                     for (let part = 0; part < 3; part++) {
                         const sum = parts.reduce((all, share, corner) => all + (share > 0 ? share * this.colours![cells[corner] * 3 + part] : 0), 0);
-                        // Paler in the middle of a town, like the usual light
-                        image.data[bytes + part] = sum / light + (255 - sum / light) * (level / LEVELS) * 0.3;
+                        // Only a little paler in the middle of a town, or the colours would be lost
+                        image.data[bytes + part] = sum / light + (255 - sum / light) * (level / LEVELS) * 0.12;
                     }
                 }
             }

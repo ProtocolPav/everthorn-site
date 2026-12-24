@@ -64,18 +64,24 @@ function findTowns(density: Density, builds: number[][]): Float32Array {
     });
 }
 
+/** The colours of the towns' lights in a season, and how many cells wide the parts of a town with the same one are. */
+export interface Tones {
+    colours: readonly (readonly [number, number, number])[];
+    patch: number;
+}
+
 /** How brightly each cell is lit at night, 0 to 1. Until the density is known, only the pins have some light. */
 export function gatherLight(density: Density | null, builds: number[][]): Float32Array {
     return addUp(density, builds, []);
 }
 
 /**
- * The colour of the light of each cell, as red, green and blue one after the other. Every lamp has one of the
- * `tones`, and where the light of several meets, the strongest wins.
+ * The colour of the light of each cell, as red, green and blue one after the other. Lamps that stand together have the
+ * same of the `tones`, and where the light of several meets, the strongest wins.
  */
-export function gatherColours(density: Density | null, builds: number[][], tones: readonly (readonly number[])[]): Uint8Array {
+export function gatherColours(density: Density | null, builds: number[][], { colours: tones, patch }: Tones): Uint8Array {
     const shares = tones.map(() => new Float32Array(CELLS * CELLS));
-    addUp(density, builds, shares);
+    addUp(density, builds, shares, patch);
     const colours = new Uint8Array(CELLS * CELLS * 3);
     for (let i = 0; i < CELLS * CELLS; i++) {
         // To the power of three, or red and green would only make brown
@@ -89,12 +95,12 @@ export function gatherColours(density: Density | null, builds: number[][], tones
     return colours;
 }
 
-/** Adds up the light of all lamps. With `shares`, each lamp also belongs to one of them. */
-function addUp(density: Density | null, builds: number[][], shares: readonly Float32Array[]) {
+/** Adds up the light of all lamps. With `shares`, each lamp also belongs to one of them, like all others in its patch. */
+function addUp(density: Density | null, builds: number[][], shares: readonly Float32Array[], patch = 1) {
     const light = new Float32Array(CELLS * CELLS);
     const add = (column: number, row: number, strength: number) => {
         addLamp(light, column, row, strength);
-        if (shares.length > 0) addLamp(shares[Math.floor(chance(column, row, 3) * shares.length)], column, row, strength);
+        if (shares.length > 0) addLamp(shares[Math.floor(chance(Math.floor(column / patch), Math.floor(row / patch), 3) * shares.length)], column, row, strength);
     };
     for (const [x, z] of builds) add(Math.floor((x - WORLD_START) / CELL), Math.floor((z - WORLD_START) / CELL), PIN_LAMP);
     if (density) {

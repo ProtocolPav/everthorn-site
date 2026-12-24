@@ -12,7 +12,7 @@ import { coverAt } from "@/components/features/map/lib/days.ts";
 import { NO_WEATHER, WEATHER_LOOKS } from "@/components/features/map/lib/weather.ts";
 
 /** How much of the sky has clouds when they show off their colours. */
-const PARTY_COVER = 0.42;
+const PARTY_COVER = 0.32;
 
 interface AtmosphereLayerProps {
     /** The map layer that can be seen. */

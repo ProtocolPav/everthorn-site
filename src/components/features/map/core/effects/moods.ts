@@ -51,20 +51,4 @@ vec2 fallingStar(vec4 lap) {
         result = over(result, mix(vec3(0.6, 0.78, 1.0), vec3(1.0), star.x), star.x);
     }`,
     },
-    goldenHour: {
-        sky: `
-    // Dust that hangs in the light, and drifts so slowly that it seems to stand still
-    vec2 dusty = moving + vec2(uTime * -5.0, sin(uTime * 0.2) * 9.0);
-    vec2 cell = floor(dusty / 41.0);
-    float own = hash(cell);
-    vec2 from = floor(dusty - cell * 41.0) - 6.0 - floor(vec2(hash(cell + 5.0), hash(cell + 9.0)) * 28.0);
-    float seen = step(0.5, own) * plus(from, step(0.93, own)) * (0.5 + 0.5 * sin(uTime * (0.4 + own) + own * 60.0));
-    result = over(result, vec3(1.0, 0.86, 0.50), seen * amount * inside * 0.75);
-    // Windows and roofs that catch the sun
-    vec2 roof = floor(moving / 26.0);
-    own = hash(roof + 31.0);
-    from = floor(moving - roof * 26.0) - 5.0 - floor(vec2(hash(roof + 2.0), hash(roof + 7.0)) * 16.0);
-    float turn = max(0.0, sin(uTime * (0.5 + own * 0.5) + own * 70.0) * 4.0 - 3.0);
-    result = over(result, vec3(1.0, 0.93, 0.68), step(0.55, own) * smoothstep(0.25, 0.6, town) * plus(from, floor(turn * 2.9)) * turn * amount);`,
-    },
 } satisfies Partial<Record<EffectId, EffectCode>>;

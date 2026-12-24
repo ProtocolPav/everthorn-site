@@ -4,9 +4,7 @@ import { hash } from "@/components/features/map/lib/noise.ts";
 /** What can happen on a special evening. Each has its turn before any of them comes again. */
 export const SPECIALS: readonly EffectId[] = [
     "partyParrot",
-    "slimeRain",
     "chickenRain",
-    "upsideDownRain",
     "disco",
     "giantCat",
     "cloudShapes",

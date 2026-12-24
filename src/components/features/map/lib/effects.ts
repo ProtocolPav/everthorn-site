@@ -15,12 +15,10 @@ export interface Laps {
     at: "view" | "town" | "middle";
 }
 
-/** Another light over the whole world. */
+/** Another light over the whole world, which comes with the dark. */
 export interface Mood {
     /** The ground's colours are multiplied by this. */
     tint: readonly [number, number, number];
-    /** It comes with the dark, instead of being there all the time. */
-    isNight?: boolean;
 }
 
 export interface Effect {
@@ -39,8 +37,6 @@ export interface Effect {
     isFast?: boolean;
     /** It also makes sense without moving, for visitors who prefer that. */
     standsStill?: boolean;
-    /** The only weather it comes with. */
-    weather?: Weather;
     /** A good time to try it out. */
     tryAt: number;
 }
@@ -57,20 +53,15 @@ export const EFFECTS = {
     eggs: { name: "Hidden eggs", zoom: [0, 0.6], standsStill: true, tryAt: 6000 },
     aurora: { name: "Aurora", during: NIGHT, standsStill: true, tryAt: 18000 },
     shootingStars: { name: "Shooting stars", during: NIGHT, laps: { seconds: 7, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
-    goldenHour: { name: "Golden hour", during: [10400, 13000], mood: { tint: [255, 196, 104] }, needsTowns: true, standsStill: true, tryAt: 11700 },
     partyParrot: { name: "Party parrot", during: [500, 12000], laps: { seconds: 19, slots: 1, at: "view" }, isFast: true, tryAt: 6000 },
-    slimeRain: { name: "Slime rain", isFast: true, tryAt: 6000 },
     chickenRain: { name: "Chicken rain", isFast: true, tryAt: 6000 },
-    upsideDownRain: { name: "Upside-down rain", isFast: true, tryAt: 6000 },
     disco: { name: "Disco night", during: NIGHT, needsTowns: true, tryAt: 18000 },
     giantCat: { name: "Giant cat", during: [500, 12000], laps: { seconds: 48, slots: 1, at: "middle" }, tryAt: 6000 },
     cloudShapes: { name: "Cloud shapes", during: [500, 12000], zoom: [1, 99], standsStill: true, tryAt: 6000 },
     meteors: { name: "Meteor night", during: NIGHT, laps: { seconds: 26, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
-    enderNight: { name: "Ender night", during: NIGHT, mood: { tint: [92, 54, 158], isNight: true }, tryAt: 18000 },
-    sculkNight: { name: "Sculk night", during: NIGHT, mood: { tint: [34, 84, 100], isNight: true }, standsStill: true, tryAt: 18000 },
+    enderNight: { name: "Ender night", during: NIGHT, mood: { tint: [92, 54, 158] }, tryAt: 18000 },
+    sculkNight: { name: "Sculk night", during: NIGHT, mood: { tint: [34, 84, 100] }, standsStill: true, tryAt: 18000 },
     fireworks: { name: "Fireworks", during: NIGHT, laps: { seconds: 3.4, slots: 4, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
-    everthornShow: { name: "Everthorn fireworks", during: NIGHT, laps: { seconds: 7, slots: 1, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
-    chargedStorm: { name: "Charged storm", weather: "thunder", zoom: [0, 99], tryAt: 6000 },
     morningFog: { name: "Morning fog", during: [22600, 5600], fades: 3400, standsStill: true, tryAt: 2000 },
     rainbow: { name: "Rainbow", during: DAYTIME, laps: { seconds: 70, slots: 1, at: "middle" }, tryAt: 6000 },
     fireflies: { name: "Fireflies", during: NIGHT, zoom: [0, 1], tryAt: 18000 },
@@ -78,7 +69,7 @@ export const EFFECTS = {
     easterPetals: { name: "Easter petals", during: DAYTIME, zoom: [0, 1.6], tryAt: 6000 },
     birds: { name: "Birds", during: DAYTIME, zoom: [1, 99], laps: { seconds: 45, slots: 1, at: "view" }, isFast: true, tryAt: 6000 },
     // These two also change the game, so only the server decides when they come (request 21 in docs/api/nexuscore-requests.md)
-    bloodMoon: { name: "Blood moon", during: NIGHT, mood: { tint: [168, 30, 34], isNight: true }, needsTowns: true, standsStill: true, tryAt: 18000 },
+    bloodMoon: { name: "Blood moon", during: NIGHT, mood: { tint: [168, 30, 34] }, needsTowns: true, standsStill: true, tryAt: 18000 },
     solarEclipse: { name: "Solar eclipse", during: DAYTIME, laps: { seconds: 90, slots: 1, at: "middle" }, needsTowns: true, tryAt: 6000 },
 } as const satisfies Record<string, Effect>;
 
@@ -156,12 +147,10 @@ function special(now: Date): EffectId[] {
 /** Small ones, a few times on every real day. That has 72 days of the game. */
 function moods({ ticks, weather }: Moment): EffectId[] {
     const day = dayOf(ticks);
-    if (weather === "thunder" && isLucky(day, 0.2, 14)) return ["chargedStorm"];
     if (weather !== "clear") return [];
     const all: EffectId[] = [];
     if (isLucky(day, 0.14, 11) && cloudsOf(day) === "clear") all.push("aurora");
     if (isLucky(day, 0.06, 12)) all.push("shootingStars");
-    if (isLucky(day, 0.05, 13)) all.push("goldenHour");
     return all;
 }
 

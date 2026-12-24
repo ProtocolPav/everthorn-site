@@ -1,7 +1,6 @@
 import type { EffectCode } from "@/components/features/map/core/effects/effect-code.ts";
 import { EYES } from "@/components/features/map/core/effects/shared.ts";
 import type { EffectId } from "@/components/features/map/lib/effects.ts";
-import { spriteAt } from "@/components/features/map/lib/sprites.ts";
 
 export const NIGHT_CODE = {
     meteors: {
@@ -70,22 +69,6 @@ vec4 fireball(vec4 lap, out vec3 light) {
     },
     enderNight: {
         shared: EYES,
-        ground: `
-    // Pieces of the land teleport away, and come back a moment later
-    vec2 chunk = floor(ground / 48.0);
-    float turns = uTime / 7.0 + hash(chunk) * 7.0;
-    float isGone = step(hash(chunk + floor(turns) * 1.3), 0.09);
-    float gone = isGone * smoothstep(0.05, 0.22, fract(turns)) * smoothstep(0.95, 0.75, fract(turns));
-    float bit = hash(floor(ground / max(3.0, uResolution * 3.0)) + 5.0);
-    // Behind them is the inside of an End portal
-    vec2 speck = floor(moving / 3.0);
-    float star = hash(speck + 17.0);
-    vec3 portal = mix(vec3(0.10, 0.02, 0.19), vec3(0.05, 0.13, 0.20), texture2D(uNoise, moving * 2.0 / REPEAT + uTime * 0.004).r);
-    portal += vec3(0.42, 0.72, 0.78) * step(0.965, star) * (0.45 + 0.55 * sin(uTime * 0.9 + star * 900.0));
-    result = over(result, portal, step(bit, gone * 1.05 - 0.02) * 0.94 * amount * inside);
-    // Its last pieces glow
-    float rim = isGone * step(abs(bit - gone), 0.07) * step(0.03, gone) * step(gone, 0.97);
-    result = over(result, vec3(0.83, 0.38, 1.0), rim * amount * inside);`,
         sky: `
     // Purple motes that rise, as around an Enderman
     vec2 rising = moving + vec2(sin(uTime * 0.7 + floor(moving.x / 33.0)) * 5.0, uTime * 14.0);
@@ -162,38 +145,5 @@ vec4 firework(vec4 lap, out vec3 light) {
             result = over(result, sparks.rgb, sparks.a * amount * inside);
         }
     }`,
-    },
-    everthornShow: {
-        functions: `
-/** Sparks in the shape of an E, in a pastel rainbow. */
-vec4 bigLetter(vec4 lap, out vec3 light) {
-    light = vec3(0.0);
-    float age = lap.z - 0.8;
-    if (age < 0.0 || age > 4.4) return vec4(0.0);
-    float pixel = 11.0 * (1.0 - exp(-age * 3.0)) + 0.5;
-    vec2 at = (ground_ - lap.xy) / uResolution + vec2(0.0, 90.0 - 7.0 * age * age);
-    vec2 cell = floor(at / pixel + 8.0);
-    vec2 from = abs((fract(at / pixel + 8.0) - 0.5) * pixel);
-    vec3 colour = 0.80 + 0.20 * cos(6.28318 * (cell.x * 0.05 + cell.y * 0.07 + age * 0.12 + vec3(0.0, 0.33, 0.67)));
-    float left = smoothstep(4.4, 2.6, age);
-    light = colour * exp(-length(at) / 130.0) * exp(-age * 0.8) * smoothstep(0.0, 0.2, age) * 0.4;
-    float dot_ = step(max(from.x, from.y), max(1.0, pixel * 0.27));
-    return vec4(colour, sprite(${spriteAt("letterE")}, at / pixel + 8.0).a * dot_ * left * step(hash(cell + 2.0), left * 1.3));
-}`,
-        sky: `
-    if (isNear(uLapsEverthornShow[0].xy, 420.0)) {
-        vec3 glow_;
-        vec4 letter = bigLetter(uLapsEverthornShow[0], glow_);
-        result.rgb += glow_ * amount * inside;
-        result = over(result, letter.rgb, letter.a * amount * inside);
-    }`,
-    },
-    chargedStorm: {
-        cloud: `
-    // Blue sparks run along the edges of the fronts, like on a charged creeper
-    float own = hash(puff.cell + 55.0);
-    float charge = pow(0.5 + 0.5 * sin(uTime * (0.8 + own * 1.4) + own * 90.0 + puff.ground.x * 0.004), 6.0);
-    charge *= step(0.45, own) * (1.0 - smoothstep(0.15, 0.9, puff.core)) * (1.0 - puff.wall);
-    colour = mix(colour, vec3(0.28, 0.86, 1.0), charge * amount * 0.85);`,
     },
 } satisfies Partial<Record<EffectId, EffectCode>>;

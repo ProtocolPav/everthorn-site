@@ -92,7 +92,7 @@ export class Daylight {
     private skyNow() {
         const sky = skyAt(this.seen, moonLight(dayOf(this.seen)));
         if (!this.mood || this.moodShare === 0) return sky;
-        const share = this.moodShare * (this.mood.isNight ? sky.lights : 1);
+        const share = this.moodShare * sky.lights;
         const mix = (part: 0 | 1 | 2) => sky.tint[part] + (this.mood!.tint[part] - sky.tint[part]) * share;
         return { ...sky, tint: [mix(0), mix(1), mix(2)] } satisfies Sky;
     }

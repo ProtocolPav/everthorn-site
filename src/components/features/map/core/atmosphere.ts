@@ -46,8 +46,6 @@ const EMBER_SECONDS = 2.7;
 const FADE_SECONDS = { out: 0.2, in: 0.8 };
 /** The time for about two thirds of an effect to come or go. */
 const EFFECT_SECONDS = 0.8;
-/** The colour around lightning. */
-const BOLT = { plain: [0.48, 0.42, 1], charged: [0.05, 0.75, 1] };
 
 /** What the sky shows. */
 export interface Scene {
@@ -396,7 +394,6 @@ export class Atmosphere {
             // Endless until the first strike, and the shader can't take that
             uStrikeAge: Math.abs(strike.at) < 99 ? strike.at : 99,
             uStrikeSeed: strike.seed,
-            uStrikeColour: effects.includes("chargedStorm") ? BOLT.charged : BOLT.plain,
         });
     }
 }

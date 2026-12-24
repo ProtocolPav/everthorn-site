@@ -39,45 +39,6 @@ export const FUN_CODE = {
     // Their eyes and beaks stay dark
     result = over(result, parrots.r > 0.3 ? party * (parrots.r + 0.12) : parrots.rgb, parrots.a * amount);`,
     },
-    slimeRain: {
-        shared: FALLER,
-        functions: `
-vec4 slimes(vec2 px, out float shade) {
-    shade = 0.0;
-    Faller one = faller(px, 78.0, 250.0, 6.0, 0.55);
-    if (one.there < 0.5) return vec4(0.0);
-    float t = one.age;
-    float up = 0.0;
-    if (t < 0.7) up = 175.0 * (1.0 - t * t / 0.49);
-    else if (t < 1.35) up = 112.0 * (t - 0.7) / 0.65 * (1.35 - t) / 0.65;
-    else if (t < 1.75) up = 40.0 * (t - 1.35) / 0.4 * (1.75 - t) / 0.4;
-    // It gets flat where it lands, and wobbles afterwards
-    float flat_ = 0.0;
-    if (t > 0.7) flat_ += 0.42 * exp(-(t - 0.7) * 9.0);
-    if (t > 1.35) flat_ += 0.30 * exp(-(t - 1.35) * 9.0);
-    if (t > 1.75) flat_ += 0.24 * exp(-(t - 1.75) * 3.0) * cos((t - 1.75) * 13.0);
-    float scale = one.own < 0.3 ? 1.0 : one.own < 0.75 ? 2.0 : 3.0;
-    float width = 7.0 * scale * (1.0 - up / 330.0);
-    shade = step(length(floor(one.at / 2.0) * 2.0 * vec2(1.0, 2.6)), width) * smoothstep(5.6, 5.2, t) * 0.4;
-    vec2 from = one.at + vec2(0.0, up);
-    if (t < 5.1) return sprite(${spriteAt("slime")}, vec2(from.x / (1.0 + flat_), from.y / (1.0 - flat_)) / scale + vec2(8.0, 15.5)) * vec4(1.0, 1.0, 1.0, 0.9) * step(0.05, t);
-    // Pop: it leaves in drops
-    float gone = (t - 5.1) / 0.9;
-    float drop = 0.0;
-    for (int i = 0; i < 6; i++) {
-        float way = float(i) * 1.047 + one.own * 5.0;
-        vec2 to = vec2(cos(way), sin(way) * 0.6) * (6.0 + 26.0 * sqrt(gone)) * (0.5 + scale * 0.3) + vec2(0.0, 26.0 * gone * gone - 8.0);
-        vec2 away = abs(floor((from - to) / 2.0));
-        drop = max(drop, step(max(away.x, away.y), scale * 0.6));
-    }
-    return vec4(0.48, 0.80, 0.38, drop * (1.0 - gone));
-}`,
-        sky: `
-    float shade_;
-    vec4 slime = slimes(moving, shade_);
-    result = over(result, vec3(0.0, 0.03, 0.0), shade_ * amount * inside);
-    result = over(result, slime.rgb * mix(uTint, vec3(1.0), 0.45), slime.a * amount * inside);`,
-    },
     chickenRain: {
         shared: FALLER,
         functions: `
@@ -104,18 +65,6 @@ vec4 chickens(vec2 px, out float shade) {
     vec4 chicken = chickens(moving, shade_);
     result = over(result, vec3(0.0, 0.0, 0.03), shade_ * amount * inside);
     result = over(result, chicken.rgb * mix(uTint, vec3(1.0), 0.45), chicken.a * amount * inside);`,
-    },
-    upsideDownRain: {
-        ground: `
-    result = over(result, vec3(0.05, 0.10, 0.16), 0.24 * amount * inside);
-    result = over(result, vec3(0.62, 0.94, 0.95), splashes(moving, 1.0) * 0.3 * amount * inside * smoothstep(3.0, 1.0, uResolution));`,
-        sky: `
-    // The same rain, on its head
-    vec2 turned = vec2(moving.x, -moving.y);
-    float rising = drops(turned + 71.0, 1.0, 9.0, 34.0, 8.0, 260.0) * 0.4;
-    rising = max(rising, drops(turned, 1.0, 17.0, 62.0, 15.0, 380.0) * 0.7);
-    rising = max(rising, drops(turned + 33.0, 2.0, 21.0, 66.0, 12.0, 280.0) * 0.6);
-    result = over(result, vec3(0.66, 0.96, 0.96) * mix(uTint, vec3(1.0), 0.4), rising * amount * inside);`,
     },
     disco: {
         ground: `

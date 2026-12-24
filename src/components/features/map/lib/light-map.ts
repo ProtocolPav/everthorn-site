@@ -1,4 +1,4 @@
-import { hash } from "@/components/features/map/lib/noise.ts";
+import { ease, hash, noise } from "@/components/features/map/lib/noise.ts";
 
 /** How densely the world is built, as a picture (`public/map/lights.png`). One pixel is a cell of this many blocks. */
 export const CELL = 8;
@@ -7,14 +7,14 @@ export const WORLD_START = -2304;
 /** Cells along each side. */
 export const CELLS = 576;
 
-/** Both are saved this many times larger, to fit in a picture's 0 to 255. */
+/** Densities are saved this many times larger, to fit in a picture's 0 to 255. */
 export const DENSITY_SCALE = 10;
 
-/** How densely each cell is built. */
+/** What the picture says about each cell. */
 export interface Density {
-    /** Of the whole area around it: this is what makes a town one light. */
+    /** How built up the whole area around it is: this is what makes a town. */
     wide: ArrayLike<number>;
-    /** Of the cell itself, so streets and squares still show in that light. */
+    /** How built up the cell itself is. */
     fine: ArrayLike<number>;
 }
 
@@ -24,26 +24,29 @@ const ENOUGH = { near: 0.9, wild: 4.8 };
 const RISE = 3;
 /** Up to the first distance from a pin counts as near, from the second as wild. In blocks. */
 const NEAR = [90, 240];
-/** The faint glow over everything that's built. The lamps stand out from it. */
-const GLOW = 0.17;
 /**
- * Lamps, at most one in every square of `apart` cells, on its most built-up spot. They differ in size and strength,
- * and some are missing, because evenly lit towns don't look real from above.
+ * At most one lamp in every cell. In the busiest streets nearly all have one, so their light runs together. Towards
+ * the edge of a town they get fewer and fainter, because evenly lit towns don't look real.
  */
-const LAMPS = { apart: 6, missing: 0.2, smallest: 1.3, largest: 3.4, faintest: 0.5, brightest: 0.95 };
-/** How much of the light depends on the cell itself. */
-const GRAIN = 0.45;
-const DENSE_CELL = 7;
-/** Every pin has at least this much light, however little is found there. */
-const PIN_LIGHT = { reach: 40, strength: 0.5 };
+const LAMPS = { faintest: 0.35, brightest: 0.95 };
+/** From here on a cell is as busy as it gets. */
+const BUSY = { least: 1.5, most: 7 };
+/** Towns have brighter and darker quarters, about this many cells wide. */
+const QUARTER = 9;
+/** Every pin has a light, however little is found there. */
+const PIN_LAMP = 1.6;
+/** How far a lamp's light goes, in cells, and how fast the light of several adds up. */
+const GLOW = { reach: 5.5, gain: 0.75 };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const smoothstep = (value: number) => clamp(value) ** 2 * (3 - 2 * clamp(value));
+const smoothstep = (value: number) => ease(clamp(value));
 
-/** How brightly each cell is lit at night, 0 to 1. `builds` are the pins' Minecraft `[x, z]`. */
-export function lightUp(density: Density | null, builds: number[][]): Float32Array {
+/** Always the same for the same cell, and different for each `use`. */
+const chance = (column: number, row: number, use: number) => hash(column + use * 1009, row);
+
+/** How surely each cell is part of a town, 0 to 1. `builds` are the pins' Minecraft `[x, z]`. */
+function findTowns(density: Density, builds: number[][]): Float32Array {
     const near = new Float32Array(CELLS * CELLS);
-    const light = new Float32Array(CELLS * CELLS);
     const reach = Math.ceil(NEAR[1] / CELL);
     for (const [x, z] of builds) {
         const [column, row] = [(x - WORLD_START) / CELL - 0.5, (z - WORLD_START) / CELL - 0.5];
@@ -52,58 +55,77 @@ export function lightUp(density: Density | null, builds: number[][]): Float32Arr
                 const away = Math.hypot(c - column, r - row) * CELL;
                 const i = r * CELLS + c;
                 near[i] = Math.max(near[i], 1 - smoothstep((away - NEAR[0]) / (NEAR[1] - NEAR[0])));
-                light[i] = Math.max(light[i], clamp(1 - away / PIN_LIGHT.reach) ** 2 * PIN_LIGHT.strength);
             }
         }
     }
-    if (!density) return light;
-
-    const built = new Float32Array(CELLS * CELLS);
-    for (let i = 0; i < light.length; i++) {
-        const enough = ENOUGH.wild + (ENOUGH.near - ENOUGH.wild) * near[i];
-        built[i] = smoothstep((density.wide[i] / DENSITY_SCALE - enough) / RISE);
-        const grain = 1 - GRAIN + GRAIN * clamp(density.fine[i] / DENSITY_SCALE / DENSE_CELL);
-        light[i] = Math.max(light[i], built[i] * grain * GLOW);
-    }
-    addLamps(light, built, density);
-    return light;
+    return near.map((nearness, i) => {
+        const enough = ENOUGH.wild + (ENOUGH.near - ENOUGH.wild) * nearness;
+        return smoothstep((density.wide[i] / DENSITY_SCALE - enough) / RISE);
+    });
 }
 
-/** Always the same for the same cell, and different for each `use`. */
-const chance = (column: number, row: number, use: number) => hash(column + use * 1009, row);
+/** The colours of the towns' lights in a season, and how many cells wide the parts of a town with the same one are. */
+export interface Tones {
+    colours: readonly (readonly [number, number, number])[];
+    patch: number;
+}
 
-function addLamps(light: Float32Array, built: Float32Array, density: Density) {
-    for (let top = 0; top < CELLS; top += LAMPS.apart) {
-        for (let left = 0; left < CELLS; left += LAMPS.apart) {
-            if (chance(left, top, 1) < LAMPS.missing) continue;
-            let best = -1;
-            let most = 0;
-            for (let row = top; row < Math.min(CELLS, top + LAMPS.apart); row++) {
-                for (let column = left; column < Math.min(CELLS, left + LAMPS.apart); column++) {
-                    const i = row * CELLS + column;
-                    // A little chance, so lamps don't line up where everything is just as built up
-                    const score = built[i] * (density.fine[i] / DENSITY_SCALE + 1 + chance(column, row, 2) * 3);
-                    if (score > most) [best, most] = [i, score];
-                }
-            }
-            if (best < 0) continue;
-            // Mostly small ones, with a large one here and there
-            const size = LAMPS.smallest + (LAMPS.largest - LAMPS.smallest) * chance(left, top, 3) ** 2;
+/** How brightly each cell is lit at night, 0 to 1. Until the density is known, only the pins have some light. */
+export function gatherLight(density: Density | null, builds: number[][]): Float32Array {
+    return addUp(density, builds, []);
+}
+
+/**
+ * The colour of the light of each cell, as red, green and blue one after the other. Lamps that stand together have the
+ * same of the `tones`, and where the light of several meets, the strongest wins.
+ */
+export function gatherColours(density: Density | null, builds: number[][], { colours: tones, patch }: Tones): Uint8Array {
+    const shares = tones.map(() => new Float32Array(CELLS * CELLS));
+    addUp(density, builds, shares, patch);
+    const colours = new Uint8Array(CELLS * CELLS * 3);
+    for (let i = 0; i < CELLS * CELLS; i++) {
+        // To the power of three, or red and green would only make brown
+        const parts = shares.map((share) => share[i] ** 3);
+        const all = parts.reduce((sum, part) => sum + part, 0);
+        if (all === 0) continue;
+        for (let part = 0; part < 3; part++) {
+            colours[i * 3 + part] = parts.reduce((sum, share, tone) => sum + share * tones[tone][part], 0) / all;
+        }
+    }
+    return colours;
+}
+
+/** Adds up the light of all lamps. With `shares`, each lamp also belongs to one of them, like all others in its patch. */
+function addUp(density: Density | null, builds: number[][], shares: readonly Float32Array[], patch = 1) {
+    const light = new Float32Array(CELLS * CELLS);
+    const add = (column: number, row: number, strength: number) => {
+        addLamp(light, column, row, strength);
+        if (shares.length > 0) addLamp(shares[Math.floor(chance(Math.floor(column / patch), Math.floor(row / patch), 3) * shares.length)], column, row, strength);
+    };
+    for (const [x, z] of builds) add(Math.floor((x - WORLD_START) / CELL), Math.floor((z - WORLD_START) / CELL), PIN_LAMP);
+    if (density) {
+        findTowns(density, builds).forEach((town, i) => {
+            if (town < 0.1) return;
+            const [column, row] = [i % CELLS, Math.floor(i / CELLS)];
+            const busy = smoothstep((density.fine[i] / DENSITY_SCALE - BUSY.least) / (BUSY.most - BUSY.least));
+            const quarter = smoothstep(noise(column / QUARTER, row / QUARTER) * 1.5 - 0.25);
             // Squared, so land that only looks a little built up stays dark
-            const strength = built[best] ** 2 * (LAMPS.faintest + (LAMPS.brightest - LAMPS.faintest) * chance(left, top, 4));
-            addLamp(light, best % CELLS, Math.floor(best / CELLS), size, strength);
-        }
+            const life = town ** 2 * busy * (0.4 + 0.6 * quarter);
+            if (chance(column, row, 1) > life) return;
+            add(column, row, LAMPS.faintest + (LAMPS.brightest - LAMPS.faintest) * life * chance(column, row, 2));
+        });
     }
+    // Squared, so a few lamps stay a few lamps, and only a crowd lights up everything
+    return light.map((sum) => (1 - Math.exp(-sum * GLOW.gain)) ** 2);
 }
 
-function addLamp(light: Float32Array, column: number, row: number, size: number, strength: number) {
-    const reach = Math.ceil(size * 2);
+/** Like in the game, light gets weaker with every block, and diagonals count double. That makes diamonds. */
+function addLamp(light: Float32Array, column: number, row: number, strength: number) {
+    const reach = Math.floor(GLOW.reach);
     for (let r = Math.max(0, row - reach); r <= Math.min(CELLS - 1, row + reach); r++) {
         for (let c = Math.max(0, column - reach); c <= Math.min(CELLS - 1, column + reach); c++) {
-            const falloff = Math.exp(-((c - column) ** 2 + (r - row) ** 2) / size ** 2);
-            const i = r * CELLS + c;
-            // Lights add up, but never past fully lit
-            light[i] = 1 - (1 - light[i]) * (1 - strength * falloff);
+            const away = Math.abs(c - column) + Math.abs(r - row);
+            if (away < GLOW.reach) light[r * CELLS + c] += strength * (1 - away / GLOW.reach);
         }
     }
 }

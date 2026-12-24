@@ -11,6 +11,7 @@
     "generate:api": "orval",
     "sync:mc": "bun src/components/features/rollback/scripts/sync.ts",
     "sync:lights": "bun src/components/features/map/scripts/sync-lights.ts",
+    "sync:climate": "bun src/components/features/map/scripts/sync-climate.ts",
     "check": "bun run check:deps && bun run check:dead && bun run check:dupes",
     "check:deps": "depcruise src tests",
     "check:dead": "knip --include files,dependencies,unlisted,binaries,unresolved,exports,types",

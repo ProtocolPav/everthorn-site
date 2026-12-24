@@ -277,11 +277,15 @@ and cards. Don't draw a second look for it.
   has Cancel and Done. It uses the words of the form (Locate, Require Location,
   Waypoint), from the same config.
   The form only changes on Done; Cancel drops everything. It has undo and redo.
-- **Map Editor:** the modes (Pan, Move, Add, Regions, Remove) are in the dock.
+- **Map Editor:** the modes (Pan, Move, Add, Regions, Sky, Remove) are in the dock.
   Under them is a panel for the current mode only, with its choices and one
   line that says what to do; Pan has none. Something with more to it than that,
   like a region, gets one panel on the left that takes over (`hasPanel`). Undo and redo are in the corner.
   Esc goes back to Pan.
+- **Sky mode** is for trying out the time, the weather, whole events and single
+  effects. It starts with what visitors see right now, and nobody else sees what's
+  picked. Every other mode, and every other map in the admin, stays at noon
+  without a sky, so work is never done in the dark.
 - **Regions** can have holes, separate parts and other regions inside them. The
   smaller one is drawn on top, and a click picks the innermost.
   - Borders go through every corner and wander in between, as far as the region

@@ -1,5 +1,6 @@
 import {
     ArrowsOutCardinalIcon,
+    CloudSunIcon,
     HandIcon,
     PlusIcon,
     PolygonIcon,
@@ -11,6 +12,7 @@ import { useBaseMap } from "@/components/features/map/core/base-map-context.ts";
 import { useEditor, type EditorMode } from "@/components/features/map/editor/editor-context.ts";
 import { EDITOR_THINGS, thingOf } from "@/components/features/map/editor/editor-things.tsx";
 import { ChoiceButton } from "@/components/features/map/editor/editor-parts.tsx";
+import { SkyPanel } from "@/components/features/map/editor/sky-panel.tsx";
 import { MoveTool } from "@/components/features/map/editor/tools/move-tool.tsx";
 import { REGION_LAYER, RegionDrawTool, RegionTool } from "@/components/features/map/editor/tools/region-tools.tsx";
 
@@ -108,5 +110,6 @@ export const EDITOR_MODES: EditorMode[] = [
         Hint: RegionHint,
         Tools: RegionTool,
     },
+    { id: "sky", label: "Sky", icon: CloudSunIcon, testsSky: true, hasPanel: () => true, Tools: SkyPanel },
     { id: "remove", label: "Remove", icon: TrashIcon, comingSoon: "The API can't delete places yet" },
 ];

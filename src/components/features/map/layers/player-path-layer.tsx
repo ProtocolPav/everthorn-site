@@ -24,7 +24,7 @@ function Stretch({ points }: { points: [number, number][] }) {
 
 /** The last step grows along with the player, who is still on the way to their newest position. */
 function LastStep({ from, to: [x, z], layer }: { from: [number, number]; to: [number, number]; layer: string }) {
-    const player = useGlidingPoint({ x, z, layer, furthest: Infinity });
+    const player = useGlidingPoint({ x, z, layer, furthest: Infinity, everyFrame: true });
     const [line] = React.useState(() => new LineString([from, player.getCoordinates()]));
     React.useLayoutEffect(() => {
         const grow = () => line.setCoordinates([from, player.getCoordinates()]);

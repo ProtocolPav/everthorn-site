@@ -7,5 +7,5 @@ import { useQuestExtension } from "@/components/features/map/hooks/use-quest-ext
 export default function WorldMap() {
     const { extension, controls } = useQuestExtension();
     const extensions = useMemo(() => [extension], [extension]);
-    return <BaseMap extensions={extensions} quests={controls} remembers />;
+    return <BaseMap extensions={extensions} quests={controls} remembers sky />;
 }

@@ -1,6 +1,7 @@
 import React from "react";
 
 import type { PinOut, ProjectOut } from "@/api/nexuscore/model";
+import type { MapSky } from "@/components/features/map/hooks/use-sky.ts";
 import type { Place } from "@/components/features/map/lib/map-search.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 import type { Toggle } from "@/components/features/map/types";
@@ -41,6 +42,8 @@ export interface MapExtension {
     ungrouped?: boolean;
     /** Also shows the regions inside others that are too small to see from here, to work on them. */
     showsEveryRegion?: boolean;
+    /** Shows the live sky, and lets the extension change it (`useBaseMap().sky`). */
+    testsSky?: boolean;
     /** Return `true` to handle a click instead of the map. */
     onClick?: (click: MapClick) => boolean;
     /** The mouse cursor over a marker, or over the map (`null`). */
@@ -58,6 +61,8 @@ interface BaseMapValue {
     isDrawn: (kind: string) => boolean;
     /** Every region as it's drawn, largest first. */
     regions: RegionShape[];
+    /** The time of day, weather and effects. */
+    sky: MapSky;
     /** Shows another layer. */
     showLayer: (id: string) => void;
     /** Shows a place's layer and its kind of pin. */

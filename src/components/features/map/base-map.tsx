@@ -6,7 +6,9 @@ import { FollowPill } from "@/components/features/map/controls/follow-pill.tsx";
 import { ControlBar } from "@/components/features/map/controls/control-bar";
 import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-control.tsx";
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
-import { useDaylight } from "@/components/features/map/hooks/use-daylight.ts";
+import { AtmosphereLayer } from "@/components/features/map/layers/atmosphere-layer.tsx";
+import { useSky } from "@/components/features/map/hooks/use-sky.ts";
+import { useWorldBorder } from "@/components/features/map/hooks/use-world-border.ts";
 import { useStoredToggles } from "@/components/features/map/hooks/use-stored-toggles.ts";
 
 import { DEFAULT_LAYERS, DEFAULT_PINS } from "@/components/features/map/config/map-defaults.ts";
@@ -91,14 +93,16 @@ interface BaseMapProps {
     controls?: boolean;
     /** What this map can do besides showing the world. Keep the list the same while nothing changes. */
     extensions?: MapExtension[];
-    /** Keeps the shown pins, the layer and the time of day in this browser. Otherwise the map always opens with every pin. */
+    /** The time of day, weather and effects of the live world. Without them it's always noon. */
+    sky?: boolean;
+    /** Keeps the shown pins and the layer in this browser. Otherwise the map always opens with every pin. */
     remembers?: boolean;
     /** The quests listed in the search. */
     quests?: QuestControls;
 }
 
 /** The world with its places and players, and the controls to look around. */
-export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
+export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, sky: isLive = false, quests }: BaseMapProps) {
     // Get URL search parameters
     const pageSearch = useSearch({ strict: false });
     const [opened] = useState(start);
@@ -222,7 +226,9 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     const mapRegions = useMapRegions();
     const showsAll = extensions.some((extension) => extension.showsEveryRegion);
     const regions = useMemo(() => shapeRegions(mapRegions, places, showsAll), [mapRegions, places, showsAll]);
-    const { time, setTime, daylight } = useDaylight(places, remembers);
+    const border = useWorldBorder(seenLayerId);
+    const isTestingSky = extensions.some((extension) => extension.testsSky);
+    const sky = useSky(places, isTestingSky ? "test" : isLive ? "live" : "plain");
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 
@@ -236,6 +242,7 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
         projects: projectsQuery.data ?? NO_PROJECTS,
         pins: pinsQuery.data ?? NO_PINS,
         regions,
+        sky,
         isDrawn: (kind: string) => !!drawnPins[kind]?.visible,
         showLayer: travel,
         reveal: reveal_place,
@@ -248,7 +255,7 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
             noDefaultControls={true}
             className={"relative z-0 flex w-full h-full bg-gray-950 select-none [-webkit-touch-callout:none]"}
         >
-            <MapViewSetup center={position} zoom={initialZoom} />
+            <MapViewSetup center={position} zoom={initialZoom} border={border} />
 
             <PinStageProvider value={pinStage}>
                 <MapInteractionProvider onClick={handleClick} cursor={cursorFor}>
@@ -257,8 +264,10 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
                             layer={activeLayerId}
                             onPrepare={setSeenLayerId}
                             onAppear={() => pinStage.stage.release()}
-                            daylight={daylight}
+                            daylight={sky.daylight}
                         />
+
+                        {(isLive || isTestingSky) && <AtmosphereLayer layer={seenLayerId} border={border} sky={sky} />}
 
                         <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -268,8 +277,8 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
                                     pins={pintoggles}
                                     layers={layertoggles}
                                     update_layers={update_layers}
-                                    time={time}
-                                    set_time={setTime}
+                                    daylight={sky.daylight}
+                                    sky={isLive ? sky : undefined}
                                     toggle_pin={toggle_pin}
                                     point_at_pin={setPointedAt}
                                     online_players={players?.length}

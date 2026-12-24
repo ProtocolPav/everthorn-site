@@ -2,19 +2,19 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Daylight } from "@/components/features/map/core/daylight.ts";
+import { DAY, NOON } from "@/components/features/map/lib/daylight.ts";
 import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
-import { isTimeOfDay, type TimeOfDay } from "@/components/features/map/lib/daylight.ts";
 
-const STORAGE_KEY = "everthorn-map-time";
+/** A day in the game takes 20 minutes. */
+const DAY_MS = 20 * 60 * 1000;
 
-function savedTime(): TimeOfDay {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return isTimeOfDay(saved) ? saved : "day";
-    } catch {
-        return "day";
-    }
-}
+/**
+ * The time in the world, in ticks since it began.
+ *
+ * TODO: Until the API shares it (request 17 in docs/api/nexuscore-requests.md) this counts the days from the real date.
+ * That's the same for every visitor, but not what players see.
+ */
+export const liveTicks = () => (Date.now() / DAY_MS) * DAY;
 
 async function loadDensity(): Promise<Density> {
     const image = new Image();
@@ -30,33 +30,25 @@ async function loadDensity(): Promise<Density> {
     return { wide: channel(0), fine: channel(1) };
 }
 
+/** The time in ticks since the start of the world. Renders again with each step of it. */
+export function useTime(daylight: Daylight) {
+    return React.useSyncExternalStore(daylight.subscribe, daylight.getTime, daylight.getTime);
+}
+
 /**
- * The time of day on the map. `builds` are lit up at night.
- *
- * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time.
- * Then use that here, and remove the switcher (`TimePicker` in `layers-panel.tsx`).
+ * The time of day on the map, at noon until something sets it. `builds` are lit up at night. The time itself lives in
+ * `Daylight`, so it can run without rendering the whole map again.
  */
-export function useDaylight(builds: number[][], remembers: boolean) {
-    const [time, setTime] = React.useState<TimeOfDay>(() => (remembers ? savedTime() : "day"));
-    const [daylight] = React.useState(() => new Daylight(time));
-
+export function useDaylight(builds: number[][]) {
+    const [daylight] = React.useState(() => new Daylight(NOON));
     React.useEffect(() => daylight.setBuilds(builds), [daylight, builds]);
-    React.useEffect(() => {
-        daylight.changeTo(time);
-        if (!remembers) return;
-        try {
-            localStorage.setItem(STORAGE_KEY, time);
-        } catch (error) {
-            console.error(`Failed to save ${STORAGE_KEY}:`, error);
-        }
-    }, [daylight, time, remembers]);
 
-    // Nobody needs them by day
-    const isDark = time !== "day";
-    const { data: density } = useQuery({ queryKey: ["map-lights"], queryFn: loadDensity, enabled: isDark, staleTime: Infinity });
+    // By day, hardly anything needs them
+    const needsTowns = React.useSyncExternalStore(daylight.subscribe, daylight.needsTowns, daylight.needsTowns);
+    const { data: density } = useQuery({ queryKey: ["map-lights"], queryFn: loadDensity, enabled: needsTowns, staleTime: Infinity });
     React.useEffect(() => {
         if (density) daylight.setDensity(density);
     }, [daylight, density]);
 
-    return { time, setTime, daylight };
+    return daylight;
 }

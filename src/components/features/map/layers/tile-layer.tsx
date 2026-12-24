@@ -3,6 +3,7 @@ import type RenderEvent from "ol/render/Event";
 import { RLayerTile, useOL } from "rlayers";
 
 import type { Daylight } from "@/components/features/map/core/daylight.ts";
+import { keepDrawing } from "@/components/features/map/core/keep-drawing.ts";
 import { letLayerFall } from "@/components/features/map/core/layer-fall.ts";
 import { land, pickLayer, startFalling, type StackedLayer } from "@/components/features/map/lib/layer-stack.ts";
 import { minecraftViewProjection, tileGrid } from "@/components/features/map/lib/projections.ts";
@@ -12,13 +13,15 @@ interface TilesProps {
     layer: string;
     /** Falls into place on top of the layers below it. */
     falls: boolean;
+    /** There is no other ground, so nothing else draws on its canvas. */
+    isAlone: boolean;
     onPrepare: () => void;
     onStart: () => void;
     onLanded: () => void;
     daylight?: Daylight;
 }
 
-function Tiles({ layer, falls, onPrepare, onStart, onLanded, daylight }: TilesProps) {
+function Tiles({ layer, falls, isAlone, onPrepare, onStart, onLanded, daylight }: TilesProps) {
     const { map } = useOL();
     const ref = React.useRef<RLayerTile>(null);
     const events = React.useRef({ onPrepare, onStart, onLanded });
@@ -45,6 +48,12 @@ function Tiles({ layer, falls, onPrepare, onStart, onLanded, daylight }: TilesPr
         layer.changed();
         return () => layer.un("postrender", shade);
     }, [falls, daylight]);
+
+    React.useLayoutEffect(() => {
+        const layer = ref.current?.ol;
+        if (falls || !isAlone || !layer) return;
+        return keepDrawing(layer, () => daylight?.version ?? 0);
+    }, [falls, isAlone, daylight]);
 
     return (
         <RLayerTile
@@ -89,6 +98,7 @@ function WorldTileLayer({ layer, onPrepare, onAppear, daylight }: WorldTileLayer
             key={entry.key}
             layer={entry.layer}
             falls={index > 0}
+            isAlone={picked.length === 1}
             daylight={entry.layer === "overworld" ? daylight : undefined}
             onPrepare={() => {
                 setStack((current) => startFalling(current, entry.key));

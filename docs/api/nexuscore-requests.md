@@ -31,6 +31,8 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
 | 20 | [Map regions](#20-map-regions) | Designed | Map |
+| 21 | [Weather in the live world](#21-weather-in-the-live-world) | Proposed | Map |
+| 22 | [Blood moons and solar eclipses](#22-blood-moons-and-solar-eclipses) | Proposed | Map |
 
 ---
 
@@ -328,13 +330,17 @@ tells that player: "You feel a presence watching you...".
 
 ### 17 Time in the live world
 
-The map can show the Overworld by day, at dusk and at night. It should follow
+The map can show the Overworld at any time of day. It should follow
 the time in the live world, so visitors see the same sky as the players.
 
-- **New:** the world's current time of day, in ticks from 0 to 23999. Once a
-  minute is often enough, because a full Minecraft day takes 20 minutes.
-- **Until then:** visitors pick day, dusk or night themselves in the layers
-  panel. Remove that switcher once the map gets the live time.
+- **New:** the world's full time, as the game stores it: one whole number of
+  ticks since the world began, which never starts over. A day is 24000 ticks.
+  Once a minute is often enough, because a day takes 20 minutes.
+- **Why the full time:** it also gives the day's number. Each day has its own
+  clouds and its own moon phase, the same for every visitor.
+- **Until then:** the map counts the days from the real date, so every visitor
+  sees the same time, but not the one in the game. To connect it, change
+  `liveTicks` in `use-daylight.ts`.
 
 ---
 
@@ -411,6 +417,34 @@ their land. Staff draw them in the Map Editor and everyone sees them on the map.
   changes are gone after a reload. In production they say Coming soon. To
   connect them, load regions in `use-map-regions.ts` and save them in
   `use-map-edits.ts`.
+
+### 21 Weather in the live world
+
+The map shows clouds, rain and thunderstorms over the Overworld. They should
+follow the weather in the live world, like the time of day (request 17).
+
+- **New:** the world's current weather: `clear`, `rain` or `thunder`. It fits
+  in the same response as the time, once a minute.
+- **Until then:** it never rains for visitors. Staff can try every weather in the
+  Sky mode of the Map Editor.
+- **Already there:** the border sizes (`WorldOut`). The map reads them as blocks
+  from spawn to the border, and uses 2000 when there are none.
+- **Also useful:** when the weather last changed. The map shows a rainbow for
+  five minutes after rain. Until then, only visitors who had the map open when
+  the rain ended see it.
+
+### 22 Blood moons and solar eclipses
+
+The map can show both, but they also change the game (`ProtocolPav/amethyst`
+issues 134 and 135), so the server decides when they come.
+
+- **New:** the event going on in the live world: `blood_moon`, `solar_eclipse` or
+  none, with when it started and when it ends. It fits next to the time and the
+  weather (requests 17 and 21), in the same response.
+- **In game time:** start and end are full times as in request 17, so the map and
+  the game begin and end together.
+- **Until then:** neither ever shows by itself. They can be tried out in the
+  Sky mode of the Map Editor.
 
 ## Activity
 

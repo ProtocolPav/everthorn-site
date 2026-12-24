@@ -17,7 +17,7 @@ import { SearchPanel } from "./search-panel";
 type PanelId = "layers" | "pins" | "search";
 
 type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
-    React.ComponentProps<typeof LayersPanel> & {
+    Pick<React.ComponentProps<typeof LayersPanel>, "layers" | "update_layers" | "daylight" | "sky"> & {
         /** Every project and pin, to search in. */
         places: Place[];
         /** Shows a found place's layer and its kind of pin. */
@@ -94,7 +94,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
-export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, quests: questControls, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, daylight, sky, places, reveal_place, quests: questControls, ...pinsProps }: ControlBarProps) {
     const quests = questControls?.quests ?? NO_QUESTS;
     const panelId = React.useId();
     const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
@@ -162,7 +162,7 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>
                     panel === "layers" ? (
-                        <LayersPanel layers={layers} update_layers={update_layers} time={time} set_time={set_time} />
+                        <LayersPanel layers={layers} update_layers={update_layers} daylight={daylight} sky={sky} />
                     ) : panel === "pins" ? (
                         <PinsPanel {...pinsProps} layer={activeLayer?.id ?? "overworld"} />
                     ) : (

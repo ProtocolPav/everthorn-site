@@ -139,7 +139,7 @@ misses nothing. Keep this list current when you add an entry point:
 - `public/mc/` (served by URL, so it can't live in the feature folder)
 - Tests: `tests/rollback/`
 - `package.json`: the `sync:mc` script (`pngjs` stays: the map's
-  `sync:lights` script uses it. So do `satori` and `@resvg/resvg-js`, for the
+  `sync:lights` and `sync:climate` scripts use it. So do `satori` and `@resvg/resvg-js`, for the
   quest overview image)
 - README: the "Minecraft assets" section
 

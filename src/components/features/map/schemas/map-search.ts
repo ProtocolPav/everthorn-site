@@ -9,4 +9,4 @@ export const mapSearchSchema = z.object({
 });
 
 /** The Map Editor's link also says which mode it starts in. */
-export const mapEditorSearchSchema = mapSearchSchema.extend({ mode: z.enum(["pan", "move"]).optional().catch(undefined) });
+export const mapEditorSearchSchema = mapSearchSchema.extend({ mode: z.enum(["pan", "move", "sky"]).optional().catch(undefined) });

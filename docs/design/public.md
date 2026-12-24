@@ -136,6 +136,75 @@ bottom for the text.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Map sky
+
+Clouds, weather and the world border on the live map set the mood, but the map
+stays a tool first.
+
+- **Never over a pin.** The sky lies between the ground and everything a
+  visitor can click or read.
+- **Out of the way up close.** Clouds are part of the view from afar. They fade
+  while zooming in, as whole clouds, and are gone where one block is a pixel.
+  Only rain and the darker light of bad weather are left. One switch, in the
+  layers panel, turns off the sky and the time of day.
+- **It runs by itself.** Visitors pick no time, weather or effects: they see the
+  world as it is right now. Staff try everything out in the Sky mode of the
+  [Map Editor](admin.md#map).
+- **Weather follows the land.** Rain turns to snow where the land is white, and
+  deserts, savannas and mesas stay dry. Drops make rings on water. The map tiles
+  tell which is which (`bun run sync:climate`, also part of every production
+  build).
+- **Weather is part of the land,** not a layer over it. Flakes sink onto a spot
+  and melt there. No tints, bands or streaks that slide over the map.
+- **The time flows.** Any time of day has its own light, and the map never jumps
+  from one to another.
+- **Towns glow like in the game.** Each town has one warm glow, bright in its
+  busy middle and dark at its edge. Up close it falls off in steps, in diamonds
+  that follow the world's blocks, like Minecraft's own light. Never add single
+  lamps on top: glow and points together are too much.
+- **Smooth before pretty.** The sky is drawn less sharp on a machine that can't
+  keep up, and not at all where nothing of it can be seen. The ground is only
+  drawn again when it changes, not for every step of a player.
+- **Rain falls everywhere,** like in the game. From afar the heavy part hangs
+  below the clouds, so the land between them stays easy to read.
+- **Storms come in fronts:** a few huge clouds, light at the edge and nearly black
+  in the middle, with open land between them. The dark, the heavy rain and the
+  lightning stay under them.
+- **Each day has its own clouds:** clear, a few, or many. They come from the day's
+  number in the game's time, so everybody sees the same sky. The moon has its
+  real phase, and a full one makes the night brighter.
+- **Clouds make way.** A mouse blows them away and leaves a wake that closes. A
+  finger covers what it points at, so on touch the gap is wider and stays open
+  for a moment after letting go, and most clouds lift while the map moves.
+- **Made of blocks,** shaded like a Minecraft map: 12 blocks wide, larger when
+  zoomed out so they never turn into noise.
+- **Each world ends in its own material:** clouds in the Overworld, dark rock
+  underground, smoke with embers in the Nether, the void in the End. Only the
+  Overworld has weather.
+- **The border is the real one.** Its size comes from the API, and is 2000 blocks
+  when the API gives none. The map can't be moved past it.
+- **Special effects are part of the world.** They fall onto the land, light it up
+  or hide in it, and never slide over the screen like a layer. One at a time is
+  enough: nature is small and common, special evenings are rare.
+- **Everything has its place and size in the world.** Effects are measured in
+  blocks, so zooming never moves them off their spot. Creatures are larger than
+  life, and fade when they'd be too small to see. Rain, flakes, petals and
+  sparks keep their place too, and finer ones take over closer up.
+- **What draws attention is short.** Parrots, the disco and the cat last about
+  five minutes of a day or night. Calm effects, like meteors and fog, may stay.
+- **Rare means rare in real days.** Moods like an aurora come a few times a day,
+  special evenings twice a week for an hour. Everybody sees the same one.
+- **Seasons are subtle:** other lights in the towns and a few small touches. The
+  show is only on the day itself.
+- **A blood moon and an eclipse change everything:** nobody should have to be told
+  that something is going on. They change the game too, so only the server
+  decides when they come.
+- **Effects cost nothing while they're away.** Each one is a piece of the sky's
+  shader (`core/effects/`) that's only part of it while it can be seen.
+- **Lightning is gentle:** one soft flash that dies down, at least 3 seconds
+  apart. With `prefers-reduced-motion` the sky stands still, without rain or
+  lightning, and shows only the effects that need no motion.
+
 ## Motion
 
 Smooth motion makes the public site feel responsive and dependable, so every

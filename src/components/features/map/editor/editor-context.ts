@@ -44,6 +44,8 @@ export interface EditorMode {
     ungrouped?: boolean;
     /** Whether the regions inside others show from afar too. */
     showsEveryRegion?: (editor: Editor) => boolean;
+    /** Shows the live sky, to try it out. */
+    testsSky?: boolean;
     /** Handles clicks. Without it they open cards, like on the public map. */
     onClick?: (click: MapClick, editor: Editor) => void;
     cursor?: (markerId: string | null, editor: Editor) => string | undefined;

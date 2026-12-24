@@ -150,6 +150,7 @@ export function MapEditor({ startMode = EDITOR_MODES[0].id }: { startMode?: stri
                 children: <EditorTools layerRef={layerRef} />,
                 ungrouped: mode.ungrouped,
                 showsEveryRegion,
+                testsSky: mode.testsSky,
                 onClick: (click) => {
                     // A new region isn't added yet: finish that first
                     if (latest.current.dialog?.type === "region") return true;

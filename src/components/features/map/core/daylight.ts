@@ -60,6 +60,11 @@ export class Daylight {
         this.sky = SKIES[time];
     }
 
+    /** The colour of the light right now, also while it changes. */
+    get tint() {
+        return this.sky.tint;
+    }
+
     /** Where there are builds, as Minecraft `[x, z]`. */
     setBuilds(builds: number[][]) {
         this.builds = builds;

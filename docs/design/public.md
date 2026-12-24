@@ -136,6 +136,31 @@ bottom for the text.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Map sky
+
+Clouds, weather and the world border on the live map set the mood, but the map
+stays a tool first.
+
+- **Never over a pin.** The sky lies between the ground and everything a
+  visitor can click or read.
+- **Out of the way up close.** Clouds are part of the view from afar. They fade
+  while zooming in, as whole clouds, and are gone where one block is a pixel.
+  Only rain and the darker light of bad weather are left. One button hides
+  clouds and weather altogether.
+- **Clouds make way.** A mouse blows them away and leaves a wake that closes. A
+  finger covers what it points at, so on touch the gap is wider and stays open
+  for a moment after letting go, and most clouds lift while the map moves.
+- **Made of blocks,** shaded like a Minecraft map: 12 blocks wide, larger when
+  zoomed out so they never turn into noise.
+- **Each world ends in its own material:** clouds in the Overworld, dark rock
+  underground, smoke with embers in the Nether, the void in the End. Only the
+  Overworld has weather.
+- **The border is the real one.** Its size comes from the API, and is 2000 blocks
+  when the API gives none. The map can't be moved past it.
+- **Lightning is gentle:** one soft flash that dies down, at least 3 seconds
+  apart. With `prefers-reduced-motion` the sky stands still, without rain or
+  lightning.
+
 ## Motion
 
 Smooth motion makes the public site feel responsive and dependable, so every

@@ -30,6 +30,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
+| 20 | [Weather in the live world](#20-weather-in-the-live-world) | Proposed | Map |
 
 ---
 
@@ -364,6 +365,19 @@ knows which of the two it is.
   targets. Today anyone who looks at the data can read the answer.
 - **Until then:** quest makers who want to help add a waypoint or a location.
   The map shows both exactly.
+
+---
+
+### 20 Weather in the live world
+
+The map shows clouds, rain and thunderstorms over the Overworld. They should
+follow the weather in the live world, like the time of day (request 17).
+
+- **New:** the world's current weather: `clear`, `rain` or `thunder`. It fits
+  in the same response as the time, once a minute.
+- **Until then:** visitors pick the weather themselves in the layers panel.
+- **Already there:** the border sizes (`WorldOut`). The map reads them as blocks
+  from spawn to the border, and uses 2000 when there are none.
 
 ## Activity
 

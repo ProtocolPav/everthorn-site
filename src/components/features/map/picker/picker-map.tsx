@@ -7,6 +7,7 @@ import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
 
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
+import { useWorldBorder } from "@/components/features/map/hooks/use-world-border.ts";
 import { MapViewSetup } from "@/components/features/map/core/map-view.tsx";
 import { fromLegacyZoom, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
 import {
@@ -213,6 +214,7 @@ interface LocationPickerMapProps {
 }
 
 function LocationPickerMap({ mode, layer, value, onChange, references = [], children }: LocationPickerMapProps) {
+    const border = useWorldBorder(layer);
     const [hover, setHover] = useState<MapPoint | null>(null);
     const [drawingRadius, setDrawingRadius] = useState<number | null>(null);
 
@@ -231,7 +233,7 @@ function LocationPickerMap({ mode, layer, value, onChange, references = [], chil
                 noDefaultControls={true}
                 className="relative z-0 h-full w-full cursor-crosshair bg-gray-950"
             >
-                <MapViewSetup center={[0, 0]} zoom={EMPTY_ZOOM} fit={initialFit} />
+                <MapViewSetup center={[0, 0]} zoom={EMPTY_ZOOM} fit={initialFit} border={border} />
                 <WorldTileLayer layer={layer} />
                 {references.length > 0 && <ReferenceLayer references={references} />}
                 <SelectionTool

@@ -12,11 +12,14 @@ import { CoordinatesControl } from "./coords-control";
 import { LayersPanel } from "./layers-panel";
 import { PinsPanel } from "./pins-panel";
 import { SearchPanel } from "./search-panel";
+import type { SkyPickerProps } from "./sky-picker";
 
 type PanelId = "layers" | "pins" | "search";
 
 type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
-    React.ComponentProps<typeof LayersPanel> & {
+    Pick<React.ComponentProps<typeof LayersPanel>, "layers" | "update_layers"> & {
+        /** The time of day and the weather. */
+        sky: SkyPickerProps;
         /** Every project and pin, to search in. */
         places: Place[];
         /** Shows a found place's layer and its kind of pin. */
@@ -92,7 +95,7 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
-export function ControlBar({ layers, update_layers, time, set_time, places, reveal_place, quests, shows_quests, toggle_quests, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, sky, places, reveal_place, quests, shows_quests, toggle_quests, ...pinsProps }: ControlBarProps) {
     const panelId = React.useId();
     const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
     // Kept here, so it's still there after a look at the pins
@@ -159,7 +162,7 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>
                     panel === "layers" ? (
-                        <LayersPanel layers={layers} update_layers={update_layers} time={time} set_time={set_time} />
+                        <LayersPanel layers={layers} update_layers={update_layers} {...sky} />
                     ) : panel === "pins" ? (
                         <PinsPanel {...pinsProps} layer={activeLayer?.id ?? "overworld"} />
                     ) : (

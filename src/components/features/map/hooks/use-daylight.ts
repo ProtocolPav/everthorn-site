@@ -34,7 +34,7 @@ async function loadDensity(): Promise<Density> {
  * The time of day on the map. `builds` are lit up at night.
  *
  * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time.
- * Then use that here, and remove the switcher (`TimePicker` in `layers-panel.tsx`).
+ * Then use that here, and remove the switcher (the times in `sky-picker.tsx`).
  */
 export function useDaylight(builds: number[][]) {
     const [time, setTime] = React.useState(savedTime);

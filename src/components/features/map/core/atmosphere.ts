@@ -1,0 +1,320 @@
+import type { FrameState } from "ol/Map";
+
+import {
+    FRAGMENT_SHADER,
+    NOISE_REPEAT,
+    NOISE_SIDE,
+    VERTEX_SHADER,
+} from "@/components/features/map/core/atmosphere-shader.ts";
+import type { BorderLook } from "@/components/features/map/config/border-looks.ts";
+import { cloudNoise } from "@/components/features/map/lib/cloud-noise.ts";
+import { Gusts, MOST_GUSTS } from "@/components/features/map/lib/gusts.ts";
+import {
+    STRIKE_SECONDS,
+    cloudOpacity,
+    mixLooks,
+    nextStrikeIn,
+    shadowOpacity,
+    strikeLight,
+    windSpeed,
+    type WeatherLook,
+} from "@/components/features/map/lib/weather.ts";
+
+/** Clouds are slow, so they need fewer frames than rain. Fast screens don't get more either. */
+const FRAME_MS = { calm: 1000 / 30, busy: 1000 / 60 };
+/** A longer break, like in a background tab, isn't caught up on. */
+const LONGEST_STEP = 0.1;
+/** How fast one weather flows into the next, and the border moves: the time for about two thirds of it, in seconds. */
+const WEATHER_SECONDS = 0.9;
+const BORDER_SECONDS = 0.6;
+/** Without a mouse to blow clouds away, they lift while a finger moves the map, and come back once it rests. */
+const LIFT = { most: 0.8, up: 0.2, down: 0.9, restMs: 900 };
+/** The border never thickens over more than this part of a small world. */
+const DEEPEST = 0.15;
+/** Clouds are nearer than the ground, so they move a little more with the map. */
+const PARALLAX = 0.12;
+const FADE_SECONDS = { out: 0.2, in: 0.8 };
+
+/** What the sky shows. */
+export interface Scene {
+    /** What the border is made of. */
+    material: BorderLook;
+    /** Blocks from spawn to the border. While it isn't known, there is no sky. */
+    radius: number | undefined;
+    look: WeatherLook;
+    thunder: boolean;
+}
+
+type Values = Record<string, number | readonly number[]>;
+
+const wrap = (value: number) => ((value % NOISE_REPEAT) + NOISE_REPEAT) % NOISE_REPEAT;
+const unit = (colour: readonly number[]) => colour.map((part) => part / 255);
+
+function compile(gl: WebGLRenderingContext, type: number, code: string) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    return shader;
+}
+
+/** Sets up the drawing. Returns what draws one picture, or null when this browser can't. */
+function createPainter(canvas: HTMLCanvasElement): ((values: Values) => void) | null {
+    const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        if (!gl.isContextLost()) console.error("Failed to set up the map's sky:", gl.getProgramInfoLog(program));
+        return null;
+    }
+    gl.useProgram(program);
+
+    // One triangle that's larger than the screen
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const corner = gl.getAttribLocation(program, "corner");
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+
+    const [shape, change] = [cloudNoise(NOISE_SIDE, 1), cloudNoise(NOISE_SIDE, 2)];
+    const pixels = new Uint8Array(NOISE_SIDE * NOISE_SIDE * 4);
+    shape.forEach((value, i) => {
+        pixels[i * 4] = value;
+        pixels[i * 4 + 1] = change[i];
+    });
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NOISE_SIDE, NOISE_SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const places = new Map<string, WebGLUniformLocation | null>();
+    return (values) => {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        for (const [name, value] of Object.entries(values)) {
+            if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
+            const place = places.get(name)!;
+            if (typeof value === "number") gl.uniform1f(place, value);
+            else if (value.length === 2) gl.uniform2fv(place, value);
+            else if (value.length === 3) gl.uniform3fv(place, value);
+            else gl.uniform4fv(place, value);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+}
+
+/**
+ * The sky over the map: clouds and their shadows, rain, lightning, and what hides the world's edge. It moves by
+ * itself, without the map having to draw its pins and tiles again.
+ */
+export class Atmosphere {
+    readonly canvas = document.createElement("canvas");
+    private paint: ((values: Values) => void) | null;
+    private frame = 0;
+    private lastDrawn = 0;
+    private view: { center: number[]; resolution: number } | null = null;
+
+    private scene: Scene;
+    private next: Scene | null = null;
+    private look: WeatherLook;
+    private fade = 0;
+
+    private time = 0;
+    private wind = [0, 0];
+    private change = 0;
+    private pan = [0, 0];
+    /** The border right now, while it moves to its new place. */
+    private radius: number | undefined;
+    private readonly gusts = new Gusts();
+    private touch = { isDown: false, movedAt: -Infinity, lift: 0 };
+    private strike = { x: 0, z: 0, seed: 0, at: -Infinity, next: nextStrikeIn(0.2) };
+
+    /** `tint` is the colour of the light at this time of day, each part 0 to 255. */
+    constructor(scene: Scene, private readonly still: boolean, private readonly tint: () => readonly number[]) {
+        this.scene = scene;
+        this.look = scene.look;
+        this.radius = scene.radius;
+        // Its own class name, or OpenLayers would draw the pins on this canvas
+        this.canvas.className = "map-atmosphere";
+        this.canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+        this.paint = createPainter(this.canvas);
+        this.canvas.addEventListener("webglcontextlost", this.handleLost);
+        this.canvas.addEventListener("webglcontextrestored", this.handleRestored);
+        if (still) this.fade = 1;
+        else this.frame = requestAnimationFrame(this.step);
+    }
+
+    show(scene: Scene) {
+        const current = this.next ?? this.scene;
+        if (scene.material === current.material) {
+            if (this.next) this.next = scene;
+            else this.scene = scene;
+        } else {
+            this.next = scene;
+        }
+        if (!this.still) return;
+        [this.scene, this.next, this.look, this.radius] = [scene, null, scene.look, scene.radius];
+        this.draw();
+    }
+
+    /** Where the mouse or finger is on the map, in px. */
+    pointAt([x, y]: number[], isTouch: boolean) {
+        this.touch.isDown = isTouch;
+        this.gusts.follow(x, y, isTouch);
+        this.blowAtOnce();
+    }
+
+    /** The mouse left the map, or the finger let go. */
+    stopPointing() {
+        this.touch.isDown = false;
+        this.gusts.release();
+        this.blowAtOnce();
+    }
+
+    /** Draws along with the map, so the sky never lags behind the ground. */
+    render(frameState: FrameState) {
+        const { center, resolution } = frameState.viewState;
+        // The view counts north upwards, Minecraft counts it down
+        const spot = [center[0], -center[1]];
+        if (this.view) {
+            const moved = spot.map((value, i) => value - this.view!.center[i]);
+            this.pan = this.pan.map((value, i) => value - moved[i] / resolution);
+            this.wind = this.wind.map((value, i) => wrap(value + moved[i] * PARALLAX));
+            // Also while the map still glides on after a swipe
+            const isMoved = moved.some((value) => Math.abs(value) > resolution / 2) || resolution !== this.view.resolution;
+            if (isMoved && (this.touch.isDown || this.touch.lift > 0.1)) this.touch.movedAt = performance.now();
+        }
+        this.view = { center: spot, resolution };
+
+        // The blocks are large, so sharper screens don't need more pixels
+        const [width, height] = frameState.size;
+        if (this.canvas.width !== width) this.canvas.width = width;
+        if (this.canvas.height !== height) this.canvas.height = height;
+        this.draw();
+        return this.canvas;
+    }
+
+    dispose() {
+        cancelAnimationFrame(this.frame);
+        this.canvas.removeEventListener("webglcontextlost", this.handleLost);
+        this.canvas.removeEventListener("webglcontextrestored", this.handleRestored);
+        this.canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+
+    private readonly handleLost = (event: Event) => {
+        event.preventDefault();
+        this.paint = null;
+    };
+
+    private readonly handleRestored = () => {
+        this.paint = createPainter(this.canvas);
+        this.draw();
+    };
+
+    private readonly step = (now: number) => {
+        this.frame = requestAnimationFrame(this.step);
+        const isCalm = this.look.rain < 0.01 && this.fade === 1;
+        // A little less, because frames never come exactly on time
+        if (now - this.lastDrawn < (isCalm ? FRAME_MS.calm : FRAME_MS.busy) - 4) return;
+        const seconds = Math.min(LONGEST_STEP, (now - this.lastDrawn) / 1000);
+        this.lastDrawn = now;
+        if (!this.view) return;
+        this.advance(seconds, this.view.resolution);
+        this.draw();
+    };
+
+    private advance(seconds: number, resolution: number) {
+        const drift = (this.scene.material.drift ?? windSpeed(resolution)) * seconds;
+        // Clouds in Minecraft always move west. Adding to the wind moves them that way
+        this.wind = [wrap(this.wind[0] + drift), this.wind[1]];
+        this.change = wrap(this.change + drift * 0.1);
+        // Starts over before the numbers get too large for smooth rain
+        this.time = (this.time + seconds) % 600;
+
+        const { next } = this;
+        if (next) {
+            this.fade = Math.max(0, this.fade - seconds / FADE_SECONDS.out);
+            if (this.fade === 0) [this.scene, this.look, this.radius, this.next] = [next, next.look, next.radius, null];
+        } else if (this.scene.radius !== undefined) {
+            this.fade = Math.min(1, this.fade + seconds / FADE_SECONDS.in);
+        }
+        this.look = mixLooks(this.look, this.scene.look, 1 - Math.exp(-seconds / WEATHER_SECONDS));
+        if (this.scene.radius !== undefined) {
+            this.radius ??= this.scene.radius;
+            this.radius += (this.scene.radius - this.radius) * (1 - Math.exp(-seconds / BORDER_SECONDS));
+        }
+        this.gusts.advance(seconds, resolution, this.groundAt);
+        const { touch } = this;
+        const lifts = performance.now() - touch.movedAt < LIFT.restMs;
+        touch.lift += ((lifts ? 1 : 0) - touch.lift) * (1 - Math.exp(-seconds / (lifts ? LIFT.up : LIFT.down)));
+        this.advanceStrike(seconds);
+    }
+
+    private readonly groundAt = (x: number, y: number) => {
+        const { center, resolution } = this.view ?? { center: [0, 0], resolution: 1 };
+        return [center[0] + (x - this.canvas.width / 2) * resolution, center[1] + (y - this.canvas.height / 2) * resolution];
+    };
+
+    /** Without motion, clouds are there or not. */
+    private blowAtOnce() {
+        if (!this.still || !this.view) return;
+        this.gusts.advance(60, this.view.resolution, this.groundAt);
+        this.draw();
+    }
+
+    private advanceStrike(seconds: number) {
+        const { strike, view, canvas } = this;
+        // Its age while it can be seen
+        strike.at += seconds;
+        if (!this.scene.thunder || !view || this.radius === undefined) return;
+        strike.next -= seconds;
+        if (strike.next > 0) return;
+        strike.next = nextStrikeIn(Math.random());
+        const x = view.center[0] + (Math.random() - 0.5) * 0.8 * canvas.width * view.resolution;
+        const z = view.center[1] + (Math.random() - 0.3) * 0.7 * canvas.height * view.resolution;
+        // Only where it can be seen, not in the clouds around the world
+        if (Math.hypot(x, z) > this.radius - this.scene.material.depth) {
+            strike.next = 0.1;
+            return;
+        }
+        Object.assign(strike, { x, z, seed: Math.random(), at: 0 });
+    }
+
+    private draw() {
+        const { paint, view, scene, look, strike, radius } = this;
+        if (!paint || !view) return;
+        const { material } = scene;
+        const { resolution } = view;
+        const gusts = this.gusts.list().flatMap(({ x, z, reach, strength }) => [x, z, reach, strength]);
+        paint({
+            uSize: [this.canvas.width, this.canvas.height],
+            uCenter: view.center,
+            uResolution: resolution,
+            uWind: this.wind,
+            uChange: [this.change, 0],
+            uPan: this.pan,
+            uTime: this.time,
+            uFade: radius === undefined ? 0 : this.fade,
+            uCover: look.cover,
+            uGloom: look.gloom,
+            uGrey: look.grey,
+            // Rain that doesn't move is only noise
+            uRain: this.still ? 0 : look.rain,
+            uCloud: cloudOpacity(resolution),
+            uShadow: shadowOpacity(resolution),
+            uTint: material.drift === undefined ? unit(this.tint()) : [1, 1, 1],
+            uGusts: [...gusts, ...Array<number>(MOST_GUSTS * 4 - gusts.length).fill(0)],
+            uGone: this.touch.lift * LIFT.most,
+            uRadius: radius ?? 0,
+            uDepth: Math.min(material.depth, (radius ?? 0) * DEEPEST),
+            uLit: unit(material.lit),
+            uShade: unit(material.shade),
+            uFar: unit(material.far),
+            uSpark: material.spark ? [...unit(material.spark), 1] : [0, 0, 0, 0],
+            uStrike: [strike.x, strike.z],
+            uStrikeLight: strike.at < STRIKE_SECONDS ? strikeLight(strike.at) : 0,
+            uStrikeSeed: strike.seed,
+        });
+    }
+}

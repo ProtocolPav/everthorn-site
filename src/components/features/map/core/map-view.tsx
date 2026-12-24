@@ -4,7 +4,8 @@ import View from "ol/View";
 import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
 
-import { MAP_ZOOM, VIEW_EXTENT, VIEW_RESOLUTIONS, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
+import { MAP_ZOOM, VIEW_RESOLUTIONS, minecraftViewProjection } from "@/components/features/map/lib/projections.ts";
+import { keepInside } from "@/components/features/map/lib/world-border.ts";
 
 interface MapViewSetupProps {
     /** Minecraft `[x, z]` to open on. */
@@ -13,15 +14,20 @@ interface MapViewSetupProps {
     zoom: number;
     /** Minecraft `[minX, minZ, maxX, maxZ]` to fit instead of `center`/`zoom` (Leaflet `bounds`). */
     fit?: Extent;
+    /** Blocks from spawn to the world border. The map can't be moved past it. Undefined while it isn't known. */
+    border?: number;
 }
 
+const MOVE_BACK_MS = 400;
+
 /**
- * Installs the shared world-map view: Geode zoom levels, soft ±5000 pan bounds, no rotation.
+ * Installs the shared world-map view: Geode zoom levels, no rotation, and kept inside the world border.
  * rlayers' `<RMap>` can't pass `resolutions` or `constrainOnlyCenter`, so the view it creates is
  * swapped out in a layout effect, before any other effect reads it. Applied once, on mount.
  */
-function MapViewSetup({ center, zoom, fit }: MapViewSetupProps) {
+function MapViewSetup({ center, zoom, fit, border }: MapViewSetupProps) {
     const { map } = useOL();
+    const latestBorder = React.useRef(border);
 
     React.useLayoutEffect(() => {
         const view = new View({
@@ -31,13 +37,12 @@ function MapViewSetup({ center, zoom, fit }: MapViewSetupProps) {
             resolutions: VIEW_RESOLUTIONS,
             minZoom: MAP_ZOOM.min,
             maxZoom: MAP_ZOOM.max,
-            // Soft pan bounds (Leaflet maxBounds ±5000 with viscosity)
-            extent: VIEW_EXTENT,
-            constrainOnlyCenter: true,
-            smoothExtentConstraint: true,
             // Leaflet maps don't rotate
             enableRotation: false,
         });
+        // OpenLayers only knows square limits that never change. Worlds are round, and each has its own size
+        view.getConstraints().center = (at, resolution, _size, isMoving) =>
+            at && latestBorder.current !== undefined ? keepInside(at, latestBorder.current, resolution, !!isMoving) : at;
         map.setView(view);
 
         if (!fit) return;
@@ -56,6 +61,13 @@ function MapViewSetup({ center, zoom, fit }: MapViewSetupProps) {
         return () => map.un("change:size", onResize);
         // Only on mount, like Leaflet's MapContainer `center`/`zoom`/`bounds`
     }, [map]);
+
+    React.useLayoutEffect(() => {
+        latestBorder.current = border;
+        const view = map.getView();
+        // When the new border is closer. A map that's still moving stops there by itself
+        if (border !== undefined && !view.getAnimating() && !view.getInteracting()) view.resolveConstraints(MOVE_BACK_MS);
+    }, [map, border]);
 
     return null;
 }

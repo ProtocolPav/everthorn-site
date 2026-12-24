@@ -5,7 +5,6 @@ import {
     setUserProjection,
 } from "ol/proj";
 import TileGrid from "ol/tilegrid/TileGrid";
-import type { Extent } from "ol/extent";
 
 /**
  * Coordinate system
@@ -21,22 +20,16 @@ import type { Extent } from "ol/extent";
  * used `L.CRS.Simple` zoom levels, which are offset by 6: `olZoom = legacyZoom + LEGACY_ZOOM_OFFSET`.
  */
 
-/** Soft pan bounds, in blocks (was Leaflet `maxBounds` ±5000). */
-const WORLD_BOUNDS = 5000;
-const EXTENT: Extent = [-WORLD_BOUNDS, -WORLD_BOUNDS, WORLD_BOUNDS, WORLD_BOUNDS];
-
 /** View projection: Cartesian, +Y renders up. */
 export const minecraftViewProjection = new Projection({
     code: "MINECRAFT_VIEW",
     units: "pixels",
-    extent: EXTENT,
 });
 
 /** Data projection: Minecraft `[x, z]`, where -Z is north (up). */
 const minecraftProjection = new Projection({
     code: "MINECRAFT",
     units: "pixels",
-    extent: EXTENT,
 });
 
 addProjection(minecraftViewProjection);
@@ -88,9 +81,6 @@ export const tileGrid = new TileGrid({
     resolutions: VIEW_RESOLUTIONS.slice(0, MAP_ZOOM.maxNative + 1),
     tileSize: 256,
 });
-
-/** Soft pan constraint, the OL equivalent of Leaflet `maxBounds` + `maxBoundsViscosity`. */
-export const VIEW_EXTENT = EXTENT;
 
 /** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
 export function zoomForResolution(resolution: number): number {

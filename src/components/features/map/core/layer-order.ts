@@ -5,6 +5,8 @@
  */
 export const MAP_LAYER_Z = {
     tiles: 0,
+    /** Clouds and weather hide some of the ground, but never a pin. */
+    atmosphere: 5,
     regions: 10,
     outlines: 20,
     markers: 30,

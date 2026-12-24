@@ -30,7 +30,8 @@ export function ZoomTierIcon({ tier, className }: { tier: ZoomTierId; className?
             aria-hidden="true"
             draggable={false}
             className={cn(
-                "object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]",
+                // Cut out like a sticker, so every kind of artwork reads on every kind of land
+                "object-contain [filter:drop-shadow(1.5px_0_0_white)_drop-shadow(-1.5px_0_0_white)_drop-shadow(0_1.5px_0_white)_drop-shadow(0_-1.5px_0_white)_drop-shadow(0_2px_3px_rgb(0_0_0/0.55))]",
                 image.pixelated && "[image-rendering:pixelated]",
                 className,
             )}

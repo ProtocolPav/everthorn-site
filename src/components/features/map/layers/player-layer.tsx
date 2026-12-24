@@ -125,7 +125,7 @@ function PlayerMarker({ player, isCM, currentlayer, onTravel }: PlayerMarkerProp
     const [x, z] = get_coordinates(player, currentlayer);
     // A block in the Nether is eight on the other layers
     const furthest = player.dimension === "minecraft:nether" && currentlayer !== "nether" ? FURTHEST_MOVE * 8 : FURTHEST_MOVE;
-    const point = useGlidingPoint({ x, z, layer: currentlayer, furthest });
+    const point = useGlidingPoint({ x, z, layer: currentlayer, furthest, everyFrame: following });
     useFollowPlayer({ following, point, dimension: player.dimension, layer: currentlayer, onTravel, onStop: stop });
     const properties = React.useMemo(() => ({ [MARKER_ID]: id }), [id]);
 

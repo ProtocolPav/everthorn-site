@@ -1,132 +1,104 @@
-import { CELL, CELLS, WORLD_START, findTowns, gatherLight, lampLight, placeLamps, type Density, type Lamp } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, WORLD_START, gatherLight, type Density } from "@/components/features/map/lib/light-map.ts";
 
-/** What's drawn, in blocks, and how many px one block is. */
+/** What's drawn, in blocks. */
 export interface LightView {
     left: number;
     top: number;
-    scale: number;
+    /** Blocks for each px: 1 up close, and `COARSE` or more from afar. */
+    step: number;
 }
 
-/** Small, because shrinking a large picture to a few px makes it rough. Enlarging this one keeps it smooth. */
-const SPRITE = 24;
-/** The light of a lamp from its middle to its edge. It gets redder on the way, and most of it stays close. */
-const COLOURS: Record<Lamp["kind"], [middle: string, edge: string]> = {
-    amber: ["255 204 138", "255 138 58"],
-    warm: ["255 224 182", "255 164 88"],
-    cool: ["206 232 255", "120 170 235"],
-};
-/**
- * The light of all lamps of a town together: a deep orange at its edge, and paler and brighter in the middle. It lies on
- * the ground, and a little of it shines by itself, as dark ground stays dark however well it's lit.
- */
-const GLOW = { edge: [255, 128, 58], middle: [255, 204, 138], strength: 0.85, shine: 0.24 };
-/** A lamp that's seen itself: its size as a share of its reach. Soft, or it would look like a stray bright pixel. */
-const POINT = { size: 0.7, opacity: 0.7 };
-/** The others only light the ground a little more. With all of them seen, a town is full of specks. */
-const OTHERS = 0.45;
-/** From afar, light never gets smaller than this many px. Any smaller and it's a hard speck too. */
-const SMALLEST = 5;
+/** Light comes in this many steps, like the light levels of the game. Its 15 are too fine to be seen from this far up. */
+const LEVELS = 6;
+/** The colour of lit ground: a deep orange where the light ends, and paler in the middle of a town. */
+const COLOURS = { edge: [255, 134, 62], middle: [255, 214, 152] };
+/** How much of the night the brightest light takes away. */
+const STRENGTH = 1;
 
-interface Sprites {
-    pool: HTMLCanvasElement;
-    core: HTMLCanvasElement;
-}
+/** From afar one picture has the light of the whole world, with a px for this many blocks. */
+export const COARSE = 4;
+/** Up close every block has its own px. Those pictures are this many blocks wide, and only made where someone looks. */
+const PIECE = 256;
+const MOST_PIECES = 48;
 
-function makeCanvas(width: number, height: number) {
-    const canvas = document.createElement("canvas");
-    [canvas.width, canvas.height] = [width, height];
-    return canvas;
-}
+/** The colour of each level, ready to be written as one number (its bytes are red, green, blue, opacity). */
+const PALETTE = Uint32Array.from({ length: LEVELS + 1 }, (_, level) => {
+    const share = level / LEVELS;
+    const [red, green, blue] = COLOURS.edge.map((part, i) => Math.round(part + (COLOURS.middle[i] - part) * share));
+    return ((Math.round(share ** 0.6 * STRENGTH * 255) << 24) | (blue << 16) | (green << 8) | red) >>> 0;
+});
 
-function makeSprite(stops: [at: number, colour: string, opacity: number][]) {
-    const canvas = makeCanvas(SPRITE, SPRITE);
-    const context = canvas.getContext("2d");
-    if (!context) return canvas;
-    const middle = SPRITE / 2;
-    const gradient = context.createRadialGradient(middle, middle, 0, middle, middle, middle);
-    for (const [at, colour, opacity] of stops) gradient.addColorStop(at, `rgb(${colour} / ${opacity})`);
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, SPRITE, SPRITE);
-    return canvas;
-}
-
-function makeSprites([middle, edge]: [string, string]): Sprites {
-    return {
-        pool: makeSprite([
-            [0, middle, 0.95],
-            [0.14, middle, 0.74],
-            [0.32, edge, 0.4],
-            [0.6, edge, 0.13],
-            [1, edge, 0],
-        ]),
-        core: makeSprite([
-            [0, "255 250 236", 1],
-            [0.16, middle, 0.85],
-            [0.38, edge, 0.26],
-            [1, edge, 0],
-        ]),
-    };
-}
-
-/** Every lamp of the Overworld. */
+/** The light of all towns of the Overworld. Everything is drawn ahead, so a frame only has to copy a picture or a few. */
 export class NightLights {
-    private readonly lamps: Lamp[];
-    private readonly glow: HTMLCanvasElement | null;
-    private readonly sprites = {
-        amber: makeSprites(COLOURS.amber),
-        warm: makeSprites(COLOURS.warm),
-        cool: makeSprites(COLOURS.cool),
-    };
+    private readonly light: Float32Array;
+    private world?: HTMLCanvasElement;
+    /** By place. The ones used last are at the end. */
+    private readonly pieces = new Map<string, HTMLCanvasElement>();
 
     constructor(density: Density | null, builds: number[][]) {
-        const towns = density && findTowns(density, builds);
-        this.lamps = placeLamps(density, towns, builds);
-        this.glow = paintGlow(gatherLight(this.lamps));
+        this.light = gatherLight(density, builds);
     }
 
-    /** Draws the light on the ground and the lamps themselves, when so many `lights` are on. */
-    draw(pools: CanvasRenderingContext2D, cores: CanvasRenderingContext2D, view: LightView, lights: number) {
-        const side = CELLS * CELL * view.scale;
-        const [x, y] = [(WORLD_START - view.left) * view.scale, (WORLD_START - view.top) * view.scale];
-        if (this.glow) {
-            pools.globalAlpha = lights * GLOW.strength;
-            pools.drawImage(this.glow, x, y, side, side);
-            cores.globalAlpha = lights * GLOW.shine;
-            cores.drawImage(this.glow, x, y, side, side);
+    draw(ground: CanvasRenderingContext2D, { left, top, step }: LightView, lights: number) {
+        const { width, height } = ground.canvas;
+        ground.globalAlpha = lights;
+        if (step >= COARSE) {
+            this.world ??= this.paint(WORLD_START, WORLD_START, CELLS * CELL, COARSE);
+            const side = (CELLS * CELL) / step;
+            ground.imageSmoothingEnabled = step > COARSE;
+            ground.drawImage(this.world, (WORLD_START - left) / step, (WORLD_START - top) / step, side, side);
+        } else {
+            for (let z = Math.floor(top / PIECE) * PIECE; z < top + height; z += PIECE) {
+                for (let x = Math.floor(left / PIECE) * PIECE; x < left + width; x += PIECE) {
+                    ground.drawImage(this.pieceAt(x, z), x - left, z - top);
+                }
+            }
         }
-        this.drawLamps(pools, cores, view, lights);
-        pools.globalAlpha = cores.globalAlpha = 1;
+        ground.globalAlpha = 1;
     }
 
-    private drawLamps(pools: CanvasRenderingContext2D, cores: CanvasRenderingContext2D, { left, top, scale }: LightView, lights: number) {
-        const { width, height } = pools.canvas;
-        for (const lamp of this.lamps) {
-            const [x, y, reach] = [(lamp.x - left) * scale, (lamp.z - top) * scale, Math.max(SMALLEST, lamp.reach * scale)];
-            // They can't get smaller, so from afar they get fainter instead, or they would pile up
-            const faint = Math.min(1, (lamp.reach * scale) / SMALLEST);
-            if (x < -reach || y < -reach || x > width + reach || y > height + reach) continue;
-            const light = lampLight(lamp, lights) * lamp.strength;
-            if (light <= 0) continue;
-            const { pool, core } = this.sprites[lamp.kind];
-            pools.globalAlpha = faint * light * (lamp.isPoint ? 1 : OTHERS);
-            pools.drawImage(pool, x - reach, y - reach, reach * 2, reach * 2);
-            if (!lamp.isPoint) continue;
-            cores.globalAlpha = faint * light * POINT.opacity;
-            const size = reach * POINT.size;
-            cores.drawImage(core, x - size, y - size, size * 2, size * 2);
+    private pieceAt(x: number, z: number) {
+        const key = `${x} ${z}`;
+        const piece = this.pieces.get(key) ?? this.paint(x, z, PIECE, 1);
+        this.pieces.delete(key);
+        this.pieces.set(key, piece);
+        const [oldest] = this.pieces.keys();
+        if (this.pieces.size > MOST_PIECES) this.pieces.delete(oldest);
+        return piece;
+    }
+
+    /** A square of the world with a px for every `step` blocks. */
+    private paint(left: number, top: number, blocks: number, step: number): HTMLCanvasElement {
+        const side = blocks / step;
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [side, side];
+        const context = canvas.getContext("2d");
+        if (!context) return canvas;
+        const image = context.createImageData(side, side);
+        const pixels = new Uint32Array(image.data.buffer);
+        const at = (column: number, row: number) =>
+            column < 0 || row < 0 || column >= CELLS || row >= CELLS ? 0 : this.light[row * CELLS + column];
+        const perCell = CELL / step;
+        // From the middle of one cell to the middle of the next, the light changes evenly
+        const [firstColumn, firstRow] = [left, top].map((edge) => (edge - WORLD_START) / CELL - 1);
+        for (let r = 0; r <= side / perCell; r++) {
+            for (let c = 0; c <= side / perCell; c++) {
+                const [column, row] = [firstColumn + c, firstRow + r];
+                const corners = [at(column, row), at(column + 1, row), at(column, row + 1), at(column + 1, row + 1)];
+                // Most of the world is dark
+                if (Math.max(...corners) * LEVELS < 0.5) continue;
+                const [a, b, below, belowB] = corners;
+                for (let i = 0; i < perCell * perCell; i++) {
+                    const [u, v] = [((i % perCell) + 0.5) / perCell, (Math.floor(i / perCell) + 0.5) / perCell];
+                    const x = (c - 0.5) * perCell + (i % perCell);
+                    const y = (r - 0.5) * perCell + Math.floor(i / perCell);
+                    if (x < 0 || y < 0 || x >= side || y >= side) continue;
+                    const light = (a * (1 - u) + b * u) * (1 - v) + (below * (1 - u) + belowB * u) * v;
+                    pixels[y * side + x] = PALETTE[Math.round(light * LEVELS)];
+                }
+            }
         }
+        context.putImageData(image, 0, 0);
+        return canvas;
     }
-}
-
-function paintGlow(light: Float32Array) {
-    const canvas = makeCanvas(CELLS, CELLS);
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    const pixels = context.createImageData(CELLS, CELLS);
-    light.forEach((share, i) => {
-        const colour = GLOW.edge.map((part, k) => part + (GLOW.middle[k] - part) * share);
-        pixels.data.set([...colour, share * 255], i * 4);
-    });
-    context.putImageData(pixels, 0, 0);
-    return canvas;
 }

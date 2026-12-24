@@ -23,6 +23,7 @@ precision highp float;
 uniform sampler2D uNoise;
 uniform sampler2D uClimate; // Red is cold, green is dry, blue is water
 uniform vec2 uSize;        // The screen, in px
+uniform float uSharpness;  // Drawn px per px of the screen
 uniform vec2 uCenter;      // The block in the middle
 uniform float uResolution; // Blocks per px
 uniform vec2 uWind;        // How far the clouds have moved, in blocks
@@ -293,7 +294,7 @@ vec4 over(vec4 below, vec3 colour, float opacity) {
 }
 
 void main() {
-    vec2 px = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y);
+    vec2 px = vec2(gl_FragCoord.x, uSize.y * uSharpness - gl_FragCoord.y) / uSharpness;
     vec2 ground = uCenter + (px - uSize * 0.5) * uResolution;
 
     // Between two whole zoom levels, larger blocks fade into smaller ones

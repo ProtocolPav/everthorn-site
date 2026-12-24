@@ -109,39 +109,6 @@ export function findBuilt({ width, height, data }: WorldPicture, cell: number): 
     return built;
 }
 
-/** Brighter than this is a path or a square, and more uneven than this is a roof's edge, a flower or a fence. */
-const OPEN = { darkest: 70, roughest: 16 };
-
-/**
- * The block of each cell where a lamp would stand, counted in rows: the calmest, brightest open ground, like a path or
- * a square. A cell without any gets `none`.
- */
-export function findLampSpots({ width, height, data }: WorldPicture, cell: number, none: number): Uint8Array {
-    const lightAt = (x: number, y: number) => {
-        const p = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4;
-        return 0.3 * data[p] + 0.59 * data[p + 1] + 0.11 * data[p + 2];
-    };
-    const [columns, rows] = [Math.floor(width / cell), Math.floor(height / cell)];
-    return Uint8Array.from({ length: columns * rows }, (_, i) => {
-        const [left, top] = [(i % columns) * cell, Math.floor(i / columns) * cell];
-        let [best, most] = [none, -Infinity];
-        for (let spot = 0; spot < cell * cell; spot++) {
-            const [x, y] = [left + (spot % cell), top + Math.floor(spot / cell)];
-            const p = (y * width + x) * 4;
-            const [r, g, b] = [data[p], data[p + 1], data[p + 2]];
-            // Not on leaves, water, flowers or red roofs
-            if (g > r * 1.08 || b > r * 1.3 || r > g * 1.45 || b > g * 1.15) continue;
-            const around = Array.from({ length: 9 }, (_, k) => lightAt(x + (k % 3) - 1, y + Math.floor(k / 3) - 1));
-            const light = around.reduce((sum, value) => sum + value, 0) / 9;
-            const roughness = Math.sqrt(around.reduce((sum, value) => sum + (value - light) ** 2, 0) / 9);
-            if (light < OPEN.darkest || roughness > OPEN.roughest) continue;
-            const score = light - roughness * 4;
-            if (score > most) [best, most] = [spot, score];
-        }
-        return best;
-    });
-}
-
 /** Spreads the values of a square grid out over their neighbours, `spread` cells far. */
 export function blur(grid: Float32Array, side: number, spread: number): Float32Array {
     const reach = Math.ceil(spread * 2.5);

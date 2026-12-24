@@ -1,6 +1,6 @@
 import type RenderEvent from "ol/render/Event";
 
-import { NightLights } from "@/components/features/map/core/night-lights.ts";
+import { COARSE, NightLights } from "@/components/features/map/core/night-lights.ts";
 import { isPlainDay, skyAt, ticksBetween, timeOf, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
 import type { Density } from "@/components/features/map/lib/light-map.ts";
 
@@ -8,8 +8,13 @@ import type { Density } from "@/components/features/map/lib/light-map.ts";
 const GLIDE_SECONDS = 0.22;
 /** Closer than this many ticks is there. */
 const ARRIVED = 4;
-/** The light is soft, so a smaller picture of it, scaled up, looks the same and is much lighter to draw. */
-const SHRINK = 2;
+/**
+ * The light is drawn on a small picture of its own, with whole blocks for each px, and then scaled up over the ground.
+ * This is the most screen px one of its px may cover less than, from afar: the fewer there are, the faster it is.
+ */
+const SHRINK = 1.5;
+/** Seen closer than this many blocks per px, every block has its own light. */
+const CLOSE = 0.75;
 
 /** The map's own background (`bg-gray-950`), for places without ground. */
 const VOID = "#030712";
@@ -17,19 +22,31 @@ const VOID = "#030712";
 /** A part of the canvas, in device px: left, top, width, height. */
 type Box = readonly [number, number, number, number];
 
+/** How the picture of the light lies on the canvas. It follows the blocks of the world, so the light does too. */
+interface Fit {
+    /** Device px for each of its px, and where the canvas starts on it. */
+    size: number;
+    x: number;
+    y: number;
+    /** Whether its steps are seen. From afar they would only look rough. */
+    isBlocky: boolean;
+}
+
 function sized(canvas = document.createElement("canvas"), width: number, height: number) {
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     return canvas;
 }
 
 /**
- * The time of day over a map's ground: a tint, and lamps in the towns. It never touches pins, names or borders.
+ * The time of day over a map's ground: a tint, and light in the towns. It never touches pins, names or borders.
  *
  * Times are in ticks, like in the game. It takes any time at any moment and flows there the short way round.
  */
 export class Daylight {
     /** Draws the map again. */
     redraw?: () => void;
+    /** Goes up with every change that can be seen. */
+    version = 0;
     /** The time that was picked. */
     private target: number;
     /** The time that can be seen, on its way there. */
@@ -42,8 +59,6 @@ export class Daylight {
     private lights: NightLights | null = null;
     private frame = 0;
     private lastStep = 0;
-    /** Only the lamps themselves. */
-    private lamps?: HTMLCanvasElement;
     /** What the ground is multiplied by: the tint with the light of the lamps in it. */
     private light?: HTMLCanvasElement;
 
@@ -70,13 +85,18 @@ export class Daylight {
     setBuilds(builds: number[][]) {
         this.builds = builds;
         this.lights = null;
-        this.redraw?.();
+        this.showChange();
     }
 
-    /** How densely the world is built. Until this is known, only the pins have a lamp. */
+    /** How densely the world is built. Until this is known, only the pins have some light. */
     setDensity(density: Density) {
         this.density = density;
         this.lights = null;
+        this.showChange();
+    }
+
+    private showChange() {
+        this.version++;
         this.redraw?.();
     }
 
@@ -96,7 +116,7 @@ export class Daylight {
         const isThere = Math.abs(left) < ARRIVED;
         this.seen = isThere ? this.target : timeOf(this.seen + left * (1 - Math.exp(-seconds / GLIDE_SECONDS)));
         this.sky = skyAt(this.seen);
-        this.redraw?.();
+        this.showChange();
         this.frame = isThere ? 0 : requestAnimationFrame(this.step);
     };
 
@@ -104,8 +124,9 @@ export class Daylight {
     shade(event: RenderEvent, parts?: Box[]) {
         const context = event.context as CanvasRenderingContext2D;
         const { canvas } = context;
-        const light = this.drawLight(event);
-        if (!light) return;
+        const drawn = this.drawLight(event);
+        if (!drawn) return;
+        const { light, fit } = drawn;
         context.save();
         context.globalAlpha = 1;
         if (!parts) {
@@ -115,46 +136,39 @@ export class Daylight {
             context.fillRect(0, 0, canvas.width, canvas.height);
         }
         context.globalCompositeOperation = "multiply";
-        context.imageSmoothingEnabled = true;
-        const cover = (picture: HTMLCanvasElement) => {
-            for (const [left, top, width, height] of parts ?? [[0, 0, canvas.width, canvas.height]]) {
-                context.drawImage(picture, left / SHRINK, top / SHRINK, width / SHRINK, height / SHRINK, left, top, width, height);
-            }
-        };
-        cover(light);
-        if (this.lamps && this.sky.lights > 0) {
-            context.globalCompositeOperation = "lighter";
-            context.globalAlpha = 0.8;
-            cover(this.lamps);
+        context.imageSmoothingEnabled = !fit.isBlocky;
+        for (const [left, top, width, height] of parts ?? [[0, 0, canvas.width, canvas.height]]) {
+            context.drawImage(light, fit.x + left / fit.size, fit.y + top / fit.size, width / fit.size, height / fit.size, left, top, width, height);
         }
         context.restore();
     }
 
-    private drawLight({ context: target, frameState }: RenderEvent): HTMLCanvasElement | null {
+    private drawLight({ context: target, frameState }: RenderEvent): { light: HTMLCanvasElement; fit: Fit } | null {
         if (!frameState || isPlainDay(this.sky)) return null;
         const { canvas } = target as CanvasRenderingContext2D;
-        const [width, height] = [Math.ceil(canvas.width / SHRINK), Math.ceil(canvas.height / SHRINK)];
-        this.lamps = sized(this.lamps, width, height);
+        const { center, resolution } = frameState.viewState;
+        const [west, north] = [
+            center[0] - (frameState.size[0] / 2) * resolution,
+            // The view counts north upwards, Minecraft counts it down
+            -center[1] - (frameState.size[1] / 2) * resolution,
+        ];
+        /** Blocks for each px of the light. */
+        const step = resolution < CLOSE ? 1 : Math.max(COARSE, 2 ** Math.ceil(Math.log2(resolution * SHRINK)));
+        const [left, top] = [west, north].map((edge) => Math.floor(edge / step) * step);
+        const size = (frameState.pixelRatio / resolution) * step;
+        const fit = { size, x: (west - left) / step, y: (north - top) / step, isBlocky: step <= COARSE && resolution <= 1.5 };
+        const [width, height] = [Math.ceil(canvas.width / size) + 2, Math.ceil(canvas.height / size) + 2];
         this.light = sized(this.light, width, height);
-        const lamps = this.lamps.getContext("2d");
         const light = this.light.getContext("2d");
-        if (!lamps || !light) return null;
+        if (!light) return null;
 
-        lamps.clearRect(0, 0, width, height);
         light.fillStyle = tintColour(this.sky);
         light.fillRect(0, 0, width, height);
         if (this.sky.lights > 0) {
             this.lights ??= new NightLights(this.density, this.builds);
-            const { center, resolution } = frameState.viewState;
-            const view = {
-                left: center[0] - (frameState.size[0] / 2) * resolution,
-                // The view counts north upwards, Minecraft counts it down
-                top: -center[1] - (frameState.size[1] / 2) * resolution,
-                scale: frameState.pixelRatio / SHRINK / resolution,
-            };
             // Over the tint, not added to it: that would bring back daylight
-            this.lights.draw(light, lamps, view, this.sky.lights);
+            this.lights.draw(light, { left, top, step }, this.sky.lights);
         }
-        return this.light;
+        return { light: this.light, fit };
     }
 }

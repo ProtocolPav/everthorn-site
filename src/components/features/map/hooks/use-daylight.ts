@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Daylight } from "@/components/features/map/core/daylight.ts";
 import { DAY, NOON, skyAt } from "@/components/features/map/lib/daylight.ts";
-import { CELLS, SPOT_SCALE, type Density } from "@/components/features/map/lib/light-map.ts";
+import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
 
 const STORAGE_KEY = "everthorn-map-time";
 
@@ -34,8 +34,8 @@ async function loadDensity(): Promise<Density> {
     if (!context) throw new Error("Failed to read the lights");
     context.drawImage(image, 0, 0);
     const { data } = context.getImageData(0, 0, CELLS, CELLS);
-    const channel = (offset: number, scale = 1) => Uint8Array.from({ length: CELLS * CELLS }, (_, i) => Math.round(data[i * 4 + offset] / scale));
-    return { wide: channel(0), fine: channel(1), spots: channel(2, SPOT_SCALE) };
+    const channel = (offset: number) => Uint8Array.from({ length: CELLS * CELLS }, (_, i) => data[i * 4 + offset]);
+    return { wide: channel(0), fine: channel(1) };
 }
 
 /** The picked time in ticks, also while it's being dragged. */

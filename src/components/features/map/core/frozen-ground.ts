@@ -25,6 +25,8 @@ export function freezeGround(map: OlMap): void {
         }, FORGET_AFTER_MS);
     };
     ground.once("postrender", copy);
+    // Or its last drawing would be kept, without this event
+    ground.changed();
     map.renderSync();
     ground.un("postrender", copy);
 }

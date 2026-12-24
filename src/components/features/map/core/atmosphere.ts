@@ -19,11 +19,16 @@ import {
     windSpeed,
     type WeatherLook,
 } from "@/components/features/map/lib/weather.ts";
+import { Sharpness } from "@/components/features/map/lib/sharpness.ts";
 
 /** Clouds are slow, so they need fewer frames than rain. Fast screens don't get more either. */
 const FRAME_MS = { calm: 1000 / 30, busy: 1000 / 60 };
 /** A longer break, like in a background tab, isn't caught up on. */
 const LONGEST_STEP = 0.1;
+/** The map still moves if it did this many milliseconds ago. */
+const MOVING_MS = 50;
+/** Less than this of a cloud or of the weather can't be seen. */
+const UNSEEN = 0.003;
 /** How fast one weather flows into the next, and the border moves: the time for about two thirds of it, in seconds. */
 const WEATHER_SECONDS = 0.9;
 const BORDER_SECONDS = 0.6;
@@ -33,6 +38,8 @@ const LIFT = { most: 0.8, up: 0.2, down: 0.9, restMs: 900 };
 const DEEPEST = 0.15;
 /** Clouds are nearer than the ground, so they move a little more with the map. */
 const PARALLAX = 0.12;
+/** The ground glows this long after a strike. */
+const EMBER_SECONDS = 2.7;
 const FADE_SECONDS = { out: 0.2, in: 0.8 };
 
 /** What the sky shows. */
@@ -127,6 +134,14 @@ export class Atmosphere {
     private paint: ((values: Values) => void) | null;
     private frame = 0;
     private lastDrawn = 0;
+    private lastFrame = 0;
+    /** When the sky was last drawn along with the map. */
+    private movedAt = -Infinity;
+    /** The screen, in px. The canvas has fewer on a slow machine. */
+    private size = [0, 0];
+    private readonly sharpness = new Sharpness();
+    /** Nothing is drawn, and nothing has to be. */
+    private isBlank = false;
     private view: { center: number[]; resolution: number } | null = null;
 
     private scene: Scene;
@@ -192,6 +207,8 @@ export class Atmosphere {
         const { center, resolution } = frameState.viewState;
         // The view counts north upwards, Minecraft counts it down
         const spot = [center[0], -center[1]];
+        const { view } = this;
+        const isSame = view && view.resolution === resolution && spot.every((value, i) => value === view.center[i]);
         if (this.view) {
             const moved = spot.map((value, i) => value - this.view!.center[i]);
             this.pan = this.pan.map((value, i) => value - moved[i] / resolution);
@@ -203,11 +220,21 @@ export class Atmosphere {
         this.view = { center: spot, resolution };
 
         // The blocks are large, so sharper screens don't need more pixels
-        const [width, height] = frameState.size;
-        if (this.canvas.width !== width) this.canvas.width = width;
-        if (this.canvas.height !== height) this.canvas.height = height;
+        this.size = frameState.size;
+        const isResized = this.fitCanvas();
+        // Players walk on their own, and the sky moves on its own. Without motion, it only changes with the light
+        if (isSame && !isResized && !this.still) return this.canvas;
+        this.movedAt = performance.now();
         this.draw();
         return this.canvas;
+    }
+
+    private fitCanvas() {
+        const [width, height] = this.size.map((side) => Math.ceil(side * this.sharpness.share));
+        if (this.canvas.width === width && this.canvas.height === height) return false;
+        [this.canvas.width, this.canvas.height] = [width, height];
+        this.isBlank = false;
+        return true;
     }
 
     dispose() {
@@ -224,19 +251,25 @@ export class Atmosphere {
 
     private readonly handleRestored = () => {
         this.paint = createPainter(this.canvas, this.climate);
+        this.isBlank = false;
         this.draw();
     };
 
     private readonly step = (now: number) => {
         this.frame = requestAnimationFrame(this.step);
-        const isCalm = this.look.rain < 0.01 && this.fade === 1;
+        // While nothing is drawn, the sky isn't what makes it slow
+        if (!this.isBlank) this.sharpness.add(now - this.lastFrame);
+        this.lastFrame = now;
+        const isCalm = this.sharpness.isReduced || (this.look.rain < 0.01 && this.fade === 1);
         // A little less, because frames never come exactly on time
         if (now - this.lastDrawn < (isCalm ? FRAME_MS.calm : FRAME_MS.busy) - 4) return;
         const seconds = Math.min(LONGEST_STEP, (now - this.lastDrawn) / 1000);
         this.lastDrawn = now;
         if (!this.view) return;
         this.advance(seconds, this.view.resolution);
-        this.draw();
+        const isResized = this.fitCanvas();
+        // While the map moves, it's drawn along with it. Twice in one frame would be for nothing
+        if (isResized || now - this.movedAt > MOVING_MS) this.draw();
     };
 
     private advance(seconds: number, resolution: number) {
@@ -268,7 +301,7 @@ export class Atmosphere {
 
     private readonly groundAt = (x: number, y: number) => {
         const { center, resolution } = this.view ?? { center: [0, 0], resolution: 1 };
-        return [center[0] + (x - this.canvas.width / 2) * resolution, center[1] + (y - this.canvas.height / 2) * resolution];
+        return [center[0] + (x - this.size[0] / 2) * resolution, center[1] + (y - this.size[1] / 2) * resolution];
     };
 
     /** Without motion, clouds are there or not. */
@@ -279,15 +312,15 @@ export class Atmosphere {
     }
 
     private advanceStrike(seconds: number) {
-        const { strike, view, canvas } = this;
+        const { strike, view, size } = this;
         // Its age while it can be seen
         strike.at += seconds;
         if (!this.scene.thunder || !view || this.radius === undefined) return;
         strike.next -= seconds;
         if (strike.next > 0) return;
         strike.next = nextStrikeIn(Math.random());
-        const x = view.center[0] + (Math.random() - 0.5) * 0.8 * canvas.width * view.resolution;
-        const z = view.center[1] + (Math.random() - 0.3) * 0.7 * canvas.height * view.resolution;
+        const x = view.center[0] + (Math.random() - 0.5) * 0.8 * size[0] * view.resolution;
+        const z = view.center[1] + (Math.random() - 0.3) * 0.7 * size[1] * view.resolution;
         // Only where it can be seen, not in the clouds around the world
         if (Math.hypot(x, z) > this.radius - this.scene.material.depth) {
             strike.next = 0.1;
@@ -296,14 +329,35 @@ export class Atmosphere {
         Object.assign(strike, { x, z, seed: Math.random(), at: 0 });
     }
 
+    /** Zoomed in under a clear sky, there's nothing over the land, and often the border is far away too. */
+    private hasNothingToShow() {
+        const { view, look, strike, radius } = this;
+        if (!view) return true;
+        // The border has large blocks, so they start a little before it does
+        const farthest = Math.hypot(...view.center) + (Math.hypot(...this.size) / 2 + 40) * view.resolution + 64;
+        const seesBorder = radius === undefined || farthest > radius - this.borderDepth;
+        const seesClouds = look.cover > UNSEEN && cloudOpacity(view.resolution) > UNSEEN;
+        const seesWeather = Math.max(look.rain, look.gloom) > UNSEEN || strike.at < EMBER_SECONDS;
+        return !seesBorder && !seesClouds && !seesWeather;
+    }
+
+    private get borderDepth() {
+        return Math.min(this.scene.material.depth, (this.radius ?? 0) * DEEPEST);
+    }
+
     private draw() {
         const { paint, view, scene, look, strike, radius } = this;
         if (!paint || !view) return;
+        // The first time it's still drawn, to wipe away what was there
+        const wasBlank = this.isBlank;
+        this.isBlank = this.hasNothingToShow();
+        if (wasBlank && this.isBlank) return;
         const { material } = scene;
         const { resolution } = view;
         const gusts = this.gusts.list().flatMap(({ x, z, reach, strength }) => [x, z, reach, strength]);
         paint({
-            uSize: [this.canvas.width, this.canvas.height],
+            uSize: this.size,
+            uSharpness: this.sharpness.share,
             uCenter: view.center,
             uResolution: resolution,
             uWind: this.wind,
@@ -322,7 +376,7 @@ export class Atmosphere {
             uGusts: [...gusts, ...Array<number>(MOST_GUSTS * 4 - gusts.length).fill(0)],
             uGone: this.touch.lift * LIFT.most,
             uRadius: radius ?? 0,
-            uDepth: Math.min(material.depth, (radius ?? 0) * DEEPEST),
+            uDepth: this.borderDepth,
             uLit: unit(material.lit),
             uShade: unit(material.shade),
             uFar: unit(material.far),

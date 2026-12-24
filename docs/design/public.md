@@ -154,13 +154,14 @@ stays a tool first.
 - **Weather is part of the land,** not a layer over it. Flakes sink onto a spot
   and melt there. No tints, bands or streaks that slide over the map.
 - **The time flows.** Any time of day has its own light, and the map never jumps
-  from one to another. Lamps go on one by one at dusk and off again at dawn.
-- **Towns gather their light.** Lamps crowd together in the busy middle, where
-  their light runs into one warm glow, and thin out towards a dark edge. Never
-  spread them evenly: that looks like dots. Only some lamps are seen themselves,
-  and always large and soft, at every zoom. Small sharp ones look like stray
-  pixels. They stand on open ground like paths and squares, not on roofs or
-  flowers.
+  from one to another.
+- **Towns glow like in the game.** Each town has one warm glow, bright in its
+  busy middle and dark at its edge. Up close it falls off in steps, in diamonds
+  that follow the world's blocks, like Minecraft's own light. Never add single
+  lamps on top: glow and points together are too much.
+- **Smooth before pretty.** The sky is drawn less sharp on a machine that can't
+  keep up, and not at all where nothing of it can be seen. The ground is only
+  drawn again when it changes, not for every step of a player.
 - **Rain falls from clouds.** Up close it falls everywhere. From afar it hangs
   below the clouds, so the land between them stays easy to read.
 - **Clouds make way.** A mouse blows them away and leaves a wake that closes. A

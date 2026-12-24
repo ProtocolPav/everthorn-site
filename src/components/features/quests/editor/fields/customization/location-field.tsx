@@ -3,6 +3,7 @@ import { MapPinAreaIcon } from "@phosphor-icons/react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field.tsx";
 import { CustomizationCard } from "@/components/features/quests/editor/fields/customization/customization-card.tsx";
 import { LocationAreaInput } from "@/components/features/quests/editor/fields/location-area-input.tsx";
+import { QuestMapButton } from "@/components/features/quests/editor/map/quest-map-button.tsx";
 import { CUSTOMIZATIONS } from "@/components/features/quests/config/customization-options.ts";
 import { useFieldContext } from "@/hooks/use-form-context.ts";
 import { ANY_HEIGHT_RADIUS, isAnyHeight } from "@/lib/coordinates.ts";
@@ -44,6 +45,7 @@ export function LocationField() {
 
                     <LocationAreaInput
                         value={field.state.value}
+                        mapButton={<QuestMapButton spotId={field.name} />}
                         anyHeightAs={ANY_HEIGHT_RADIUS}
                         isInvalid={isInvalid}
                         onChange={(area) => field.handleChange(area as LocationCustomization)}

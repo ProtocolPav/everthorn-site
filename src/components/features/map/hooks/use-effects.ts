@@ -1,14 +1,13 @@
 import React from "react";
 
 import type { Daylight } from "@/components/features/map/core/daylight.ts";
-import type { useWeather } from "@/components/features/map/hooks/use-weather.ts";
+import { liveTicks } from "@/components/features/map/hooks/use-daylight.ts";
 import { dayOf } from "@/components/features/map/lib/days.ts";
 import { EFFECT_IDS, effectOf, effectsAt, isEffect, type EffectId } from "@/components/features/map/lib/effects.ts";
 import { beginningOf, previewOf, type PreviewId } from "@/components/features/map/lib/preview-events.ts";
-import { SEASONS, SEASON_IDS, seasonOn, type SeasonId } from "@/components/features/map/lib/seasons.ts";
+import { SEASONS, seasonOn, type SeasonId } from "@/components/features/map/lib/seasons.ts";
 import type { Weather } from "@/components/features/map/lib/weather.ts";
 
-const STORAGE_KEY = "everthorn-map-effects";
 /** How often to look whether something begins or ends. */
 const CHECK_MS = 15_000;
 
@@ -21,36 +20,26 @@ interface PickedEffects {
 
 const NOTHING: PickedEffects = { isTesting: false, effects: [], season: null };
 
-function savedEffects(): PickedEffects {
-    try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-        return {
-            isTesting: saved?.isTesting === true,
-            effects: Array.isArray(saved?.effects) ? saved.effects.filter(isEffect) : [],
-            season: SEASON_IDS.find((id) => id === saved?.season) ?? null,
-        };
-    } catch {
-        return NOTHING;
-    }
-}
-
-/** An event being watched, and how it was before. */
+/** An event being watched. */
 interface Watched {
     id: PreviewId;
     /** How far its date is from today, in milliseconds. */
     ahead: number;
-    before: { time: number; weather: Weather };
+}
+
+export interface EffectOptions {
+    weather: Weather;
+    setWeather: (weather: Weather) => void;
+    /** Whether any of the sky is shown. Without it there are no effects. */
+    showsSky: boolean;
 }
 
 /**
- * The special effects on the map right now.
- *
- * TODO: Picking them and watching events are only for testing. Remove both along with the rest of the panel (see
- * `sky-picker.tsx`), and `preview-events.ts`.
+ * The special effects on the map right now: today's, or in the Map Editor also picked ones and whole events. Only
+ * staff see what's picked there.
  */
-export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather>) {
-    const { weather, showsSky, setWeather } = sky;
-    const [picked, setPicked] = React.useState(savedEffects);
+export function useEffects(daylight: Daylight, { weather, setWeather, showsSky }: EffectOptions) {
+    const [picked, setPicked] = React.useState(NOTHING);
     const [watched, setWatched] = React.useState<Watched | null>(null);
     const [checkedAt, setCheckedAt] = React.useState(() => Date.now());
     const ahead = watched?.ahead ?? 0;
@@ -60,17 +49,9 @@ export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather
         const timer = setInterval(() => setCheckedAt(Date.now()), CHECK_MS);
         return () => clearInterval(timer);
     }, []);
-    React.useEffect(() => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(picked));
-        } catch (error) {
-            console.error(`Failed to save ${STORAGE_KEY}:`, error);
-        }
-    }, [picked]);
-
     const now = React.useMemo(() => new Date(checkedAt + ahead), [checkedAt, ahead]);
     const isTesting = picked.isTesting && !watched;
-    const season = isTesting ? picked.season : seasonOn(now);
+    const season = !showsSky ? null : isTesting ? picked.season : seasonOn(now);
     React.useEffect(() => daylight.setTones(season ? SEASONS[season].lights : undefined), [daylight, season]);
 
     // Only a visitor who saw the rain end sees the rainbow, until the API says when it did
@@ -92,6 +73,7 @@ export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather
 
     // As one text, so the map only renders again when an effect comes or goes, and not with every bit of time
     const key = React.useSyncExternalStore(daylight.subscribe, () => {
+        if (!showsSky) return "";
         const active = isTesting
             ? picked.effects
             : effectsAt({ now, ticks: daylight.getTime(), weather, dryAt, server: event?.server, special: event?.special });
@@ -102,16 +84,15 @@ export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather
     React.useEffect(() => {
         if (needsTowns) daylight.askForTowns();
     }, [daylight, needsTowns]);
-    const mood = showsSky ? effects.map((id) => effectOf(id).mood).find(Boolean) : undefined;
+    const mood = effects.map((id) => effectOf(id).mood).find(Boolean);
     React.useEffect(() => daylight.setMood(mood), [daylight, mood]);
 
-    /** Back to the time and weather from before the event. */
-    const stopEvent = () => {
-        if (!watched) return;
-        daylight.run(0);
-        daylight.setTime(watched.before.time);
-        setWeather(watched.before.weather);
+    /** Back to the live world: its time, and what today brings. */
+    const showToday = () => {
         setWatched(null);
+        setPicked(NOTHING);
+        setWeather("clear");
+        daylight.run(1, liveTicks);
     };
 
     return {
@@ -119,23 +100,17 @@ export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather
         season,
         isTesting,
         watching: watched?.id ?? null,
+        showToday,
         watch(id: PreviewId) {
-            const time = daylight.getTime();
-            const begins = beginningOf(id, dayOf(time));
-            setWatched({ id, ahead: begins.now.getTime() - Date.now(), before: watched?.before ?? { time, weather } });
+            const begins = beginningOf(id, dayOf(daylight.getTime()));
+            setWatched({ id, ahead: begins.now.getTime() - Date.now() });
             setCheckedAt(Date.now());
             setWeather(begins.weather);
             daylight.setTime(begins.ticks);
             daylight.run(1);
         },
-        stopEvent,
-        /** Back to what today brings. */
-        showToday() {
-            stopEvent();
-            setPicked(NOTHING);
-        },
         toggleEffect(id: EffectId) {
-            stopEvent();
+            setWatched(null);
             setPicked((current) => ({
                 ...current,
                 isTesting: true,
@@ -143,7 +118,7 @@ export function useEffects(daylight: Daylight, sky: ReturnType<typeof useWeather
             }));
         },
         pickSeason(id: SeasonId | null) {
-            stopEvent();
+            setWatched(null);
             setPicked((current) => ({ ...current, isTesting: true, season: id }));
         },
     };

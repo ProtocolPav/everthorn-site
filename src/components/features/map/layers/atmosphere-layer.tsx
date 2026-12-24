@@ -4,10 +4,8 @@ import { useOL } from "rlayers";
 
 import { BORDER_LOOKS } from "@/components/features/map/config/border-looks.ts";
 import { Atmosphere, type Scene } from "@/components/features/map/core/atmosphere.ts";
-import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
-import type { SavedSky } from "@/components/features/map/hooks/use-weather.ts";
-import type { EffectId } from "@/components/features/map/lib/effects.ts";
+import type { MapSky } from "@/components/features/map/hooks/use-sky.ts";
 import { coverAt } from "@/components/features/map/lib/days.ts";
 import { NO_WEATHER, WEATHER_LOOKS } from "@/components/features/map/lib/weather.ts";
 
@@ -20,13 +18,11 @@ interface AtmosphereLayerProps {
     /** Blocks from spawn to the world border. Undefined until it's known. */
     border: number | undefined;
     /** The weather, and what to show of it. The border is always there. */
-    sky: SavedSky;
-    daylight: Daylight;
-    effects: readonly EffectId[];
+    sky: MapSky;
 }
 
 /** The sky over the ground, and under the pins. Only the Overworld has weather, but every world has a border. */
-export function AtmosphereLayer({ layer, border, sky: { weather, showsSky }, daylight, effects }: AtmosphereLayerProps) {
+export function AtmosphereLayer({ layer, border, sky: { weather, showsSky, daylight, effects: { effects } } }: AtmosphereLayerProps) {
     const { map } = useOL();
     // In small steps, so it doesn't change with every tick. The sky flows from one to the next
     const cover = React.useSyncExternalStore(

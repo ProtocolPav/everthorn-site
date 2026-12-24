@@ -1,20 +1,26 @@
+import { CloudSunIcon } from "@phosphor-icons/react";
+
+import type { Daylight } from "@/components/features/map/core/daylight.ts";
+import type { MapSky } from "@/components/features/map/hooks/use-sky.ts";
 import { useTime } from "@/components/features/map/hooks/use-daylight.ts";
 import { skyAt, tintColour } from "@/components/features/map/lib/daylight.ts";
 import type { Toggle } from "@/components/features/map/types";
 import { useMapSpot } from "@/components/features/map/hooks/use-map-spot.ts";
 import { cn } from "@/lib/utils";
 import { MapPicture, voidColour } from "./map-picture";
-import { SkyPicker, type SkyPickerProps } from "./sky-picker";
 
-interface LayersPanelProps extends SkyPickerProps {
+interface LayersPanelProps {
+    /** Without it the map has no sky to turn off. */
+    sky?: MapSky;
+    daylight: Daylight;
     layers: Toggle[];
     update_layers: (id: string) => void;
 }
 
 /** One window per layer, each looking at the same spot as the map. */
-export function LayersPanel({ layers, update_layers, ...sky }: LayersPanelProps) {
+export function LayersPanel({ layers, update_layers, daylight, sky }: LayersPanelProps) {
     const { center, zoom } = useMapSpot();
-    const time = useTime(sky.daylight);
+    const time = useTime(daylight);
 
     return (
         <>
@@ -63,7 +69,21 @@ export function LayersPanel({ layers, update_layers, ...sky }: LayersPanelProps)
                 ))}
             </div>
             {/* The only layer with a sky */}
-            {layers.some(({ id, visible }) => id === "overworld" && visible) && <SkyPicker {...sky} />}
+            {sky && layers.some(({ id, visible }) => id === "overworld" && visible) && (
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={sky.showsSky}
+                    onClick={sky.toggleSky}
+                    className="mt-1 flex h-9 w-full cursor-pointer touch-manipulation items-center gap-2 rounded-lg bg-white/8 px-2.5 text-left font-minecraft-seven text-xs text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                    <CloudSunIcon weight="fill" className="size-4" />
+                    <span className="grow">Sky and time of day</span>
+                    <span className={cn("rounded-md px-1.5 py-1 leading-none", sky.showsSky ? "bg-white text-black" : "bg-black/40 text-white/75")}>
+                        {sky.showsSky ? "On" : "Off"}
+                    </span>
+                </button>
+            )}
         </>
     );
 }

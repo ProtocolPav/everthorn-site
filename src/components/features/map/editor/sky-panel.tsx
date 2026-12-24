@@ -1,10 +1,10 @@
 import React from "react";
 import { CloudLightningIcon, CloudRainIcon, CloudSunIcon } from "@phosphor-icons/react";
 
-import type { Daylight } from "@/components/features/map/core/daylight.ts";
-import { saveTime, useTime } from "@/components/features/map/hooks/use-daylight.ts";
-import type { useEffects } from "@/components/features/map/hooks/use-effects.ts";
-import type { useWeather } from "@/components/features/map/hooks/use-weather.ts";
+import { useBaseMap } from "@/components/features/map/core/base-map-context.ts";
+import { EditorPanel } from "@/components/features/map/editor/editor-parts.tsx";
+import { useTime } from "@/components/features/map/hooks/use-daylight.ts";
+import type { MapSky } from "@/components/features/map/hooks/use-sky.ts";
 import { DAY, timeOf } from "@/components/features/map/lib/daylight.ts";
 import { EFFECT_IDS, effectOf, isTimeFor, type EffectId } from "@/components/features/map/lib/effects.ts";
 import { PREVIEW_IDS, previewOf } from "@/components/features/map/lib/preview-events.ts";
@@ -13,10 +13,8 @@ import { cloudsOf, dayOf, moonPhase, nextDay } from "@/components/features/map/l
 import { cn } from "@/lib/utils";
 import { TimeSlider } from "./time-slider";
 
-export interface SkyPickerProps {
-    daylight: Daylight;
-    sky: ReturnType<typeof useWeather>;
-    effects: ReturnType<typeof useEffects>;
+interface EffectsProps {
+    effects: MapSky["effects"];
 }
 
 const WEATHERS = [
@@ -91,17 +89,17 @@ const TABS = [
 const EVENT_GROUPS = [...new Set(PREVIEW_IDS.map((id) => previewOf(id).group))];
 
 /** Whole events, as visitors will see them. */
-function EventPanel({ effects }: Pick<SkyPickerProps, "effects">) {
+function EventPanel({ effects, isLive }: EffectsProps & { isLive: boolean }) {
     return (
-        <div role="tabpanel" className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-            <TextButton className="shrink-0" aria-pressed={!effects.watching && !effects.isTesting} onClick={effects.showToday}>
-                Today, as it is
+        <div role="tabpanel" className="flex flex-col gap-1">
+            <TextButton className="shrink-0" aria-pressed={isLive} onClick={effects.showToday}>
+                Live, as visitors see it
             </TextButton>
             {EVENT_GROUPS.map((group) => (
                 <div key={group} role="group" aria-label={group} className="flex flex-wrap gap-1">
                     <span className="w-full px-0.5 pt-1 text-xs text-white/60">{group}</span>
                     {PREVIEW_IDS.filter((id) => previewOf(id).group === group).map((id) => (
-                        <TextButton key={id} aria-pressed={effects.watching === id} onClick={() => (effects.watching === id ? effects.stopEvent() : effects.watch(id))}>
+                        <TextButton key={id} aria-pressed={effects.watching === id} onClick={() => (effects.watching === id ? effects.showToday() : effects.watch(id))}>
                             {previewOf(id).name}
                         </TextButton>
                     ))}
@@ -112,9 +110,9 @@ function EventPanel({ effects }: Pick<SkyPickerProps, "effects">) {
 }
 
 /** One button for each effect. */
-function EffectPanel({ effects, onTry }: Pick<SkyPickerProps, "effects"> & { onTry: (id: EffectId) => void }) {
+function EffectPanel({ effects, onTry }: EffectsProps & { onTry: (id: EffectId) => void }) {
     return (
-        <div role="tabpanel" className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
+        <div role="tabpanel" className="flex flex-wrap gap-1">
             {SEASON_IDS.filter((id) => SEASONS[id].lights).map((id) => (
                 <TextButton key={id} aria-pressed={effects.isTesting && effects.season === id} onClick={() => effects.pickSeason(effects.season === id ? null : id)}>
                     {SEASONS[id].name} lights
@@ -131,34 +129,52 @@ function EffectPanel({ effects, onTry }: Pick<SkyPickerProps, "effects"> & { onT
 }
 
 /**
- * For trying out every sky, not for visitors: any time and day, all kinds of days, and each part on or off.
- *
- * TODO: Remove all of it once the map gets the time and weather from the live world (requests 17 and 20 in
- * docs/api/nexuscore-requests.md), along with the saved choices in `use-daylight.ts` and `use-weather.ts`. Only a
- * button that hides the sky stays.
+ * Tries out every sky: whole events, single effects, and any time, day and weather. Nobody else sees it, and leaving the
+ * mode brings back plain daylight.
  */
-export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
+export function SkyPanel() {
+    const { sky, layer, showLayer } = useBaseMap();
+    return (
+        <div className="@container pointer-events-none absolute inset-0 z-10">
+            <EditorPanel
+                role="region"
+                aria-label="Sky"
+                className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 max-h-[45%] flex-col overflow-y-auto overscroll-contain bg-background/75 [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin] shadow-xl @xl:top-[118px] @xl:right-auto @xl:bottom-auto @xl:max-h-[calc(100%-128px)] @xl:w-[280px] @4xl:top-[64px] @4xl:max-h-[calc(100%-74px)]"
+            >
+                {layer.id === "overworld" ? (
+                    <SkyControls {...sky} />
+                ) : (
+                    <TextButton className="h-9 shrink-0" onClick={() => showLayer("overworld")}>
+                        Only the Overworld has a sky. Go there
+                    </TextButton>
+                )}
+            </EditorPanel>
+        </div>
+    );
+}
+
+function SkyControls({ daylight, weather, setWeather, effects }: MapSky) {
     const time = useTime(daylight);
     const pace = React.useSyncExternalStore(daylight.subscribe, daylight.getPace, daylight.getPace);
     const [tab, setTab] = React.useState<(typeof TABS)[number]["id"]>("events");
     const day = dayOf(time);
     const goTo = (ticks: number) => {
+        // The live time would come right back
+        if (daylight.isLive) daylight.run(0);
         daylight.setTime(ticks);
-        saveTime(ticks);
     };
 
     const tryEffect = (id: EffectId) => {
         effects.toggleEffect(id);
-        // It shows at once, at a time that suits it
-        if (!sky.showsSky) sky.toggleSky();
         if (effects.isTesting && effects.effects.includes(id)) return;
+        // It shows at once, at a time that suits it
         daylight.run(0);
         if (!isTimeFor(id, time)) goTo(day * DAY + effectOf(id).tryAt);
     };
 
     return (
-        <div data-slot="map-sky-picker" className="mt-1 flex animate-in flex-col gap-1 fade-in-0 duration-200 motion-reduce:animate-none">
-            <TimeSlider daylight={daylight} />
+        <div className="flex flex-col gap-1">
+            <TimeSlider daylight={daylight} onPick={goTo} />
             <div role="group" aria-label="Clock" className="flex gap-1">
                 {PACES.map(({ pace: one, label, name }) => (
                     <TextButton key={one} aria-label={name} title={name} aria-pressed={pace === one} onClick={() => daylight.run(one)}>
@@ -188,17 +204,14 @@ export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
                     </TextButton>
                 ))}
             </div>
-            <div className="flex justify-between">
+            <div className="flex">
                 <SkyGroup aria-label="Weather">
                     {WEATHERS.map(({ id, name, icon: Icon }) => (
-                        <SkyButton key={id} name={name} aria-pressed={sky.showsSky && sky.weather === id} onClick={() => sky.setWeather(id)}>
+                        <SkyButton key={id} name={name} aria-pressed={weather === id} onClick={() => setWeather(id)}>
                             <Icon weight="fill" className="size-4.5" />
                         </SkyButton>
                     ))}
                 </SkyGroup>
-                <TextButton className="grow-0" aria-pressed={sky.showsSky} onClick={sky.toggleSky}>
-                    Sky
-                </TextButton>
             </div>
             <div role="tablist" aria-label="What to try" className="mt-1 flex gap-1">
                 {TABS.map(({ id, name }) => (
@@ -207,7 +220,7 @@ export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
                     </TextButton>
                 ))}
             </div>
-            {tab === "events" ? <EventPanel effects={effects} /> : <EffectPanel effects={effects} onTry={tryEffect} />}
+            {tab === "events" ? <EventPanel effects={effects} isLive={daylight.isLive && !effects.isTesting} /> : <EffectPanel effects={effects} onTry={tryEffect} />}
             <p className="px-0.5 text-xs text-pretty text-white/75">
                 On now: {effects.effects.map((id) => effectOf(id).name + (zoomHint(id) ? ` (${zoomHint(id)})` : "")).join(", ") || "nothing special"}
             </p>

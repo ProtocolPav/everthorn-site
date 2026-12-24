@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
 import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { RadiusShapeInput } from "@/components/features/quests/editor/fields/radius-shape-input.tsx";
@@ -20,13 +22,15 @@ interface LocationAreaInputProps {
     anyHeightAs?: number;
     isInvalid?: boolean;
     className?: string;
+    /** Opens another map than one for only this area. */
+    mapButton?: ReactNode;
 }
 
 /**
  * Coordinates (with a map picker) and the cylinder / sphere radius,
  * shared by every place a quest asks for an area in the world.
  */
-function LocationAreaInput({ value, onChange, anyHeightAs, isInvalid, className }: LocationAreaInputProps) {
+function LocationAreaInput({ value, onChange, anyHeightAs, isInvalid, className, mapButton }: LocationAreaInputProps) {
     const current = (value ?? {}) as LocationAreaValue;
 
     return (
@@ -36,12 +40,15 @@ function LocationAreaInput({ value, onChange, anyHeightAs, isInvalid, className 
                 isInvalid={isInvalid}
                 onChange={(coordinates) => onChange({ ...current, coordinates })}
                 addon={
-                    <LocationMapPicker
-                        x={current.coordinates?.[0]}
-                        z={current.coordinates?.[2]}
-                        radius={current.horizontal_radius}
-                        onSelect={(area) => onChange(applyMapArea(current, area))}
-                    />
+                    mapButton ?? (
+                        <LocationMapPicker
+                            x={current.coordinates?.[0]}
+                            y={current.coordinates?.[1]}
+                            z={current.coordinates?.[2]}
+                            radius={current.horizontal_radius}
+                            onSelect={(area) => onChange({ ...applyMapArea(current, area), coordinates: [area.x, area.y, area.z] })}
+                        />
+                    )
                 }
             />
 

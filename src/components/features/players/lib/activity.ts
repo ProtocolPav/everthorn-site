@@ -1,4 +1,17 @@
+import { formatDistanceToNowStrict } from "date-fns";
+
 import type { InteractionOut } from "@/api/nexuscore/model";
+import { formatNamespacedId } from "@/config/minecraft-options.ts";
+
+/** What each type of interaction is called, and its colour. */
+export const ACTION_LOOK: Record<InteractionOut["type"], { verb: string; tone: "grey" | "red" | "violet" }> = {
+    mine: { verb: "Mined", tone: "grey" },
+    place: { verb: "Placed", tone: "grey" },
+    kill: { verb: "Killed", tone: "grey" },
+    use: { verb: "Used", tone: "grey" },
+    die: { verb: "Died to", tone: "red" },
+    scriptevent: { verb: "Script event", tone: "violet" },
+};
 
 /** Repeats of the same action on the same thing within this gap become one row. */
 const GROUP_GAP_MS = 60_000;
@@ -34,4 +47,25 @@ export function groupInteractions(newestFirst: InteractionOut[]): InteractionGro
     }
 
     return groups;
+}
+
+/** The id of a group's marker on the map. */
+export function actionId({ latest }: InteractionGroup): string {
+    return `action:${latest.interaction_id}`;
+}
+
+/** Where each group happened, for the map: "Mined Stone ×24 · 4 minutes ago", at its newest block. */
+export function actionsOnMap(groups: InteractionGroup[]) {
+    return groups.map((group) => {
+        const { latest, count } = group;
+        const { verb, tone } = ACTION_LOOK[latest.type];
+        const what = `${verb} ${formatNamespacedId(latest.reference)}${count > 1 ? ` ×${count}` : ""}`;
+        return {
+            id: actionId(group),
+            coordinates: latest.coordinates,
+            dimension: latest.dimension,
+            label: `${what} · ${formatDistanceToNowStrict(new Date(latest.time), { addSuffix: true })}`,
+            tone,
+        };
+    });
 }

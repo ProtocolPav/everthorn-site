@@ -1,5 +1,6 @@
 import type { ObjectiveOut, ObjectiveProgressOut, QuestOut, QuestProgressOut } from "@/api/nexuscore/model";
 import type { Place } from "@/components/features/map/lib/map-search.ts";
+import type { Corner } from "@/components/features/map/types";
 import { dimensionLayer } from "@/lib/dimensions.ts";
 
 /** Somewhere a quest sends its player, exactly as the game tells them. */
@@ -101,7 +102,7 @@ export function readQuest(quest: QuestOut, progress: QuestProgressOut): ActiveQu
 }
 
 /** The line around an area. */
-export function areaOutline({ x, z }: QuestSpot, radius: number): number[][] {
+export function areaOutline({ x, z }: QuestSpot, radius: number): Corner[] {
     return Array.from({ length: 72 }, (_, i) => {
         const angle = (i / 72) * Math.PI * 2;
         return [x + Math.cos(angle) * radius, z + Math.sin(angle) * radius];

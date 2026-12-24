@@ -78,7 +78,7 @@ export const EFFECTS = {
     enderNight: { name: "Ender night", during: NIGHT, mood: { tint: [92, 54, 158] }, tryAt: 18000 },
     sculkNight: { name: "Sculk night", during: NIGHT, fades: 3500, mood: { tint: [34, 84, 100] }, standsStill: true, tryAt: 18000 },
     fireworks: { name: "Fireworks", during: NIGHT, zoom: [0.15, 8], laps: { seconds: 9, slots: 4, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
-    // These two also change the game, so only the server decides when they come (request 21 in docs/api/nexuscore-requests.md)
+    // These two also change the game, so only the server decides when they come (request 22 in docs/api/nexuscore-requests.md)
     bloodMoon: { name: "Blood moon", during: NIGHT, mood: { tint: [168, 30, 34] }, needsTowns: true, standsStill: true, tryAt: 18000 },
     solarEclipse: { name: "Solar eclipse", during: [4200, 4200 + ECLIPSE.seconds * 20], laps: { seconds: ECLIPSE.seconds, slots: 1, at: "path" }, needsTowns: true, tryAt: 4200 },
 } as const satisfies Record<string, Effect>;

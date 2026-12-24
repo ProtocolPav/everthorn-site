@@ -30,8 +30,9 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
-| 20 | [Weather in the live world](#20-weather-in-the-live-world) | Proposed | Map |
-| 21 | [Blood moons and solar eclipses](#21-blood-moons-and-solar-eclipses) | Proposed | Map |
+| 20 | [Map regions](#20-map-regions) | Designed | Map |
+| 21 | [Weather in the live world](#21-weather-in-the-live-world) | Proposed | Map |
+| 22 | [Blood moons and solar eclipses](#22-blood-moons-and-solar-eclipses) | Proposed | Map |
 
 ---
 
@@ -337,10 +338,9 @@ the time in the live world, so visitors see the same sky as the players.
   Once a minute is often enough, because a day takes 20 minutes.
 - **Why the full time:** it also gives the day's number. Each day has its own
   clouds and its own moon phase, the same for every visitor.
-- **Until then:** the map works out a day from the real date, and the time and
-  day can be picked in the layers panel, for testing. The map already works with
-  the full time and flows from one time to the next. Remove those controls once
-  it gets the live time.
+- **Until then:** the map counts the days from the real date, so every visitor
+  sees the same time, but not the one in the game. To connect it, change
+  `liveTicks` in `use-daylight.ts`.
 
 ---
 
@@ -374,32 +374,77 @@ knows which of the two it is.
 
 ---
 
-### 20 Weather in the live world
+### 20 Map regions
+
+Named areas of the Overworld, like the Shroomlands: a name, a colour, a look and
+their land. Staff draw them in the Map Editor and everyone sees them on the map.
+
+- **Used on:** Map Editor, public map.
+
+```
+{
+  id, name, color: "#e11d48",
+  parts: [{ outline: [[x, z], ...], holes: [[[x, z], ...], ...] }, ...],
+  style: { line: "solid" | "double" | "dashed" | "dotted" | "none",
+           line_color: "#f8fafc" | null, width: 2,
+           fill: "glow" | "edge" | "plain" | "striped" | "crossed" | "dotted" | "none",
+           strength: 1, wander: 16 },
+  pins: "own" | "around" | "loose",
+  name_spot: [x, z] | null,
+  name_size: 1
+}
+```
+
+| Method | Path | What it does | Status |
+|---|---|---|---|
+| GET | `/v1/guilds/me/regions` | Every region | New |
+| POST | `/v1/guilds/me/regions` | Add one | New |
+| PATCH | `/v1/guilds/me/regions/{id}` | Change any of its fields | New |
+| DELETE | `/v1/guilds/me/regions/{id}` | Soft delete, with `/restore` as in 03 | New |
+
+- **Parts** are land that isn't connected, at least one. **Holes** are land inside
+  a part that isn't in the region.
+- **Every outline** is at least 3 corners on whole blocks, in order, without
+  repeating the first one at the end.
+- **Style:** without a `line_color` the border has the region's colour. `width` is 1 to 8, `strength` 0.2 to 3 and `wander` 0 to 48 blocks.
+  It could be one JSON column: only the map reads it.
+- **Pins:** whether its pins group within it, with the region around it, or never.
+- **Name:** without a `name_spot` the map finds one. A `name_size` of 0 hides it.
+- **Regions inside regions** need no field: the map works it out from the land.
+- **Undo:** undoing an added region deletes it, and redoing it restores it.
+- **Staff only** to change, public to read.
+- **Until then:** the tools work in development on made-up regions, and
+  changes are gone after a reload. In production they say Coming soon. To
+  connect them, load regions in `use-map-regions.ts` and save them in
+  `use-map-edits.ts`.
+
+### 21 Weather in the live world
 
 The map shows clouds, rain and thunderstorms over the Overworld. They should
 follow the weather in the live world, like the time of day (request 17).
 
 - **New:** the world's current weather: `clear`, `rain` or `thunder`. It fits
   in the same response as the time, once a minute.
-- **Until then:** visitors pick the weather themselves in the layers panel.
+- **Until then:** it never rains for visitors. Staff can try every weather in the
+  Sky mode of the Map Editor.
 - **Already there:** the border sizes (`WorldOut`). The map reads them as blocks
   from spawn to the border, and uses 2000 when there are none.
 - **Also useful:** when the weather last changed. The map shows a rainbow for
   five minutes after rain. Until then, only visitors who had the map open when
   the rain ended see it.
 
-### 21 Blood moons and solar eclipses
+### 22 Blood moons and solar eclipses
 
 The map can show both, but they also change the game (`ProtocolPav/amethyst`
 issues 134 and 135), so the server decides when they come.
 
 - **New:** the event going on in the live world: `blood_moon`, `solar_eclipse` or
   none, with when it started and when it ends. It fits next to the time and the
-  weather (requests 17 and 20), in the same response.
+  weather (requests 17 and 21), in the same response.
 - **In game time:** start and end are full times as in request 17, so the map and
   the game begin and end together.
 - **Until then:** neither ever shows by itself. They can be tried out in the
-  layers panel.
+  Sky mode of the Map Editor.
 
 ## Activity
 

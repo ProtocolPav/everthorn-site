@@ -2,7 +2,8 @@ import { GlobeHemisphereWestIcon, MapPinIcon, MapTrifoldIcon } from "@phosphor-i
 
 import type { ProjectOut } from "@/api/nexuscore/model";
 import { dimensionLabel } from "@/lib/dimensions.ts";
-import { formatCoordinates, projectMapUrl } from "@/lib/projects.ts";
+import { formatCoordinates } from "@/lib/projects.ts";
+import { mapLink } from "@/lib/map-link.ts";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 
 const linkClass = "inline-flex items-center gap-1.5 hover:text-foreground transition-colors";
@@ -31,7 +32,7 @@ export function ProjectDetails({ project }: { project: ProjectOut }) {
                 {dimensionLabel(project.dimension)}
             </span>
             {project.dimension === "minecraft:overworld" && (
-                <a href={projectMapUrl(project.coordinates)} target="_blank" rel="noreferrer" className={linkClass}>
+                <a href={mapLink(project.coordinates, project.dimension)} target="_blank" rel="noreferrer" className={linkClass}>
                     <MapTrifoldIcon weight="duotone" className="size-3.5" />
                     Show on map
                 </a>

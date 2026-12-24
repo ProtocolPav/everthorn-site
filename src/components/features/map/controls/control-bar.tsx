@@ -6,29 +6,28 @@ import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useExpandingBar } from "@/components/features/map/hooks/use-expanding-bar.ts";
 import { listPlayers, type Place } from "@/components/features/map/lib/map-search.ts";
+import type { QuestControls } from "@/components/features/map/hooks/use-quest-extension.tsx";
 import type { ActiveQuest } from "@/components/features/map/lib/quest-spots.ts";
 import { cn } from "@/lib/utils";
 import { CoordinatesControl } from "./coords-control";
 import { LayersPanel } from "./layers-panel";
 import { PinsPanel } from "./pins-panel";
 import { SearchPanel } from "./search-panel";
-import type { SkyPickerProps } from "./sky-picker";
 
 type PanelId = "layers" | "pins" | "search";
 
 type ControlBarProps = Omit<React.ComponentProps<typeof PinsPanel>, "layer"> &
-    Pick<React.ComponentProps<typeof LayersPanel>, "layers" | "update_layers"> & {
-        /** The time of day and the weather. */
-        sky: SkyPickerProps;
+    Pick<React.ComponentProps<typeof LayersPanel>, "layers" | "update_layers" | "daylight" | "sky"> & {
         /** Every project and pin, to search in. */
         places: Place[];
         /** Shows a found place's layer and its kind of pin. */
         reveal_place: (place: Place) => void;
         /** The signed-in player's quests that send them somewhere. */
-        quests: ActiveQuest[];
-        shows_quests: boolean;
-        toggle_quests: () => void;
+        quests?: QuestControls;
     };
+
+const NO_QUESTS: ActiveQuest[] = [];
+function doNothing() {}
 
 const BAR_BUTTON = "rounded-lg hover:bg-white/15 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/70 dark:hover:bg-white/15";
 
@@ -95,7 +94,8 @@ function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId 
 }
 
 /** The map's controls. The bar is its own menu: it grows downwards to show the layers, the pins or the search. */
-export function ControlBar({ layers, update_layers, sky, places, reveal_place, quests, shows_quests, toggle_quests, ...pinsProps }: ControlBarProps) {
+export function ControlBar({ layers, update_layers, daylight, sky, places, reveal_place, quests: questControls, ...pinsProps }: ControlBarProps) {
+    const quests = questControls?.quests ?? NO_QUESTS;
     const panelId = React.useId();
     const { openId, held, hold, close, barProps, triggerProps } = useExpandingBar<PanelId>();
     // Kept here, so it's still there after a look at the pins
@@ -162,7 +162,7 @@ export function ControlBar({ layers, update_layers, sky, places, reveal_place, q
             <ExpandingPanel id={panelId} openId={openId}>
                 {(panel) =>
                     panel === "layers" ? (
-                        <LayersPanel layers={layers} update_layers={update_layers} {...sky} />
+                        <LayersPanel layers={layers} update_layers={update_layers} daylight={daylight} sky={sky} />
                     ) : panel === "pins" ? (
                         <PinsPanel {...pinsProps} layer={activeLayer?.id ?? "overworld"} />
                     ) : (
@@ -170,8 +170,8 @@ export function ControlBar({ layers, update_layers, sky, places, reveal_place, q
                             places={places}
                             online={online}
                             quests={quests}
-                            showsQuests={shows_quests}
-                            onToggleQuests={toggle_quests}
+                            showsQuests={!!questControls?.shown}
+                            onToggleQuests={questControls?.toggle ?? doNothing}
                             pins={pinsProps.pins}
                             layer={activeLayer?.id ?? "overworld"}
                             failed={pinsProps.failed_pins.length > 0}

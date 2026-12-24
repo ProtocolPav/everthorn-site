@@ -176,8 +176,7 @@ restyled with classes, so behaviour and accessibility come from shadcn.
 - **Filter bar:** see below.
 - **Progress:** thin bars; objectives as one segment per objective.
 - **Live feed row, session divider, Live tag.**
-- **Map parts:** pin markers, project and player markers, clusters, glass
-  controls, the right-click and layers menus.
+- **Map parts:** the public map's own, see [Map](#map).
 - **Dialogs and toasts:** one confirm dialog and one toast pattern.
 - **Coming soon:** a violet tag and a violet banner.
 
@@ -243,14 +242,90 @@ button. New rows arrive lighter with a small green dot. Times are relative
 
 ### Map
 
-- Pin types are shown by **icon**, never by colour: flag for landmarks,
-  sprout for farms, shopfront for shops.
-- Projects are castle markers outlined in their status colour; players are
-  heads with names; nearby pins cluster into a count.
-- Controls float on the map as dark glass: dimension switch top-left,
-  Layers and the main action top-right, coordinates and scale bottom-left,
-  zoom bottom-right.
-- Right-click opens a menu with the coordinates and actions for that spot.
+Every map in the admin is the public map, with the same markers, control bar
+and cards. Don't draw a second look for it.
+
+- **One base, extensions per map:** `BaseMap` shows the world. What else a map
+  can do is a `MapExtension` (`map/core/base-map-context.ts`): layers and
+  tools, panels, places to search, and what a click does. Each map lists the
+  ones it wants. The public map lists the quests, the Map Editor its tools. A
+  new map adds an extension, not a new map.
+- **Where things go:** the control bar, top left, is for looking around and is
+  the same on every map. Extensions put their main tools in the `dock`, top
+  middle, and small extras in the `corner`, top right. Never in the control bar.
+  All of them are one row of `h-9` buttons, so they line up. Where the map is
+  narrow, the dock moves under the control bar.
+- **A map in a card:** `EmbeddedMap` (`map/embed/`) is the same map as a picture in
+  a page. It has zoom buttons and nothing else to operate: no control bar, dragging,
+  scrolling or clicking, so the page scrolls as if it were an image. Build one
+  component per use on top of it, like `PlayerMap` and `ProjectMap`, with what it shows as an
+  extension. Pointing at a row in a list next to it lights up its marker. Link to
+  the full map for looking around. What the Map Editor can move, like a project, has
+  "Edit on map" instead, which opens the editor there in Move mode.
+- **Picking a location:** `LocationMapPicker` (`map/picker/`) opens the full map in
+  a dialog, from the Map button in a `CoordinateInput`. One click places an area
+  and the next sets its size, which follows the mouse in between; a click on a
+  pin takes its exact coordinates. Later, drag the middle or the edge, or type the numbers in the dock. The form's other
+  spots show in quest gold, and the one being edited has a white outline. Don't
+  build another picker: both this and the quest map are `SpotMap` with a different
+  list of spots.
+- **Quest map:** `QuestMapButton` (`quests/editor/map/`) opens every spot of a quest
+  at once, each with the number of its objective. The panel on the left does one
+  step at a time: the list of objectives, then one spot with all its fields, or
+  what to add and where. A back arrow returns to the list, and so does a click on
+  empty land: only a drag, typing or "Click to move" moves a spot. The dock only
+  has Cancel and Done. It uses the words of the form (Locate, Require Location,
+  Waypoint), from the same config.
+  The form only changes on Done; Cancel drops everything. It has undo and redo.
+- **Map Editor:** the modes (Pan, Move, Add, Regions, Sky, Remove) are in the dock.
+  Under them is a panel for the current mode only, with its choices and one
+  line that says what to do; Pan has none. Something with more to it than that,
+  like a region, gets one panel on the left that takes over (`hasPanel`). Undo and redo are in the corner.
+  Esc goes back to Pan.
+- **Sky mode** is for trying out the time, the weather, whole events and single
+  effects. It starts with what visitors see right now, and nobody else sees what's
+  picked. Every other mode, and every other map in the admin, stays at noon
+  without a sky, so work is never done in the dark.
+- **Regions** can have holes, separate parts and other regions inside them. The
+  smaller one is drawn on top, and a click picks the innermost.
+  - Borders go through every corner and wander in between, as far as the region
+    says. A side two regions share takes the smaller wander, so it stays one line.
+  - Everything about a region is in its one panel: a list of settings that each show
+    their value (`PanelSection`), with one open at a time. The open one also sets
+    what the mouse does on the map, so there's no second toolbar.
+  - Parts that aren't connected share one name, on the largest. A part that needs
+    its own name or look is a region of its own.
+  - A region's look shrinks with its size on the screen (`region-scale.ts`), so
+    lines never take over a small one. Borders are drawn inside their own land, so neighbours don't overlap.
+  - A region inside another only shows once it's large enough on the screen: a
+    medium one from the middle zooms, a small one up close. Its name and its own
+    groups of pins wait with it. The Regions tools always show all of them.
+  - Looks to start from are in `map/config/region-looks.ts` and colours in
+    `region-colours.ts`. Every detail can be changed after, to any colour.
+  - Each region says what happens to its pins: group within it, group with the
+    region around it, or never group.
+  - Names find their own spot: large, in the middle and next to the regions inside.
+    They can be dragged, put on a suggested spot, resized or hidden.
+  - Names come before groups. A group in the way slides to the closest free spot in
+    its region, and joins another group only when none is free. This holds
+    at every zoom, also for a name that only appears between two zoom levels. Single pins never
+    move, because they mark a real place.
+- **Panels look like the control bar**, not like admin cards: `EditorPanel` and
+  `EditorButton` and the pixel font. Solid white is only for the option that's
+  picked. No pictures of the map in them: the map behind shows the change. They're as wide as the control bar and right
+  under it; on phones they're at the bottom.
+- **Panels beside the map:** when a form changes how something on the map looks,
+  use a panel next to it instead of a dialog over it, and show the changes right
+  away. Each change saves by itself and is one step in the history (a slider when
+  it's let go), so there's no Save button. Only something new has Cancel and Add.
+- **Things and modes are separate:** a kind of place (pin, project) is one
+  entry in `editor-things.tsx` with its forms and how it moves. A mode is one
+  entry in `editor-modes.tsx`.
+- **Saving:** moves and edits save right away, with Undo and Redo buttons
+  (Ctrl/Cmd+Z) instead of a toast. New places save when their form is sent.
+- **Nothing is remembered:** admin maps open with every pin shown, and never
+  touch what the visitor saved for the public map.
+- **Links:** `mapLink` (`lib/map-link.ts`), so the right dimension opens.
 
 ### Numbers, time and words
 
@@ -286,7 +361,7 @@ Don't:
 - Draw charts with vertical grid lines, a left Y axis or a fixed range.
 - Mark patrons with a tag, a coloured name or a tinted row.
 - Make statuses into tabs, or repeat tab counts in stat chips.
-- Colour map pins by type.
+- Give admin maps their own markers or controls.
 
 ## Filter bar
 

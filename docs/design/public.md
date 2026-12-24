@@ -145,8 +145,11 @@ stays a tool first.
   visitor can click or read.
 - **Out of the way up close.** Clouds are part of the view from afar. They fade
   while zooming in, as whole clouds, and are gone where one block is a pixel.
-  Only rain and the darker light of bad weather are left. One button hides
-  clouds and weather altogether.
+  Only rain and the darker light of bad weather are left. One switch, in the
+  layers panel, turns off the sky and the time of day.
+- **It runs by itself.** Visitors pick no time, weather or effects: they see the
+  world as it is right now. Staff try everything out in the Sky mode of the
+  [Map Editor](admin.md#map).
 - **Weather follows the land.** Rain turns to snow where the land is white, and
   deserts, savannas and mesas stay dry. Drops make rings on water. The map tiles
   tell which is which (`bun run sync:climate`, also part of every production

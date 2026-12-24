@@ -2,7 +2,7 @@ import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { Slider } from "radix-ui";
 
 import type { Daylight } from "@/components/features/map/core/daylight.ts";
-import { saveTime, useTime } from "@/components/features/map/hooks/use-daylight.ts";
+import { useTime } from "@/components/features/map/hooks/use-daylight.ts";
 import { DAY, clockTime, fromMidnight, sinceMidnight, skyAt } from "@/components/features/map/lib/daylight.ts";
 
 /** Six minutes on the clock. */
@@ -17,7 +17,7 @@ const SKY = `linear-gradient(to right, ${Array.from({ length: 25 }, (_, hour) =>
 }).join(", ")})`;
 
 /** The time of day, from midnight to midnight. The map follows while it's dragged. */
-export function TimeSlider({ daylight }: { daylight: Daylight }) {
+export function TimeSlider({ daylight, onPick }: { daylight: Daylight; onPick: (time: number) => void }) {
     const time = useTime(daylight);
     // The one this day started with. Dragging never changes the day
     const midnight = time - sinceMidnight(time);
@@ -30,8 +30,7 @@ export function TimeSlider({ daylight }: { daylight: Daylight }) {
                 max={DAY - STEP}
                 step={STEP}
                 value={[sinceMidnight(time)]}
-                onValueChange={([ticks]) => daylight.setTime(midnight + ticks)}
-                onValueCommit={([ticks]) => saveTime(midnight + ticks)}
+                onValueChange={([ticks]) => onPick(midnight + ticks)}
                 className="relative flex h-8 grow cursor-pointer touch-none items-center select-none"
             >
                 <Slider.Track className="h-2 w-full rounded-full ring-1 ring-white/15" style={{ background: SKY }} />

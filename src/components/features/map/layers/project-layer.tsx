@@ -17,8 +17,9 @@ const project_style = createMarkerIconStyle(projectPin, ICON);
 const abandoned_style = createMarkerIconStyle(abandonedPin, ICON);
 const completed_style = createMarkerIconStyle(completedPin, ICON);
 
-function get_style(project: ProjectOut) {
-    switch (project.status) {
+/** The pin of a project with this status. */
+export function projectStyle(status: ProjectOut["status"]) {
+    switch (status) {
         case "abandoned":
             return abandoned_style;
         case "completed":
@@ -35,7 +36,7 @@ const ProjectMarker = React.memo(function ProjectMarker({ project }: { project: 
             kind="projects"
             x={project.coordinates[0]}
             z={project.coordinates[2]}
-            style={get_style(project)}
+            style={projectStyle(project.status)}
             label={project.name}
             labelPriority={LABEL_PRIORITY.projects}
             popup={<div className="w-72"><WikiArticleCardBySlug slug={project.wiki_slug} /></div>}

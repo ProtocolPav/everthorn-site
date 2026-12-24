@@ -26,9 +26,9 @@ Coming Up reads events from the site config until request 07.
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
 endpoints. The directory uses the filter bar (search, Status, Role, Level,
 Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
-Top Playtime switch needs request 05. Until the Map & pins step builds the
-shared map parts, "Where they are" shows the position as text with a link to
-the live map instead of a map that follows the player.
+Top Playtime switch needs request 05. "Where they are" is
+`PlayerMap`: it always follows the player and only zooms. Its dotted path starts
+when the page opens, because the API doesn't keep past positions.
 
 ## Projects
 
@@ -52,6 +52,11 @@ work today; approving and status changes toast with Undo. Decline and the
 Declined tab wait on request 02 and show as Coming soon; Delete waits on
 request 03. Changing the cover and New project are left out: covers come from
 the wiki page, and projects start as applications in Discord.
+
+The dialog differs from the image: links and Close are at the top, and under them
+is `ProjectMap`, with the project in the middle and what's around it. It takes the
+place of the generated cover; a real cover sits next to it. It moves along with
+unsaved coordinates, and "Edit on map" opens the Map Editor on it, in Move mode.
 
 ## Quests
 
@@ -112,14 +117,10 @@ What waits on NexusCore:
 
 ## Map and pins
 
-| Image | State |
-|---|---|
-| [map-pins.jpg](map-pins.jpg) | Map with the pins panel and the Layers menu open |
-| [map-pin-edit.jpg](map-pin-edit.jpg) | Editing a pin while dragging it |
-| [map-right-click.jpg](map-right-click.jpg) | Right-click menu |
-| [map-new-pin.jpg](map-new-pin.jpg) | New pin from the right-click spot |
-
-Works with today's pin endpoints. Delete needs request 03.
+No drawings: the Map Editor (`/admin/map`) is the public map with editing
+tools. The rules are under [Map](../admin.md#map). Removing pins needs request
+03, and saving regions request 20; until then the region tools only work in
+development.
 
 ## Activity log
 

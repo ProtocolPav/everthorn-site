@@ -5,27 +5,16 @@ import { Daylight } from "@/components/features/map/core/daylight.ts";
 import { DAY, NOON } from "@/components/features/map/lib/daylight.ts";
 import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
 
-const STORAGE_KEY = "everthorn-map-time";
-/** A day in the game takes 20 minutes. Until the live time is known, this gives everybody the same day. */
+/** A day in the game takes 20 minutes. */
 const DAY_MS = 20 * 60 * 1000;
 
-function savedTime() {
-    try {
-        const saved = Number.parseInt(localStorage.getItem(STORAGE_KEY) ?? "", 10);
-        if (saved >= 0) return saved;
-    } catch {
-        // Then it's a new visitor, as far as we know
-    }
-    return Math.floor(Date.now() / DAY_MS) * DAY + NOON;
-}
-
-export function saveTime(time: number) {
-    try {
-        localStorage.setItem(STORAGE_KEY, String(time));
-    } catch (error) {
-        console.error(`Failed to save ${STORAGE_KEY}:`, error);
-    }
-}
+/**
+ * The time in the world, in ticks since it began.
+ *
+ * TODO: Until the API shares it (request 17 in docs/api/nexuscore-requests.md) this counts the days from the real date.
+ * That's the same for every visitor, but not what players see.
+ */
+export const liveTicks = () => (Date.now() / DAY_MS) * DAY;
 
 async function loadDensity(): Promise<Density> {
     const image = new Image();
@@ -41,20 +30,17 @@ async function loadDensity(): Promise<Density> {
     return { wide: channel(0), fine: channel(1) };
 }
 
-/** The picked time in ticks since the start of the world, also while it's being dragged. */
+/** The time in ticks since the start of the world. Renders again with each step of it. */
 export function useTime(daylight: Daylight) {
     return React.useSyncExternalStore(daylight.subscribe, daylight.getTime, daylight.getTime);
 }
 
 /**
- * The time of day on the map. `builds` are lit up at night. The time itself lives in `Daylight`, so dragging it
- * doesn't render the whole map again.
- *
- * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time
- * (request 17 in docs/api/nexuscore-requests.md). Then pass that to `daylight.setTime` here, and remove the slider.
+ * The time of day on the map, at noon until something sets it. `builds` are lit up at night. The time itself lives in
+ * `Daylight`, so it can run without rendering the whole map again.
  */
 export function useDaylight(builds: number[][]) {
-    const [daylight] = React.useState(() => new Daylight(savedTime()));
+    const [daylight] = React.useState(() => new Daylight(NOON));
     React.useEffect(() => daylight.setBuilds(builds), [daylight, builds]);
 
     // By day, hardly anything needs them

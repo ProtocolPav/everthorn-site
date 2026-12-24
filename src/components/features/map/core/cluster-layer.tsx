@@ -63,13 +63,14 @@ interface ClusterPosition {
  * Where a marker's label/popup should be drawn: its own position when it's on its own (following
  * it while it flies out of or into a cluster), its spiderfied position, or `null` while clustered.
  */
-function useClusterPosition(markerId: string, coordinate: Coordinate): ClusterPosition | null {
+function useClusterPosition(markerId: string, coordinate: Coordinate, point: Point): ClusterPosition | null {
     const context = React.useContext(ClusterContext);
-    if (!context) return { coordinate };
+    // Without groups it can be dragged, and its label goes along
+    if (!context) return { coordinate, follow: point };
     const spidered = context.spider?.members.find((m) => m.id === markerId);
     if (spidered) return { coordinate: spidered.coordinate };
-    const point = context.unclustered.get(markerId);
-    return point ? { coordinate, follow: point, leaving: point.get(CLUSTER_GHOST) === true } : null;
+    const drawn = context.unclustered.get(markerId);
+    return drawn ? { coordinate, follow: drawn, leaving: drawn.get(CLUSTER_GHOST) === true } : null;
 }
 
 interface ClusterLayerProps {
@@ -189,13 +190,20 @@ function ClusterLayer({
         };
         update();
         source.on("change", update);
-        return () => source.un("change", update);
+        return () => {
+            source.un("change", update);
+            // Nothing is gathered in them any more
+            regionNames.gathered = new Set();
+            regionNames.crowded = new Set();
+        };
     }, [regionNames]);
 
     // Redraw cluster icons once the Minecraft fonts are available
     React.useEffect(() => {
         let cancelled = false;
         void ensureMapFonts().then(() => {
+            // Names have another size now, so groups may have to move
+            if (!cancelled) layerRef.current?.source.refresh();
             if (!cancelled) layerRef.current?.ol.changed();
         });
         return () => {

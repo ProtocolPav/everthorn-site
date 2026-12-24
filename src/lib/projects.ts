@@ -42,11 +42,6 @@ export function projectMilestone(
     return { kind: "started", date: projectDate(project) };
 }
 
-/** Where the world map opens on these coordinates. */
-export function projectMapUrl(coordinates: number[]): string {
-    return `/map?x=${Math.round(coordinates[0])}&z=${Math.round(coordinates[2])}&zoom=3`;
-}
-
 export type ProjectSort = "newest" | "oldest" | "name";
 
 export function sortProjects<T extends Pick<ProjectOut, "name" | "started_on" | "status_since">>(projects: T[], sort: ProjectSort): T[] {

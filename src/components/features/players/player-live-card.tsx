@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { ClientOnly, Link } from "@tanstack/react-router";
 import {
     ArrowRightIcon,
-    ArrowSquareOutIcon,
     CodeIcon,
     CubeIcon,
     HammerIcon,
@@ -17,34 +16,38 @@ import { formatDistanceToNowStrict } from "date-fns";
 import type { InteractionOut, OnlineMember, UserOut } from "@/api/nexuscore/model";
 import { useListInteractionsV1GuildsMeInteractionsGet } from "@/api/nexuscore/guilds/guilds.ts";
 import { formatNamespacedId } from "@/config/minecraft-options.ts";
-import { dimensionLabel, isDimension } from "@/lib/dimensions.ts";
-import { groupInteractions } from "@/components/features/players/lib/activity.ts";
+import { cn } from "@/lib/utils.ts";
+import { ACTION_LOOK, actionId, actionsOnMap, groupInteractions } from "@/components/features/players/lib/activity.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
 import { EmptyState } from "@/components/admin/empty-state.tsx";
 import { FeedRow, LiveToggle } from "@/components/admin/feed-row.tsx";
-import type { Tone } from "@/components/admin/tone.ts";
+import { playerFromUser } from "@/components/admin/player-row.tsx";
+
+// The map needs the browser, and is a lot to load for the rest of the page
+const PlayerMap = lazy(() => import("@/components/features/map/embed/player-map.tsx").then((module) => ({ default: module.PlayerMap })));
 
 type Show = "all" | "mine" | "place" | "kill" | "die";
 
 const SHOW_LABEL: Record<Show, string> = { all: "All", mine: "Mined", place: "Placed", kill: "Mobs", die: "Deaths" };
 
-const ACTION: Record<InteractionOut["type"], { verb: string; icon: React.ReactNode; tone: Tone }> = {
-    mine: { verb: "Mined", icon: <HammerIcon />, tone: "grey" },
-    place: { verb: "Placed", icon: <CubeIcon />, tone: "grey" },
-    kill: { verb: "Killed", icon: <SwordIcon />, tone: "grey" },
-    use: { verb: "Used", icon: <HandTapIcon />, tone: "grey" },
-    die: { verb: "Died to", icon: <SkullIcon />, tone: "red" },
-    scriptevent: { verb: "Script event", icon: <CodeIcon />, tone: "violet" },
+const ACTION_ICON: Record<InteractionOut["type"], React.ReactNode> = {
+    mine: <HammerIcon />,
+    place: <CubeIcon />,
+    kill: <SwordIcon />,
+    use: <HandTapIcon />,
+    die: <SkullIcon />,
+    scriptevent: <CodeIcon />,
 };
 
 /** A fresh row is one from the last two minutes. */
 const FRESH_MS = 2 * 60_000;
 
 /**
- * Where the player is and what they are doing: their position from the
- * online list, and their interactions, grouped and refreshed every 10 seconds.
+ * Where the player is and what they are doing: a map that follows them, and
+ * their interactions, grouped and refreshed every 10 seconds. Each row is also
+ * a marker on the map, which lights up when you point at the row.
  */
 export function PlayerLiveCard({ user, online }: { user: UserOut; online: OnlineMember | undefined }) {
     const [paused, setPaused] = useState(false);
@@ -59,8 +62,13 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
     );
     const groups = useMemo(() => groupInteractions(data ?? []).slice(0, 12), [data]);
 
-    const location = online?.location ?? user.location;
-    const dimension = online?.dimension ?? user.dimension;
+    // The profile loads once, so after they leave this is newer
+    const lastOnline = useRef(online);
+    if (online) lastOnline.current = online;
+    const { location, dimension } = lastOnline.current ?? user;
+    const { xuid, name } = playerFromUser(user);
+
+    const [pointedId, setPointedId] = useState<string | null>(null);
 
     return (
         <AdminCard>
@@ -76,7 +84,23 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
                 }
             />
             <div className="grid gap-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <LocationPanel online={Boolean(online)} location={location} dimension={dimension} />
+                <div className="relative h-80 lg:h-auto lg:min-h-96">
+                    {location ? (
+                        <ClientOnly>
+                            <Suspense fallback={<div className="size-full animate-pulse rounded-xl bg-muted" />}>
+                                <PlayerMap
+                                    key={user.thorny_id}
+                                    player={{ thorny_id: user.thorny_id, whitelist: name, xuid: xuid ?? null, location, dimension: dimension ?? "minecraft:overworld" }}
+                                    online={Boolean(online)}
+                                    actions={actionsOnMap(groups)}
+                                    pointedId={pointedId}
+                                />
+                            </Suspense>
+                        </ClientOnly>
+                    ) : (
+                        <EmptyState icon={<MapPinIcon />} title="No position yet" description="The map shows up once they've been on the server." />
+                    )}
+                </div>
 
                 <div className="flex min-w-0 flex-col gap-2">
                     <div className="flex items-center justify-between gap-2 px-1">
@@ -96,13 +120,15 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
                         <EmptyState icon={<PulseIcon />} title="Nothing yet" description="Their blocks, mobs and deaths show up here as they happen." />
                     ) : (
                         <div className="flex max-h-96 flex-col gap-2 overflow-y-auto [&>*]:shrink-0">
-                            {groups.map(({ latest, count }) => {
-                                const action = ACTION[latest.type];
+                            {groups.map((group) => {
+                                const { latest, count } = group;
+                                const action = ACTION_LOOK[latest.type];
+                                const id = actionId(group);
                                 const time = new Date(latest.time);
                                 return (
                                     <FeedRow
                                         key={latest.interaction_id}
-                                        icon={action.icon}
+                                        icon={ACTION_ICON[latest.type]}
                                         tone={action.tone}
                                         title={
                                             <>
@@ -113,6 +139,9 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
                                         meta={[latest.mainhand && formatNamespacedId(latest.mainhand), latest.coordinates.join(", ")].filter(Boolean).join(" · ")}
                                         time={formatDistanceToNowStrict(time)}
                                         fresh={Date.now() - time.getTime() < FRESH_MS}
+                                        onPointerEnter={() => setPointedId(id)}
+                                        onPointerLeave={() => setPointedId(null)}
+                                        className={cn(pointedId === id && "bg-row-live")}
                                     />
                                 );
                             })}
@@ -121,35 +150,5 @@ export function PlayerLiveCard({ user, online }: { user: UserOut; online: Online
                 </div>
             </div>
         </AdminCard>
-    );
-}
-
-/**
- * Dimension and coordinates, with a link to the live map centred on them.
- * The embedded, following map comes with the Map & pins screen.
- */
-function LocationPanel({ online, location, dimension }: { online: boolean; location: number[] | null; dimension: string | null }) {
-    return (
-        <div className="flex min-h-48 flex-col justify-between gap-3 rounded-xl bg-row p-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5">
-                    <span className={online ? "size-1.5 rounded-full bg-green-500" : "size-1.5 rounded-full bg-muted-foreground"} />
-                    {dimension ? (isDimension(dimension) ? dimensionLabel(dimension) : formatNamespacedId(dimension)) : "Unknown"}
-                </span>
-                {location && <span className="rounded-md bg-muted px-2 py-0.5 font-mono">{location.join(", ")}</span>}
-            </div>
-            <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
-                <MapPinIcon className="size-6 text-muted-foreground" />
-                <p className="text-sm">{online ? "On the server now" : location ? "Last seen here" : "No position yet"}</p>
-                <p className="text-xs text-muted-foreground">The map that follows them comes with Map & pins.</p>
-            </div>
-            {location && (
-                <Button variant="outline" size="sm" asChild className="self-start">
-                    <a href={`/map?x=${location[0]}&z=${location[2]}&zoom=3`} target="_blank" rel="noreferrer">
-                        Open on the map <ArrowSquareOutIcon />
-                    </a>
-                </Button>
-            )}
-        </div>
     );
 }

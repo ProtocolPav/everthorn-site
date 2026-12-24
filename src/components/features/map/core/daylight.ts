@@ -67,7 +67,7 @@ export class Daylight {
     private hasMood = false;
     private moodShare = 0;
     private asksForTowns = false;
-    private running: { pace: number; timer: ReturnType<typeof setInterval> } | null = null;
+    private running: { pace: number; isLive: boolean; timer: ReturnType<typeof setInterval> } | null = null;
     private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
@@ -75,6 +75,8 @@ export class Daylight {
     private tones?: Tones;
     /** Made when it first gets dark. */
     private lights: NightLights | null = null;
+    /** The light the ground was last drawn with, as text. */
+    private shownLook = "";
     private frame = 0;
     private lastStep = 0;
     /** What the ground is multiplied by: the tint with the light of the lamps in it. */
@@ -102,13 +104,23 @@ export class Daylight {
         return this.running?.pace ?? 0;
     }
 
-    /** Lets the time run by itself, `pace` times as fast as in the game. 0 stops it. */
-    run(pace: number) {
+    /** Whether it follows a clock, which would undo any other time. */
+    get isLive() {
+        return this.running?.isLive ?? false;
+    }
+
+    /**
+     * Lets the time run by itself, `pace` times as fast as in the game. 0 stops it. With a `clock` it always shows what
+     * that says.
+     */
+    run(pace: number, clock?: () => number) {
         if (this.running) clearInterval(this.running.timer);
         this.running = null;
-        if (pace === 0) return this.listeners.forEach((listener) => listener());
-        const timer = setInterval(() => this.setTime(this.target + (TICKS_PER_SECOND * pace * RUN_MS) / 1000), RUN_MS);
-        this.running = { pace, timer };
+        if (pace > 0) {
+            const next = clock ?? (() => this.target + (TICKS_PER_SECOND * pace * RUN_MS) / 1000);
+            this.running = { pace, isLive: Boolean(clock), timer: setInterval(() => this.setTime(next()), RUN_MS) };
+            this.setTime(next());
+        }
         this.listeners.forEach((listener) => listener());
     }
 
@@ -210,10 +222,11 @@ export class Daylight {
         const wanted = this.hasMood ? 1 : 0;
         const hasArrived = Math.abs(wanted - this.moodShare) < 0.01;
         this.moodShare = hasArrived ? wanted : wanted + (this.moodShare - wanted) * Math.exp(-seconds / MOOD_SECONDS);
-        const before = this.sky;
         this.sky = this.skyNow();
-        // For most of a day the light stays the same, and then nothing has to be drawn
-        if (before.lights !== this.sky.lights || before.tint.some((part, i) => part !== this.sky.tint[i])) this.showChange();
+        // The time always runs, but its light changes slowly. Drawing the ground again only makes sense when that can be seen
+        const look = [...this.sky.tint.map(Math.round), Math.round(this.sky.lights * 100)].join();
+        if (look !== this.shownLook) this.showChange();
+        this.shownLook = look;
         this.frame = isThere && hasArrived ? 0 : requestAnimationFrame(this.step);
     };
 

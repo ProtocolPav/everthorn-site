@@ -50,6 +50,12 @@ describe("keepDrawing", () => {
         expect(draw).toHaveBeenCalledTimes(2);
     });
 
+    it("doesn't share its canvas, or the layers above would be drawn over themselves", () => {
+        const { layer } = setUp();
+        expect(layer.render(frame(), null as never)?.className).not.toBe("ol-layer");
+        expect(layer.render(frame(), null as never)?.className).toBeTruthy();
+    });
+
     it("can be stopped", () => {
         const { draw, layer, stop } = setUp();
         stop();

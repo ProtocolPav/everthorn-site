@@ -33,6 +33,15 @@ float townAt(vec2 ground) {
     return texture2D(uTowns, (ground - ${WORLD_START.toFixed(1)}) / ${(CELL * CELLS).toFixed(1)}).r;
 }
 
+/**
+ * Whether this spot is at most "reach" px away from a place in the world. Ask before calling anything that's only seen
+ * around it: without a graphics card, leaving a function early saves nothing.
+ */
+bool isNear(vec2 place, float reach) {
+    vec2 away = abs(ground_ - place) / uResolution;
+    return max(away.x, away.y) < reach;
+}
+
 /** One pixel of a sprite. "at" goes from 0 to ${SPRITE} in both directions. */
 vec4 sprite(float place, vec2 at) {
     vec2 pixel = floor(at);

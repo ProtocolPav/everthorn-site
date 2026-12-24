@@ -68,7 +68,7 @@ export const EFFECTS = {
     meteors: { name: "Meteor night", during: NIGHT, laps: { seconds: 26, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
     enderNight: { name: "Ender night", during: NIGHT, mood: { tint: [92, 54, 158], isNight: true }, tryAt: 18000 },
     sculkNight: { name: "Sculk night", during: NIGHT, mood: { tint: [34, 84, 100], isNight: true }, standsStill: true, tryAt: 18000 },
-    fireworks: { name: "Fireworks", during: NIGHT, laps: { seconds: 3.5, slots: 5, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
+    fireworks: { name: "Fireworks", during: NIGHT, laps: { seconds: 3.4, slots: 4, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
     everthornShow: { name: "Everthorn fireworks", during: NIGHT, laps: { seconds: 7, slots: 1, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
     chargedStorm: { name: "Charged storm", weather: "thunder", zoom: [0, 99], tryAt: 6000 },
     morningFog: { name: "Morning fog", during: [22600, 5600], fades: 3400, standsStill: true, tryAt: 2000 },

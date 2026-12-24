@@ -20,11 +20,13 @@ vec4 crater(vec4 lap) {
     return vec4(mix(vec3(0.07, 0.05, 0.05), lava, inner), max(inner * 0.95, rim * 0.72) * left);
 }
 
+vec2 meteorWay(float seed) { return normalize(vec2(seed < 0.5 ? -0.75 : 0.75, 1.0)); }
+
 /** The meteor itself: fire with a long tail. */
 vec4 fireball(vec4 lap, out vec3 light) {
     light = vec3(0.0);
     if (lap.z < 0.0) return vec4(0.0);
-    vec2 way = normalize(vec2(lap.w < 0.5 ? -0.75 : 0.75, 1.0));
+    vec2 way = meteorWay(lap.w);
     vec2 here = (ground_ - lap.xy) / uResolution;
     float age = lap.z - 2.2;
     if (age > 0.0) {
@@ -48,15 +50,22 @@ vec4 fireball(vec4 lap, out vec3 light) {
 }`,
         ground: `
     for (int i = 0; i < 2; i++) {
-        vec4 hole = crater(uLapsMeteors[i]);
-        result = over(result, hole.rgb, hole.a * amount * inside);
+        if (uLapsMeteors[i].z > 2.2 && isNear(uLapsMeteors[i].xy, 40.0)) {
+            vec4 hole = crater(uLapsMeteors[i]);
+            result = over(result, hole.rgb, hole.a * amount * inside);
+        }
     }`,
         sky: `
     for (int i = 0; i < 2; i++) {
-        vec3 light;
-        vec4 fire = fireball(uLapsMeteors[i], light);
-        result.rgb += light * amount * inside;
-        result = over(result, fire.rgb, fire.a * amount * inside);
+        vec4 lap = uLapsMeteors[i];
+        // While it falls it's up there, and later there's only the glow of its crater
+        vec2 place = lap.xy + meteorWay(lap.w) * min(0.0, lap.z - 2.2) * 330.0 * uResolution;
+        if (lap.z > 0.0 && isNear(place, lap.z < 6.0 ? 460.0 : 230.0)) {
+            vec3 light;
+            vec4 fire = fireball(lap, light);
+            result.rgb += light * amount * inside;
+            result = over(result, fire.rgb, fire.a * amount * inside);
+        }
     }`,
     },
     enderNight: {
@@ -114,18 +123,19 @@ vec4 firework(vec4 lap, out vec3 light) {
     light = vec3(0.0);
     float age = lap.z - 0.8;
     if (lap.z < 0.0 || age > 2.2) return vec4(0.0);
-    vec2 at = floor(((ground_ - lap.xy) / uResolution + vec2(0.0, 70.0)) / 2.0) * 2.0;
+    vec2 at = (ground_ - lap.xy) / uResolution + vec2(0.0, 70.0);
+    float size = 48.0 + 46.0 * fract(lap.w * 13.0);
+    at = floor(at / 2.0) * 2.0;
     vec3 colour = 0.58 + 0.42 * cos(6.28318 * (lap.w * 7.0 + vec3(0.0, 0.33, 0.67)));
     if (age < 0.0) {
         float up = 78.0 * age * age / 0.64;
         return vec4(1.0, 0.88, 0.6, step(abs(at.x), 1.0) * step(up, at.y) * step(at.y, up + 13.0) * 0.9);
     }
-    float size = 48.0 + 46.0 * fract(lap.w * 13.0);
-    if (length(at) > size * 2.6) return vec4(0.0);
     float grown = 1.0 - exp(-age * 3.4);
     float left = smoothstep(2.2, 0.9, age);
-    light = colour * exp(-length(at) / size) * exp(-age * 1.6) * smoothstep(0.0, 0.12, age) * 0.34;
+    light = colour * exp(-length(at) / size) * exp(-age * 1.6) * smoothstep(0.0, 0.12, age) * smoothstep(size * 2.2, size * 1.6, length(at)) * 0.34;
     at.y -= 24.0 * age * age;
+    if (length(at) > size * 1.3) return vec4(0.0);
     float turn = atan(at.y, at.x) / 6.28318;
     float spark = 0.0;
     for (int i = 0; i < 2; i++) {
@@ -144,10 +154,13 @@ vec4 firework(vec4 lap, out vec3 light) {
 }`,
         sky: `
     for (int i = 0; i < 5; i++) {
-        vec3 light;
-        vec4 sparks = firework(uLapsFireworks[i], light);
-        result.rgb += light * amount * inside;
-        result = over(result, sparks.rgb, sparks.a * amount * inside);
+        vec4 lap = uLapsFireworks[i];
+        if (lap.z > 0.0 && lap.z < 3.0 && isNear(lap.xy - vec2(0.0, 70.0) * uResolution, lap.z < 0.8 ? 90.0 : 206.0)) {
+            vec3 light;
+            vec4 sparks = firework(lap, light);
+            result.rgb += light * amount * inside;
+            result = over(result, sparks.rgb, sparks.a * amount * inside);
+        }
     }`,
     },
     everthornShow: {
@@ -168,10 +181,12 @@ vec4 bigLetter(vec4 lap, out vec3 light) {
     return vec4(colour, sprite(${spriteAt("letterE")}, at / pixel + 8.0).a * dot_ * left * step(hash(cell + 2.0), left * 1.3));
 }`,
         sky: `
-    vec3 glow_;
-    vec4 letter = bigLetter(uLapsEverthornShow[0], glow_);
-    result.rgb += glow_ * amount * inside;
-    result = over(result, letter.rgb, letter.a * amount * inside);`,
+    if (isNear(uLapsEverthornShow[0].xy, 420.0)) {
+        vec3 glow_;
+        vec4 letter = bigLetter(uLapsEverthornShow[0], glow_);
+        result.rgb += glow_ * amount * inside;
+        result = over(result, letter.rgb, letter.a * amount * inside);
+    }`,
     },
     chargedStorm: {
         cloud: `

@@ -40,12 +40,15 @@ vec4 sleigh(vec4 lap) {
     vec2 speck = at - cell * 14.0 - 4.0 - floor(own * 6.0);
     float dust = step(0.0, behind) * max(0.0, 1.0 - behind) * step(abs(cell.y * 14.0 + 7.0 - wave - behind * 26.0), 13.0 + behind * 26.0);
     dust *= step(0.45, own) * plus(speck, step(0.8, own)) * (0.55 + 0.45 * sin(uTime * 3.0 + own * 40.0));
-    return vec4(shape, dust, 0.0, 0.0);
+    // Its lantern shines on the ground below, or nobody would see a shadow at night
+    float lantern = exp(-length((from - vec2(58.0, 0.0)) * vec2(0.6, 1.0)) / 48.0);
+    return vec4(shape, dust, lantern, 0.0);
 }`,
         sky: `
     if (uLapsSleigh[0].z >= 0.0) {
         vec4 seen = sleigh(uLapsSleigh[0]);
-        result = over(result, vec3(0.01, 0.01, 0.04), seen.x * amount * 0.62);
+        result.rgb += vec3(1.0, 0.74, 0.36) * seen.z * amount * 0.4;
+        result = over(result, vec3(0.01, 0.01, 0.04), seen.x * amount * 0.85);
         result = over(result, vec3(1.0, 0.84, 0.46), seen.y * amount);
     }`,
     },

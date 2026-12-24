@@ -60,7 +60,7 @@ export const SEASONS: Record<SeasonId, Season> = {
     },
     everthorn: {
         name: "Everthorn Day",
-        lights: [[190, 104, 255], [255, 204, 96]],
+        lights: [[255, 168, 200], [255, 234, 150], [158, 244, 196], [158, 200, 255]],
         daily: [],
         onTheDay: [],
         isTheDay: (date) => dateNumber(date) === 614,

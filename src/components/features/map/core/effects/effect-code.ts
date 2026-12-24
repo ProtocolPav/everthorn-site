@@ -5,6 +5,10 @@
 export interface EffectCode {
     /** Functions that the pieces below use. */
     functions?: string;
+    /** Functions that several effects share. */
+    shared?: string;
+    /** Changes where clouds are: `above` is more than 0 inside of one. Knows the block's `middle`, its `cell` and `edge`. */
+    shape?: string;
     /** Changes a cloud's `colour`. Knows its `puff`. */
     cloud?: string;
     /** Changes the `result` under the clouds. Both this and `sky` know `px`, `moving`, `ground`, `land` and `town`. */

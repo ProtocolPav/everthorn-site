@@ -5,7 +5,7 @@ import { spriteAt } from "@/components/features/map/lib/sprites.ts";
 
 export const SEASON_CODE = {
     bats: {
-        functions: FLOCK,
+        shared: FLOCK,
         sky: `
     for (int i = 0; i < 2; i++) {
         vec4 lap = uLapsBats[i];
@@ -15,7 +15,7 @@ export const SEASON_CODE = {
     }`,
     },
     purpleFog: {
-        functions: MIST,
+        shared: MIST,
         ground: `
     result = over(result, vec3(0.42, 0.22, 0.62), mist(0.52) * inside * amount * 0.34);`,
     },

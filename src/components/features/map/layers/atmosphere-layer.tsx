@@ -11,6 +11,9 @@ import type { EffectId } from "@/components/features/map/lib/effects.ts";
 import { coverAt } from "@/components/features/map/lib/days.ts";
 import { NO_WEATHER, WEATHER_LOOKS } from "@/components/features/map/lib/weather.ts";
 
+/** How much of the sky has clouds when they show off their colours. */
+const PARTY_COVER = 0.42;
+
 interface AtmosphereLayerProps {
     /** The map layer that can be seen. */
     layer: string;
@@ -36,8 +39,12 @@ export function AtmosphereLayer({ layer, border, sky: { weather, showsSky }, day
         return {
             material: BORDER_LOOKS[layer] ?? BORDER_LOOKS.overworld,
             radius: border,
-            // Without rain, each day has its own clouds
-            look: !hasSky ? NO_WEATHER : weather === "clear" ? { ...WEATHER_LOOKS.clear, cover } : WEATHER_LOOKS[weather],
+            // Without rain, each day has its own clouds. A party needs some
+            look: !hasSky
+                ? NO_WEATHER
+                : weather === "clear"
+                  ? { ...WEATHER_LOOKS.clear, cover: effects.includes("partyParrot") ? Math.max(cover, PARTY_COVER) : cover }
+                  : WEATHER_LOOKS[weather],
             thunder: hasSky && weather === "thunder",
             effects: hasSky ? effects : [],
         };

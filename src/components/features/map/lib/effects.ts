@@ -2,6 +2,7 @@ import { cloudsOf, dayOf } from "@/components/features/map/lib/days.ts";
 import { timeOf } from "@/components/features/map/lib/daylight.ts";
 import { hash } from "@/components/features/map/lib/noise.ts";
 import { SEASONS, seasonOn, type SeasonId } from "@/components/features/map/lib/seasons.ts";
+import { specialOn } from "@/components/features/map/lib/special-evenings.ts";
 import type { Weather } from "@/components/features/map/lib/weather.ts";
 
 /** Something that comes to the same effect again and again: a flock, a firework. */
@@ -51,6 +52,13 @@ export const EFFECTS = {
     aurora: { name: "Aurora", during: NIGHT, standsStill: true, tryAt: 18000 },
     shootingStars: { name: "Shooting stars", during: NIGHT, laps: { seconds: 7, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
     goldenHour: { name: "Golden hour", during: [10400, 13000], mood: { tint: [255, 196, 104] }, needsTowns: true, standsStill: true, tryAt: 11700 },
+    partyParrot: { name: "Party parrot", during: [500, 12000], laps: { seconds: 19, slots: 1, at: "view" }, isFast: true, tryAt: 6000 },
+    slimeRain: { name: "Slime rain", isFast: true, tryAt: 6000 },
+    chickenRain: { name: "Chicken rain", isFast: true, tryAt: 6000 },
+    upsideDownRain: { name: "Upside-down rain", isFast: true, tryAt: 6000 },
+    disco: { name: "Disco night", during: NIGHT, needsTowns: true, tryAt: 18000 },
+    giantCat: { name: "Giant cat", during: [500, 12000], laps: { seconds: 48, slots: 1, at: "middle" }, tryAt: 6000 },
+    cloudShapes: { name: "Cloud shapes", during: [500, 12000], zoom: [1, 99], standsStill: true, tryAt: 6000 },
 } as const satisfies Record<string, Effect>;
 
 export type EffectId = keyof typeof EFFECTS;
@@ -93,7 +101,12 @@ const isLucky = (day: number, share: number, use: number) => hash(day % 9973, us
 export function effectsAt(moment: Moment): EffectId[] {
     const { now, ticks } = moment;
     const season = seasonOn(now);
-    return [...(season ? seasonEffects(season, now) : []), ...moods(moment)].filter((id) => isTimeFor(id, ticks));
+    return [...(season ? seasonEffects(season, now) : []), ...moods(moment), ...special(now)].filter((id) => isTimeFor(id, ticks));
+}
+
+function special(now: Date): EffectId[] {
+    const id = specialOn(now);
+    return id ? [id] : [];
 }
 
 /** Small ones, a few times on every real day. That has 72 days of the game. */

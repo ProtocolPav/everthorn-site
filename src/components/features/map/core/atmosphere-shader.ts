@@ -130,6 +130,7 @@ Puff puffAt(vec2 cell, float size) {
         above = mix(above, front + edge * 1.35, uStorm);
         core = clamp(front * 7.0, 0.0, 1.0) * uStorm;
     }
+${pieces.shape}
     float wall = smoothstep(0.3, 0.85, edge);
     float height = floor(clamp(mix(above * 9.0, shape * 4.0, wall), 0.0, 3.0));
     return Puff(step(0.0, above), height, wall, ground, cell, above, core);

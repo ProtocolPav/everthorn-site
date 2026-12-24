@@ -7,6 +7,10 @@ const CLOUD_BLOCK = 12;
 export const NOISE_SIDE = 512;
 /** After this many blocks the noise starts over. */
 export const NOISE_REPEAT = CLOUD_BLOCK * NOISE_SIDE;
+/** Storm fronts have the shape of the clouds, this many times larger. */
+export const FRONT_SCALE = 4;
+/** The highest part of that shape is a front. */
+export const FRONT_FROM = 0.64;
 
 export const VERTEX_SHADER = `
 attribute vec2 corner;
@@ -36,6 +40,8 @@ uniform float uCover;
 uniform float uGloom;
 uniform float uGrey;
 uniform float uRain;
+uniform float uStorm;      // From even clouds to a few huge fronts
+uniform float uStars;
 uniform float uCloud;      // How solid the clouds over the land are
 uniform float uShadow;
 uniform vec3 uTint;        // The time of day
@@ -55,6 +61,8 @@ uniform float uStrikeAge;   // In seconds
 uniform float uStrikeSeed;
 
 const float CLIMATE_SIDE = ${CLIMATE_SIDE.toFixed(1)};
+const float FRONT_SCALE = ${FRONT_SCALE.toFixed(1)};
+const float FRONT_FROM = ${FRONT_FROM.toFixed(3)};
 const float REPEAT = ${NOISE_REPEAT.toFixed(1)};
 const float BLOCK = ${CLOUD_BLOCK.toFixed(1)};
 /** Smaller than this many px, blocks are only noise. Then larger ones take over. */
@@ -74,6 +82,7 @@ struct Puff {
     vec2 ground;  // The spot below its middle
     vec2 cell;
     float above;  // How far its middle is inside the cloud
+    float core;   // How deep inside a storm front, 0 to 1
 };
 
 Puff puffAt(vec2 cell, float size) {
@@ -85,9 +94,15 @@ Puff puffAt(vec2 cell, float size) {
     // Without any cover, not even the highest shapes are clouds
     float clear = 1.0 - uCover + 0.16 * (1.0 - min(1.0, uCover * 8.0));
     float above = shape + (change - 0.5) * 0.3 - clear + edge * 1.35;
+    float core = 0.0;
+    if (uStorm > 0.0) {
+        float front = texture2D(uNoise, middle / REPEAT / FRONT_SCALE).r + (shape - 0.5) * 0.2 + (change - 0.5) * 0.08 - FRONT_FROM;
+        above = mix(above, front + edge * 1.35, uStorm);
+        core = clamp(front * 7.0, 0.0, 1.0) * uStorm;
+    }
     float wall = smoothstep(0.3, 0.85, edge);
     float height = floor(clamp(mix(above * 9.0, shape * 4.0, wall), 0.0, 3.0));
-    return Puff(step(0.0, above), height, wall, ground, cell, above);
+    return Puff(step(0.0, above), height, wall, ground, cell, above, core);
 }
 
 /**
@@ -116,6 +131,16 @@ Puff puffOver(vec2 ground, float size) {
     return puff;
 }
 
+/** How far out past the border, 0 to 1. */
+float beyond(vec2 ground) {
+    return smoothstep(uRadius + uDepth * 0.3, uRadius + uDepth * 2.2, length(ground));
+}
+
+/** How far under a storm front a spot is, 0 to 1, with a soft edge. */
+float underFront(vec2 ground) {
+    return smoothstep(FRONT_FROM - 0.1, FRONT_FROM + 0.14, texture2D(uNoise, (ground + uWind) / REPEAT / FRONT_SCALE).r);
+}
+
 /** The clouds over a spot. Colour is multiplied by its opacity already. */
 vec4 clouds(vec2 ground, float size) {
     Puff puff = puffOver(ground, size);
@@ -128,9 +153,14 @@ vec4 clouds(vec2 ground, float size) {
 
     vec3 colour = mix(uShade, uLit, mix(0.72, 0.4, puff.wall) + puff.height * mix(0.1, 0.17, puff.wall) + slope * 0.2);
     colour = mix(colour, uFar, smoothstep(0.0, 0.9, (length(puff.ground) - uRadius) / uRadius));
-    colour *= mix(vec3(1.0), vec3(0.37, 0.41, 0.49), uGrey);
+    vec3 grey = vec3(0.37, 0.41, 0.49);
+    // Fronts are light at their edges and nearly black in the middle, so they look tall
+    if (uStorm > 0.0) grey = mix(grey, mix(vec3(0.60, 0.64, 0.72), vec3(0.10, 0.12, 0.20), max(puff.core, puff.wall * 0.6)), uStorm);
+    colour *= mix(vec3(1.0), grey, uGrey);
     // At night a little darker than the ground, or the wall would outshine the world
     colour *= uTint * mix(0.68, 1.0, uTint.r);
+    // Far out, the clouds open to the night sky
+    colour = mix(colour, vec3(0.018, 0.026, 0.07), beyond(puff.ground) * uStars);
 
     float glow = step(0.988, hash(puff.cell)) * puff.wall;
     glow *= pow(0.5 + 0.5 * sin(uTime * (0.4 + hash(puff.cell + 7.0)) + hash(puff.cell + 3.0) * 6.28), 3.0);
@@ -140,7 +170,7 @@ vec4 clouds(vec2 ground, float size) {
     float flash = uStrikeLight * exp(-length(puff.ground - uStrike) / uResolution / 130.0);
     colour += vec3(0.62, 0.60, 0.95) * flash * (0.5 + 0.3 * puff.height) * (1.0 - puff.wall * 0.6);
 
-    float solid = uCloud * (0.82 + puff.height * 0.06);
+    float solid = uCloud * (0.82 + puff.height * 0.06 + puff.core * 0.18);
     float opacity = mix(solid, 1.0, puff.wall);
     return vec4(colour * opacity, opacity);
 }
@@ -196,6 +226,19 @@ vec2 settling(vec2 px, float apart, float seconds, float longest) {
     float seen = smoothstep(0.0, 0.2, age) * smoothstep(1.0, 0.85, age);
     float shadow = plus(from - apart * height * vec2(0.1, 0.05), arms);
     return vec2(plus(from - above, arms), shadow * (1.0 - height * 0.6)) * seen;
+}
+
+/** The night sky: small stars, and a few large ones with arms. Far away, so it hardly moves with the map. */
+vec3 stars(vec2 px) {
+    const float APART = 34.0;
+    vec2 at = floor(px - uPan * 0.25);
+    vec2 cell = floor(at / APART);
+    float own = hash(cell);
+    if (own > 0.62) return vec3(0.0);
+    vec2 from = at - cell * APART - 6.0 - floor(vec2(hash(cell + 3.1), hash(cell + 8.7)) * (APART - 12.0));
+    float twinkle = 0.7 + 0.3 * sin(uTime * (0.5 + own * 2.0) + own * 60.0);
+    float seen = plus(from, own < 0.05 ? 1.0 : 0.0) * twinkle * (0.35 + 0.65 * hash(cell + 21.0));
+    return mix(vec3(0.75, 0.84, 1.0), vec3(1.0, 0.88, 0.72), step(0.75, hash(cell + 40.0))) * seen;
 }
 
 /** Where drops land: rings on water, and a few pixels jumping up from land. */
@@ -312,8 +355,15 @@ void main() {
     float inside = 1.0 - smoothstep(uRadius - uDepth * 0.7, uRadius - uDepth * 0.2, length(ground));
 
     vec4 result = vec4(0.0);
-    result = over(result, vec3(0.05, 0.08, 0.15), uGloom * inside);
+    float front = uStorm > 0.0 ? underFront(ground) * uStorm : 0.0;
+    // In a storm it's dark under the fronts, and hardly anywhere else
+    result = over(result, vec3(0.05, 0.08, 0.15), uGloom * inside * mix(1.0, mix(0.4, 1.3, front), uStorm));
     result = over(result, vec3(0.02, 0.04, 0.10), shade * uShadow * (1.0 - uGloom));
+
+    if (uStars > 0.0) {
+        float outside = beyond(ground);
+        if (outside > 0.0) sky.rgb += stars(px) * outside * uStars;
+    }
 
     vec2 target = (uStrike - uCenter) / uResolution + uSize * 0.5;
     // In blocks, brightest where it strikes. The rest of the view only gets a little of it
@@ -339,10 +389,10 @@ void main() {
         result = over(result, water, splashes(moving, step(0.5, climate.b)) * strength * wet * near * 0.8);
         result = sky + result * (1.0 - sky.a);
 
-        // Up close rain falls everywhere. From afar it hangs from the clouds, or it would only be lines over the screen
+        // It rains everywhere. From afar most of it hangs from the clouds, or it would only be lines over the screen
         float afar = smoothstep(1.2, 3.0, uResolution);
         float hanging = afar > 0.0 ? veil(ground, size) * (1.0 - sky.a) : 0.0;
-        float amount = mix(1.0, hanging, afar) * strength;
+        float amount = mix(1.0, max(hanging, mix(0.3, 0.75, uStorm)), afar) * strength * mix(1.0, mix(0.75, 1.3, front), uStorm);
         // Heavier and lighter showers move over the land
         float shower = texture2D(uNoise, (px - uPan) / 1400.0 + uTime * vec2(-0.012, 0.05)).g;
         amount *= mix(0.45, 1.0, shower);

@@ -1,7 +1,8 @@
 import type RenderEvent from "ol/render/Event";
 
 import { COARSE, NightLights } from "@/components/features/map/core/night-lights.ts";
-import { isPlainDay, skyAt, ticksBetween, timeOf, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
+import { isPlainDay, skyAt, ticksBetween, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
+import { dayOf, moonLight } from "@/components/features/map/lib/days.ts";
 import type { Density } from "@/components/features/map/lib/light-map.ts";
 
 /** The sky follows the picked time with this delay, so a jump becomes a short sunrise or sunset. */
@@ -40,7 +41,8 @@ function sized(canvas = document.createElement("canvas"), width: number, height:
 /**
  * The time of day over a map's ground: a tint, and light in the towns. It never touches pins, names or borders.
  *
- * Times are in ticks, like in the game. It takes any time at any moment and flows there the short way round.
+ * Times are in ticks since the start of the world, like in the game. It takes any time at any moment and flows there
+ * the short way round: another day starts at once, only the time of day flows.
  */
 export class Daylight {
     /** Draws the map again. */
@@ -63,13 +65,17 @@ export class Daylight {
     private light?: HTMLCanvasElement;
 
     constructor(time: number) {
-        this.target = this.seen = timeOf(time);
-        this.sky = skyAt(time);
+        this.target = this.seen = time;
+        this.sky = this.skyNow();
     }
 
-    /** The colour of the light right now, also while it changes. */
-    get tint() {
-        return this.sky.tint;
+    /** The light right now, also while it changes. */
+    get now() {
+        return this.sky;
+    }
+
+    private skyNow() {
+        return skyAt(this.seen, moonLight(dayOf(this.seen)));
     }
 
     /** These two work with React's `useSyncExternalStore`. */
@@ -101,8 +107,8 @@ export class Daylight {
     }
 
     setTime(time: number) {
-        if (timeOf(time) === this.target) return;
-        this.target = timeOf(time);
+        if (time === this.target) return;
+        this.target = time;
         this.listeners.forEach((listener) => listener());
         if (this.frame) return;
         this.lastStep = performance.now();
@@ -114,8 +120,8 @@ export class Daylight {
         this.lastStep = now;
         const left = ticksBetween(this.seen, this.target);
         const isThere = Math.abs(left) < ARRIVED;
-        this.seen = isThere ? this.target : timeOf(this.seen + left * (1 - Math.exp(-seconds / GLIDE_SECONDS)));
-        this.sky = skyAt(this.seen);
+        this.seen = isThere ? this.target : this.target - left * Math.exp(-seconds / GLIDE_SECONDS);
+        this.sky = this.skyNow();
         this.showChange();
         this.frame = isThere ? 0 : requestAnimationFrame(this.step);
     };

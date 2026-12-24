@@ -9,16 +9,18 @@ export interface WeatherLook {
     /** From white clouds to dark grey ones. */
     grey: number;
     rain: number;
+    /** From even clouds to a few huge fronts with open sky between them. */
+    storm: number;
 }
 
 export const WEATHER_LOOKS: Record<Weather, WeatherLook> = {
-    clear: { cover: 0.27, gloom: 0, grey: 0, rain: 0 },
-    rain: { cover: 0.4, gloom: 0.3, grey: 0.45, rain: 0.6 },
-    thunder: { cover: 0.47, gloom: 0.5, grey: 1, rain: 1 },
+    clear: { cover: 0.27, gloom: 0, grey: 0, rain: 0, storm: 0 },
+    rain: { cover: 0.4, gloom: 0.3, grey: 0.45, rain: 0.6, storm: 0 },
+    thunder: { cover: 0.47, gloom: 0.5, grey: 1, rain: 1, storm: 1 },
 };
 
 /** Without any weather: other dimensions, and visitors who turned the sky off. */
-export const NO_WEATHER: WeatherLook = { cover: 0, gloom: 0, grey: 0, rain: 0 };
+export const NO_WEATHER: WeatherLook = { cover: 0, gloom: 0, grey: 0, rain: 0, storm: 0 };
 
 export function isWeather(value: unknown): value is Weather {
     return typeof value === "string" && Object.hasOwn(WEATHER_LOOKS, value);
@@ -26,7 +28,7 @@ export function isWeather(value: unknown): value is Weather {
 
 export function mixLooks(from: WeatherLook, to: WeatherLook, share: number): WeatherLook {
     const mix = (part: keyof WeatherLook) => from[part] + (to[part] - from[part]) * share;
-    return { cover: mix("cover"), gloom: mix("gloom"), grey: mix("grey"), rain: mix("rain") };
+    return { cover: mix("cover"), gloom: mix("gloom"), grey: mix("grey"), rain: mix("rain"), storm: mix("storm") };
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));

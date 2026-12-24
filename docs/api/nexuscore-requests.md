@@ -331,11 +331,15 @@ tells that player: "You feel a presence watching you...".
 The map can show the Overworld at any time of day. It should follow
 the time in the live world, so visitors see the same sky as the players.
 
-- **New:** the world's current time of day, in ticks from 0 to 23999. Once a
-  minute is often enough, because a full Minecraft day takes 20 minutes.
-- **Until then:** visitors pick the time themselves with a slider in the layers
-  panel. The map already works with these ticks and flows from one time to the
-  next. Remove the slider once it gets the live time.
+- **New:** the world's full time, as the game stores it: one whole number of
+  ticks since the world began, which never starts over. A day is 24000 ticks.
+  Once a minute is often enough, because a day takes 20 minutes.
+- **Why the full time:** it also gives the day's number. Each day has its own
+  clouds and its own moon phase, the same for every visitor.
+- **Until then:** the map works out a day from the real date, and the time and
+  day can be picked in the layers panel, for testing. The map already works with
+  the full time and flows from one time to the next. Remove those controls once
+  it gets the live time.
 
 ---
 

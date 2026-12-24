@@ -162,8 +162,15 @@ stays a tool first.
 - **Smooth before pretty.** The sky is drawn less sharp on a machine that can't
   keep up, and not at all where nothing of it can be seen. The ground is only
   drawn again when it changes, not for every step of a player.
-- **Rain falls from clouds.** Up close it falls everywhere. From afar it hangs
+- **Rain falls everywhere,** like in the game. From afar the heavy part hangs
   below the clouds, so the land between them stays easy to read.
+- **Storms come in fronts:** a few huge clouds, light at the edge and nearly black
+  in the middle, with open land between them. The dark, the heavy rain and the
+  lightning stay under them.
+- **Each day has its own clouds:** clear, a few, or many. They come from the day's
+  number in the game's time, so everybody sees the same sky. The moon has its
+  real phase, and a full one makes the night brighter.
+- **Stars come out past the border at night.**
 - **Clouds make way.** A mouse blows them away and leaves a wake that closes. A
   finger covers what it points at, so on touch the gap is wider and stays open
   for a moment after letting go, and most clouds lift while the map moves.

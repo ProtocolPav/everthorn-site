@@ -186,7 +186,7 @@ export default function WorldMap() {
     const regions = useMemo(() => shapeRegions(places), [places]);
     const daylight = useDaylight(places);
     const border = useWorldBorder(seenLayerId);
-    const { weather, setWeather, showsSky, toggleSky } = useWeather();
+    const sky = useWeather();
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 
@@ -208,7 +208,7 @@ export default function WorldMap() {
                         daylight={daylight}
                     />
 
-                    <AtmosphereLayer layer={seenLayerId} border={border} weather={weather} showsSky={showsSky} daylight={daylight} />
+                    <AtmosphereLayer layer={seenLayerId} border={border} sky={sky} daylight={daylight} />
 
                     <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -216,13 +216,7 @@ export default function WorldMap() {
                         pins={pintoggles}
                         layers={layertoggles}
                         update_layers={update_layers}
-                        sky={{
-                            daylight,
-                            weather,
-                            set_weather: setWeather,
-                            shows_sky: showsSky,
-                            toggle_sky: toggleSky,
-                        }}
+                        sky={{ daylight, sky }}
                         toggle_pin={toggle_pin}
                         point_at_pin={setPointedAt}
                         online_players={players?.length}

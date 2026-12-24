@@ -6,31 +6,40 @@ import { BORDER_LOOKS } from "@/components/features/map/config/border-looks.ts";
 import { Atmosphere, type Scene } from "@/components/features/map/core/atmosphere.ts";
 import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
-import { NO_WEATHER, WEATHER_LOOKS, type Weather } from "@/components/features/map/lib/weather.ts";
+import type { SavedSky } from "@/components/features/map/hooks/use-weather.ts";
+import { coverAt } from "@/components/features/map/lib/days.ts";
+import { NO_WEATHER, WEATHER_LOOKS } from "@/components/features/map/lib/weather.ts";
 
 interface AtmosphereLayerProps {
     /** The map layer that can be seen. */
     layer: string;
     /** Blocks from spawn to the world border. Undefined until it's known. */
     border: number | undefined;
-    weather: Weather;
-    /** Clouds and weather over the land. The border is always there. */
-    showsSky: boolean;
+    /** The weather, and what to show of it. The border is always there. */
+    sky: SavedSky;
     daylight: Daylight;
 }
 
 /** The sky over the ground, and under the pins. Only the Overworld has weather, but every world has a border. */
-export function AtmosphereLayer({ layer, border, weather, showsSky, daylight }: AtmosphereLayerProps) {
+export function AtmosphereLayer({ layer, border, sky: { weather, showsSky, showsStars }, daylight }: AtmosphereLayerProps) {
     const { map } = useOL();
+    // In small steps, so it doesn't change with every tick. The sky flows from one to the next
+    const cover = React.useSyncExternalStore(
+        daylight.subscribe,
+        () => Math.round(coverAt(daylight.getTime()) * 100) / 100,
+        () => 0,
+    );
     const scene = React.useMemo<Scene>(() => {
         const hasSky = showsSky && layer === "overworld";
         return {
             material: BORDER_LOOKS[layer] ?? BORDER_LOOKS.overworld,
             radius: border,
-            look: hasSky ? WEATHER_LOOKS[weather] : NO_WEATHER,
+            // Without rain, each day has its own clouds
+            look: !hasSky ? NO_WEATHER : weather === "clear" ? { ...WEATHER_LOOKS.clear, cover } : WEATHER_LOOKS[weather],
             thunder: hasSky && weather === "thunder",
+            showsStars,
         };
-    }, [layer, border, weather, showsSky]);
+    }, [layer, border, weather, showsSky, showsStars, cover]);
 
     const latestScene = React.useRef(scene);
     const atmosphere = React.useRef<Atmosphere | null>(null);
@@ -41,7 +50,7 @@ export function AtmosphereLayer({ layer, border, weather, showsSky, daylight }: 
 
     React.useEffect(() => {
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const sky = new Atmosphere(latestScene.current, still, () => daylight.tint);
+        const sky = new Atmosphere(latestScene.current, still, () => daylight.now);
         atmosphere.current = sky;
         const layer = new Layer({ zIndex: MAP_LAYER_Z.atmosphere, render: (frameState) => frameState && sky.render(frameState) });
         map.addLayer(layer);

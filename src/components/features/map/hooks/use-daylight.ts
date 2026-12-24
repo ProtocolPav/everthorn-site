@@ -6,14 +6,17 @@ import { DAY, NOON, skyAt } from "@/components/features/map/lib/daylight.ts";
 import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
 
 const STORAGE_KEY = "everthorn-map-time";
+/** A day in the game takes 20 minutes. Until the live time is known, this gives everybody the same day. */
+const DAY_MS = 20 * 60 * 1000;
 
 function savedTime() {
     try {
         const saved = Number.parseInt(localStorage.getItem(STORAGE_KEY) ?? "", 10);
-        return saved >= 0 && saved < DAY ? saved : NOON;
+        if (saved >= 0) return saved;
     } catch {
-        return NOON;
+        // Then it's a new visitor, as far as we know
     }
+    return Math.floor(Date.now() / DAY_MS) * DAY + NOON;
 }
 
 export function saveTime(time: number) {
@@ -38,7 +41,7 @@ async function loadDensity(): Promise<Density> {
     return { wide: channel(0), fine: channel(1) };
 }
 
-/** The picked time in ticks, also while it's being dragged. */
+/** The picked time in ticks since the start of the world, also while it's being dragged. */
 export function useTime(daylight: Daylight) {
     return React.useSyncExternalStore(daylight.subscribe, daylight.getTime, daylight.getTime);
 }

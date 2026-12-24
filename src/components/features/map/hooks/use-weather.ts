@@ -4,20 +4,23 @@ import { isWeather, type Weather } from "@/components/features/map/lib/weather.t
 
 const STORAGE_KEY = "everthorn-map-sky";
 
-interface SavedSky {
+export interface SavedSky {
     weather: Weather;
     /** Whether clouds, rain and lightning are drawn over the land. */
     showsSky: boolean;
+    /** Stars past the border, at night. */
+    showsStars: boolean;
 }
 
-const DEFAULT_SKY: SavedSky = { weather: "clear", showsSky: true };
+const DEFAULT_SKY: SavedSky = { weather: "clear", showsSky: true, showsStars: true };
 
 function savedSky(): SavedSky {
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
         return {
             weather: isWeather(saved?.weather) ? saved.weather : DEFAULT_SKY.weather,
-            showsSky: typeof saved?.showsSky === "boolean" ? saved.showsSky : DEFAULT_SKY.showsSky,
+            showsSky: saved?.showsSky !== false,
+            showsStars: saved?.showsStars !== false,
         };
     } catch {
         return DEFAULT_SKY;
@@ -44,7 +47,7 @@ export function useWeather() {
     return {
         ...sky,
         // Picking a weather is a wish to see it
-        setWeather: (weather: Weather) => setSky({ weather, showsSky: true }),
-        toggleSky: () => setSky((current) => ({ ...current, showsSky: !current.showsSky })),
+        setWeather: (weather: Weather) => setSky((current) => ({ ...current, weather, showsSky: true })),
+        toggle: (part: "showsSky" | "showsStars") => setSky((current) => ({ ...current, [part]: !current[part] })),
     };
 }

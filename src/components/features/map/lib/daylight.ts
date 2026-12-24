@@ -38,16 +38,22 @@ export function ticksBetween(from: number, to: number) {
     return timeOf(to - from + DAY / 2) - DAY / 2;
 }
 
-export function skyAt(ticks: number): Sky {
+/** What a moon adds to the ground's colours in the middle of the night: a new one, and a full one on top of that. */
+const MOON = { none: [-6, -6, -8], full: [26, 32, 34] };
+/** The moon is up while more of the lights are on than this. */
+const MOON_UP = 0.65;
+
+/** `moon` is how much of the moon can be seen, 0 to 1. */
+export function skyAt(ticks: number, moon = 0.25): Sky {
     const time = timeOf(ticks);
     const next = MOMENTS.findIndex(({ at }) => at > time);
     const [from, to] = [MOMENTS[next - 1], MOMENTS[next]];
     const share = (time - from.at) / (to.at - from.at);
     const mix = (a: number, b: number) => a + (b - a) * share;
-    return {
-        tint: [mix(from.tint[0], to.tint[0]), mix(from.tint[1], to.tint[1]), mix(from.tint[2], to.tint[2])],
-        lights: mix(from.lights, to.lights),
-    };
+    const lights = mix(from.lights, to.lights);
+    const isUp = Math.max(0, (lights - MOON_UP) / (1 - MOON_UP));
+    const part = (i: 0 | 1 | 2) => mix(from.tint[i], to.tint[i]) + (MOON.none[i] + MOON.full[i] * moon) * isUp;
+    return { tint: [part(0), part(1), part(2)], lights };
 }
 
 export function isPlainDay({ tint, lights }: Sky) {

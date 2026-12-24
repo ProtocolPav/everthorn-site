@@ -2,6 +2,8 @@ import type { FrameState } from "ol/Map";
 
 import {
     FRAGMENT_SHADER,
+    FRONT_FROM,
+    FRONT_SCALE,
     NOISE_REPEAT,
     NOISE_SIDE,
     VERTEX_SHADER,
@@ -19,6 +21,7 @@ import {
     windSpeed,
     type WeatherLook,
 } from "@/components/features/map/lib/weather.ts";
+import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import { Sharpness } from "@/components/features/map/lib/sharpness.ts";
 
 /** Clouds are slow, so they need fewer frames than rain. Fast screens don't get more either. */
@@ -50,11 +53,24 @@ export interface Scene {
     radius: number | undefined;
     look: WeatherLook;
     thunder: boolean;
+    showsStars: boolean;
 }
 
 type Values = Record<string, number | readonly number[]>;
 
-const wrap = (value: number) => ((value % NOISE_REPEAT) + NOISE_REPEAT) % NOISE_REPEAT;
+/** The fronts start over last, so the clouds do too then. */
+const WIND_REPEAT = NOISE_REPEAT * FRONT_SCALE;
+const wrap = (value: number) => ((value % WIND_REPEAT) + WIND_REPEAT) % WIND_REPEAT;
+/** Lightning comes from the thick part of a front. */
+const STRIKES_FROM = FRONT_FROM + 0.08;
+const cloudShape = cloudNoise(NOISE_SIDE, 1);
+
+/** The shape of the storm fronts over a spot, 0 to 1, as the shader sees it. */
+function frontAt(x: number, z: number, wind: number[]) {
+    const cell = (NOISE_REPEAT / NOISE_SIDE) * FRONT_SCALE;
+    const [column, row] = [wrap(x + wind[0]), wrap(z + wind[1])].map((at) => Math.floor(at / cell) % NOISE_SIDE);
+    return cloudShape[row * NOISE_SIDE + column] / 255;
+}
 const unit = (colour: readonly number[]) => colour.map((part) => part / 255);
 
 function compile(gl: WebGLRenderingContext, type: number, code: string) {
@@ -85,7 +101,7 @@ function createPainter(canvas: HTMLCanvasElement, climate: HTMLImageElement): ((
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
-    const [shape, change] = [cloudNoise(NOISE_SIDE, 1), cloudNoise(NOISE_SIDE, 2)];
+    const [shape, change] = [cloudShape, cloudNoise(NOISE_SIDE, 2)];
     const pixels = new Uint8Array(NOISE_SIDE * NOISE_SIDE * 4);
     shape.forEach((value, i) => {
         pixels[i * 4] = value;
@@ -159,8 +175,8 @@ export class Atmosphere {
     private touch = { isDown: false, movedAt: -Infinity, lift: 0 };
     private strike = { x: 0, z: 0, seed: 0, at: -Infinity, next: nextStrikeIn(0.2) };
 
-    /** `tint` is the colour of the light at this time of day, each part 0 to 255. */
-    constructor(scene: Scene, private readonly still: boolean, private readonly tint: () => readonly number[]) {
+    /** `light` is the light at this time of day. */
+    constructor(scene: Scene, private readonly still: boolean, private readonly light: () => Daylight["now"]) {
         this.scene = scene;
         this.look = scene.look;
         this.radius = scene.radius;
@@ -319,8 +335,18 @@ export class Atmosphere {
         strike.next -= seconds;
         if (strike.next > 0) return;
         strike.next = nextStrikeIn(Math.random());
-        const x = view.center[0] + (Math.random() - 0.5) * 0.8 * size[0] * view.resolution;
-        const z = view.center[1] + (Math.random() - 0.3) * 0.7 * size[1] * view.resolution;
+        const spots = Array.from({ length: 16 }, () => {
+            const x = view.center[0] + (Math.random() - 0.5) * 0.8 * size[0] * view.resolution;
+            const z = view.center[1] + (Math.random() - 0.3) * 0.7 * size[1] * view.resolution;
+            return { x, z, front: frontAt(x, z, this.wind) };
+        });
+        // Not always the thickest spot, or it would strike there again and again
+        const best = spots.find(({ front }) => front > STRIKES_FROM);
+        if (!best) {
+            strike.next = 1;
+            return;
+        }
+        const { x, z } = best;
         // Only where it can be seen, not in the clouds around the world
         if (Math.hypot(x, z) > this.radius - this.scene.material.depth) {
             strike.next = 0.1;
@@ -354,6 +380,7 @@ export class Atmosphere {
         if (wasBlank && this.isBlank) return;
         const { material } = scene;
         const { resolution } = view;
+        const light = this.light();
         const gusts = this.gusts.list().flatMap(({ x, z, reach, strength }) => [x, z, reach, strength]);
         paint({
             uSize: this.size,
@@ -370,9 +397,11 @@ export class Atmosphere {
             uGrey: look.grey,
             // Rain that doesn't move is only noise
             uRain: this.still ? 0 : look.rain,
+            uStorm: look.storm,
+            uStars: material.hasStars && scene.showsStars ? Math.min(1, Math.max(0, light.lights - 0.5) * 2) : 0,
             uCloud: cloudOpacity(resolution),
             uShadow: shadowOpacity(resolution),
-            uTint: material.drift === undefined ? unit(this.tint()) : [1, 1, 1],
+            uTint: material.drift === undefined ? unit(light.tint) : [1, 1, 1],
             uGusts: [...gusts, ...Array<number>(MOST_GUSTS * 4 - gusts.length).fill(0)],
             uGone: this.touch.lift * LIFT.most,
             uRadius: radius ?? 0,

@@ -373,6 +373,28 @@ const ART = {
         "...wwwwwwwwww...",
         "...wwwwwwwwww...",
     ],
+    birdUp: [
+        "",
+        "",
+        "...c........c...",
+        "...cc......cc...",
+        "....cc....cc....",
+        "....CcC..CcC....",
+        ".....CccccC.....",
+        ".......cc.......",
+        ".......yy.......",
+    ],
+    birdDown: [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "...CCccccccCC...",
+        ".CCccccccccccCC.",
+        ".Cc....cc....cC.",
+        ".......yy.......",
+    ],
 } as const;
 
 export type SpriteName = keyof typeof ART;

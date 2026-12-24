@@ -83,6 +83,11 @@ export class Daylight {
         return this.sky.tint;
     }
 
+    /** The time that can be seen right now, also while it changes. */
+    get time() {
+        return this.seen;
+    }
+
     private skyNow() {
         const sky = skyAt(this.seen, moonLight(dayOf(this.seen)));
         if (!this.mood || this.moodShare === 0) return sky;

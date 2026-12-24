@@ -1,11 +1,12 @@
 import type { EffectCode } from "@/components/features/map/core/effects/effect-code.ts";
 import { FUN_CODE } from "@/components/features/map/core/effects/fun.ts";
 import { MOOD_CODE } from "@/components/features/map/core/effects/moods.ts";
+import { NATURE_CODE } from "@/components/features/map/core/effects/nature.ts";
 import { NIGHT_CODE } from "@/components/features/map/core/effects/nights.ts";
 import { SEASON_CODE } from "@/components/features/map/core/effects/seasons.ts";
 import { effectOf, type EffectId } from "@/components/features/map/lib/effects.ts";
 
-const CODE: Record<EffectId, EffectCode> = { ...SEASON_CODE, ...MOOD_CODE, ...FUN_CODE, ...NIGHT_CODE };
+const CODE: Record<EffectId, EffectCode> = { ...SEASON_CODE, ...MOOD_CODE, ...FUN_CODE, ...NIGHT_CODE, ...NATURE_CODE };
 
 const titled = (id: string) => id[0].toUpperCase() + id.slice(1);
 /** What the shader calls the amount of an effect, and where its flocks or fireworks are. */

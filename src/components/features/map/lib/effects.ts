@@ -27,6 +27,8 @@ export interface Effect {
     name: string;
     /** The time of day it can be seen, in ticks. It may go on past midnight. Without one, always. */
     during?: readonly [number, number];
+    /** It comes and goes slowly, over this many ticks at both ends of that time. */
+    fades?: number;
     /** Blocks per px: from how close up to how far away it can be seen. */
     zoom?: readonly [number, number];
     laps?: Laps;
@@ -44,6 +46,8 @@ export interface Effect {
 }
 
 const NIGHT = [13000, 23200] as const;
+const DAYTIME = [500, 12000] as const;
+const RAINBOW_MS = 5 * 60_000;
 
 export const EFFECTS = {
     bats: { name: "Bats", during: NIGHT, laps: { seconds: 17, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
@@ -67,6 +71,12 @@ export const EFFECTS = {
     fireworks: { name: "Fireworks", during: NIGHT, laps: { seconds: 3.5, slots: 5, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
     everthornShow: { name: "Everthorn fireworks", during: NIGHT, laps: { seconds: 7, slots: 1, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
     chargedStorm: { name: "Charged storm", weather: "thunder", zoom: [0, 99], tryAt: 6000 },
+    morningFog: { name: "Morning fog", during: [22600, 5600], fades: 3400, standsStill: true, tryAt: 2000 },
+    rainbow: { name: "Rainbow", during: DAYTIME, laps: { seconds: 70, slots: 1, at: "middle" }, tryAt: 6000 },
+    fireflies: { name: "Fireflies", during: NIGHT, zoom: [0, 1], tryAt: 18000 },
+    petals: { name: "Cherry petals", during: DAYTIME, zoom: [0, 1.6], tryAt: 6000 },
+    easterPetals: { name: "Easter petals", during: DAYTIME, zoom: [0, 1.6], tryAt: 6000 },
+    birds: { name: "Birds", during: DAYTIME, zoom: [1, 99], laps: { seconds: 45, slots: 1, at: "view" }, isFast: true, tryAt: 6000 },
 } as const satisfies Record<string, Effect>;
 
 export type EffectId = keyof typeof EFFECTS;
@@ -86,6 +96,14 @@ export function isTimeFor(id: EffectId, ticks: number) {
     return timeOf(ticks - from) < timeOf(to - from);
 }
 
+/** How much of an effect there is at this time of day, 0 to 1. */
+export function strengthAt(id: EffectId, ticks: number) {
+    const { during, fades } = effectOf(id);
+    if (!during || !fades) return 1;
+    const [passed, long] = [timeOf(ticks - during[0]), timeOf(during[1] - during[0])];
+    return Math.max(0, Math.min(1, passed / fades, (long - passed) / fades));
+}
+
 /** How much of an effect is seen from this far away, 0 to 1. It fades at both ends. */
 export function seenFrom(id: EffectId, resolution: number) {
     const [near, far] = effectOf(id).zoom ?? [0, Infinity];
@@ -100,6 +118,8 @@ export interface Moment {
     /** The game's full time. */
     ticks: number;
     weather: Weather;
+    /** When it stopped raining, if somebody saw that. */
+    dryAt?: Date | null;
 }
 
 /** A part of all days or nights, always the same ones. Each `use` picks others. */
@@ -109,7 +129,20 @@ const isLucky = (day: number, share: number, use: number) => hash(day % 9973, us
 export function effectsAt(moment: Moment): EffectId[] {
     const { now, ticks } = moment;
     const season = seasonOn(now);
-    return [...(season ? seasonEffects(season, now) : []), ...moods(moment), ...special(now)].filter((id) => isTimeFor(id, ticks));
+    return [...(season ? seasonEffects(season, now) : []), ...moods(moment), ...nature(moment), ...special(now)].filter((id) => isTimeFor(id, ticks));
+}
+
+/** Belongs to the world, so it comes often and stays small. */
+function nature({ now, ticks, weather, dryAt }: Moment): EffectId[] {
+    if (weather !== "clear") return [];
+    const day = dayOf(ticks);
+    const all: EffectId[] = ["petals"];
+    // Fog begins before the day does
+    if (isLucky(dayOf(ticks + 2000), 0.3, 21)) all.push("morningFog");
+    if (isLucky(day, 0.5, 22)) all.push("birds");
+    if (isLucky(day, 0.6, 23)) all.push("fireflies");
+    if (dryAt && now.getTime() - dryAt.getTime() < RAINBOW_MS) all.push("rainbow");
+    return all;
 }
 
 function special(now: Date): EffectId[] {

@@ -5,6 +5,8 @@ export interface Climate {
     cold: Float32Array;
     dry: Float32Array;
     water: Float32Array;
+    /** Cherry groves. */
+    blossom: Float32Array;
 }
 
 type Ground = "cold" | "dry" | "water" | "other" | "unknown";
@@ -35,11 +37,24 @@ export function groundOf(r: number, g: number, b: number, a: number): Ground {
     return isSand || isMesa || isSavanna ? "dry" : "other";
 }
 
+/** The pink leaves of cherry trees. */
+export function isBlossom(r: number, g: number, b: number, a: number) {
+    return a >= 200 && r > 140 && r - g > 24 && b - g > 6 && r >= b && r - b < 75;
+}
+/** From this share of pink leaves around a cell it's a grove, not a pink roof. The second is the middle of one. */
+const GROVE = [0.12, 0.35];
+const GROVE_SPREAD = 2;
+
+const smooth = (value: number, [from, to]: readonly number[]) => {
+    const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+};
+
 /** The climate of a square picture of the world, in cells of `cell` pixels. */
 export function findClimate({ width, data }: WorldPicture, cell: number): Climate {
     const side = Math.floor(width / cell);
     const make = () => new Float32Array(side * side);
-    const [known, cold, dry, water] = [make(), make(), make(), make()];
+    const [known, cold, dry, water, pink] = [make(), make(), make(), make(), make()];
     for (let y = 0; y < side * cell; y++) {
         for (let x = 0; x < side * cell; x++) {
             const p = (y * width + x) * 4;
@@ -48,6 +63,7 @@ export function findClimate({ width, data }: WorldPicture, cell: number): Climat
             const i = Math.floor(y / cell) * side + Math.floor(x / cell);
             const part = 1 / cell ** 2;
             known[i] += ground === "water" ? part * WATER_WEIGHT : part;
+            if (isBlossom(data[p], data[p + 1], data[p + 2], data[p + 3])) pink[i] += part;
             if (ground === "cold") cold[i] += part;
             if (ground === "dry") dry[i] += part;
             if (ground === "water") water[i] += part;
@@ -60,10 +76,6 @@ export function findClimate({ width, data }: WorldPicture, cell: number): Climat
     };
     const all = around(known);
     const shareOf = (grid: Float32Array) =>
-        around(grid).map((value, i) => {
-            const share = all[i] > 0 ? value / all[i] : 0;
-            const t = Math.min(1, Math.max(0, (share - SHARE[0]) / (SHARE[1] - SHARE[0])));
-            return t * t * (3 - 2 * t);
-        });
-    return { cold: shareOf(cold), dry: shareOf(dry), water };
+        around(grid).map((value, i) => smooth(all[i] > 0 ? value / all[i] : 0, SHARE));
+    return { cold: shareOf(cold), dry: shareOf(dry), water, blossom: blur(pink, side, GROVE_SPREAD).map((share) => smooth(share, GROVE)) };
 }

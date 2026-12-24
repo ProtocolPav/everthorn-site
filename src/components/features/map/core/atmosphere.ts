@@ -10,7 +10,7 @@ import type { BorderLook } from "@/components/features/map/config/border-looks.t
 import { amountName, lapsName } from "@/components/features/map/core/effects/index.ts";
 import { LapCounter, type Sight } from "@/components/features/map/core/laps.ts";
 import { SkyPainter, cloudShape } from "@/components/features/map/core/sky-painter.ts";
-import { effectOf, seenFrom, type EffectId } from "@/components/features/map/lib/effects.ts";
+import { effectOf, seenFrom, strengthAt, type EffectId } from "@/components/features/map/lib/effects.ts";
 import { Gusts, MOST_GUSTS } from "@/components/features/map/lib/gusts.ts";
 import {
     STRIKE_SECONDS,
@@ -65,6 +65,8 @@ export interface Scene {
 export interface SkyLight {
     /** The colour of the light at this time of day, each part 0 to 255. */
     tint: readonly number[];
+    /** In ticks. */
+    time: number;
     /** How brightly each cell of the towns is lit, once that's known. */
     towns: Float32Array | null;
     /** The same for one spot. */
@@ -361,7 +363,7 @@ export class Atmosphere {
         const effects = this.seenEffects();
         if (effects.some((id) => effectOf(id).needsTowns)) painter.setTowns(this.light.towns);
         painter.paint(effects, {
-            ...Object.fromEntries(effects.map((id) => [amountName(id), (this.amounts.get(id) ?? 0) * seenFrom(id, resolution)])),
+            ...Object.fromEntries(effects.map((id) => [amountName(id), (this.amounts.get(id) ?? 0) * seenFrom(id, resolution) * strengthAt(id, this.light.time)])),
             ...Object.fromEntries(effects.filter((id) => effectOf(id).laps).map((id) => [lapsName(id), this.laps.of(id)])),
             uSize: this.size,
             uSharpness: this.sharpness.share,

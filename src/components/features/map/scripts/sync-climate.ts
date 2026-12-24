@@ -46,11 +46,11 @@ for (let row = 0; row < perSide; row++) {
 }
 if (tiles < FEWEST_TILES) throw new Error(`Only found ${tiles} map tiles`);
 
-const { cold, dry, water } = findClimate(world, CLIMATE_CELL / BLOCKS_PER_PIXEL);
-const picture = new PNG({ width: CLIMATE_CELLS, height: CLIMATE_CELLS, colorType: 2 });
+const { cold, dry, water, blossom } = findClimate(world, CLIMATE_CELL / BLOCKS_PER_PIXEL);
+const picture = new PNG({ width: CLIMATE_CELLS, height: CLIMATE_CELLS, colorType: 6 });
 // Large steps can't be seen, and make a much smaller file
 const saved = (value: number) => Math.round(value * 15) * 17;
-for (let i = 0; i < CLIMATE_CELLS ** 2; i++) picture.data.set([saved(cold[i]), saved(dry[i]), saved(water[i]), 255], i * 4);
-const file = PNG.sync.write(picture, { colorType: 2, deflateLevel: 9 });
+for (let i = 0; i < CLIMATE_CELLS ** 2; i++) picture.data.set([saved(cold[i]), saved(dry[i]), saved(water[i]), 255 - saved(blossom[i]) / 2], i * 4);
+const file = PNG.sync.write(picture, { colorType: 6, deflateLevel: 9 });
 await writeFile(OUTPUT, file);
 console.log(`Saved the climate of ${tiles} map tiles to ${OUTPUT} (${Math.round(file.length / 1024)} KB)`);

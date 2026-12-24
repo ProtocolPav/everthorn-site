@@ -57,7 +57,15 @@ export function useEffects(daylight: Daylight, { weather, showsSky }: SavedSky) 
     const season = picked.isTesting ? picked.season : seasonOn(now);
     React.useEffect(() => daylight.setTones(season ? SEASONS[season].lights : undefined), [daylight, season]);
 
-    const active = picked.isTesting ? picked.effects : effectsAt({ now, ticks, weather });
+    // Only a visitor who saw the rain end sees the rainbow, until the API says when it did
+    const [dryAt, setDryAt] = React.useState<Date | null>(null);
+    const lastWeather = React.useRef(weather);
+    React.useEffect(() => {
+        if (weather !== lastWeather.current) setDryAt(weather === "clear" ? new Date() : null);
+        lastWeather.current = weather;
+    }, [weather]);
+
+    const active = picked.isTesting ? picked.effects : effectsAt({ now, ticks, weather, dryAt });
     // The same ones stay the same list, so the sky only hears of real changes
     const key = EFFECT_IDS.filter((id) => active.includes(id)).join();
     const effects = React.useMemo(() => key.split(",").filter(isEffect), [key]);

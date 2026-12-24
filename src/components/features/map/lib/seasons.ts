@@ -53,7 +53,7 @@ export const SEASONS: Record<SeasonId, Season> = {
     },
     easter: {
         name: "Easter",
-        daily: ["pastelClouds", "eggs"],
+        daily: ["pastelClouds", "eggs", "easterPetals"],
         onTheDay: [],
         isTheDay: (date) => fromEaster(date) === 0,
         isOn: (date) => fromEaster(date) >= -4 && fromEaster(date) <= 3,

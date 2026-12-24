@@ -61,6 +61,7 @@ export class Daylight {
     private mood: Mood | null = null;
     private hasMood = false;
     private moodShare = 0;
+    private asksForTowns = false;
     private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
@@ -102,6 +103,16 @@ export class Daylight {
         if (mood) this.mood = mood;
         this.start();
     }
+
+    /** Something looks for the towns, also by day. */
+    askForTowns() {
+        if (this.asksForTowns) return;
+        this.asksForTowns = true;
+        this.listeners.forEach((listener) => listener());
+    }
+
+    /** Whether it has to be known by now where the towns are. */
+    readonly needsTowns = () => this.asksForTowns || skyAt(this.target).lights > 0;
 
     /** These two work with React's `useSyncExternalStore`. */
     readonly getTime = () => this.target;

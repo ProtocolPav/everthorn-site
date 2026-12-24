@@ -180,9 +180,21 @@ stays a tool first.
   Overworld has weather.
 - **The border is the real one.** Its size comes from the API, and is 2000 blocks
   when the API gives none. The map can't be moved past it.
+- **Special effects are part of the world.** They fall onto the land, light it up
+  or hide in it, and never slide over the screen like a layer. One at a time is
+  enough: nature is small and common, special evenings are rare.
+- **Rare means rare in real days.** Moods like an aurora come a few times a day,
+  special evenings twice a week for an hour. Everybody sees the same one.
+- **Seasons are subtle:** other lights in the towns and a few small touches. The
+  show is only on the day itself.
+- **A blood moon and an eclipse change everything:** nobody should have to be told
+  that something is going on. They change the game too, so only the server
+  decides when they come.
+- **Effects cost nothing while they're away.** Each one is a piece of the sky's
+  shader (`core/effects/`) that's only part of it while it can be seen.
 - **Lightning is gentle:** one soft flash that dies down, at least 3 seconds
   apart. With `prefers-reduced-motion` the sky stands still, without rain or
-  lightning.
+  lightning, and shows only the effects that need no motion.
 
 ## Motion
 

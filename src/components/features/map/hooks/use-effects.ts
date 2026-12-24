@@ -69,6 +69,10 @@ export function useEffects(daylight: Daylight, { weather, showsSky }: SavedSky) 
     // The same ones stay the same list, so the sky only hears of real changes
     const key = EFFECT_IDS.filter((id) => active.includes(id)).join();
     const effects = React.useMemo(() => key.split(",").filter(isEffect), [key]);
+    const needsTowns = effects.some((id) => effectOf(id).needsTowns);
+    React.useEffect(() => {
+        if (needsTowns) daylight.askForTowns();
+    }, [daylight, needsTowns]);
     const mood = showsSky ? effects.map((id) => effectOf(id).mood).find(Boolean) : undefined;
     React.useEffect(() => daylight.setMood(mood), [daylight, mood]);
 

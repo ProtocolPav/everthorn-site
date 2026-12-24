@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Daylight } from "@/components/features/map/core/daylight.ts";
-import { DAY, NOON, skyAt } from "@/components/features/map/lib/daylight.ts";
+import { DAY, NOON } from "@/components/features/map/lib/daylight.ts";
 import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
 
 const STORAGE_KEY = "everthorn-map-time";
@@ -57,10 +57,9 @@ export function useDaylight(builds: number[][]) {
     const [daylight] = React.useState(() => new Daylight(savedTime()));
     React.useEffect(() => daylight.setBuilds(builds), [daylight, builds]);
 
-    // Nobody needs them by day
-    const hasLights = () => skyAt(daylight.getTime()).lights > 0;
-    const isDark = React.useSyncExternalStore(daylight.subscribe, hasLights, hasLights);
-    const { data: density } = useQuery({ queryKey: ["map-lights"], queryFn: loadDensity, enabled: isDark, staleTime: Infinity });
+    // By day, hardly anything needs them
+    const needsTowns = React.useSyncExternalStore(daylight.subscribe, daylight.needsTowns, daylight.needsTowns);
+    const { data: density } = useQuery({ queryKey: ["map-lights"], queryFn: loadDensity, enabled: needsTowns, staleTime: Infinity });
     React.useEffect(() => {
         if (density) daylight.setDensity(density);
     }, [daylight, density]);

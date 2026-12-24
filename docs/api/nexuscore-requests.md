@@ -31,6 +31,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
 | 20 | [Weather in the live world](#20-weather-in-the-live-world) | Proposed | Map |
+| 21 | [Blood moons and solar eclipses](#21-blood-moons-and-solar-eclipses) | Proposed | Map |
 
 ---
 
@@ -383,6 +384,22 @@ follow the weather in the live world, like the time of day (request 17).
 - **Until then:** visitors pick the weather themselves in the layers panel.
 - **Already there:** the border sizes (`WorldOut`). The map reads them as blocks
   from spawn to the border, and uses 2000 when there are none.
+- **Also useful:** when the weather last changed. The map shows a rainbow for
+  five minutes after rain. Until then, only visitors who had the map open when
+  the rain ended see it.
+
+### 21 Blood moons and solar eclipses
+
+The map can show both, but they also change the game (`ProtocolPav/amethyst`
+issues 134 and 135), so the server decides when they come.
+
+- **New:** the event going on in the live world: `blood_moon`, `solar_eclipse` or
+  none, with when it started and when it ends. It fits next to the time and the
+  weather (requests 17 and 20), in the same response.
+- **In game time:** start and end are full times as in request 17, so the map and
+  the game begin and end together.
+- **Until then:** neither ever shows by itself. They can be tried out in the
+  layers panel.
 
 ## Activity
 

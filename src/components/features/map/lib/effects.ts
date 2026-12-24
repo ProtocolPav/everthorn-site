@@ -77,6 +77,9 @@ export const EFFECTS = {
     petals: { name: "Cherry petals", during: DAYTIME, zoom: [0, 1.6], tryAt: 6000 },
     easterPetals: { name: "Easter petals", during: DAYTIME, zoom: [0, 1.6], tryAt: 6000 },
     birds: { name: "Birds", during: DAYTIME, zoom: [1, 99], laps: { seconds: 45, slots: 1, at: "view" }, isFast: true, tryAt: 6000 },
+    // These two also change the game, so only the server decides when they come (request 21 in docs/api/nexuscore-requests.md)
+    bloodMoon: { name: "Blood moon", during: NIGHT, mood: { tint: [168, 30, 34], isNight: true }, needsTowns: true, standsStill: true, tryAt: 18000 },
+    solarEclipse: { name: "Solar eclipse", during: DAYTIME, laps: { seconds: 90, slots: 1, at: "middle" }, needsTowns: true, tryAt: 6000 },
 } as const satisfies Record<string, Effect>;
 
 export type EffectId = keyof typeof EFFECTS;

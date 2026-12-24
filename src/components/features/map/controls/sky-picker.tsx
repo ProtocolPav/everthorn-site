@@ -1,24 +1,18 @@
 import React from "react";
-import { CloudLightningIcon, CloudRainIcon, CloudSlashIcon, CloudSunIcon, MoonIcon, SunHorizonIcon, SunIcon } from "@phosphor-icons/react";
+import { CloudLightningIcon, CloudRainIcon, CloudSlashIcon, CloudSunIcon } from "@phosphor-icons/react";
 
-import type { TimeOfDay } from "@/components/features/map/lib/daylight.ts";
+import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import type { Weather } from "@/components/features/map/lib/weather.ts";
 import { cn } from "@/lib/utils";
+import { TimeSlider } from "./time-slider";
 
 export interface SkyPickerProps {
-    time: TimeOfDay;
-    set_time: (time: TimeOfDay) => void;
+    daylight: Daylight;
     weather: Weather;
     set_weather: (weather: Weather) => void;
     shows_sky: boolean;
     toggle_sky: () => void;
 }
-
-const TIMES = [
-    { id: "day", name: "Day", icon: SunIcon },
-    { id: "dusk", name: "Dusk", icon: SunHorizonIcon },
-    { id: "night", name: "Night", icon: MoonIcon },
-] as const;
 
 const WEATHERS = [
     { id: "clear", name: "Clear", icon: CloudSunIcon },
@@ -46,34 +40,30 @@ function SkyButton({ name, className, ...props }: React.ComponentProps<"button">
 }
 
 /**
- * Every time and weather is one press away.
+ * The time of day, and every weather one press away.
  *
- * TODO: Temporary. Remove the times and weathers once the map gets them from the live world (requests 17 and 20 in
+ * TODO: Temporary. Remove the time slider and the weathers once the map gets them from the live world (requests 17 and 20 in
  * docs/api/nexuscore-requests.md), along with the saved choices in `use-daylight.ts` and `use-weather.ts`. The
  * button that hides the sky stays.
  */
-export function SkyPicker({ time, set_time, weather, set_weather, shows_sky, toggle_sky }: SkyPickerProps) {
+export function SkyPicker({ daylight, weather, set_weather, shows_sky, toggle_sky }: SkyPickerProps) {
     return (
-        <div data-slot="map-sky-picker" className="mt-1 flex animate-in justify-between fade-in-0 duration-200 motion-reduce:animate-none">
-            <SkyGroup aria-label="Time of day">
-                {TIMES.map(({ id, name, icon: Icon }) => (
-                    <SkyButton key={id} name={name} aria-pressed={time === id} onClick={() => set_time(id)}>
-                        <Icon weight="fill" className="size-4.5" />
+        <div data-slot="map-sky-picker" className="mt-1 flex animate-in flex-col gap-1 fade-in-0 duration-200 motion-reduce:animate-none">
+            <TimeSlider daylight={daylight} />
+            <div className="flex justify-between">
+                <SkyGroup aria-label="Weather">
+                    {WEATHERS.map(({ id, name, icon: Icon }) => (
+                        <SkyButton key={id} name={name} aria-pressed={shows_sky && weather === id} onClick={() => set_weather(id)}>
+                            <Icon weight="fill" className="size-4.5" />
+                        </SkyButton>
+                    ))}
+                </SkyGroup>
+                <SkyGroup>
+                    <SkyButton name="Hide clouds and weather" aria-pressed={!shows_sky} onClick={toggle_sky}>
+                        <CloudSlashIcon weight="fill" className="size-4.5" />
                     </SkyButton>
-                ))}
-            </SkyGroup>
-            <SkyGroup aria-label="Weather">
-                {WEATHERS.map(({ id, name, icon: Icon }) => (
-                    <SkyButton key={id} name={name} aria-pressed={shows_sky && weather === id} onClick={() => set_weather(id)}>
-                        <Icon weight="fill" className="size-4.5" />
-                    </SkyButton>
-                ))}
-            </SkyGroup>
-            <SkyGroup>
-                <SkyButton name="Hide clouds and weather" aria-pressed={!shows_sky} onClick={toggle_sky}>
-                    <CloudSlashIcon weight="fill" className="size-4.5" />
-                </SkyButton>
-            </SkyGroup>
+                </SkyGroup>
+            </div>
         </div>
     );
 }

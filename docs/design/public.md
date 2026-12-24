@@ -153,6 +153,8 @@ stays a tool first.
   build).
 - **Weather is part of the land,** not a layer over it. Flakes sink onto a spot
   and melt there. No tints, bands or streaks that slide over the map.
+- **The time flows.** Any time of day has its own light, and the map never jumps
+  from one to another.
 - **Rain falls from clouds.** Up close it falls everywhere. From afar it hangs
   below the clouds, so the land between them stays easy to read.
 - **Clouds make way.** A mouse blows them away and leaves a wake that closes. A

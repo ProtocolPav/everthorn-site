@@ -1,10 +1,12 @@
 import type RenderEvent from "ol/render/Event";
 
-import { SKIES, isPlainDay, lampShine, mixSkies, tintColour, type Sky, type TimeOfDay } from "@/components/features/map/lib/daylight.ts";
+import { isPlainDay, lampShine, skyAt, ticksBetween, timeOf, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
 import { CELL, CELLS, WORLD_START, lightUp, type Density } from "@/components/features/map/lib/light-map.ts";
-import { ease } from "@/components/features/map/lib/noise.ts";
 
-const CHANGE_MS = 900;
+/** The sky follows the picked time with this delay, so a jump becomes a short sunrise or sunset. */
+const GLIDE_SECONDS = 0.22;
+/** Closer than this many ticks is there. */
+const ARRIVED = 4;
 /** The light is soft, so a small picture of it, scaled up, looks the same and is much lighter to draw. */
 const SHRINK = 4;
 /** Lamplight has hardly any blue in it, so lit ground turns amber instead of looking like day. */
@@ -41,29 +43,49 @@ function sized(canvas = document.createElement("canvas"), width: number, height:
     return canvas;
 }
 
-/** The time of day over a map's ground: a tint, and warm light around builds. It never touches pins, names or borders. */
+/**
+ * The time of day over a map's ground: a tint, and warm light around builds. It never touches pins, names or borders.
+ *
+ * Times are in ticks, like in the game. It takes any time at any moment and flows there the short way round.
+ */
 export class Daylight {
     /** Draws the map again. */
     redraw?: () => void;
+    /** The time that was picked. */
+    private target: number;
+    /** The time that can be seen, on its way there. */
+    private seen: number;
     private sky: Sky;
+    private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
     /** Made when it first gets dark. */
     private lights: HTMLCanvasElement[] | null = null;
     private frame = 0;
+    private lastStep = 0;
     /** Only the lights of builds. */
     private lamps?: HTMLCanvasElement;
-    /** What the ground is multiplied by: the tint with the lights in it. */
+    /** What the ground is multiplied by: the tint with the light of the lamps in it. */
     private light?: HTMLCanvasElement;
 
-    constructor(time: TimeOfDay) {
-        this.sky = SKIES[time];
+    constructor(time: number) {
+        this.target = this.seen = timeOf(time);
+        this.sky = skyAt(time);
     }
 
     /** The colour of the light right now, also while it changes. */
     get tint() {
         return this.sky.tint;
     }
+
+    /** These two work with React's `useSyncExternalStore`. */
+    readonly getTime = () => this.target;
+    readonly subscribe = (listener: () => void) => {
+        this.listeners.add(listener);
+        return () => {
+            this.listeners.delete(listener);
+        };
+    };
 
     /** Where there are builds, as Minecraft `[x, z]`. */
     setBuilds(builds: number[][]) {
@@ -79,20 +101,25 @@ export class Daylight {
         this.redraw?.();
     }
 
-    changeTo(time: TimeOfDay) {
-        cancelAnimationFrame(this.frame);
-        const from = this.sky;
-        const to = SKIES[time];
-        if (from === to) return;
-        const start = performance.now();
-        const step = (now: number) => {
-            const share = Math.min(1, Math.max(0, now - start) / CHANGE_MS);
-            this.sky = share === 1 ? to : mixSkies(from, to, ease(share));
-            this.redraw?.();
-            if (share < 1) this.frame = requestAnimationFrame(step);
-        };
-        this.frame = requestAnimationFrame(step);
+    setTime(time: number) {
+        if (timeOf(time) === this.target) return;
+        this.target = timeOf(time);
+        this.listeners.forEach((listener) => listener());
+        if (this.frame) return;
+        this.lastStep = performance.now();
+        this.frame = requestAnimationFrame(this.step);
     }
+
+    private readonly step = (now: number) => {
+        const seconds = Math.min(0.1, Math.max(0, now - this.lastStep) / 1000);
+        this.lastStep = now;
+        const left = ticksBetween(this.seen, this.target);
+        const isThere = Math.abs(left) < ARRIVED;
+        this.seen = isThere ? this.target : timeOf(this.seen + left * (1 - Math.exp(-seconds / GLIDE_SECONDS)));
+        this.sky = skyAt(this.seen);
+        this.redraw?.();
+        this.frame = isThere ? 0 : requestAnimationFrame(this.step);
+    };
 
     /** Puts the light over the ground that has just been drawn: all of it, or only these parts. */
     shade(event: RenderEvent, parts?: Box[]) {

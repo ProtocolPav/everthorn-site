@@ -1,4 +1,5 @@
-import { SKIES, tintColour } from "@/components/features/map/lib/daylight.ts";
+import { useTime } from "@/components/features/map/hooks/use-daylight.ts";
+import { skyAt, tintColour } from "@/components/features/map/lib/daylight.ts";
 import type { Toggle } from "@/components/features/map/types";
 import { useMapSpot } from "@/components/features/map/hooks/use-map-spot.ts";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ interface LayersPanelProps extends SkyPickerProps {
 /** One window per layer, each looking at the same spot as the map. */
 export function LayersPanel({ layers, update_layers, ...sky }: LayersPanelProps) {
     const { center, zoom } = useMapSpot();
+    const time = useTime(sky.daylight);
 
     return (
         <>
@@ -42,8 +44,8 @@ export function LayersPanel({ layers, update_layers, ...sky }: LayersPanelProps)
                             />
                             {layer.id === "overworld" && (
                                 <span
-                                    className="absolute inset-0 mix-blend-multiply transition-colors duration-900 motion-reduce:transition-none"
-                                    style={{ backgroundColor: tintColour(SKIES[sky.time]) }}
+                                    className="absolute inset-0 mix-blend-multiply transition-colors duration-300 motion-reduce:transition-none"
+                                    style={{ backgroundColor: tintColour(skyAt(time)) }}
                                 />
                             )}
                             <span className="absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-black/85 to-transparent" />

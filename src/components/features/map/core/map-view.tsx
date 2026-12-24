@@ -1,5 +1,6 @@
 import React from "react";
 import { useOL } from "rlayers";
+import type MapBrowserEvent from "ol/MapBrowserEvent";
 import View from "ol/View";
 import type { Coordinate } from "ol/coordinate";
 import type { Extent } from "ol/extent";
@@ -68,6 +69,17 @@ function MapViewSetup({ center, zoom, fit, border }: MapViewSetupProps) {
         // When the new border is closer. A map that's still moving stops there by itself
         if (border !== undefined && !view.getAnimating() && !view.getInteracting()) view.resolveConstraints(MOVE_BACK_MS);
     }, [map, border]);
+
+    // Arrow keys move the map, but a slider on top of it needs them itself
+    React.useEffect(() => {
+        // Returning false keeps the key from the map
+        const isForMap = (event: unknown) => {
+            const { target } = (event as MapBrowserEvent<KeyboardEvent>).originalEvent;
+            return !(target instanceof Element && target.closest("[role=slider]"));
+        };
+        map.addEventListener("keydown", isForMap);
+        return () => map.removeEventListener("keydown", isForMap);
+    }, [map]);
 
     return null;
 }

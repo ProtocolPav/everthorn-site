@@ -2,17 +2,25 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Daylight } from "@/components/features/map/core/daylight.ts";
+import { DAY, NOON, skyAt } from "@/components/features/map/lib/daylight.ts";
 import { CELLS, type Density } from "@/components/features/map/lib/light-map.ts";
-import { isTimeOfDay, type TimeOfDay } from "@/components/features/map/lib/daylight.ts";
 
 const STORAGE_KEY = "everthorn-map-time";
 
-function savedTime(): TimeOfDay {
+function savedTime() {
     try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return isTimeOfDay(saved) ? saved : "day";
+        const saved = Number.parseInt(localStorage.getItem(STORAGE_KEY) ?? "", 10);
+        return saved >= 0 && saved < DAY ? saved : NOON;
     } catch {
-        return "day";
+        return NOON;
+    }
+}
+
+export function saveTime(time: number) {
+    try {
+        localStorage.setItem(STORAGE_KEY, String(time));
+    } catch (error) {
+        console.error(`Failed to save ${STORAGE_KEY}:`, error);
     }
 }
 
@@ -30,32 +38,29 @@ async function loadDensity(): Promise<Density> {
     return { wide: channel(0), fine: channel(1) };
 }
 
+/** The picked time in ticks, also while it's being dragged. */
+export function useTime(daylight: Daylight) {
+    return React.useSyncExternalStore(daylight.subscribe, daylight.getTime, daylight.getTime);
+}
+
 /**
- * The time of day on the map. `builds` are lit up at night.
+ * The time of day on the map. `builds` are lit up at night. The time itself lives in `Daylight`, so dragging it
+ * doesn't render the whole map again.
  *
- * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time.
- * Then use that here, and remove the switcher (the times in `sky-picker.tsx`).
+ * TODO: The visitor picks the time, and this browser remembers it, only until the API shares the live world's time
+ * (request 17 in docs/api/nexuscore-requests.md). Then pass that to `daylight.setTime` here, and remove the slider.
  */
 export function useDaylight(builds: number[][]) {
-    const [time, setTime] = React.useState(savedTime);
-    const [daylight] = React.useState(() => new Daylight(time));
-
+    const [daylight] = React.useState(() => new Daylight(savedTime()));
     React.useEffect(() => daylight.setBuilds(builds), [daylight, builds]);
-    React.useEffect(() => {
-        daylight.changeTo(time);
-        try {
-            localStorage.setItem(STORAGE_KEY, time);
-        } catch (error) {
-            console.error(`Failed to save ${STORAGE_KEY}:`, error);
-        }
-    }, [daylight, time]);
 
     // Nobody needs them by day
-    const isDark = time !== "day";
+    const hasLights = () => skyAt(daylight.getTime()).lights > 0;
+    const isDark = React.useSyncExternalStore(daylight.subscribe, hasLights, hasLights);
     const { data: density } = useQuery({ queryKey: ["map-lights"], queryFn: loadDensity, enabled: isDark, staleTime: Infinity });
     React.useEffect(() => {
         if (density) daylight.setDensity(density);
     }, [daylight, density]);
 
-    return { time, setTime, daylight };
+    return daylight;
 }

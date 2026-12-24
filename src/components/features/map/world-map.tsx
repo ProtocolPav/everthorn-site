@@ -184,7 +184,7 @@ export default function WorldMap() {
         [quests, projectsQuery.data, pinsQuery.data],
     );
     const regions = useMemo(() => shapeRegions(places), [places]);
-    const { time, setTime, daylight } = useDaylight(places);
+    const daylight = useDaylight(places);
     const border = useWorldBorder(seenLayerId);
     const { weather, setWeather, showsSky, toggleSky } = useWeather();
     const groupingRegions = showsRegions ? regions : null;
@@ -217,8 +217,7 @@ export default function WorldMap() {
                         layers={layertoggles}
                         update_layers={update_layers}
                         sky={{
-                            time,
-                            set_time: setTime,
+                            daylight,
                             weather,
                             set_weather: setWeather,
                             shows_sky: showsSky,

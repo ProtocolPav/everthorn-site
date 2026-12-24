@@ -66,8 +66,37 @@ function findTowns(density: Density, builds: number[][]): Float32Array {
 
 /** How brightly each cell is lit at night, 0 to 1. Until the density is known, only the pins have some light. */
 export function gatherLight(density: Density | null, builds: number[][]): Float32Array {
+    return addUp(density, builds, []);
+}
+
+/**
+ * The colour of the light of each cell, as red, green and blue one after the other. Every lamp has one of the
+ * `tones`, and where the light of several meets, the strongest wins.
+ */
+export function gatherColours(density: Density | null, builds: number[][], tones: readonly (readonly number[])[]): Uint8Array {
+    const shares = tones.map(() => new Float32Array(CELLS * CELLS));
+    addUp(density, builds, shares);
+    const colours = new Uint8Array(CELLS * CELLS * 3);
+    for (let i = 0; i < CELLS * CELLS; i++) {
+        // To the power of three, or red and green would only make brown
+        const parts = shares.map((share) => share[i] ** 3);
+        const all = parts.reduce((sum, part) => sum + part, 0);
+        if (all === 0) continue;
+        for (let part = 0; part < 3; part++) {
+            colours[i * 3 + part] = parts.reduce((sum, share, tone) => sum + share * tones[tone][part], 0) / all;
+        }
+    }
+    return colours;
+}
+
+/** Adds up the light of all lamps. With `shares`, each lamp also belongs to one of them. */
+function addUp(density: Density | null, builds: number[][], shares: readonly Float32Array[]) {
     const light = new Float32Array(CELLS * CELLS);
-    for (const [x, z] of builds) addLamp(light, Math.floor((x - WORLD_START) / CELL), Math.floor((z - WORLD_START) / CELL), PIN_LAMP);
+    const add = (column: number, row: number, strength: number) => {
+        addLamp(light, column, row, strength);
+        if (shares.length > 0) addLamp(shares[Math.floor(chance(column, row, 3) * shares.length)], column, row, strength);
+    };
+    for (const [x, z] of builds) add(Math.floor((x - WORLD_START) / CELL), Math.floor((z - WORLD_START) / CELL), PIN_LAMP);
     if (density) {
         findTowns(density, builds).forEach((town, i) => {
             if (town < 0.1) return;
@@ -77,7 +106,7 @@ export function gatherLight(density: Density | null, builds: number[][]): Float3
             // Squared, so land that only looks a little built up stays dark
             const life = town ** 2 * busy * (0.4 + 0.6 * quarter);
             if (chance(column, row, 1) > life) return;
-            addLamp(light, column, row, LAMPS.faintest + (LAMPS.brightest - LAMPS.faintest) * life * chance(column, row, 2));
+            add(column, row, LAMPS.faintest + (LAMPS.brightest - LAMPS.faintest) * life * chance(column, row, 2));
         });
     }
     // Squared, so a few lamps stay a few lamps, and only a crowd lights up everything

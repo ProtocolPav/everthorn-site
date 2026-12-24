@@ -3,7 +3,7 @@ import type RenderEvent from "ol/render/Event";
 import { COARSE, NightLights } from "@/components/features/map/core/night-lights.ts";
 import { isPlainDay, skyAt, ticksBetween, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
 import { dayOf, moonLight } from "@/components/features/map/lib/days.ts";
-import type { Density } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, WORLD_START, type Density } from "@/components/features/map/lib/light-map.ts";
 
 /** The sky follows the picked time with this delay, so a jump becomes a short sunrise or sunset. */
 const GLIDE_SECONDS = 0.22;
@@ -57,6 +57,8 @@ export class Daylight {
     private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
+    /** The colours of a season. */
+    private tones?: readonly (readonly number[])[];
     /** Made when it first gets dark. */
     private lights: NightLights | null = null;
     private frame = 0;
@@ -100,6 +102,27 @@ export class Daylight {
         this.lights = null;
         this.showChange();
     }
+
+    /** The colours of the towns' lights in a season. Without any, they're warm as always. */
+    setTones(tones?: readonly (readonly number[])[]) {
+        if (tones === this.tones) return;
+        this.tones = tones;
+        this.lights = null;
+        this.showChange();
+    }
+
+    /** How brightly each cell of the towns is lit, once that's known. */
+    get towns() {
+        if (!this.density) return null;
+        this.lights ??= new NightLights(this.density, this.builds, this.tones);
+        return this.lights.light;
+    }
+
+    readonly townAt = (x: number, z: number) => {
+        const [column, row] = [x, z].map((at) => Math.floor((at - WORLD_START) / CELL));
+        const isOnIt = Math.min(column, row) >= 0 && Math.max(column, row) < CELLS;
+        return (isOnIt && this.towns?.[row * CELLS + column]) || 0;
+    };
 
     private showChange() {
         this.version++;
@@ -171,7 +194,7 @@ export class Daylight {
         light.fillStyle = tintColour(this.sky);
         light.fillRect(0, 0, width, height);
         if (this.sky.lights > 0) {
-            this.lights ??= new NightLights(this.density, this.builds);
+            this.lights ??= new NightLights(this.density, this.builds, this.tones);
             // Over the tint, not added to it: that would bring back daylight
             this.lights.draw(light, { left, top, step }, this.sky.lights);
         }

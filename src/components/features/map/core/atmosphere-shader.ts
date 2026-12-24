@@ -1,5 +1,9 @@
+import { effectPieces } from "@/components/features/map/core/effects/index.ts";
 import { CLIMATE_SIDE } from "@/components/features/map/lib/climate.ts";
+import { effectOf, type EffectId } from "@/components/features/map/lib/effects.ts";
 import { MOST_GUSTS } from "@/components/features/map/lib/gusts.ts";
+import { CELL, CELLS, WORLD_START } from "@/components/features/map/lib/light-map.ts";
+import { SHEET, SPRITE } from "@/components/features/map/lib/sprites.ts";
 
 /** A cloud is made of blocks this wide, like in Minecraft. */
 const CLOUD_BLOCK = 12;
@@ -17,11 +21,35 @@ attribute vec2 corner;
 void main() { gl_Position = vec4(corner, 0.0, 1.0); }
 `;
 
+/** What only effects need. */
+const EFFECT_TOOLS = `
+uniform sampler2D uTowns;   // How brightly the towns are lit
+uniform sampler2D uSprites;
+/** The spot that's being drawn, and how large the clouds' blocks are. */
+vec2 ground_;
+float size_;
+
+float townAt(vec2 ground) {
+    return texture2D(uTowns, (ground - ${WORLD_START.toFixed(1)}) / ${(CELL * CELLS).toFixed(1)}).r;
+}
+
+/** One pixel of a sprite. "at" goes from 0 to ${SPRITE} in both directions. */
+vec4 sprite(float place, vec2 at) {
+    vec2 pixel = floor(at);
+    if (min(pixel.x, pixel.y) < 0.0 || max(pixel.x, pixel.y) > ${(SPRITE - 1).toFixed(1)}) return vec4(0.0);
+    return texture2D(uSprites, (pixel + vec2(place * ${SPRITE.toFixed(1)}, 0.0) + 0.5) / vec2(${(SHEET * SPRITE).toFixed(1)}, ${SPRITE.toFixed(1)}));
+}
+`;
+
 /**
  * Everything above the ground, drawn at once. Positions are in blocks, with z down like in Minecraft. The result
- * covers the ground, except for light, which is only added to it.
+ * covers the ground, except for light, which is only added to it. `effects` are the ones that can be seen right now.
  */
-export const FRAGMENT_SHADER = `
+export function fragmentShader(effects: readonly EffectId[]) {
+    const pieces = effectPieces(effects);
+    const hasEffects = effects.length > 0;
+    const needsTowns = effects.some((id) => effectOf(id).needsTowns);
+    return `
 precision highp float;
 
 uniform sampler2D uNoise;
@@ -66,6 +94,9 @@ const float REPEAT = ${NOISE_REPEAT.toFixed(1)};
 const float BLOCK = ${CLOUD_BLOCK.toFixed(1)};
 /** Smaller than this many px, blocks are only noise. Then larger ones take over. */
 const float SMALLEST = 6.0;
+
+${hasEffects ? EFFECT_TOOLS : ""}
+${pieces.uniforms}
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -161,6 +192,8 @@ vec4 clouds(vec2 ground, float size) {
     // Lit from within, block by block: the thick parts glow most
     float flash = uStrikeLight * exp(-length(puff.ground - uStrike) / uResolution / 130.0);
     colour += vec3(0.62, 0.60, 0.95) * flash * (0.5 + 0.3 * puff.height) * (1.0 - puff.wall * 0.6);
+
+${pieces.cloud}
 
     float solid = uCloud * (0.82 + puff.height * 0.06 + puff.core * 0.18);
     float opacity = mix(solid, 1.0, puff.wall);
@@ -315,6 +348,8 @@ vec4 over(vec4 below, vec3 colour, float opacity) {
     return vec4(colour * opacity, opacity) + below * (1.0 - opacity);
 }
 
+${pieces.functions}
+
 void main() {
     vec2 px = vec2(gl_FragCoord.x, uSize.y * uSharpness - gl_FragCoord.y) / uSharpness;
     vec2 ground = uCenter + (px - uSize * 0.5) * uResolution;
@@ -338,8 +373,13 @@ void main() {
     // In a storm it's dark under the fronts, and hardly anywhere else
     result = over(result, vec3(0.05, 0.08, 0.15), uGloom * inside * mix(1.0, mix(0.4, 1.3, front), uStorm));
     result = over(result, vec3(0.02, 0.04, 0.10), shade * uShadow * (1.0 - uGloom));
-
-
+${hasEffects ? `
+    vec2 moving = floor(px - uPan);
+    vec3 land = texture2D(uClimate, ground / CLIMATE_SIDE + 0.5).rgb;
+    float town = ${needsTowns ? "townAt(ground)" : "0.0"};
+    ground_ = ground;
+    size_ = size;` : ""}
+${pieces.ground}
     vec2 target = (uStrike - uCenter) / uResolution + uSize * 0.5;
     // In blocks, brightest where it strikes. The rest of the view only gets a little of it
     float fromStrike = length(floor((px - target) / 6.0) * 6.0);
@@ -397,6 +437,8 @@ void main() {
         result = over(result, vec3(0.95, 0.96, 1.0), lightning.x * shine);
         result = over(result, vec3(1.0, 0.93, 0.8), burst(px, target));
     }
+${pieces.sky}
     gl_FragColor = min(result, 1.0) * uFade;
 }
 `;
+}

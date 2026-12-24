@@ -1,4 +1,4 @@
-import { CELL, CELLS, WORLD_START, gatherLight, type Density } from "@/components/features/map/lib/light-map.ts";
+import { CELL, CELLS, WORLD_START, gatherColours, gatherLight, type Density } from "@/components/features/map/lib/light-map.ts";
 
 /** What's drawn, in blocks. */
 export interface LightView {
@@ -30,13 +30,17 @@ const PALETTE = Uint32Array.from({ length: LEVELS + 1 }, (_, level) => {
 
 /** The light of all towns of the Overworld. Everything is drawn ahead, so a frame only has to copy a picture or a few. */
 export class NightLights {
-    private readonly light: Float32Array;
+    /** How brightly each cell is lit, 0 to 1. */
+    readonly light: Float32Array;
+    /** Only in a season with coloured lights. */
+    private readonly colours: Uint8Array | null;
     private world?: HTMLCanvasElement;
     /** By place. The ones used last are at the end. */
     private readonly pieces = new Map<string, HTMLCanvasElement>();
 
-    constructor(density: Density | null, builds: number[][]) {
+    constructor(density: Density | null, builds: number[][], tones?: readonly (readonly number[])[]) {
         this.light = gatherLight(density, builds);
+        this.colours = tones ? gatherColours(density, builds, tones) : null;
     }
 
     draw(ground: CanvasRenderingContext2D, { left, top, step }: LightView, lights: number) {
@@ -94,7 +98,18 @@ export class NightLights {
                     const y = (r - 0.5) * perCell + Math.floor(i / perCell);
                     if (x < 0 || y < 0 || x >= side || y >= side) continue;
                     const light = (a * (1 - u) + b * u) * (1 - v) + (below * (1 - u) + belowB * u) * v;
-                    pixels[y * side + x] = PALETTE[Math.round(light * LEVELS)];
+                    const level = Math.round(light * LEVELS);
+                    pixels[y * side + x] = PALETTE[level];
+                    if (!this.colours || level === 0) continue;
+                    // The colour of each corner counts as much as its light
+                    const parts = [a * (1 - u) * (1 - v), b * u * (1 - v), below * (1 - u) * v, belowB * u * v];
+                    const cells = [row * CELLS + column, row * CELLS + column + 1, (row + 1) * CELLS + column, (row + 1) * CELLS + column + 1];
+                    const bytes = (y * side + x) * 4;
+                    for (let part = 0; part < 3; part++) {
+                        const sum = parts.reduce((all, share, corner) => all + (share > 0 ? share * this.colours![cells[corner] * 3 + part] : 0), 0);
+                        // Paler in the middle of a town, like the usual light
+                        image.data[bytes + part] = sum / light + (255 - sum / light) * (level / LEVELS) * 0.3;
+                    }
                 }
             }
         }

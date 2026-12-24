@@ -8,6 +8,7 @@ import { EdgeZoomControl } from "@/components/features/map/controls/edge-zoom-co
 import { WorldTileLayer } from "@/components/features/map/layers/tile-layer.tsx";
 import { AtmosphereLayer } from "@/components/features/map/layers/atmosphere-layer.tsx";
 import { useDaylight } from "@/components/features/map/hooks/use-daylight.ts";
+import { useEffects } from "@/components/features/map/hooks/use-effects.ts";
 import { useWeather } from "@/components/features/map/hooks/use-weather.ts";
 import { useWorldBorder } from "@/components/features/map/hooks/use-world-border.ts";
 import { useStoredToggles } from "@/components/features/map/hooks/use-stored-toggles.ts";
@@ -187,6 +188,7 @@ export default function WorldMap() {
     const daylight = useDaylight(places);
     const border = useWorldBorder(seenLayerId);
     const sky = useWeather();
+    const effects = useEffects(daylight);
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 
@@ -208,7 +210,7 @@ export default function WorldMap() {
                         daylight={daylight}
                     />
 
-                    <AtmosphereLayer layer={seenLayerId} border={border} sky={sky} daylight={daylight} />
+                    <AtmosphereLayer layer={seenLayerId} border={border} sky={sky} daylight={daylight} effects={effects.effects} />
 
                     <MapNavigator x={urlX} z={urlZ} zoom={urlZoom} />
 
@@ -216,7 +218,7 @@ export default function WorldMap() {
                         pins={pintoggles}
                         layers={layertoggles}
                         update_layers={update_layers}
-                        sky={{ daylight, sky }}
+                        sky={{ daylight, sky, effects }}
                         toggle_pin={toggle_pin}
                         point_at_pin={setPointedAt}
                         online_players={players?.length}

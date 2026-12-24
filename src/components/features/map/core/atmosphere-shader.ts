@@ -41,7 +41,6 @@ uniform float uGloom;
 uniform float uGrey;
 uniform float uRain;
 uniform float uStorm;      // From even clouds to a few huge fronts
-uniform float uStars;
 uniform float uCloud;      // How solid the clouds over the land are
 uniform float uShadow;
 uniform vec3 uTint;        // The time of day
@@ -131,11 +130,6 @@ Puff puffOver(vec2 ground, float size) {
     return puff;
 }
 
-/** How far out past the border, 0 to 1. */
-float beyond(vec2 ground) {
-    return smoothstep(uRadius + uDepth * 0.3, uRadius + uDepth * 2.2, length(ground));
-}
-
 /** How far under a storm front a spot is, 0 to 1, with a soft edge. */
 float underFront(vec2 ground) {
     return smoothstep(FRONT_FROM - 0.1, FRONT_FROM + 0.14, texture2D(uNoise, (ground + uWind) / REPEAT / FRONT_SCALE).r);
@@ -159,8 +153,6 @@ vec4 clouds(vec2 ground, float size) {
     colour *= mix(vec3(1.0), grey, uGrey);
     // At night a little darker than the ground, or the wall would outshine the world
     colour *= uTint * mix(0.68, 1.0, uTint.r);
-    // Far out, the clouds open to the night sky
-    colour = mix(colour, vec3(0.018, 0.026, 0.07), beyond(puff.ground) * uStars);
 
     float glow = step(0.988, hash(puff.cell)) * puff.wall;
     glow *= pow(0.5 + 0.5 * sin(uTime * (0.4 + hash(puff.cell + 7.0)) + hash(puff.cell + 3.0) * 6.28), 3.0);
@@ -226,19 +218,6 @@ vec2 settling(vec2 px, float apart, float seconds, float longest) {
     float seen = smoothstep(0.0, 0.2, age) * smoothstep(1.0, 0.85, age);
     float shadow = plus(from - apart * height * vec2(0.1, 0.05), arms);
     return vec2(plus(from - above, arms), shadow * (1.0 - height * 0.6)) * seen;
-}
-
-/** The night sky: small stars, and a few large ones with arms. Far away, so it hardly moves with the map. */
-vec3 stars(vec2 px) {
-    const float APART = 34.0;
-    vec2 at = floor(px - uPan * 0.25);
-    vec2 cell = floor(at / APART);
-    float own = hash(cell);
-    if (own > 0.62) return vec3(0.0);
-    vec2 from = at - cell * APART - 6.0 - floor(vec2(hash(cell + 3.1), hash(cell + 8.7)) * (APART - 12.0));
-    float twinkle = 0.7 + 0.3 * sin(uTime * (0.5 + own * 2.0) + own * 60.0);
-    float seen = plus(from, own < 0.05 ? 1.0 : 0.0) * twinkle * (0.35 + 0.65 * hash(cell + 21.0));
-    return mix(vec3(0.75, 0.84, 1.0), vec3(1.0, 0.88, 0.72), step(0.75, hash(cell + 40.0))) * seen;
 }
 
 /** Where drops land: rings on water, and a few pixels jumping up from land. */
@@ -360,10 +339,6 @@ void main() {
     result = over(result, vec3(0.05, 0.08, 0.15), uGloom * inside * mix(1.0, mix(0.4, 1.3, front), uStorm));
     result = over(result, vec3(0.02, 0.04, 0.10), shade * uShadow * (1.0 - uGloom));
 
-    if (uStars > 0.0) {
-        float outside = beyond(ground);
-        if (outside > 0.0) sky.rgb += stars(px) * outside * uStars;
-    }
 
     vec2 target = (uStrike - uCenter) / uResolution + uSize * 0.5;
     // In blocks, brightest where it strikes. The rest of the view only gets a little of it

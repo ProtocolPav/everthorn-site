@@ -21,7 +21,7 @@ interface AtmosphereLayerProps {
 }
 
 /** The sky over the ground, and under the pins. Only the Overworld has weather, but every world has a border. */
-export function AtmosphereLayer({ layer, border, sky: { weather, showsSky, showsStars }, daylight }: AtmosphereLayerProps) {
+export function AtmosphereLayer({ layer, border, sky: { weather, showsSky }, daylight }: AtmosphereLayerProps) {
     const { map } = useOL();
     // In small steps, so it doesn't change with every tick. The sky flows from one to the next
     const cover = React.useSyncExternalStore(
@@ -37,9 +37,8 @@ export function AtmosphereLayer({ layer, border, sky: { weather, showsSky, shows
             // Without rain, each day has its own clouds
             look: !hasSky ? NO_WEATHER : weather === "clear" ? { ...WEATHER_LOOKS.clear, cover } : WEATHER_LOOKS[weather],
             thunder: hasSky && weather === "thunder",
-            showsStars,
         };
-    }, [layer, border, weather, showsSky, showsStars, cover]);
+    }, [layer, border, weather, showsSky, cover]);
 
     const latestScene = React.useRef(scene);
     const atmosphere = React.useRef<Atmosphere | null>(null);
@@ -50,7 +49,7 @@ export function AtmosphereLayer({ layer, border, sky: { weather, showsSky, shows
 
     React.useEffect(() => {
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const sky = new Atmosphere(latestScene.current, still, () => daylight.now);
+        const sky = new Atmosphere(latestScene.current, still, () => daylight.tint);
         atmosphere.current = sky;
         const layer = new Layer({ zIndex: MAP_LAYER_Z.atmosphere, render: (frameState) => frameState && sky.render(frameState) });
         map.addLayer(layer);

@@ -21,7 +21,6 @@ import {
     windSpeed,
     type WeatherLook,
 } from "@/components/features/map/lib/weather.ts";
-import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import { Sharpness } from "@/components/features/map/lib/sharpness.ts";
 
 /** Clouds are slow, so they need fewer frames than rain. Fast screens don't get more either. */
@@ -53,7 +52,6 @@ export interface Scene {
     radius: number | undefined;
     look: WeatherLook;
     thunder: boolean;
-    showsStars: boolean;
 }
 
 type Values = Record<string, number | readonly number[]>;
@@ -175,8 +173,8 @@ export class Atmosphere {
     private touch = { isDown: false, movedAt: -Infinity, lift: 0 };
     private strike = { x: 0, z: 0, seed: 0, at: -Infinity, next: nextStrikeIn(0.2) };
 
-    /** `light` is the light at this time of day. */
-    constructor(scene: Scene, private readonly still: boolean, private readonly light: () => Daylight["now"]) {
+    /** `tint` is the colour of the light at this time of day, each part 0 to 255. */
+    constructor(scene: Scene, private readonly still: boolean, private readonly tint: () => readonly number[]) {
         this.scene = scene;
         this.look = scene.look;
         this.radius = scene.radius;
@@ -380,7 +378,6 @@ export class Atmosphere {
         if (wasBlank && this.isBlank) return;
         const { material } = scene;
         const { resolution } = view;
-        const light = this.light();
         const gusts = this.gusts.list().flatMap(({ x, z, reach, strength }) => [x, z, reach, strength]);
         paint({
             uSize: this.size,
@@ -398,10 +395,9 @@ export class Atmosphere {
             // Rain that doesn't move is only noise
             uRain: this.still ? 0 : look.rain,
             uStorm: look.storm,
-            uStars: material.hasStars && scene.showsStars ? Math.min(1, Math.max(0, light.lights - 0.5) * 2) : 0,
             uCloud: cloudOpacity(resolution),
             uShadow: shadowOpacity(resolution),
-            uTint: material.drift === undefined ? unit(light.tint) : [1, 1, 1],
+            uTint: material.drift === undefined ? unit(this.tint()) : [1, 1, 1],
             uGusts: [...gusts, ...Array<number>(MOST_GUSTS * 4 - gusts.length).fill(0)],
             uGone: this.touch.lift * LIFT.most,
             uRadius: radius ?? 0,

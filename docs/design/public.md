@@ -170,7 +170,6 @@ stays a tool first.
 - **Each day has its own clouds:** clear, a few, or many. They come from the day's
   number in the game's time, so everybody sees the same sky. The moon has its
   real phase, and a full one makes the night brighter.
-- **Stars come out past the border at night.**
 - **Clouds make way.** A mouse blows them away and leaves a wake that closes. A
   finger covers what it points at, so on touch the gap is wider and stays open
   for a moment after letting go, and most clouds lift while the map moves.

@@ -69,9 +69,9 @@ export class Daylight {
         this.sky = this.skyNow();
     }
 
-    /** The light right now, also while it changes. */
-    get now() {
-        return this.sky;
+    /** The colour of the light right now, also while it changes. */
+    get tint() {
+        return this.sky.tint;
     }
 
     private skyNow() {

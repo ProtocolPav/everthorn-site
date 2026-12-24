@@ -10,8 +10,6 @@ export interface BorderLook {
     far: Colour;
     /** Single blocks in it that glow now and then. */
     spark?: Colour;
-    /** Beyond it, stars come out at night. */
-    hasStars?: boolean;
     /** Blocks per second. */
     drift?: number;
 }
@@ -19,7 +17,7 @@ export interface BorderLook {
 /** For each map layer. */
 export const BORDER_LOOKS: Record<string, BorderLook> = {
     // Clouds, lit by the sun
-    overworld: { depth: 220, lit: [250, 252, 255], shade: [176, 196, 222], far: [58, 82, 120], hasStars: true },
+    overworld: { depth: 220, lit: [250, 252, 255], shade: [176, 196, 222], far: [58, 82, 120] },
     // The dark between the rocks
     subway: { depth: 220, lit: [58, 58, 64], shade: [34, 34, 39], far: [12, 12, 15], drift: 0 },
     // Smoke with embers in it

@@ -39,11 +39,6 @@ function SkyButton({ name, className, ...props }: React.ComponentProps<"button">
     );
 }
 
-const PARTS = [
-    { id: "showsSky", name: "Sky" },
-    { id: "showsStars", name: "Stars" },
-] as const;
-
 const CLOUDS = { clear: "Clear", few: "Few clouds", cloudy: "Cloudy" };
 const MOONS = ["Full", "Waning", "Half", "Thin", "New", "Thin", "Half", "Waxing"];
 
@@ -117,13 +112,9 @@ export function SkyPicker({ daylight, sky }: SkyPickerProps) {
                         </SkyButton>
                     ))}
                 </SkyGroup>
-                <div role="group" aria-label="Shown" className="flex items-center gap-1">
-                    {PARTS.map(({ id, name }) => (
-                        <TextButton key={id} aria-pressed={sky[id]} onClick={() => sky.toggle(id)}>
-                            {name}
-                        </TextButton>
-                    ))}
-                </div>
+                <TextButton className="grow-0" aria-pressed={sky.showsSky} onClick={sky.toggleSky}>
+                    Sky
+                </TextButton>
             </div>
         </div>
     );

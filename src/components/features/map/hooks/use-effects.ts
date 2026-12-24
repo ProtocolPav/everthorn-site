@@ -2,7 +2,8 @@ import React from "react";
 
 import type { Daylight } from "@/components/features/map/core/daylight.ts";
 import { useTime } from "@/components/features/map/hooks/use-daylight.ts";
-import { EFFECT_IDS, effectsAt, isEffect, type EffectId } from "@/components/features/map/lib/effects.ts";
+import type { SavedSky } from "@/components/features/map/hooks/use-weather.ts";
+import { EFFECT_IDS, effectOf, effectsAt, isEffect, type EffectId } from "@/components/features/map/lib/effects.ts";
 import { SEASONS, SEASON_IDS, seasonOn, type SeasonId } from "@/components/features/map/lib/seasons.ts";
 
 const STORAGE_KEY = "everthorn-map-effects";
@@ -36,7 +37,7 @@ function savedEffects(): PickedEffects {
  *
  * TODO: Picking them is only for testing. Remove that along with the rest of the panel (see `sky-picker.tsx`).
  */
-export function useEffects(daylight: Daylight) {
+export function useEffects(daylight: Daylight, { weather, showsSky }: SavedSky) {
     const [picked, setPicked] = React.useState(savedEffects);
     const [now, setNow] = React.useState(() => new Date());
     const ticks = useTime(daylight);
@@ -56,10 +57,12 @@ export function useEffects(daylight: Daylight) {
     const season = picked.isTesting ? picked.season : seasonOn(now);
     React.useEffect(() => daylight.setTones(season ? SEASONS[season].lights : undefined), [daylight, season]);
 
-    const active = picked.isTesting ? picked.effects : effectsAt({ now, ticks });
+    const active = picked.isTesting ? picked.effects : effectsAt({ now, ticks, weather });
     // The same ones stay the same list, so the sky only hears of real changes
     const key = EFFECT_IDS.filter((id) => active.includes(id)).join();
     const effects = React.useMemo(() => key.split(",").filter(isEffect), [key]);
+    const mood = showsSky ? effects.map((id) => effectOf(id).mood).find(Boolean) : undefined;
+    React.useEffect(() => daylight.setMood(mood), [daylight, mood]);
 
     return {
         effects,

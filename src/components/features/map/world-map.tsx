@@ -188,7 +188,7 @@ export default function WorldMap() {
     const daylight = useDaylight(places);
     const border = useWorldBorder(seenLayerId);
     const sky = useWeather();
-    const effects = useEffects(daylight);
+    const effects = useEffects(daylight, sky);
     const groupingRegions = showsRegions ? regions : null;
     const [regionNames] = useState<RegionNames>(() => ({ gathered: new Set(), crowded: new Set() }));
 

@@ -1,5 +1,8 @@
+import { cloudsOf, dayOf } from "@/components/features/map/lib/days.ts";
 import { timeOf } from "@/components/features/map/lib/daylight.ts";
+import { hash } from "@/components/features/map/lib/noise.ts";
 import { SEASONS, seasonOn, type SeasonId } from "@/components/features/map/lib/seasons.ts";
+import type { Weather } from "@/components/features/map/lib/weather.ts";
 
 /** Something that comes to the same effect again and again: a flock, a firework. */
 export interface Laps {
@@ -11,6 +14,14 @@ export interface Laps {
     at: "view" | "town" | "middle";
 }
 
+/** Another light over the whole world. */
+export interface Mood {
+    /** The ground's colours are multiplied by this. */
+    tint: readonly [number, number, number];
+    /** It comes with the dark, instead of being there all the time. */
+    isNight?: boolean;
+}
+
 export interface Effect {
     name: string;
     /** The time of day it can be seen, in ticks. It may go on past midnight. Without one, always. */
@@ -18,6 +29,7 @@ export interface Effect {
     /** Blocks per px: from how close up to how far away it can be seen. */
     zoom?: readonly [number, number];
     laps?: Laps;
+    mood?: Mood;
     /** It reads where the towns are. */
     needsTowns?: boolean;
     /** It moves fast, so it needs as many frames as rain. */
@@ -36,6 +48,9 @@ export const EFFECTS = {
     sleigh: { name: "Sleigh", during: NIGHT, laps: { seconds: 40, slots: 1, at: "middle" }, isFast: true, tryAt: 18000 },
     pastelClouds: { name: "Pastel clouds", zoom: [1, 99], standsStill: true, tryAt: 6000 },
     eggs: { name: "Hidden eggs", zoom: [0, 0.6], standsStill: true, tryAt: 6000 },
+    aurora: { name: "Aurora", during: NIGHT, standsStill: true, tryAt: 18000 },
+    shootingStars: { name: "Shooting stars", during: NIGHT, laps: { seconds: 7, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
+    goldenHour: { name: "Golden hour", during: [10400, 13000], mood: { tint: [255, 196, 104] }, needsTowns: true, standsStill: true, tryAt: 11700 },
 } as const satisfies Record<string, Effect>;
 
 export type EffectId = keyof typeof EFFECTS;
@@ -68,12 +83,28 @@ export interface Moment {
     now: Date;
     /** The game's full time. */
     ticks: number;
+    weather: Weather;
 }
 
+/** A part of all days or nights, always the same ones. Each `use` picks others. */
+const isLucky = (day: number, share: number, use: number) => hash(day % 9973, use) < share;
+
 /** The effects of this moment. Everybody gets the same ones. */
-export function effectsAt({ now, ticks }: Moment): EffectId[] {
+export function effectsAt(moment: Moment): EffectId[] {
+    const { now, ticks } = moment;
     const season = seasonOn(now);
-    return (season ? seasonEffects(season, now) : []).filter((id) => isTimeFor(id, ticks));
+    return [...(season ? seasonEffects(season, now) : []), ...moods(moment)].filter((id) => isTimeFor(id, ticks));
+}
+
+/** Small ones, a few times on every real day. That has 72 days of the game. */
+function moods({ ticks, weather }: Moment): EffectId[] {
+    const day = dayOf(ticks);
+    if (weather !== "clear") return [];
+    const all: EffectId[] = [];
+    if (isLucky(day, 0.14, 11) && cloudsOf(day) === "clear") all.push("aurora");
+    if (isLucky(day, 0.06, 12)) all.push("shootingStars");
+    if (isLucky(day, 0.05, 13)) all.push("goldenHour");
+    return all;
 }
 
 function seasonEffects(season: SeasonId, now: Date): readonly EffectId[] {

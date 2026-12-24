@@ -20,12 +20,12 @@ describe("seasons", () => {
     });
 
     it("keep the show for the day itself", () => {
-        expect(effectsAt({ now: on("2026-12-24"), ticks: MIDNIGHT })).toContain("sleigh");
-        expect(effectsAt({ now: on("2026-12-23"), ticks: MIDNIGHT })).not.toContain("sleigh");
+        expect(effectsAt({ now: on("2026-12-24"), ticks: MIDNIGHT, weather: "clear" })).toContain("sleigh");
+        expect(effectsAt({ now: on("2026-12-23"), ticks: MIDNIGHT, weather: "clear" })).not.toContain("sleigh");
     });
 
     it("show each effect only at its time of day", () => {
-        expect(effectsAt({ now: on("2026-10-20"), ticks: MIDNIGHT + 24000 * 5 })).toContain("bats");
-        expect(effectsAt({ now: on("2026-10-20"), ticks: 6000 })).not.toContain("bats");
+        expect(effectsAt({ now: on("2026-10-20"), ticks: MIDNIGHT + 24000 * 5, weather: "clear" })).toContain("bats");
+        expect(effectsAt({ now: on("2026-10-20"), ticks: 6000, weather: "clear" })).not.toContain("bats");
     });
 });

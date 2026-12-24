@@ -2,6 +2,7 @@ import type RenderEvent from "ol/render/Event";
 
 import { COARSE, NightLights } from "@/components/features/map/core/night-lights.ts";
 import { isPlainDay, skyAt, ticksBetween, tintColour, type Sky } from "@/components/features/map/lib/daylight.ts";
+import type { Mood } from "@/components/features/map/lib/effects.ts";
 import { dayOf, moonLight } from "@/components/features/map/lib/days.ts";
 import { CELL, CELLS, WORLD_START, type Density } from "@/components/features/map/lib/light-map.ts";
 
@@ -9,6 +10,8 @@ import { CELL, CELLS, WORLD_START, type Density } from "@/components/features/ma
 const GLIDE_SECONDS = 0.22;
 /** Closer than this many ticks is there. */
 const ARRIVED = 4;
+/** The time for about two thirds of a mood to come or go. */
+const MOOD_SECONDS = 0.9;
 /**
  * The light is drawn on a small picture of its own, with whole blocks for each px, and then scaled up over the ground.
  * This is the most screen px one of its px may cover less than, from afar: the fewer there are, the faster it is.
@@ -54,6 +57,10 @@ export class Daylight {
     /** The time that can be seen, on its way there. */
     private seen: number;
     private sky: Sky;
+    /** A special light, and how much of it there is. It stays while it fades away. */
+    private mood: Mood | null = null;
+    private hasMood = false;
+    private moodShare = 0;
     private readonly listeners = new Set<() => void>();
     private builds: number[][] = [];
     private density: Density | null = null;
@@ -77,7 +84,18 @@ export class Daylight {
     }
 
     private skyNow() {
-        return skyAt(this.seen, moonLight(dayOf(this.seen)));
+        const sky = skyAt(this.seen, moonLight(dayOf(this.seen)));
+        if (!this.mood || this.moodShare === 0) return sky;
+        const share = this.moodShare * (this.mood.isNight ? sky.lights : 1);
+        const mix = (part: 0 | 1 | 2) => sky.tint[part] + (this.mood!.tint[part] - sky.tint[part]) * share;
+        return { ...sky, tint: [mix(0), mix(1), mix(2)] } satisfies Sky;
+    }
+
+    /** Another light over everything, or the usual one again. */
+    setMood(mood?: Mood) {
+        this.hasMood = Boolean(mood);
+        if (mood) this.mood = mood;
+        this.start();
     }
 
     /** These two work with React's `useSyncExternalStore`. */
@@ -133,6 +151,11 @@ export class Daylight {
         if (time === this.target) return;
         this.target = time;
         this.listeners.forEach((listener) => listener());
+        this.start();
+    }
+
+    /** Lets the light flow to where it should be. */
+    private start() {
         if (this.frame) return;
         this.lastStep = performance.now();
         this.frame = requestAnimationFrame(this.step);
@@ -144,9 +167,12 @@ export class Daylight {
         const left = ticksBetween(this.seen, this.target);
         const isThere = Math.abs(left) < ARRIVED;
         this.seen = isThere ? this.target : this.target - left * Math.exp(-seconds / GLIDE_SECONDS);
+        const wanted = this.hasMood ? 1 : 0;
+        const hasArrived = Math.abs(wanted - this.moodShare) < 0.01;
+        this.moodShare = hasArrived ? wanted : wanted + (this.moodShare - wanted) * Math.exp(-seconds / MOOD_SECONDS);
         this.sky = this.skyNow();
         this.showChange();
-        this.frame = isThere ? 0 : requestAnimationFrame(this.step);
+        this.frame = isThere && hasArrived ? 0 : requestAnimationFrame(this.step);
     };
 
     /** Puts the light over the ground that has just been drawn: all of it, or only these parts. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blur, findBuilt } from "@/components/features/map/scripts/find-built";
+import { blur, findBuilt, findLampSpots } from "@/components/features/map/scripts/find-built";
 
 const SIDE = 128;
 const GRASS = [90, 160, 60];
@@ -47,6 +47,23 @@ describe("findBuilt by materials", () => {
 
     it("isn't fooled by a forest with many greens", () => {
         expect(total(builtIn(patches([[60, 120, 40], [30, 90, 30], [110, 150, 50], [50, 140, 80]])))).toBe(0);
+    });
+});
+
+describe("findLampSpots", () => {
+    const NONE = 64;
+    const spotIn = (colourAt: (x: number, y: number) => number[] | undefined) => findLampSpots(picture(colourAt), CELL, NONE)[3 * (SIDE / CELL) + 2];
+
+    it("picks open ground, and not a brighter flower", () => {
+        // The cell from 16, 24: a path in its lower half, and a flower above it
+        const spot = spotIn((x, y) => (y >= 28 ? [150, 130, 100] : x === 19 && y === 25 ? [250, 160, 220] : undefined));
+        expect(Math.floor(spot / CELL)).toBeGreaterThanOrEqual(5);
+        expect(spot).toBeLessThan(NONE);
+    });
+
+    it("finds none on grass, or on a roof with bright ridges", () => {
+        expect(spotIn(() => undefined)).toBe(NONE);
+        expect(spotIn((x) => (x % 3 ? [60, 50, 45] : [230, 220, 200]))).toBe(NONE);
     });
 });
 

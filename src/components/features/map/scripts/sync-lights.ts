@@ -1,5 +1,5 @@
 /**
- * Looks at the overworld map to see where the world is built up, and saves that as a picture for the lights at night.
+ * Looks at the overworld map to see where the world is built up and where its lamps would stand, and saves that as a picture for the lights at night.
  *
  * Every production build runs this (see the Dockerfile), so the lights follow what has been built. To update the
  * saved picture, which the dev server uses and builds fall back on, run `bun run sync:lights`. It only reads the
@@ -8,8 +8,8 @@
 import { writeFile } from "node:fs/promises";
 import { PNG } from "pngjs";
 
-import { CELL, CELLS, DENSITY_SCALE, WORLD_START } from "../lib/light-map.ts";
-import { blur, findBuilt } from "./find-built.ts";
+import { CELL, CELLS, DENSITY_SCALE, NO_SPOT, SPOT_SCALE, WORLD_START } from "../lib/light-map.ts";
+import { blur, findBuilt, findLampSpots } from "./find-built.ts";
 
 const TILES = "https://everthorn.net/api/geode/maps/overworld";
 /** One pixel per block. */
@@ -52,10 +52,13 @@ if (tiles < FEWEST_TILES) throw new Error(`Only found ${tiles} map tiles`);
 
 const built = findBuilt(world, CELL);
 const [wide, fine] = [blur(built, CELLS, SPREAD.wide), blur(built, CELLS, SPREAD.fine)];
+const spots = findLampSpots(world, CELL, NO_SPOT);
+/** Below this density there never is a lamp. Leaving its spot out makes a much smaller file. */
+const LEAST = 2;
 const picture = new PNG({ width: CELLS, height: CELLS, colorType: 2 });
 // Steps of 4 can't be seen, and make a much smaller file
 const saved = (value: number) => Math.min(255, Math.round((value * DENSITY_SCALE) / 4) * 4);
-for (let i = 0; i < CELLS * CELLS; i++) picture.data.set([saved(wide[i]), saved(fine[i]), 0, 255], i * 4);
+for (let i = 0; i < CELLS * CELLS; i++) picture.data.set([saved(wide[i]), saved(fine[i]), wide[i] < LEAST ? 0 : Math.min(255, spots[i] * SPOT_SCALE), 255], i * 4);
 const file = PNG.sync.write(picture, { colorType: 2, deflateLevel: 9 });
 await writeFile(OUTPUT, file);
 console.log(`Saved the lights of ${tiles} map tiles to ${OUTPUT} (${Math.round(file.length / 1024)} KB)`);

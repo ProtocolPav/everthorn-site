@@ -7,7 +7,7 @@ const MIDNIGHT = 18000;
 export interface Sky {
     /** The ground's colours are multiplied by this: white leaves them as they are. */
     tint: readonly [number, number, number];
-    /** How bright the lights of builds are, 0 to 1. */
+    /** How many of the lights are on, 0 to 1. */
     lights: number;
 }
 
@@ -55,11 +55,6 @@ export function isPlainDay({ tint, lights }: Sky) {
 }
 
 export const tintColour = ({ tint }: Sky) => `rgb(${tint.map(Math.round).join(" ")})`;
-
-/** How brightly the lights shine themselves, 0 to 1: faintly up close, and clearly from afar, like cities from the sky. */
-export function lampShine(resolution: number) {
-    return Math.min(0.6, Math.max(0.1, 0.1 + 0.17 * Math.log2(resolution)));
-}
 
 /** Ticks since midnight, which is where a clock starts. It also turns those back into the time. */
 export const sinceMidnight = (time: number) => timeOf(time - MIDNIGHT);

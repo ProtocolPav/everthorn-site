@@ -1,38 +1,59 @@
 import { describe, expect, it } from "vitest";
 
-import { CELL, CELLS, DENSITY_SCALE, WORLD_START, lightUp } from "@/components/features/map/lib/light-map";
+import { CELL, CELLS, DENSITY_SCALE, NO_SPOT, findTowns, gatherLight, lampLight, placeLamps, type Lamp } from "@/components/features/map/lib/light-map";
 
-const cellAt = (x: number, z: number) => Math.floor((z - WORLD_START) / CELL) * CELLS + Math.floor((x - WORLD_START) / CELL);
-const evenly = (density: number) => {
+const evenly = (density: number, spot = 0) => {
     const values = new Uint8Array(CELLS * CELLS).fill(density * DENSITY_SCALE);
-    return { wide: values, fine: values };
+    return { wide: values, fine: values, spots: new Uint8Array(CELLS * CELLS).fill(spot) };
 };
+const lampsOf = (density: number, builds: number[][], spot = 0) => {
+    const map = evenly(density, spot);
+    return placeLamps(map, findTowns(map, builds), builds);
+};
+const around = (lamps: Lamp[], x: number, z: number) => lamps.filter((lamp) => Math.hypot(lamp.x - x, lamp.z - z) < 80);
 
-describe("lightUp", () => {
-    it("lights every pin, even before it knows what's built", () => {
-        const light = lightUp(null, [[300, -200]]);
-        expect(light[cellAt(300, -200)]).toBeGreaterThan(0.3);
-        expect(light[cellAt(500, -200)]).toBe(0);
+describe("lamps", () => {
+    it("light every pin, even before it's known what's built", () => {
+        expect(placeLamps(null, null, [[300, -200]])).toMatchObject([{ x: 300, z: -200 }]);
     });
 
-    /** The lights in a square of 40 by 40 cells around a spot. */
-    const around = (light: Float32Array, x: number, z: number) =>
-        Array.from({ length: 1600 }, (_, i) => light[cellAt(x + ((i % 40) - 20) * CELL, z + (Math.floor(i / 40) - 20) * CELL)]);
-
-    it("needs less proof near a pin than in the wild", () => {
-        const light = lightUp(evenly(4), [[300, -200]]);
-        expect(Math.max(...around(light, 300, -200))).toBeGreaterThan(0.5);
-        expect(Math.max(...around(light, 1200, 1200))).toBe(0);
+    it("need less proof near a pin than in the wild", () => {
+        const lamps = lampsOf(4, [[300, -200]]);
+        expect(around(lamps, 300, -200).length).toBeGreaterThan(20);
+        expect(around(lamps, 1200, 1200)).toEqual([]);
     });
 
-    it("lights a town without a pin too", () => {
-        expect(Math.min(...around(lightUp(evenly(9), []), 900, 900))).toBeGreaterThan(0.1);
+    it("fill a town without a pin, unevenly but always the same", () => {
+        const town = around(lampsOf(9, []), 900, 900);
+        const strengths = town.map(({ strength }) => strength);
+        expect(town.length).toBeGreaterThan(20);
+        expect(Math.max(...strengths) - Math.min(...strengths)).toBeGreaterThan(0.3);
+        expect(around(lampsOf(9, []), 900, 900)).toEqual(town);
     });
 
-    it("lights a town in patches, the same ones every time", () => {
-        const town = around(lightUp(evenly(9), []), 900, 900);
-        expect(Math.max(...town)).toBeGreaterThan(0.75);
-        expect(Math.min(...town)).toBeLessThan(0.4);
-        expect(around(lightUp(evenly(9), []), 900, 900)).toEqual(town);
+    it("stand on the spot the map gives them", () => {
+        const [column, row] = [5, 3];
+        const inCell = (block: number) => ((block % CELL) + CELL) % CELL;
+        const spots = new Set(lampsOf(9, [], row * CELL + column).map(({ x, z }) => `${inCell(x)}, ${inCell(z)}`));
+        expect([...spots]).toEqual([`${column + 0.5}, ${row + 0.5}`]);
+    });
+
+    it("only give light where there's no open ground", () => {
+        expect(lampsOf(9, []).some(({ isPoint }) => isPoint)).toBe(true);
+        expect(lampsOf(9, [], NO_SPOT).some(({ isPoint }) => isPoint)).toBe(false);
+    });
+
+    it("gather: a crowd lights up more than its lamps would one by one", () => {
+        const lamp = { ...placeLamps(null, null, [[4, 4]])[0], strength: 0.5 };
+        const middle = (count: number) => Math.max(...gatherLight(Array.from({ length: count }, () => lamp)).slice(CELLS * 280, CELLS * 296));
+        expect(middle(4)).toBeGreaterThan(middle(1) * 4);
+        expect(middle(40)).toBeLessThanOrEqual(1);
+    });
+
+    it("go on one by one, and are all on at night", () => {
+        const wakes = [0, 0.5, 1].map((wake) => ({ wakes: wake }));
+        expect(wakes.map((lamp) => lampLight(lamp, 0))).toEqual([0, 0, 0]);
+        expect(wakes.map((lamp) => lampLight(lamp, 1))).toEqual([1, 1, 1]);
+        expect(lampLight(wakes[0], 0.4)).toBeGreaterThan(lampLight(wakes[1], 0.4));
     });
 });

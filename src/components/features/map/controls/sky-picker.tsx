@@ -7,6 +7,7 @@ import type { useEffects } from "@/components/features/map/hooks/use-effects.ts"
 import type { useWeather } from "@/components/features/map/hooks/use-weather.ts";
 import { DAY, timeOf } from "@/components/features/map/lib/daylight.ts";
 import { EFFECT_IDS, effectOf, isTimeFor, type EffectId } from "@/components/features/map/lib/effects.ts";
+import { PREVIEW_IDS, previewOf } from "@/components/features/map/lib/preview-events.ts";
 import { SEASONS, SEASON_IDS } from "@/components/features/map/lib/seasons.ts";
 import { cloudsOf, dayOf, moonPhase, nextDay } from "@/components/features/map/lib/days.ts";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,61 @@ function TextButton({ className, ...props }: React.ComponentProps<"button">) {
 function zoomHint(id: EffectId) {
     const { zoom } = effectOf(id);
     if (!zoom) return undefined;
-    return zoom[1] < 2 ? "Zoom in to see it" : "Zoom out to see it";
+    return zoom[1] <= 2.5 ? "zoom in" : zoom[0] >= 1 ? "zoom out" : undefined;
+}
+
+const PACES = [
+    { pace: 0, label: "❚❚", name: "Stop the clock" },
+    { pace: 1, label: "1×", name: "As fast as in the game" },
+    { pace: 4, label: "4×", name: "4 times as fast" },
+    { pace: 16, label: "16×", name: "16 times as fast" },
+];
+
+const TABS = [
+    { id: "events", name: "Events" },
+    { id: "effects", name: "Single effects" },
+] as const;
+
+const EVENT_GROUPS = [...new Set(PREVIEW_IDS.map((id) => previewOf(id).group))];
+
+/** Whole events, as visitors will see them. */
+function EventPanel({ effects }: Pick<SkyPickerProps, "effects">) {
+    return (
+        <div role="tabpanel" className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+            <TextButton className="shrink-0" aria-pressed={!effects.watching && !effects.isTesting} onClick={effects.showToday}>
+                Today, as it is
+            </TextButton>
+            {EVENT_GROUPS.map((group) => (
+                <div key={group} role="group" aria-label={group} className="flex flex-wrap gap-1">
+                    <span className="w-full px-0.5 pt-1 text-xs text-white/60">{group}</span>
+                    {PREVIEW_IDS.filter((id) => previewOf(id).group === group).map((id) => (
+                        <TextButton key={id} aria-pressed={effects.watching === id} onClick={() => (effects.watching === id ? effects.stopEvent() : effects.watch(id))}>
+                            {previewOf(id).name}
+                        </TextButton>
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** One button for each effect. */
+function EffectPanel({ effects, onTry }: Pick<SkyPickerProps, "effects"> & { onTry: (id: EffectId) => void }) {
+    return (
+        <div role="tabpanel" className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
+            {SEASON_IDS.filter((id) => SEASONS[id].lights).map((id) => (
+                <TextButton key={id} aria-pressed={effects.isTesting && effects.season === id} onClick={() => effects.pickSeason(effects.season === id ? null : id)}>
+                    {SEASONS[id].name} lights
+                </TextButton>
+            ))}
+            {EFFECT_IDS.map((id) => (
+                <TextButton key={id} aria-pressed={effects.isTesting && effects.effects.includes(id)} title={zoomHint(id)} onClick={() => onTry(id)}>
+                    {effectOf(id).name}
+                    {zoomHint(id) && " 🔍"}
+                </TextButton>
+            ))}
+        </div>
+    );
 }
 
 /**
@@ -84,6 +139,8 @@ function zoomHint(id: EffectId) {
  */
 export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
     const time = useTime(daylight);
+    const pace = React.useSyncExternalStore(daylight.subscribe, daylight.getPace, daylight.getPace);
+    const [tab, setTab] = React.useState<(typeof TABS)[number]["id"]>("events");
     const day = dayOf(time);
     const goTo = (ticks: number) => {
         daylight.setTime(ticks);
@@ -94,13 +151,21 @@ export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
         effects.toggleEffect(id);
         // It shows at once, at a time that suits it
         if (!sky.showsSky) sky.toggleSky();
-        if (effects.effects.includes(id)) return;
+        if (effects.isTesting && effects.effects.includes(id)) return;
+        daylight.run(0);
         if (!isTimeFor(id, time)) goTo(day * DAY + effectOf(id).tryAt);
     };
 
     return (
         <div data-slot="map-sky-picker" className="mt-1 flex animate-in flex-col gap-1 fade-in-0 duration-200 motion-reduce:animate-none">
             <TimeSlider daylight={daylight} />
+            <div role="group" aria-label="Clock" className="flex gap-1">
+                {PACES.map(({ pace: one, label, name }) => (
+                    <TextButton key={one} aria-label={name} title={name} aria-pressed={pace === one} onClick={() => daylight.run(one)}>
+                        {label}
+                    </TextButton>
+                ))}
+            </div>
             <div className="flex items-center gap-1 text-xs text-white">
                 <TextButton aria-label="Day before" disabled={day === 0} className="grow-0 px-2.5" onClick={() => goTo(time - DAY)}>−</TextButton>
                 <input
@@ -135,22 +200,17 @@ export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
                     Sky
                 </TextButton>
             </div>
-            <div className="flex max-h-44 flex-wrap gap-1 overflow-y-auto">
-                <TextButton aria-pressed={!effects.isTesting} onClick={effects.showToday}>
-                    Today's effects
-                </TextButton>
-                {SEASON_IDS.filter((id) => SEASONS[id].lights).map((id) => (
-                    <TextButton key={id} aria-pressed={effects.season === id} onClick={() => effects.pickSeason(effects.season === id ? null : id)}>
-                        {SEASONS[id].name} lights
-                    </TextButton>
-                ))}
-                {EFFECT_IDS.map((id) => (
-                    <TextButton key={id} aria-pressed={effects.effects.includes(id)} title={zoomHint(id)} onClick={() => tryEffect(id)}>
-                        {effectOf(id).name}
-                        {zoomHint(id) && " 🔍"}
+            <div role="tablist" aria-label="What to try" className="mt-1 flex gap-1">
+                {TABS.map(({ id, name }) => (
+                    <TextButton key={id} role="tab" aria-selected={tab === id} aria-pressed={undefined} onClick={() => setTab(id)} className="aria-selected:bg-white/25 aria-selected:text-white">
+                        {name}
                     </TextButton>
                 ))}
             </div>
+            {tab === "events" ? <EventPanel effects={effects} /> : <EffectPanel effects={effects} onTry={tryEffect} />}
+            <p className="px-0.5 text-xs text-pretty text-white/75">
+                On now: {effects.effects.map((id) => effectOf(id).name + (zoomHint(id) ? ` (${zoomHint(id)})` : "")).join(", ") || "nothing special"}
+            </p>
         </div>
     );
 }

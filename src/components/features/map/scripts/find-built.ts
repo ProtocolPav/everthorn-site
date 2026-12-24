@@ -5,22 +5,25 @@ export interface WorldPicture {
     data: Uint8Array;
 }
 
-/** Shorter than this is a tree, longer is a tile's edge. In blocks. */
-const LONGEST = 90;
-/** Where one material meets another. Hills don't have those: their lines are only a darker shade of the same colour. */
-const MATERIALS = { different: 0.12, same: 0.072, shortest: 5 };
-/** A step between two flat surfaces of the same colour, like a dark roof over dark paving. */
-const STEPS = { different: 14, flat: 5, flatHue: 0.03, same: 7, sameHue: 0.04, shortest: 6 };
-/** A cell with more wall than this is as built as it gets. */
+/**
+ * Edges that run straight for this many blocks. In nature they hardly do: up to `shortest` it happens by chance, and
+ * from `sure` on somebody built it. Even longer ones are where the map ends.
+ */
+const STRAIGHT = { shortest: 7, sure: 13, longest: 140 };
+/** How different two blocks have to be for an edge: in brightness, as a share of it, or in colour. */
+const EDGE = { light: 0.25, hue: 0.06 };
+/** How much each clue says. Together, a town has about 5 or more, and the wild hardly ever has over 3. */
+const WEIGHTS = { lines: 1.8, mixture: 1.6 };
+/** A cell with more of one clue than this is as built as it gets. */
 const FULL_CELL = 12;
 
 /**
- * Crowded streets have many materials close together. Greens are left out, because leaves come in many of them, and
+ * Some towns have few straight lines, but crowded streets have many materials close together. Greens are left out, because leaves come in many of them, and
  * there has to be some grey stone, which mesas and cherry groves don't have.
  */
-const MIXTURE = { step: 0.07, fewestPixels: 3, fewestGrey: 6, usual: 2, weight: 4 };
+const MIXTURE = { step: 0.07, fewestPixels: 3, fewestGrey: 6, usual: 2, each: 4 };
 
-/** How built up each cell of `cell` blocks is, from 0 to 36: by its walls and its mixture of materials. */
+/** How built up each cell of `cell` blocks is: by its straight lines and its mixture of materials. */
 export function findBuilt({ width, height, data }: WorldPicture, cell: number): Float32Array {
     const size = width * height;
     const [red, blue, light] = [new Float32Array(size), new Float32Array(size), new Float32Array(size)];
@@ -33,60 +36,52 @@ export function findBuilt({ width, height, data }: WorldPicture, cell: number): 
         blue[i] = (b - g) / sum;
         light[i] = 0.3 * r + 0.59 * g + 0.11 * b;
         const isWater = b > r * 1.6 && b > g * 1.15;
-        if (isWater || a < 200) skipped[i] = 1;
+        // On a frozen sea, snow lies in squares that look like buildings
+        const isIce = b > 200 && b > r * 1.25 && b > g * 1.08;
+        if (isWater || isIce || a < 200) skipped[i] = 1;
     }
-    const hue = (p: number, q: number) => Math.abs(red[p] - red[q]) + Math.abs(blue[p] - blue[q]);
-    const shade = (p: number, q: number) => Math.abs(light[p] - light[q]);
-
-    /** Straight lines along which each pixel differs from the one `across` from it, and both sides stay the same. */
-    function linesOf(isEdge: (p: number, q: number, across: number) => boolean, isSame: (p: number, q: number) => boolean, shortest: number) {
-        const lines = new Uint8Array(size);
-        const follow = (start: number, along: number, length: number, across: number) => {
-            let from = 0;
-            let onLine = false;
-            for (let i = 0; i <= length; i++) {
-                const here = start + i * along;
-                const first = start + from * along;
-                const edge = i < length && !skipped[here] && !skipped[here + across] && isEdge(here, here + across, across);
-                const continues = edge && onLine && isSame(here, first) && isSame(here + across, first + across);
-                if (onLine && !continues && i - from >= shortest && i - from <= LONGEST) {
-                    for (let k = from; k < i; k++) lines[start + k * along] = 1;
-                }
-                if (edge && !continues) from = i;
-                onLine = edge;
-            }
-        };
-        for (let y = 1; y < height - 2; y++) follow(y * width, 1, width, width);
-        for (let x = 1; x < width - 2; x++) follow(x, width, height, 1);
-        return lines;
-    }
-
-    const all = [
-        linesOf((p, q) => hue(p, q) > MATERIALS.different, (p, q) => hue(p, q) <= MATERIALS.same, MATERIALS.shortest),
-        linesOf(
-            (p, q, across) =>
-                shade(p, q) > STEPS.different &&
-                // Both sides carry on for another block, unlike the thin lines on a hill
-                shade(p, p - across) < STEPS.flat &&
-                shade(q, q + across) < STEPS.flat &&
-                hue(p, p - across) < STEPS.flatHue &&
-                hue(q, q + across) < STEPS.flatHue,
-            (p, q) => shade(p, q) < STEPS.same && hue(p, q) < STEPS.sameHue,
-            STEPS.shortest,
-        ),
-    ];
-
     const [columns, rows] = [Math.floor(width / cell), Math.floor(height / cell)];
     const built = new Float32Array(columns * rows);
-    for (const lines of all) {
-        const counts = new Uint16Array(columns * rows);
-        for (let y = 0; y < rows * cell; y++) {
-            for (let x = 0; x < columns * cell; x++) if (lines[y * width + x]) counts[Math.floor(y / cell) * columns + Math.floor(x / cell)]++;
-        }
-        counts.forEach((count, i) => {
-            built[i] += Math.min(FULL_CELL, count);
+
+    /** Adds the straight edges to their cells. `sideOf` says which side of an edge is which, or 0 without an edge. */
+    function addLines(sideOf: (p: number, q: number) => number) {
+        const lines = new Float32Array(columns * rows);
+        const follow = (start: number, along: number, length: number, across: number) => {
+            let from = 0;
+            let side = 0;
+            for (let i = 0; i <= length; i++) {
+                const here = start + i * along;
+                const next = i < length && !skipped[here] && !skipped[here + across] ? sideOf(here, here + across) : 0;
+                // Around a tree the sides keep swapping, along a wall they stay the same
+                if (next === side) continue;
+                const long = i - from;
+                if (side && long >= STRAIGHT.shortest && long <= STRAIGHT.longest) {
+                    const sureness = Math.min(1, (long - STRAIGHT.shortest + 1) / (STRAIGHT.sure - STRAIGHT.shortest + 1));
+                    for (let k = from; k < i; k++) {
+                        const at = start + k * along;
+                        const [column, row] = [Math.floor((at % width) / cell), Math.floor(at / width / cell)];
+                        if (column < columns && row < rows) lines[row * columns + column] += sureness;
+                    }
+                }
+                [from, side] = [i, next];
+            }
+        };
+        for (let y = 0; y < height - 1; y++) follow(y * width, 1, width, width);
+        for (let x = 0; x < width - 1; x++) follow(x, width, height, 1);
+        lines.forEach((sum, i) => {
+            built[i] += Math.min(FULL_CELL, sum) * WEIGHTS.lines;
         });
     }
+
+    addLines((p, q) => {
+        const change = (light[p] - light[q]) / ((light[p] + light[q]) / 2 + 20);
+        return Math.abs(change) > EDGE.light ? Math.sign(change) : 0;
+    });
+    addLines((p, q) => {
+        const [reds, blues] = [red[p] - red[q], blue[p] - blue[q]];
+        if (Math.abs(reds) + Math.abs(blues) <= EDGE.hue) return 0;
+        return Math.abs(reds) > Math.abs(blues) ? Math.sign(reds) : 2 * Math.sign(blues);
+    });
 
     for (let i = 0; i < built.length; i++) {
         const [left, top] = [(i % columns) * cell, Math.floor(i / columns) * cell];
@@ -104,7 +99,7 @@ export function findBuilt({ width, height, data }: WorldPicture, cell: number): 
         }
         if (grey < MIXTURE.fewestGrey) continue;
         const count = [...materials.values()].filter((pixels) => pixels >= MIXTURE.fewestPixels).length;
-        built[i] += Math.min(FULL_CELL, Math.max(0, count - MIXTURE.usual) * MIXTURE.weight);
+        built[i] += Math.min(FULL_CELL, Math.max(0, count - MIXTURE.usual) * MIXTURE.each) * WEIGHTS.mixture;
     }
     return built;
 }

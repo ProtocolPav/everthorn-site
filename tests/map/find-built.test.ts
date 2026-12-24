@@ -10,6 +10,8 @@ function picture(colourAt: (x: number, y: number) => number[] | undefined) {
     for (let i = 0; i < SIDE * SIDE; i++) data.set([...(colourAt(i % SIDE, Math.floor(i / SIDE)) ?? GRASS), 255], i * 4);
     return { width: SIDE, height: SIDE, data };
 }
+/** Always the same, but without any pattern, like leaves. */
+const random = (x: number, y: number) => Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
 const inHouse = (x: number, y: number) => x >= 40 && x < 60 && y >= 40 && y < 60;
 
 const CELL = 8;
@@ -30,8 +32,24 @@ describe("findBuilt", () => {
         expect(total(builtIn((x, y) => (inHouse(x, y) ? [40, 40, 42] : [75, 75, 78])))).toBeGreaterThan(40);
     });
 
-    it("isn't fooled by the thin lines on a hill, a shore or empty ground", () => {
-        expect(total(builtIn((_, y) => (y % 6 === 0 ? [60, 107, 40] : undefined)))).toBe(0);
+    it("finds a building of the same sandstone as the desert, by its bright walls", () => {
+        const isWall = (x: number, y: number) => inHouse(x, y) && !(x > 40 && x < 59 && y > 40 && y < 59);
+        expect(total(builtIn((x, y) => (isWall(x, y) ? [250, 240, 200] : [190, 175, 135])))).toBeGreaterThan(40);
+    });
+
+    it("trusts long lines more than short ones", () => {
+        const wall = (long: number) => total(builtIn((x, y) => (y >= 60 && y < 64 && x >= 40 && x < 40 + long ? [150, 90, 60] : undefined)));
+        expect(wall(4)).toBe(0);
+        expect(wall(32) / 32).toBeGreaterThan(wall(8) / 8);
+    });
+
+    it("isn't fooled by squares of snow on a frozen sea", () => {
+        expect(total(builtIn((x, y) => (inHouse(x, y) ? [240, 250, 250] : [176, 205, 254])))).toBe(0);
+    });
+
+    it("isn't fooled by the lines on a hill, a shore or empty ground", () => {
+        // They bend with the land
+        expect(total(builtIn((x, y) => ((y + Math.floor(x / 5)) % 6 === 0 ? [60, 107, 40] : undefined)))).toBe(0);
         expect(total(builtIn((_, y) => (y > 60 ? [40, 90, 200] : undefined)))).toBe(0);
         expect(total(builtIn(() => undefined))).toBe(0);
     });
@@ -46,7 +64,10 @@ describe("findBuilt by materials", () => {
     });
 
     it("isn't fooled by a forest with many greens", () => {
-        expect(total(builtIn(patches([[60, 120, 40], [30, 90, 30], [110, 150, 50], [50, 140, 80]])))).toBe(0);
+        const greens = [[60, 120, 40], [30, 90, 30], [110, 150, 50], [50, 140, 80]];
+        // Well below what counts as a town out in the wild
+        const forest = total(builtIn((x, y) => greens[Math.floor(random(Math.floor(x / 2), Math.floor(y / 2)) * 4)]));
+        expect(forest / (SIDE / CELL) ** 2).toBeLessThan(3);
     });
 });
 

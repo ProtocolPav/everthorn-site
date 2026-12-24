@@ -1,3 +1,4 @@
+import { CLIMATE_SIDE } from "@/components/features/map/lib/climate.ts";
 import { MOST_GUSTS } from "@/components/features/map/lib/gusts.ts";
 
 /** A cloud is made of blocks this wide, like in Minecraft. */
@@ -20,6 +21,7 @@ export const FRAGMENT_SHADER = `
 precision highp float;
 
 uniform sampler2D uNoise;
+uniform sampler2D uClimate; // Red is cold, green is dry, blue is water
 uniform vec2 uSize;        // The screen, in px
 uniform vec2 uCenter;      // The block in the middle
 uniform float uResolution; // Blocks per px
@@ -48,8 +50,10 @@ uniform vec4 uSpark;
 
 uniform vec2 uStrike;      // In blocks
 uniform float uStrikeLight;
+uniform float uStrikeAge;   // In seconds
 uniform float uStrikeSeed;
 
+const float CLIMATE_SIDE = ${CLIMATE_SIDE.toFixed(1)};
 const float REPEAT = ${NOISE_REPEAT.toFixed(1)};
 const float BLOCK = ${CLOUD_BLOCK.toFixed(1)};
 /** Smaller than this many px, blocks are only noise. Then larger ones take over. */
@@ -131,8 +135,9 @@ vec4 clouds(vec2 ground, float size) {
     glow *= pow(0.5 + 0.5 * sin(uTime * (0.4 + hash(puff.cell + 7.0)) + hash(puff.cell + 3.0) * 6.28), 3.0);
     colour = mix(colour, uSpark.rgb, glow * uSpark.a);
 
-    float flash = uStrikeLight * exp(-length(puff.ground - uStrike) / uResolution / 170.0);
-    colour += vec3(0.55, 0.62, 0.8) * flash;
+    // Lit from within, block by block: the thick parts glow most
+    float flash = uStrikeLight * exp(-length(puff.ground - uStrike) / uResolution / 130.0);
+    colour += vec3(0.62, 0.60, 0.95) * flash * (0.5 + 0.3 * puff.height) * (1.0 - puff.wall * 0.6);
 
     float solid = uCloud * (0.82 + puff.height * 0.06);
     float opacity = mix(solid, 1.0, puff.wall);
@@ -145,41 +150,142 @@ float shadow(vec2 ground, float size) {
     return puff.there * (1.0 - puff.wall);
 }
 
-/** Drops falling past the screen. Each column has its own speed. */
-float drops(vec2 px, float width, float height, float speed) {
-    px.x += px.y * 0.16;
-    float column = floor(px.x / width);
-    float start = hash(vec2(column, width));
-    float y = px.y / height - uTime * speed * (0.85 + start * 0.3) + start * 17.0;
-    float id = hash(vec2(column, floor(y)));
-    float there = step(id, 0.25 + uRain * 0.6);
-    float inColumn = step(abs(fract(px.x / width) * width - 2.0 - id * (width - 4.0)), 0.75);
-    // Brightest at its front
-    float along = fract(y);
-    return there * inColumn * smoothstep(0.55, 1.0, along);
+/**
+ * One sheet of falling rain, made of pixels of "size" px. Each column has its own speed, and every drop its own place
+ * in it. Drops are brightest at their front. All lengths and speeds are in those pixels.
+ */
+float drops(vec2 px, float size, float width, float gap, float drop, float speed) {
+    vec2 at = floor(px / size);
+    // Wind from the east, in steps, so the lines stay on the pixels
+    at.x += floor(at.y * 0.17);
+    float column = floor(at.x / width);
+    float own = hash(vec2(column, width));
+    float y = at.y - floor(uTime * speed * (0.88 + own * 0.24)) + floor(own * 977.0);
+    float row = floor(y / gap);
+    float id = hash(vec2(column, row));
+    float inColumn = step(abs(at.x - column * width - floor(hash(vec2(row, column)) * width)), 0.1);
+    float along = (y - row * gap - floor(id * (gap - drop))) / drop;
+    float onDrop = step(0.0, along) * step(along, 0.999);
+    return inColumn * onDrop * (0.25 + 0.75 * floor(along * 4.0) / 3.0) * step(id, 0.45 + uRain * 0.55);
 }
 
-/** Drops that hit the ground: a dot that opens into four. */
-float splashes(vec2 px) {
-    vec2 cell = floor(px / 34.0);
-    float turn = uTime * 1.7 + hash(cell) * 9.0;
-    vec2 spot = 6.0 + 22.0 * vec2(hash(cell + floor(turn) * 3.1), hash(cell + floor(turn) * 5.7 + 11.0));
-    vec2 from = abs(floor((px - cell * 34.0 - spot) / 2.0));
-    float age = fract(turn) * 2.6;
+/** A plus sign made of pixels of 2 px, with its middle at 0. Without arms it's a single pixel. */
+float plus(vec2 from, float arms) {
+    vec2 away = abs(floor(from / 2.0));
+    return step(min(away.x, away.y), 0.1) * step(max(away.x, away.y), arms + 0.1);
+}
+
+/**
+ * Snow seen from above, like the map: each flake sinks onto its own spot on the land and melts there. It's a plus
+ * sign with arms of "longest" pixels, which get shorter on the way down. Its shadow on the ground shows how high it
+ * still is. Gives the flake and its shadow.
+ */
+vec2 settling(vec2 px, float apart, float seconds, float longest) {
+    vec2 cell = floor(px / apart);
+    float own = hash(cell + apart);
+    float turns = uTime / seconds * (0.8 + own * 0.4) + own * 7.0;
+    float age = fract(turns);
+    vec2 id = cell + floor(turns) * 3.7;
+    if (hash(id + 5.0) > 0.35 + uRain * 0.4) return vec2(0.0);
+    vec2 spot = apart * vec2(0.2 + 0.4 * hash(id), 0.55 + 0.3 * hash(id + 19.0));
+    float height = max(0.0, 1.0 - age / 0.8);
+    vec2 above = apart * height * vec2(0.28 + 0.07 * sin(age * 9.0 + own * 6.28), -0.45);
+    vec2 from = px - cell * apart - spot;
+    float arms = floor(longest * smoothstep(0.0, 0.5, height) + 0.5);
+    float seen = smoothstep(0.0, 0.2, age) * smoothstep(1.0, 0.85, age);
+    float shadow = plus(from - apart * height * vec2(0.1, 0.05), arms);
+    return vec2(plus(from - above, arms), shadow * (1.0 - height * 0.6)) * seen;
+}
+
+/** Where drops land: rings on water, and a few pixels jumping up from land. */
+float splashes(vec2 px, float water) {
+    const float APART = 26.0;
+    vec2 cell = floor(px / APART);
+    float turn = uTime * 1.5 + hash(cell) * 9.0;
+    float age = fract(turn) * mix(3.2, 1.6, water);
     if (age > 1.0) return 0.0;
-    return step(abs(from.x + from.y - floor(age * 3.0)), 0.1) * (1.0 - age);
+    vec2 spot = 6.0 + (APART - 12.0) * vec2(hash(cell + floor(turn) * 3.1), hash(cell + floor(turn) * 5.7 + 11.0));
+    vec2 from = floor((px - cell * APART - spot) / 2.0);
+    float stage = floor(age * 3.0);
+    float ring = step(abs(floor(length(from) + 0.5) - stage - 1.0), 0.1);
+    float jump = step(abs(abs(from.x) - stage), 0.1) * step(abs(from.y + stage), 0.1);
+    return mix(jump, ring * 0.7, water) * (1.0 - age * 0.7);
 }
 
-/** A jagged line down to where it strikes. */
-float bolt(vec2 px, vec2 target, float size) {
-    float up = (target.y - px.y) / size;
-    if (up < 0.0 || up > 1.0) return 0.0;
-    float part = up * 9.0;
-    float bend = mix(hash(vec2(floor(part), uStrikeSeed)), hash(vec2(floor(part) + 1.0, uStrikeSeed)), fract(part)) - 0.5;
-    // It ends exactly on its target
-    float x = target.x + bend * size * 0.3 * smoothstep(0.0, 0.15, up) + up * size * (uStrikeSeed - 0.5) * 0.5;
-    float away = abs(px.x - floor(x / 2.0) * 2.0);
-    return step(away, 1.6) + 0.45 * exp(-away / 7.0) * smoothstep(1.0, 0.8, up);
+/** How much falls from the clouds onto a spot, seen from afar: a veil that hangs from their lower edges. */
+float veil(vec2 ground, float size) {
+    float most = 0.0;
+    for (int i = 1; i <= 4; i++) {
+        float down = float(i) * 11.0;
+        Puff puff = puffOver(ground + vec2(0.17, -1.0) * down * uResolution, size);
+        most = max(most, puff.there * (1.0 - puff.wall) * (1.15 - float(i) * 0.24));
+    }
+    return most;
+}
+
+/** How far a bolt has bent to the side, at a height of 0 to 1: large bends with smaller ones on top. */
+float bendAt(float up, float seed) {
+    float bend = 0.0;
+    float parts = 5.0;
+    float width = 0.2;
+    for (int i = 0; i < 3; i++) {
+        float part = up * parts;
+        float from = hash(vec2(floor(part), seed * 91.0 + parts));
+        float to = hash(vec2(floor(part) + 1.0, seed * 91.0 + parts));
+        bend += (mix(from, to, fract(part)) - 0.5) * width;
+        parts *= 2.3;
+        width *= 0.42;
+    }
+    return bend;
+}
+
+/** One arm of a bolt: its white middle and the light around it. Both are 0 outside its heights. */
+vec2 arm(vec2 at, float size, float pixel, float lean, float seed, float from, float to, float thick) {
+    float up = -at.y / size;
+    if (up < from || up > to) return vec2(0.0);
+    // Branches start on the bolt itself, so all of it hangs together
+    float here = (bendAt(up, seed) - bendAt(to, seed) + lean * (up - to)) * size;
+    float above = up + pixel / size;
+    float next = (bendAt(above, seed) - bendAt(to, seed) + lean * (above - to)) * size;
+    // From this row to the next, so bends have no gaps
+    float away = max(0.0, max(min(here, next) - at.x, at.x - max(here, next)));
+    return vec2(step(away, thick), exp(-away / (4.0 * pixel)));
+}
+
+/** Lightning from above down to where it strikes, with branches that end in the air. */
+vec2 bolt(vec2 px, vec2 target, float size) {
+    float pixel = 2.0;
+    vec2 at = floor((px - target) / pixel) * pixel;
+    float up = -at.y / size;
+    // It reaches down within a few frames
+    if (up < 0.0 || up > 1.0 || up < 1.0 - uStrikeAge / 0.09) return vec2(0.0);
+    float seed = uStrikeSeed;
+    float lean = (seed - 0.5) * 0.5;
+    float start = bendAt(0.0, seed);
+    vec2 most = arm(at - vec2((bendAt(1.0, seed) - start + lean) * size, 0.0), size, pixel, lean, seed, 0.0, 1.0, pixel * 0.75);
+    for (int i = 0; i < 4; i++) {
+        float id = float(i) + 1.0;
+        float own = hash(vec2(id, seed * 57.0));
+        float top = 0.9 - id * 0.17 + own * 0.08;
+        float side = mod(id, 2.0) < 0.5 ? 1.0 : -1.0;
+        float along = (bendAt(top, seed) - start + lean * top) * size;
+        vec2 branch = arm(at - vec2(along, 0.0), size, pixel, lean + side * (0.5 + own * 0.7), seed + id, top - 0.14 - own * 0.16, top, 0.1);
+        most = max(most, branch * vec2(0.75, 0.5));
+    }
+    return most * smoothstep(1.0, 0.75, up);
+}
+
+/** What a strike does to the ground: a ring of dust and sparks that fly off. */
+float burst(vec2 px, vec2 target) {
+    float age = uStrikeAge / 0.55;
+    if (age > 1.0) return 0.0;
+    vec2 at = floor((px - target) / 2.0);
+    // Seen a little from the side, like the bolt
+    float ring = length(at * vec2(1.0, 1.6));
+    float reach = 3.0 + 15.0 * sqrt(age);
+    float turn = floor(atan(at.y, at.x) * 3.5);
+    float spark = step(0.55, hash(vec2(turn, uStrikeSeed * 31.0))) * step(abs(ring - reach * (0.6 + hash(vec2(turn, 4.0)))), 1.2);
+    return max(spark, step(abs(ring - reach), 0.6) * 0.45) * (1.0 - age);
 }
 
 vec4 over(vec4 below, vec3 colour, float opacity) {
@@ -209,22 +315,61 @@ void main() {
     result = over(result, vec3(0.02, 0.04, 0.10), shade * uShadow * (1.0 - uGloom));
 
     vec2 target = (uStrike - uCenter) / uResolution + uSize * 0.5;
-    float lit = uStrikeLight * inside * (0.10 + 0.55 * exp(-length(px - target) / 120.0));
-    result.rgb += vec3(0.72, 0.8, 1.0) * lit;
+    // In blocks, brightest where it strikes. The rest of the view only gets a little of it
+    float fromStrike = length(floor((px - target) / 6.0) * 6.0);
+    float lit = uStrikeLight * inside * (0.07 + 0.5 * exp(-fromStrike / 90.0));
+    result.rgb += vec3(0.70, 0.74, 1.0) * lit;
+    // The ground glows for a while
+    float ember = exp(-fromStrike / 9.0) * smoothstep(2.6, 0.1, uStrikeAge) * inside;
+    result.rgb += vec3(1.0, 0.45, 0.15) * ember * 0.8;
 
-    vec2 moving = floor(px - uPan);
-    vec3 water = vec3(0.66, 0.78, 0.96) * mix(uTint, vec3(1.0), 0.35);
-    if (uRain > 0.01) result = over(result, water, splashes(moving) * uRain * inside * 0.75 * smoothstep(3.0, 1.0, uResolution));
+    if (uRain < 0.01) {
+        result = sky + result * (1.0 - sky.a);
+    } else {
+        vec3 climate = texture2D(uClimate, ground / CLIMATE_SIDE + 0.5).rgb;
+        float snow = climate.r * inside;
+        float wet = (1.0 - climate.r) * (1.0 - climate.g) * inside;
+        vec3 light = mix(uTint, vec3(1.0), 0.35);
+        vec3 water = vec3(0.70, 0.82, 1.0) * light;
+        vec2 moving = floor(px - uPan);
+        float strength = smoothstep(0.0, 0.4, uRain);
+        float near = smoothstep(3.0, 1.0, uResolution);
 
-    result = sky + result * (1.0 - sky.a);
+        result = over(result, water, splashes(moving, step(0.5, climate.b)) * strength * wet * near * 0.8);
+        result = sky + result * (1.0 - sky.a);
 
-    if (uRain > 0.01) {
-        float falling = drops(moving, 13.0, 74.0, 9.0) * 0.5 + drops(moving + 71.0, 21.0, 118.0, 8.0) * 0.42;
-        result = over(result, water, min(falling, 0.7) * smoothstep(0.0, 0.3, uRain) * inside);
+        // Up close rain falls everywhere. From afar it hangs from the clouds, or it would only be lines over the screen
+        float afar = smoothstep(1.2, 3.0, uResolution);
+        float hanging = afar > 0.0 ? veil(ground, size) * (1.0 - sky.a) : 0.0;
+        float amount = mix(1.0, hanging, afar) * strength;
+        // Heavier and lighter showers move over the land
+        float shower = texture2D(uNoise, (px - uPan) / 1400.0 + uTime * vec2(-0.012, 0.05)).g;
+        amount *= mix(0.45, 1.0, shower);
+
+        result = over(result, vec3(0.42, 0.50, 0.63) * light, hanging * afar * strength * wet * 0.34);
+
+        float rain = drops(moving + 71.0, 1.0, 9.0, 34.0, 8.0, 420.0) * 0.4;
+        rain = max(rain, drops(moving, 1.0, 17.0, 62.0, 15.0, 620.0) * 0.62);
+        rain = max(rain, drops(floor(px - uPan * 1.15), 2.0, 21.0, 66.0, 12.0, 440.0) * 0.62 * near);
+        result = over(result, water, rain * amount * wet);
+
+        // Flakes are small, so from afar only the clouds are left
+        float close = strength * smoothstep(5.0, 2.0, uResolution);
+        if (snow * close > 0.01) {
+            vec2 flake = settling(moving, 23.0, 5.0, 0.0) * 0.8;
+            flake = max(flake, settling(moving + 47.0, 43.0, 6.0, 1.0));
+            flake = max(flake, settling(moving + 11.0, 71.0, 7.0, 2.0));
+            result = over(result, vec3(0.13, 0.20, 0.36), flake.y * snow * close * 0.4);
+            result = over(result, vec3(1.0) * light, flake.x * snow * close);
+        }
     }
     if (uStrikeLight > 0.0) {
-        float line = bolt(px, target, mix(280.0, 110.0, smoothstep(0.5, 8.0, uResolution)));
-        result.rgb += vec3(0.86, 0.92, 1.0) * line * smoothstep(0.0, 0.35, uStrikeLight);
+        vec2 lightning = bolt(px, target, mix(360.0, 150.0, smoothstep(0.5, 8.0, uResolution)));
+        // The bolt itself stays white a little longer than its light
+        float shine = smoothstep(0.0, 0.3, uStrikeLight);
+        result.rgb += vec3(0.48, 0.42, 1.0) * lightning.y * 0.7 * uStrikeLight;
+        result = over(result, vec3(0.95, 0.96, 1.0), lightning.x * shine);
+        result = over(result, vec3(1.0, 0.93, 0.8), burst(px, target));
     }
     gl_FragColor = min(result, 1.0) * uFade;
 }

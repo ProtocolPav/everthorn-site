@@ -58,7 +58,7 @@ function compile(gl: WebGLRenderingContext, type: number, code: string) {
 }
 
 /** Sets up the drawing. Returns what draws one picture, or null when this browser can't. */
-function createPainter(canvas: HTMLCanvasElement): ((values: Values) => void) | null {
+function createPainter(canvas: HTMLCanvasElement, climate: HTMLImageElement): ((values: Values) => void) | null {
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) return null;
     const program = gl.createProgram();
@@ -89,6 +89,19 @@ function createPainter(canvas: HTMLCanvasElement): ((values: Values) => void) | 
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
+    // Until it has loaded, it rains everywhere
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(program, "uClimate"), 1);
+    climate
+        .decode()
+        .then(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, climate))
+        .catch((error) => console.error("Failed to load the map's climate:", error));
+
     const places = new Map<string, WebGLUniformLocation | null>();
     return (values) => {
         gl.viewport(0, 0, canvas.width, canvas.height);
@@ -110,6 +123,7 @@ function createPainter(canvas: HTMLCanvasElement): ((values: Values) => void) | 
  */
 export class Atmosphere {
     readonly canvas = document.createElement("canvas");
+    private readonly climate = new Image();
     private paint: ((values: Values) => void) | null;
     private frame = 0;
     private lastDrawn = 0;
@@ -138,7 +152,8 @@ export class Atmosphere {
         // Its own class name, or OpenLayers would draw the pins on this canvas
         this.canvas.className = "map-atmosphere";
         this.canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
-        this.paint = createPainter(this.canvas);
+        this.climate.src = "/map/climate.png";
+        this.paint = createPainter(this.canvas, this.climate);
         this.canvas.addEventListener("webglcontextlost", this.handleLost);
         this.canvas.addEventListener("webglcontextrestored", this.handleRestored);
         if (still) this.fade = 1;
@@ -208,7 +223,7 @@ export class Atmosphere {
     };
 
     private readonly handleRestored = () => {
-        this.paint = createPainter(this.canvas);
+        this.paint = createPainter(this.canvas, this.climate);
         this.draw();
     };
 
@@ -314,6 +329,8 @@ export class Atmosphere {
             uSpark: material.spark ? [...unit(material.spark), 1] : [0, 0, 0, 0],
             uStrike: [strike.x, strike.z],
             uStrikeLight: strike.at < STRIKE_SECONDS ? strikeLight(strike.at) : 0,
+            // Endless until the first strike, and the shader can't take that
+            uStrikeAge: Math.abs(strike.at) < 99 ? strike.at : 99,
             uStrikeSeed: strike.seed,
         });
     }

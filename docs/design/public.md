@@ -147,6 +147,14 @@ stays a tool first.
   while zooming in, as whole clouds, and are gone where one block is a pixel.
   Only rain and the darker light of bad weather are left. One button hides
   clouds and weather altogether.
+- **Weather follows the land.** Rain turns to snow where the land is white, and
+  deserts, savannas and mesas stay dry. Drops make rings on water. The map tiles
+  tell which is which (`bun run sync:climate`, also part of every production
+  build).
+- **Weather is part of the land,** not a layer over it. Flakes sink onto a spot
+  and melt there. No tints, bands or streaks that slide over the map.
+- **Rain falls from clouds.** Up close it falls everywhere. From afar it hangs
+  below the clouds, so the land between them stays easy to read.
 - **Clouds make way.** A mouse blows them away and leaves a wake that closes. A
   finger covers what it points at, so on touch the gap is wider and stays open
   for a moment after letting go, and most clouds lift while the map moves.

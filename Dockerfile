@@ -26,6 +26,8 @@ COPY . .
 
 # Lights on the night map, from the live map tiles. If they can't be reached, the saved ones are used
 RUN bun run sync:lights || echo "Could not update the map lights, using the saved ones"
+# The same for where it rains and snows on the map
+RUN bun run sync:climate || echo "Could not update the map climate, using the saved one"
 
 RUN bun run build
 

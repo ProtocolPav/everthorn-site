@@ -10,6 +10,10 @@ export const SPECIALS: readonly EffectId[] = [
     "disco",
     "giantCat",
     "cloudShapes",
+    "meteors",
+    "enderNight",
+    "sculkNight",
+    "fireworks",
 ];
 
 const PER_WEEK = 2;

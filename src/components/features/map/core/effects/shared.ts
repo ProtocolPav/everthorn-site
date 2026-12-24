@@ -37,3 +37,17 @@ vec4 flock(vec4 lap, float many, float scale, float speed, float apart, float fl
     }
     return seen;
 }`;
+
+/** Pairs of eyes in the dark, which look around for a while and close again. */
+export const EYES = `
+float eyes(vec2 px, float share) {
+    vec2 cell = floor(px / 88.0);
+    float turns = uTime / 9.0 + hash(cell) * 9.0;
+    vec2 id = cell + floor(turns) * 2.3;
+    if (hash(id + 6.0) > share) return 0.0;
+    float age = fract(turns) * 9.0;
+    vec2 from = floor((px - cell * 88.0 - 14.0 - floor(vec2(hash(id), hash(id + 4.0)) * 60.0)) / 2.0);
+    float open_ = smoothstep(0.5, 0.8, age) * smoothstep(6.5, 6.2, age) * (1.0 - step(abs(age - 3.4), 0.09));
+    float eye = max(step(abs(from.x + 3.5), 1.0), step(abs(from.x - 2.5), 1.0));
+    return eye * step(abs(from.y), 0.1) * open_;
+}`;

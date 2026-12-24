@@ -356,6 +356,23 @@ const ART = {
         "..2222222222....",
         "....222222......",
     ],
+    letterE: [
+        "",
+        "...wwwwwwwwww...",
+        "...wwwwwwwwww...",
+        "...wwwwwwwwww...",
+        "...www..........",
+        "...www..........",
+        "...www..........",
+        "...wwwwwwww.....",
+        "...wwwwwwww.....",
+        "...www..........",
+        "...www..........",
+        "...www..........",
+        "...wwwwwwwwww...",
+        "...wwwwwwwwww...",
+        "...wwwwwwwwww...",
+    ],
 } as const;
 
 export type SpriteName = keyof typeof ART;

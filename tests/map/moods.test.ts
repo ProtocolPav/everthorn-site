@@ -20,6 +20,13 @@ describe("moods", () => {
         }
     });
 
+    it("charge about one thunderstorm in five", () => {
+        const days = Array.from({ length: 2000 }, (_, day) => effectsAt({ now, ticks: day * DAY, weather: "thunder" }));
+        const share = days.filter((effects) => effects.includes("chargedStorm")).length / days.length;
+        expect(share).toBeGreaterThan(0.15);
+        expect(share).toBeLessThan(0.25);
+    });
+
     it("need a clear sky", () => {
         for (let day = 0; day < 200; day++) expect(effectsAt({ now, ticks: day * DAY + 18000, weather: "rain" })).toEqual([]);
     });

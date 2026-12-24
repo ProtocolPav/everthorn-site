@@ -94,7 +94,10 @@ export function SkyPicker({ daylight, sky, effects }: SkyPickerProps) {
         effects.toggleEffect(id);
         // It shows at once, at a time that suits it
         if (!sky.showsSky) sky.toggleSky();
-        if (!effects.effects.includes(id) && !isTimeFor(id, time)) goTo(day * DAY + effectOf(id).tryAt);
+        if (effects.effects.includes(id)) return;
+        const { weather } = effectOf(id);
+        if (weather) sky.setWeather(weather);
+        if (!isTimeFor(id, time)) goTo(day * DAY + effectOf(id).tryAt);
     };
 
     return (

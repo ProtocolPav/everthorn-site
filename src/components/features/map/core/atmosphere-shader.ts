@@ -86,6 +86,7 @@ uniform vec2 uStrike;      // In blocks
 uniform float uStrikeLight;
 uniform float uStrikeAge;   // In seconds
 uniform float uStrikeSeed;
+uniform vec3 uStrikeColour;
 
 const float CLIMATE_SIDE = ${CLIMATE_SIDE.toFixed(1)};
 const float FRONT_SCALE = ${FRONT_SCALE.toFixed(1)};
@@ -192,7 +193,7 @@ vec4 clouds(vec2 ground, float size) {
 
     // Lit from within, block by block: the thick parts glow most
     float flash = uStrikeLight * exp(-length(puff.ground - uStrike) / uResolution / 130.0);
-    colour += vec3(0.62, 0.60, 0.95) * flash * (0.5 + 0.3 * puff.height) * (1.0 - puff.wall * 0.6);
+    colour += mix(uStrikeColour, vec3(1.0), 0.25) * flash * (0.5 + 0.3 * puff.height) * (1.0 - puff.wall * 0.6);
 
 ${pieces.cloud}
 
@@ -385,7 +386,7 @@ ${pieces.ground}
     // In blocks, brightest where it strikes. The rest of the view only gets a little of it
     float fromStrike = length(floor((px - target) / 6.0) * 6.0);
     float lit = uStrikeLight * inside * (0.07 + 0.5 * exp(-fromStrike / 90.0));
-    result.rgb += vec3(0.70, 0.74, 1.0) * lit;
+    result.rgb += mix(uStrikeColour, vec3(1.0), 0.5) * lit;
     // The ground glows for a while
     float ember = exp(-fromStrike / 9.0) * smoothstep(2.6, 0.1, uStrikeAge) * inside;
     result.rgb += vec3(1.0, 0.45, 0.15) * ember * 0.8;
@@ -434,7 +435,7 @@ ${pieces.ground}
         vec2 lightning = bolt(px, target, mix(360.0, 150.0, smoothstep(0.5, 8.0, uResolution)));
         // The bolt itself stays white a little longer than its light
         float shine = smoothstep(0.0, 0.3, uStrikeLight);
-        result.rgb += vec3(0.48, 0.42, 1.0) * lightning.y * 0.7 * uStrikeLight;
+        result.rgb += uStrikeColour * lightning.y * 0.7 * uStrikeLight;
         result = over(result, vec3(0.95, 0.96, 1.0), lightning.x * shine);
         result = over(result, vec3(1.0, 0.93, 0.8), burst(px, target));
     }

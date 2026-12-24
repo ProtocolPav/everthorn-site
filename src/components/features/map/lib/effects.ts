@@ -37,6 +37,8 @@ export interface Effect {
     isFast?: boolean;
     /** It also makes sense without moving, for visitors who prefer that. */
     standsStill?: boolean;
+    /** The only weather it comes with. */
+    weather?: Weather;
     /** A good time to try it out. */
     tryAt: number;
 }
@@ -59,6 +61,12 @@ export const EFFECTS = {
     disco: { name: "Disco night", during: NIGHT, needsTowns: true, tryAt: 18000 },
     giantCat: { name: "Giant cat", during: [500, 12000], laps: { seconds: 48, slots: 1, at: "middle" }, tryAt: 6000 },
     cloudShapes: { name: "Cloud shapes", during: [500, 12000], zoom: [1, 99], standsStill: true, tryAt: 6000 },
+    meteors: { name: "Meteor night", during: NIGHT, laps: { seconds: 26, slots: 2, at: "view" }, isFast: true, tryAt: 18000 },
+    enderNight: { name: "Ender night", during: NIGHT, mood: { tint: [92, 54, 158], isNight: true }, tryAt: 18000 },
+    sculkNight: { name: "Sculk night", during: NIGHT, mood: { tint: [34, 84, 100], isNight: true }, standsStill: true, tryAt: 18000 },
+    fireworks: { name: "Fireworks", during: NIGHT, laps: { seconds: 3.5, slots: 5, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
+    everthornShow: { name: "Everthorn fireworks", during: NIGHT, laps: { seconds: 7, slots: 1, at: "town" }, needsTowns: true, isFast: true, tryAt: 18000 },
+    chargedStorm: { name: "Charged storm", weather: "thunder", zoom: [0, 99], tryAt: 6000 },
 } as const satisfies Record<string, Effect>;
 
 export type EffectId = keyof typeof EFFECTS;
@@ -112,6 +120,7 @@ function special(now: Date): EffectId[] {
 /** Small ones, a few times on every real day. That has 72 days of the game. */
 function moods({ ticks, weather }: Moment): EffectId[] {
     const day = dayOf(ticks);
+    if (weather === "thunder" && isLucky(day, 0.2, 14)) return ["chargedStorm"];
     if (weather !== "clear") return [];
     const all: EffectId[] = [];
     if (isLucky(day, 0.14, 11) && cloudsOf(day) === "clear") all.push("aurora");

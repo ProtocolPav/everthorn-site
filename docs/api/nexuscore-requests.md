@@ -30,6 +30,7 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
 | 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
 | 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
+| 20 | [Map regions](#20-map-regions) | Designed | Map |
 
 ---
 
@@ -364,6 +365,52 @@ knows which of the two it is.
   targets. Today anyone who looks at the data can read the answer.
 - **Until then:** quest makers who want to help add a waypoint or a location.
   The map shows both exactly.
+
+---
+
+### 20 Map regions
+
+Named areas of the Overworld, like the Shroomlands: a name, a colour, a look and
+their land. Staff draw them in the Map Editor and everyone sees them on the map.
+
+- **Used on:** Map Editor, public map.
+
+```
+{
+  id, name, color: "#e11d48",
+  parts: [{ outline: [[x, z], ...], holes: [[[x, z], ...], ...] }, ...],
+  style: { line: "solid" | "double" | "dashed" | "dotted" | "none",
+           line_color: "#f8fafc" | null, width: 2,
+           fill: "glow" | "edge" | "plain" | "striped" | "crossed" | "dotted" | "none",
+           strength: 1, wander: 16 },
+  pins: "own" | "around" | "loose",
+  name_spot: [x, z] | null,
+  name_size: 1
+}
+```
+
+| Method | Path | What it does | Status |
+|---|---|---|---|
+| GET | `/v1/guilds/me/regions` | Every region | New |
+| POST | `/v1/guilds/me/regions` | Add one | New |
+| PATCH | `/v1/guilds/me/regions/{id}` | Change any of its fields | New |
+| DELETE | `/v1/guilds/me/regions/{id}` | Soft delete, with `/restore` as in 03 | New |
+
+- **Parts** are land that isn't connected, at least one. **Holes** are land inside
+  a part that isn't in the region.
+- **Every outline** is at least 3 corners on whole blocks, in order, without
+  repeating the first one at the end.
+- **Style:** without a `line_color` the border has the region's colour. `width` is 1 to 8, `strength` 0.2 to 3 and `wander` 0 to 48 blocks.
+  It could be one JSON column: only the map reads it.
+- **Pins:** whether its pins group within it, with the region around it, or never.
+- **Name:** without a `name_spot` the map finds one. A `name_size` of 0 hides it.
+- **Regions inside regions** need no field: the map works it out from the land.
+- **Undo:** undoing an added region deletes it, and redoing it restores it.
+- **Staff only** to change, public to read.
+- **Until then:** the tools work in development on made-up regions, and
+  changes are gone after a reload. In production they say Coming soon. To
+  connect them, load regions in `use-map-regions.ts` and save them in
+  `use-map-edits.ts`.
 
 ## Activity
 

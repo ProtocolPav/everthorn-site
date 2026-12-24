@@ -53,7 +53,7 @@ function MapMarker({
     const coordinate = React.useMemo(() => [x, z], [x, z]);
 
     const { selectedId, hoveredId, deselect } = useMapInteraction();
-    const position = useClusterPosition(id, coordinate);
+    const position = useClusterPosition(id, coordinate, geometry);
     const labelState = useLabelState(kind);
     const isSelected = selectedId === id;
     useRequestedMarker(id, position !== null && !position.leaving && labelState !== "away");

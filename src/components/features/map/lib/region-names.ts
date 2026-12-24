@@ -1,5 +1,6 @@
 import { NAME_FILLS } from "@/components/features/map/lib/land-shapes.ts";
 import { ease } from "@/components/features/map/lib/noise.ts";
+import { visibilityOf } from "@/components/features/map/lib/region-scale.ts";
 import type { RegionShape } from "@/components/features/map/lib/regions.ts";
 
 export const NAME_FONT = "'Minecraft Ten', sans-serif";
@@ -19,8 +20,12 @@ const UP_CLOSE = { largest: 48, opacity: 0.6 };
 const GROWS = [220, 900];
 /** Every name fades away between these sizes of a block on the screen, in px: by then you're looking at places. */
 const FADES = [0.8, 1.27];
-/** Too small to read, so it's left out. */
+/** A small region has only just appeared by then, so its name stays until the region is this large, in px. */
+const NAMED_UP_TO = 300;
+/** With less room than this it's left out. */
 const SMALLEST = 9;
+/** Easy to read. A name with a little less room is still drawn this large, and may stick out of its region a bit. */
+const READABLE = 14;
 /** When a region's pins are gathered in its name, it has to be readable. */
 const SMALLEST_GATHERED = 12;
 
@@ -36,7 +41,8 @@ const between = ([from, to]: number[], value: number) => Math.min(1, Math.max(0,
 
 /**
  * Lays a name out in a stretch of `blocks`, with blocks of `scale` px. Null when it isn't drawn.
- * `widthOf` is how wide a letter is at a size of 1.
+ * `widthOf` is how wide a letter is at a size of 1, `sized` how large the name was set to be,
+ * and `across` how large the region is, in blocks.
  */
 export function layOutName(
     name: string,
@@ -44,16 +50,20 @@ export function layOutName(
     scale: number,
     isGathered: boolean,
     widthOf: (letter: string) => number,
+    sized = 1,
+    across = Infinity,
 ): NameLayout | null {
+    if (sized === 0) return null;
     const room = blocks * scale;
     const growth = ease(between(GROWS, room));
     const mix = (key: "largest" | "opacity") => FROM_AFAR[key] + (UP_CLOSE[key] - FROM_AFAR[key]) * growth;
     const widths = [...name].map(widthOf);
     const natural = widths.reduce((sum, width) => sum + width, 0);
     const fitting = Math.min((room * NAME_FILLS) / natural, mix("largest"));
-    const size = isGathered ? Math.max(fitting, SMALLEST_GATHERED) : fitting;
-    const opacity = mix("opacity") * (1 - between(FADES, scale));
-    if (size < SMALLEST || opacity === 0) return null;
+    const readable = fitting < SMALLEST ? fitting : Math.max(fitting, READABLE);
+    const size = (isGathered ? Math.max(readable, SMALLEST_GATHERED) : readable) * sized;
+    const opacity = mix("opacity") * (1 - between(FADES, scale * Math.min(1, (across * FADES[0]) / NAMED_UP_TO)));
+    if ((fitting < SMALLEST && !isGathered) || opacity === 0) return null;
 
     let left = (-natural * size) / 2;
     const letters = [...name].map((letter, i) => {
@@ -88,9 +98,14 @@ function widthOfLetter(letter: string): number {
     return width;
 }
 
-/** Lays a name out with the real width of its letters. Null on the server too, which draws no map. */
-export function measureName(name: string, blocks: number, scale: number, isGathered: boolean): NameLayout | null {
-    return typeof document === "undefined" ? null : layOutName(name, blocks, scale, isGathered, widthOfLetter);
+/** Lays a region's name out with the real width of its letters. Null on the server too, which draws no map. */
+export function measureName(shape: RegionShape, scale: number, isGathered: boolean): NameLayout | null {
+    // It follows once the region itself is halfway there
+    const visible = visibilityOf(shape, 1 / scale) * 2 - 1;
+    if (typeof document === "undefined" || visible <= 0) return null;
+    const { region, name, size } = shape;
+    const layout = layOutName(region.name, name.width, scale, isGathered, widthOfLetter, region.name_size, Math.sqrt(size));
+    return layout && { ...layout, opacity: layout.opacity * visible };
 }
 
 /** Space between two names, in px. */

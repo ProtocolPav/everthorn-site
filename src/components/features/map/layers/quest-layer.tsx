@@ -1,8 +1,9 @@
 import React from "react";
 import { RFeature, RLayerVector } from "rlayers";
-import { Point, Polygon } from "ol/geom";
+import { MultiPolygon, Point } from "ol/geom";
 
 import questPin from "/map/pins/quest.png";
+import { NEW_REGION } from "@/components/features/map/config/region-looks.ts";
 import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 import {
     INTERACTIVE_LAYER_PROPS,
@@ -16,6 +17,7 @@ import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
 import { useLandLook } from "@/components/features/map/hooks/use-land-look.ts";
 import { regionStyle, type LandLook } from "@/components/features/map/lib/land-styles.ts";
 import { areaOutline, type ActiveQuest, type QuestSpot } from "@/components/features/map/lib/quest-spots.ts";
+import { sizeOf, toPolygons } from "@/components/features/map/lib/region-shape.ts";
 import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
 import { QuestCard } from "@/components/features/map/pins/quest-card.tsx";
 
@@ -27,12 +29,18 @@ const GOLD = "#fbbf24";
 const PIN = createMarkerIconStyle(questPin, { size: [32, 32], anchor: [0.5, 0.75] });
 
 function QuestArea({ spot, radius, look }: { spot: QuestSpot; radius: number; look: LandLook }) {
-    const outline = React.useMemo(() => {
-        const line = areaOutline(spot, radius);
-        return new Polygon([[...line, line[0]]]);
-    }, [spot, radius]);
-    const style = React.useMemo(() => regionStyle({ color: GOLD }, look), [look]);
-    return <RFeature geometry={outline} style={style} />;
+    const area = React.useMemo(() => {
+        const outline = areaOutline(spot, radius);
+        return {
+            geometry: new MultiPolygon(toPolygons([{ outline, holes: [] }])),
+            style: regionStyle(
+                { region: { color: GOLD, style: NEW_REGION.style }, size: sizeOf([{ outline, holes: [] }]), waits: false },
+                [outline],
+                look,
+            ),
+        };
+    }, [spot, radius, look]);
+    return <RFeature geometry={area.geometry} style={area.style} />;
 }
 
 function QuestMarker({ quest, spot }: { quest: ActiveQuest; spot: QuestSpot }) {

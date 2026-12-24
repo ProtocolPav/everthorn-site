@@ -1,13 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
 import WorldMap from "@/components/features/map/world-map.tsx";
-
-const mapSearchSchema = z.object({
-    x: z.number().optional(),
-    z: z.number().optional(),
-    zoom: z.number().min(-5).max(6).optional(),
-    layer: z.string().optional(),
-})
+import { mapSearchSchema } from "@/components/features/map/schemas/map-search.ts";
 
 export const Route = createFileRoute('/(no-layout)/map/')({
     component: LiveMap,

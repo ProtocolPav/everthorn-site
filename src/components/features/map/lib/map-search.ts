@@ -24,7 +24,8 @@ export interface Place {
 
 export const SPOT = "spot";
 
-const PIN_KINDS: Record<string, string> = { relic: "relics", farm: "farms", shop: "shops" };
+/** The pin toggle of each type of pin. */
+export const PIN_KINDS: Record<string, string> = { relic: "relics", farm: "farms", shop: "shops" };
 
 /** What people call each kind, so "shop" lists the shops. */
 const KIND_WORDS: Record<string, string> = {

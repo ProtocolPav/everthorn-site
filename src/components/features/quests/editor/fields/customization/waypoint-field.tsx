@@ -6,15 +6,15 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { CoordinateInput } from "@/components/common/coordinate-input.tsx";
 import { SeamlessSelect, type SeamlessSelectOption } from "@/components/common/seamless-select.tsx";
-import { LocationMapPicker } from "@/components/features/map/picker/location-picker.tsx";
 import { CustomizationCard } from "@/components/features/quests/editor/fields/customization/customization-card.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
+import { QuestMapButton } from "@/components/features/quests/editor/map/quest-map-button.tsx";
 import { CUSTOMIZATIONS } from "@/components/features/quests/config/customization-options.ts";
 import { WAYPOINT_TYPE_OPTIONS } from "@/components/features/quests/config/waypoint-type-options.ts";
 import { useFieldContext } from "@/hooks/use-form-context.ts";
 import { useFieldValidity } from "@/hooks/use-field-validity.ts";
 import type { Coordinates } from "@/lib/coordinates.ts";
-import { DIMENSIONS, dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
+import { DIMENSIONS } from "@/lib/dimensions.ts";
 import type { Waypoint, WaypointCustomization } from "@/api/nexuscore/model";
 import type { WaypointWaypointType } from "@/api/nexuscore/model/waypointWaypointType.ts";
 
@@ -55,33 +55,22 @@ function WaypointTypeToggle({ value, onChange }: { value: WaypointWaypointType; 
 }
 
 interface WaypointRowProps {
+    /** Its place in the form. */
+    spotId: string;
     waypoint: Waypoint;
     isInvalid: boolean;
     onUpdate: (updates: Partial<Waypoint>) => void;
     onRemove: () => void;
 }
 
-function WaypointRow({ waypoint, isInvalid, onUpdate, onRemove }: WaypointRowProps) {
+function WaypointRow({ spotId, waypoint, isInvalid, onUpdate, onRemove }: WaypointRowProps) {
     return (
         <div data-slot="waypoint-row" className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-2">
             <CoordinateInput
                 value={waypoint.coordinates}
                 isInvalid={isInvalid}
                 onChange={(coordinates) => onUpdate({ coordinates })}
-                addon={
-                    <LocationMapPicker
-                        pointOnly
-                        x={waypoint.coordinates?.[0]}
-                        z={waypoint.coordinates?.[2]}
-                        layer={dimensionLayer(waypoint.dimension)}
-                        onSelect={(point, layer) =>
-                            onUpdate({
-                                coordinates: [point.x, waypoint.coordinates?.[1] as number, point.z],
-                                dimension: layerDimension(layer) ?? waypoint.dimension,
-                            })
-                        }
-                    />
-                }
+                addon={<QuestMapButton spotId={spotId} />}
             />
             <div className="flex items-center gap-2">
                 <WaypointTypeToggle value={waypoint.waypoint_type} onChange={(waypoint_type) => onUpdate({ waypoint_type })} />
@@ -160,6 +149,7 @@ export function WaypointField() {
                             {waypoints.map((waypoint, index) => (
                                 <WaypointRow
                                     key={index}
+                                    spotId={`${field.name}.waypoints[${index}]`}
                                     waypoint={waypoint}
                                     isInvalid={isInvalid}
                                     onUpdate={(updates) => setWaypoints(waypoints.map((wp, i) => (i === index ? { ...wp, ...updates } : wp)))}

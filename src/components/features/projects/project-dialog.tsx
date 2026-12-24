@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
     ArrowSquareOutIcon,
@@ -7,7 +7,6 @@ import {
     ClockIcon,
     HammerIcon,
     HandWavingIcon,
-    MapTrifoldIcon,
     TrashIcon,
     XIcon,
 } from "@phosphor-icons/react";
@@ -33,6 +32,9 @@ import { PlayerName, playerFromUser } from "@/components/admin/player-row.tsx";
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { projectStatusTone, toneText } from "@/components/admin/tone.ts";
 import { ProjectCover, ProjectStatusTag } from "./project-parts.tsx";
+
+// The map needs the browser, and is a lot to load for the rest of the page
+const ProjectMap = lazy(() => import("@/components/features/map/embed/project-map.tsx").then((module) => ({ default: module.ProjectMap })));
 
 const STATUS_ICON: Record<StatusEnum, React.ElementType> = {
     pending: ClockIcon,
@@ -109,26 +111,30 @@ interface ProjectDialogProps {
     project: ProjectOut | undefined;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** Saves the changed fields in another way, like the Map Editor, which can undo them. Throws if it fails. */
+    onSave?: (project: ProjectOut, changes: ProjectUpdate) => Promise<void>;
+    /** It's opened from the Map Editor, so its map doesn't link there. */
+    inEditor?: boolean;
 }
 
 /**
- * One project, centred: cover, links, the approval bar while it is pending,
- * the description and its details. Edits are kept until Save.
+ * One project, centred: links, its cover and what is around it on the map, the
+ * approval bar while it is pending, the description and its details. Edits are kept until Save.
  */
-export function ProjectDialog({ project, open, onOpenChange }: ProjectDialogProps) {
+export function ProjectDialog({ project, open, onOpenChange, onSave, inEditor }: ProjectDialogProps) {
     return (
         <Dialog open={open && Boolean(project)} onOpenChange={onOpenChange}>
             <DialogContent
                 showCloseButton={false}
                 className="max-h-[calc(100dvh-2rem)] gap-2 overflow-y-auto rounded-2xl border-0 bg-card p-2 sm:max-w-4xl [--surface:var(--card)]"
             >
-                {project && <ProjectDialogBody key={project.project_id} project={project} onDone={() => onOpenChange(false)} />}
+                {project && <ProjectDialogBody key={project.project_id} project={project} onSave={onSave} inEditor={inEditor} onDone={() => onOpenChange(false)} />}
             </DialogContent>
         </Dialog>
     );
 }
 
-function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: () => void }) {
+function ProjectDialogBody({ project, onSave, inEditor, onDone }: Pick<ProjectDialogProps, "onSave" | "inEditor"> & { project: ProjectOut; onDone: () => void }) {
     const [draft, setDraft] = useState<Draft>(() => draftFrom(project));
     const [saving, setSaving] = useState(false);
     const actions = useProjectActions();
@@ -149,7 +155,7 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
     async function save() {
         setSaving(true);
         try {
-            if (Object.keys(changes).length) await actions.update(project, changes);
+            if (Object.keys(changes).length) await (onSave ?? actions.update)(project, changes);
             if (statusChanged) await actions.setStatus(project, draft.status);
             onDone();
         } catch {
@@ -165,16 +171,12 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
 
     return (
         <>
-            <div className="relative">
-                <ProjectCover project={project} className="h-36 rounded-xl" />
-                <DialogClose asChild>
-                    <Button variant="secondary" size="icon-sm" className="absolute top-2 right-2 bg-black/60 hover:bg-black/80" aria-label="Close">
-                        <XIcon />
-                    </Button>
-                </DialogClose>
-            </div>
-
-            <div className="flex flex-wrap items-start justify-between gap-3 px-2 pt-1">
+            <DialogClose asChild>
+                <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close">
+                    <XIcon />
+                </Button>
+            </DialogClose>
+            <div className="flex flex-wrap items-start justify-between gap-3 pt-1 pr-11 pl-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-2">
                         <DialogTitle className="truncate text-xl leading-7 font-bold">{project.name}</DialogTitle>
@@ -204,6 +206,16 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
                             </a>
                         </Button>
                     )}
+                </div>
+            </div>
+
+            {/* Without a cover, the map gets all the room */}
+            <div className={cn("grid gap-2", project.cover_image && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]")}>
+                {project.cover_image && <ProjectCover project={project} className="h-32 rounded-xl md:h-56" />}
+                <div className="h-56">
+                    <Suspense fallback={<div className="size-full animate-pulse rounded-xl bg-muted" />}>
+                        <ProjectMap project={project} coordinates={draft.coordinates} dimension={draft.dimension} inEditor={inEditor} />
+                    </Suspense>
                 </div>
             </div>
 
@@ -279,14 +291,6 @@ function ProjectDialogBody({ project, onDone }: { project: ProjectOut; onDone: (
                             size="sm"
                             value={draft.coordinates as [number, number, number]}
                             onChange={(coordinates) => setDraft({ ...draft, coordinates })}
-                            addon={
-                                <Button variant="ghost" size="sm" className="h-full rounded-l-none" asChild>
-                                    <a href={`/admin/map?x=${draft.coordinates[0]}&z=${draft.coordinates[2]}&zoom=3`} target="_blank" rel="noreferrer">
-                                        <MapTrifoldIcon />
-                                        Map
-                                    </a>
-                                </Button>
-                            }
                         />
                     </DetailRow>
                     <DetailRow label="Map pin">

@@ -1,5 +1,8 @@
 import React from "react";
 import type { RLayerVector } from "rlayers";
+import type RenderEvent from "ol/render/Event";
+import { fromUserCoordinate } from "ol/proj";
+import { apply as applyTransform } from "ol/transform";
 
 import { useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import type { LandLook } from "@/components/features/map/lib/land-styles.ts";
@@ -33,6 +36,18 @@ export function useLandLook(kind: string, visible: boolean) {
     React.useEffect(() => {
         void ensureMapFonts().then(() => ref.current?.ol.changed());
     }, []);
+
+    React.useEffect(() => {
+        const layer = ref.current?.ol;
+        const findPlace = ({ frameState }: RenderEvent) => {
+            if (!frameState) return;
+            const { coordinateToPixelTransform: transform, pixelRatio, viewState } = frameState;
+            // The view counts Z the other way
+            look.toCanvas = (spot) => applyTransform(transform, [...fromUserCoordinate(spot, viewState.projection)]).map((pixel) => pixel * pixelRatio);
+        };
+        layer?.on("prerender", findPlace);
+        return () => layer?.un("prerender", findPlace);
+    }, [look]);
 
     React.useEffect(() => {
         look.pointedOut = isPointedOut;

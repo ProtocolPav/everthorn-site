@@ -1,6 +1,5 @@
 import React from "react";
 import { RFeature, RLayerVector } from "rlayers";
-import { Point } from "ol/geom";
 import type { Style } from "ol/style";
 import { CircleDashedIcon } from "@phosphor-icons/react";
 
@@ -16,30 +15,20 @@ import {
     INTERACTIVE_LAYER_PROPS,
     MARKER_ID,
     useMapInteraction,
+    useRequestedMarker,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
+import { useGlidingPoint } from "@/components/features/map/hooks/use-gliding-point.ts";
+import { useFollowPlayer } from "@/components/features/map/hooks/use-follow-player.ts";
+import { playerMarkerId } from "@/components/features/map/lib/player-marker-id.ts";
+import { useLabelState, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
+import { findPlayerHead } from "@/components/features/map/lib/player-heads.ts";
+import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
-const SKIN_BASE = "https://persona-secondary.franchise.minecraft-services.net/api/v1.0/profile/xuid";
+/** Blocks someone can fly between two positions; one may be missed. */
+const FURTHEST_MOVE = 150;
 
-/** Same as `react-leaflet-tracking-marker`'s `duration`. */
-const MOVE_DURATION_MS = 100;
-
-// Cache to avoid redundant 404 checks across re-renders
-const skinAvailabilityCache = new Map<string, Promise<boolean>>();
-
-function hasSkin(xuid: string): Promise<boolean> {
-    let cached = skinAvailabilityCache.get(xuid);
-    if (!cached) {
-        cached = new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve(true);
-            img.onerror = () => resolve(false);
-            img.src = `${SKIN_BASE}/${xuid}/image/avatar`;
-        });
-        skinAvailabilityCache.set(xuid, cached);
-    }
-    return cached;
-}
+/** Players keep moving during a zoom or drag. OpenLayers takes these, but rlayers' types leave them out. */
+const KEEPS_MOVING = { updateWhileAnimating: true, updateWhileInteracting: true };
 
 interface PlayerIconSources {
     overworld: string;
@@ -54,8 +43,8 @@ const fallbackIcons: PlayerIconSources = {
 };
 
 async function resolvePlayerIcons(xuid: string): Promise<PlayerIconSources> {
-    if (!(await hasSkin(xuid))) return fallbackIcons;
-    const head = `${SKIN_BASE}/${xuid}/image/head`;
+    const head = await findPlayerHead(xuid);
+    if (!head) return fallbackIcons;
     return { overworld: head, nether: head, end: head };
 }
 
@@ -78,28 +67,6 @@ function get_coordinates(player: OnlineMember, layer: string): [number, number] 
     if (layer !== "nether" && player.dimension === "minecraft:nether") return [x * 8, z * 8];
     if (layer === "nether" && player.dimension !== "minecraft:nether") return [x / 8, z / 8];
     return [x, z];
-}
-
-/** A point that glides to new coordinates instead of jumping (replaces `react-leaflet-tracking-marker`). */
-function useTrackedPoint(x: number, z: number): Point {
-    const [point] = React.useState(() => new Point([x, z]));
-
-    React.useEffect(() => {
-        const [fromX, fromZ] = point.getCoordinates();
-        if (fromX === x && fromZ === z) return;
-
-        const start = performance.now();
-        let frame = 0;
-        const step = (now: number) => {
-            const t = Math.min(1, (now - start) / MOVE_DURATION_MS);
-            point.setCoordinates([fromX + (x - fromX) * t, fromZ + (z - fromZ) * t]);
-            if (t < 1) frame = requestAnimationFrame(step);
-        };
-        frame = requestAnimationFrame(step);
-        return () => cancelAnimationFrame(frame);
-    }, [point, x, z]);
-
-    return point;
 }
 
 function usePlayerStyle(src: string, underground: boolean, opacity: number, fallback: string): Style {
@@ -130,13 +97,13 @@ const dimensionLabel: Record<string, string> = {
 interface PlayerMarkerProps {
     player: OnlineMember;
     isCM: boolean;
-    toggle: Toggle;
     currentlayer: string;
+    onTravel: (layer: string) => void;
 }
 
-function PlayerMarker({ player, isCM, toggle, currentlayer }: PlayerMarkerProps) {
+function PlayerMarker({ player, isCM, currentlayer, onTravel }: PlayerMarkerProps) {
     const [icons, setIcons] = React.useState(fallbackIcons);
-    const { hoveredId } = useMapInteraction();
+    const { hoveredId, selectedId, deselect } = useMapInteraction();
 
     React.useEffect(() => {
         if (!player.xuid) return;
@@ -149,9 +116,17 @@ function PlayerMarker({ player, isCM, toggle, currentlayer }: PlayerMarkerProps)
         };
     }, [player.xuid]);
 
-    const id = `player:${player.thorny_id}`;
+    const id = playerMarkerId(player);
+    const following = selectedId === id;
+    const stop = React.useCallback(() => deselect(id), [deselect, id]);
+    // They went offline, or the players were hidden
+    React.useEffect(() => stop, [stop]);
+
     const [x, z] = get_coordinates(player, currentlayer);
-    const point = useTrackedPoint(x, z);
+    // A block in the Nether is eight on the other layers
+    const furthest = player.dimension === "minecraft:nether" && currentlayer !== "nether" ? FURTHEST_MOVE * 8 : FURTHEST_MOVE;
+    const point = useGlidingPoint({ x, z, layer: currentlayer, furthest });
+    useFollowPlayer({ following, point, dimension: player.dimension, layer: currentlayer, onTravel, onStop: stop });
     const properties = React.useMemo(() => ({ [MARKER_ID]: id }), [id]);
 
     const { src, underground } = getPlayerIcon(player, icons);
@@ -162,12 +137,24 @@ function PlayerMarker({ player, isCM, toggle, currentlayer }: PlayerMarkerProps)
         getPlayerIcon(player, fallbackIcons).src,
     );
 
+    const { stage } = useStage();
+    const labelState = useLabelState("players");
+    useRequestedMarker(id, labelState !== "away");
+    const stagedStyle = React.useCallback(
+        () => stage.dress(style, { id, kinds: ["players"], at: point.getCoordinates() }),
+        [stage, style, id, point],
+    );
+
     return (
         <>
-            <RFeature geometry={point} style={style} properties={properties} />
+            <RFeature geometry={point} style={stagedStyle} properties={properties} />
 
             <MapTooltip
-                visible={(toggle.label_visible ?? false) || hoveredId === id}
+                id={id}
+                priority={LABEL_PRIORITY.players}
+                permanent
+                state={labelState}
+                hovered={hoveredId === id}
                 follow={point}
                 positioning="top-center"
                 // Leaflet: direction "bottom", offset [0, 10], plus the 6px tooltip margin
@@ -188,27 +175,27 @@ export function PlayerLayer({
     players,
     toggle,
     currentlayer,
+    onTravel,
 }: {
     players: OnlineMember[];
     toggle: Toggle;
     currentlayer: string;
+    /** The map follows a player to another dimension, shown by this layer. */
+    onTravel: (layer: string) => void;
 }) {
     const { isCM } = useEverthornMember();
 
     if (!toggle.visible) return null;
 
-    // Hidden players are only shown (faded) to CMs
-    const filtered_players = isCM ? players : players.filter((p) => !p.hidden);
-
     return (
-        <RLayerVector zIndex={MAP_LAYER_Z.players} properties={INTERACTIVE_LAYER_PROPS}>
-            {filtered_players.map((player) => (
+        <RLayerVector zIndex={MAP_LAYER_Z.players} {...KEEPS_MOVING} properties={INTERACTIVE_LAYER_PROPS}>
+            {players.map((player) => (
                 <PlayerMarker
                     key={player.thorny_id}
                     player={player}
                     isCM={isCM}
-                    toggle={toggle}
                     currentlayer={currentlayer}
+                    onTravel={onTravel}
                 />
             ))}
         </RLayerVector>

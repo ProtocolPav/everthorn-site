@@ -6,33 +6,30 @@ import Feature from "ol/Feature";
 import type Geometry from "ol/geom/Geometry";
 import Point from "ol/geom/Point";
 import type { Coordinate } from "ol/coordinate";
-import { getUid } from "ol/util";
 import type { Extent } from "ol/extent";
 import type { Projection } from "ol/proj";
 import type { StyleLike } from "ol/style/Style";
 import { RLayerCluster } from "rlayers";
 import type { RLayerClusterProps } from "rlayers";
 
-import { LEGACY_ZOOM_OFFSET } from "@/components/features/map/lib/projections.ts";
-
-/** Whole OL zoom level for a resolution (fractional zooms round down, like Leaflet's zoom levels). */
-export function zoomForResolution(resolution: number): number {
-    return Math.floor(LEGACY_ZOOM_OFFSET - Math.log2(resolution) + 1e-6);
-}
+import { motionLook, planTransition, travelled, type Cluster as PinCluster, type ClusterMotion } from "@/components/features/map/lib/cluster-motion.ts";
+import { BEHIND_BLOCK, BLOCK_SIZE, sameSpotReach } from "@/components/features/map/lib/cluster-radius.ts";
+import { LEGACY_ZOOM_OFFSET, zoomForResolution } from "@/components/features/map/lib/projections.ts";
+import { crowdedNames, measureName } from "@/components/features/map/lib/region-names.ts";
+import { GATHERED_UP_TO, regionAt, type RegionShape } from "@/components/features/map/lib/regions.ts";
 
 function resolutionForZoom(zoom: number): number {
     return 2 ** (LEGACY_ZOOM_OFFSET - zoom);
 }
 
-/** Feature property: an old cluster still flying into its new parent while clusters merge. */
-const CLUSTER_GHOST = "clusterGhost";
-/** Feature property: a merged cluster that waits until its children have flown in. */
-export const CLUSTER_HIDDEN = "clusterHidden";
+/** Property of a cluster and its point: it's only drawn while groups split or merge, and gone after. */
+export const CLUSTER_GHOST = "clusterGhost";
+/** Feature property: how a cluster looks while groups split or merge. */
+export const CLUSTER_LOOK = "clusterLook";
+/** Feature property: the region (`RegionShape`) whose pins are all gathered in this cluster. */
+export const CLUSTER_REGION = "clusterRegion";
 
-/** Leaflet.markercluster: `transition: transform 0.3s ease-out`. */
-const ANIMATION_MS = 300;
-
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const ANIMATION_MS = 320;
 
 function prefersReducedMotion(): boolean {
     return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -46,8 +43,19 @@ function membersOf(feature: Feature<Geometry>): Feature<Geometry>[] {
     return (feature.get("features") as Feature<Geometry>[] | undefined) ?? [];
 }
 
+/** The larger of the distances along x and z, because groups form within a square. */
+function apart(a: Coordinate, b: Coordinate): number {
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+}
+
+function middleOf(pins: Feature<Geometry>[]): Coordinate {
+    const sum = pins.map((pin) => pointOf(pin).getCoordinates()).reduce(([x, z], at) => [x + at[0], z + at[1]], [0, 0]);
+    return [sum[0] / pins.length, sum[1] / pins.length];
+}
+
 interface Flight {
     feature: Feature<Geometry>;
+    motion: ClusterMotion;
     from: Coordinate;
     to: Coordinate;
 }
@@ -56,12 +64,18 @@ interface ClusterAnimation {
     frame: number;
     flights: Flight[];
     ghosts: Feature<Geometry>[];
-    hidden: Feature<Geometry>[];
+}
+
+/** A cluster as it was drawn before a change. */
+interface DrawnCluster extends PinCluster<Feature<Geometry>> {
+    region?: RegionShape;
 }
 
 interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
     /** Cluster radius in px for a whole zoom level (Leaflet.markercluster `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
+    /** The fewest pins that make a group at a whole zoom level. Without it, groups are left as they are. */
+    fewestForZoom?: (zoom: number) => number;
 }
 
 /**
@@ -71,132 +85,250 @@ interface ZoomClusterOptions extends ClusterOptions<Feature<Geometry>> {
  */
 export class ZoomCluster extends Cluster<Feature<Geometry>> {
     private readonly distanceForZoom: (zoom: number) => number;
+    private readonly fewestForZoom?: (zoom: number) => number;
     private zoom: number | undefined;
-    /** Set when the next re-cluster comes from a zoom change (and should animate). */
-    private zoomChanged = false;
     private animation: ClusterAnimation | null = null;
+    /** The map is about to draw, so a refresh can't wait. */
+    private drawing = false;
+    private refreshQueued = false;
+    private regions: RegionShape[] | null = null;
+    /** Ids of the regions whose name has no room next to the others and the groups. */
+    crowded = new Set<string>();
+    /** Which region each pin is in. Pins don't move. */
+    private regionOfPin = new WeakMap<Feature<Geometry>, RegionShape | null>();
 
-    constructor({ distanceForZoom, ...options }: ZoomClusterOptions) {
+    constructor({ distanceForZoom, fewestForZoom, ...options }: ZoomClusterOptions) {
         super(options);
         this.distanceForZoom = distanceForZoom;
+        this.fewestForZoom = fewestForZoom;
     }
 
     override loadFeatures(extent: Extent, resolution: number, projection: Projection): void {
         const zoom = zoomForResolution(resolution);
         if (zoom !== this.zoom) {
-            this.zoomChanged = this.zoom !== undefined;
             this.zoom = zoom;
             this.distance = this.distanceForZoom(zoom);
         }
+        this.drawing = true;
         super.loadFeatures(extent, resolutionForZoom(zoom), projection);
+        this.drawing = false;
     }
 
     /**
-     * Re-clusters, and when that was caused by a zoom change, animates like Leaflet.markercluster:
-     * a cluster that splits sends its children flying out from where it was, and clusters that
-     * merge fly into their new parent, which appears once they arrive.
+     * Re-clusters, and animates how the old groups turn into the new ones (see `planTransition`): when the
+     * zoom changes, and when pins come or go, like when a kind is shown or hidden.
      */
     override refresh(): void {
-        const animate = this.zoomChanged && !prefersReducedMotion();
-        this.zoomChanged = false;
+        if (this.drawing) {
+            this.recluster();
+            return;
+        }
+        // Pins come and go one at a time, and each one asks for a refresh. One for all of them is enough
+        if (this.refreshQueued) return;
+        this.refreshQueued = true;
+        queueMicrotask(() => {
+            this.refreshQueued = false;
+            this.recluster();
+        });
+    }
 
-        // Where everything is drawn right now (mid-flight positions included, so a new zoom
-        // level continues smoothly from an interrupted animation)
-        const previous = animate
-            ? (this.features ?? [])
-                  .filter((cluster) => !cluster.get(CLUSTER_GHOST))
-                  .map((cluster) => ({ cluster, at: pointOf(cluster).getCoordinates() }))
-            : [];
+    /**
+     * Keeps groups inside these regions, and zoomed out gathers all of a region's pins where its name is.
+     * `null` groups pins without looking at regions.
+     */
+    setRegions(regions: RegionShape[] | null): void {
+        if (regions === this.regions) return;
+        this.regions = regions;
+        this.regionOfPin = new WeakMap();
+        this.refresh();
+    }
 
-        this.stopAnimation();
-        super.refresh();
+    private regionOf(pin: Feature<Geometry>): RegionShape | null {
+        let region = this.regionOfPin.get(pin);
+        if (region === undefined) {
+            region = regionAt(pointOf(pin).getCoordinates(), this.regions ?? []) ?? null;
+            this.regionOfPin.set(pin, region);
+        }
+        return region;
+    }
 
-        if (animate && previous.length > 0) {
-            try {
-                this.startAnimation(previous);
-            } catch (error) {
-                // The animation is decoration: never let it stop the clusters from rendering
-                console.error("Cluster animation failed", error);
-                this.stopAnimation();
+    /** Like the stock one, but pins only join others of their own region. */
+    protected override cluster(): void {
+        this.crowded = new Set();
+        if (!this.regions) {
+            super.cluster();
+            this.tidyGroups();
+            return;
+        }
+        if (this.resolution === undefined || !this.source) return;
+        const source = this.source;
+        const reach = this.distance * this.resolution;
+        const gathers = this.zoom !== undefined && this.zoom <= GATHERED_UP_TO;
+        const grouped = new Set<Feature<Geometry>>();
+
+        for (const pin of source.getFeatures()) {
+            if (grouped.has(pin)) continue;
+            const region = this.regionOf(pin);
+            const isGathered = gathers && region !== null;
+            const [x, z] = pointOf(pin).getCoordinates();
+            const extent: Extent = [x - reach, z - reach, x + reach, z + reach];
+            const members = (isGathered ? source.getFeatures() : source.getFeaturesInExtent(extent)).filter(
+                (other) => !grouped.has(other) && this.regionOf(other) === region,
+            );
+            for (const member of members) grouped.add(member);
+            const cluster = this.createCluster(members, extent);
+            if (isGathered && members.length > 1) {
+                cluster.set(CLUSTER_REGION, region, true);
+                pointOf(cluster).setCoordinates([region.name.x, region.name.z]);
             }
+            this.features.push(cluster);
+        }
+        this.tidyGroups();
+
+        if (gathers) {
+            const blocks = this.features
+                .filter((cluster) => membersOf(cluster).length > 1 && !cluster.get(CLUSTER_REGION))
+                .map((cluster) => pointOf(cluster).getCoordinates());
+            const resolution = this.resolution;
+            this.crowded = crowdedNames(this.regions, blocks, resolution, ({ region, name }) => {
+                const layout = measureName(region.name, name.width, 1 / resolution, true);
+                return { width: layout?.width ?? 0, height: layout?.size ?? 0 };
+            });
         }
     }
 
-    private startAnimation(previous: { cluster: Feature<Geometry>; at: Coordinate }[]): void {
-        // Which old cluster each marker was in
-        const oldClusterOf = new Map<string, { cluster: Feature<Geometry>; at: Coordinate }>();
-        for (const entry of previous) {
-            for (const member of membersOf(entry.cluster)) oldClusterOf.set(getUid(member), entry);
-        }
-
-        const flights: Flight[] = [];
-        const ghosts: Feature<Geometry>[] = [];
-        const hidden: Feature<Geometry>[] = [];
+    /**
+     * Makes the groups easier on the eye. Too few pins for a group fall apart, except on the same spot. Groups
+     * that would overlap become one, and take in the pins that would be hidden behind them.
+     */
+    private tidyGroups(): void {
+        if (!this.fewestForZoom || this.zoom === undefined || this.resolution === undefined) return;
+        const fewest = this.fewestForZoom(this.zoom);
+        const { resolution } = this;
+        const crowds: { members: Feature<Geometry>[]; at: Coordinate; region: RegionShape | null }[] = [];
+        const loose: Feature<Geometry>[] = [];
+        const rest: Feature<Geometry>[] = [];
 
         for (const cluster of this.features) {
-            const to = pointOf(cluster).getCoordinates();
-            const sources = new Set<{ cluster: Feature<Geometry>; at: Coordinate }>();
-            for (const member of membersOf(cluster)) {
-                const source = oldClusterOf.get(getUid(member));
-                if (source) sources.add(source);
-            }
+            const members = membersOf(cluster);
+            if (cluster.get(CLUSTER_REGION)) rest.push(cluster);
+            else if (members.length < fewest) loose.push(...members);
+            else crowds.push({ members, at: pointOf(cluster).getCoordinates(), region: this.regions && this.regionOf(members[0]) });
+        }
 
-            if (sources.size === 1) {
-                // Split (or unchanged): fly out from the parent's position
-                const [source] = sources;
-                if (source.at[0] !== to[0] || source.at[1] !== to[1]) {
-                    flights.push({ feature: cluster, from: source.at, to });
-                }
-            } else if (sources.size > 1) {
-                // Merge: the old clusters fly in, the parent waits until they arrive.
-                // OL's clustering isn't hierarchical, so an old cluster can feed several new ones:
-                // each gets its own ghost holding only the markers that go there (so a ghost is
-                // never added twice, and its count/icon matches what it carries).
-                cluster.set(CLUSTER_HIDDEN, true, true);
-                hidden.push(cluster);
-                const carried = new Map<{ cluster: Feature<Geometry>; at: Coordinate }, Feature<Geometry>[]>();
-                for (const member of membersOf(cluster)) {
-                    const source = oldClusterOf.get(getUid(member));
-                    if (!source) continue;
-                    const list = carried.get(source);
-                    if (list) list.push(member);
-                    else carried.set(source, [member]);
-                }
-                for (const [source, members] of carried) {
-                    const ghost = new Feature<Geometry>({
-                        geometry: new Point(source.at),
-                        features: members,
-                        [CLUSTER_GHOST]: true,
-                    });
-                    ghosts.push(ghost);
-                    flights.push({ feature: ghost, from: source.at, to });
-                }
+        for (let i = 0; i < crowds.length; i++) {
+            for (let k = i + 1; k < crowds.length; k++) {
+                const [one, other] = [crowds[i], crowds[k]];
+                if (one.region !== other.region || apart(one.at, other.at) > BLOCK_SIZE * resolution) continue;
+                const members = [...one.members, ...other.members];
+                crowds[i] = { members, at: middleOf(members), region: one.region };
+                crowds.splice(k, 1);
+                // It moved, so it may reach others now
+                k = i;
             }
         }
 
-        if (flights.length === 0) {
-            for (const cluster of hidden) cluster.set(CLUSTER_HIDDEN, false, true);
+        const joined = new Map(crowds.map((crowd) => [crowd, [...crowd.members]]));
+        const alone = loose.filter((pin) => {
+            const region = this.regions && this.regionOf(pin);
+            const crowd = crowds.find(
+                (candidate) => candidate.region === region && apart(candidate.at, pointOf(pin).getCoordinates()) <= BEHIND_BLOCK * resolution,
+            );
+            if (crowd) joined.get(crowd)?.push(pin);
+            return !crowd;
+        });
+
+        const reach = sameSpotReach(this.zoom);
+        const groups = [...joined.values()];
+        for (let left = alone; left.length > 0; ) {
+            const [first, ...others] = left;
+            const isClose = (pin: Feature<Geometry>) =>
+                reach !== null && apart(pointOf(pin).getCoordinates(), pointOf(first).getCoordinates()) <= reach;
+            groups.push([first, ...others.filter(isClose)]);
+            left = others.filter((pin) => !isClose(pin));
+        }
+        this.features = [...rest, ...groups.map((members) => {
+            const [x, z] = middleOf(members);
+            return this.createCluster(members, [x, z, x, z]);
+        })];
+    }
+
+    private recluster(): void {
+        if (prefersReducedMotion()) {
+            this.stopAnimation();
+            super.refresh();
             return;
         }
 
+        // Where everything is drawn right now, so a new change carries on smoothly from a running animation
+        const before = this.drawnClusters();
+        this.stopAnimation();
+        super.refresh();
+        this.startAnimation(before);
+    }
+
+    private drawnClusters(): DrawnCluster[] {
+        return (this.features ?? [])
+            .filter((cluster) => !cluster.get(CLUSTER_GHOST))
+            .map((cluster) => ({
+                members: membersOf(cluster),
+                at: pointOf(cluster).getCoordinates(),
+                region: cluster.get(CLUSTER_REGION) as RegionShape | undefined,
+            }));
+    }
+
+    private startAnimation(before: DrawnCluster[]): void {
+        try {
+            this.animate(before);
+        } catch (error) {
+            // The animation is decoration: never let it stop the clusters from rendering
+            console.error("Cluster animation failed", error);
+            this.stopAnimation();
+        }
+    }
+
+    private animate(before: DrawnCluster[]): void {
+        const { moves, leftovers } = planTransition(before, this.drawnClusters());
+        const flights: Flight[] = [];
+        for (const [index, move] of moves.entries()) {
+            const feature = this.features[index];
+            if (move) flights.push({ feature, ...move, to: pointOf(feature).getCoordinates() });
+        }
+        const ghosts = leftovers.map(({ members, motion, from, to }) => {
+            const geometry = new Point(from);
+            geometry.set(CLUSTER_GHOST, true, true);
+            // A group that splits keeps its own list of pins, so it still knows it was a whole region
+            const region = before.find((cluster) => cluster.members === members)?.region;
+            const feature = new Feature<Geometry>({ geometry, features: members, [CLUSTER_GHOST]: true, [CLUSTER_REGION]: region });
+            flights.push({ feature, motion, from, to });
+            return feature;
+        });
+        if (flights.length === 0) return;
+
         // Registered before touching any feature, so stopAnimation() can always undo a failed start
-        const animation: ClusterAnimation = { frame: 0, flights, ghosts, hidden };
+        const animation: ClusterAnimation = { frame: 0, flights, ghosts };
         this.animation = animation;
 
-        for (const flight of flights) pointOf(flight.feature).setCoordinates(flight.from);
+        const draw = (t: number) => {
+            for (const { feature, motion, from, to } of flights) {
+                const k = travelled(motion, t);
+                feature.set(CLUSTER_LOOK, motionLook(motion, t), true);
+                pointOf(feature).setCoordinates([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
+            }
+        };
+        draw(0);
         if (ghosts.length > 0) this.addFeatures(ghosts);
 
         const start = performance.now();
         const step = (now: number) => {
-            const animation = this.animation;
-            if (!animation) return;
-            const t = Math.min(1, (now - start) / ANIMATION_MS);
-            const k = easeOut(t);
-            for (const { feature, from, to } of animation.flights) {
-                pointOf(feature).setCoordinates([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
+            if (this.animation !== animation) return;
+            const t = Math.min(1, Math.max(0, (now - start) / ANIMATION_MS));
+            if (t < 1) {
+                draw(t);
+                animation.frame = requestAnimationFrame(step);
+            } else {
+                this.stopAnimation();
             }
-            if (t < 1) animation.frame = requestAnimationFrame(step);
-            else this.stopAnimation();
         };
         animation.frame = requestAnimationFrame(step);
     }
@@ -208,13 +340,15 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
         this.animation = null;
         cancelAnimationFrame(animation.frame);
 
+        const ghosts = new Set(animation.ghosts);
         for (const { feature, to } of animation.flights) {
-            if (!feature.get(CLUSTER_GHOST)) pointOf(feature).setCoordinates(to);
+            if (ghosts.has(feature)) {
+                if (this.hasFeature(feature)) this.removeFeature(feature);
+            } else {
+                feature.unset(CLUSTER_LOOK, true);
+                pointOf(feature).setCoordinates(to);
+            }
         }
-        for (const ghost of animation.ghosts) {
-            if (this.hasFeature(ghost)) this.removeFeature(ghost);
-        }
-        for (const cluster of animation.hidden) cluster.set(CLUSTER_HIDDEN, false);
     }
 
     /** The whole zoom level the current clusters were computed for. */
@@ -224,6 +358,7 @@ export class ZoomCluster extends Cluster<Feature<Geometry>> {
 }
 
 export interface RLayerZoomClusterProps extends Omit<RLayerClusterProps, "distance" | "style"> {
+    fewestForZoom?: (zoom: number) => number;
     distanceForZoom: (zoom: number) => number;
     style: StyleLike;
 }
@@ -234,13 +369,16 @@ export class RLayerZoomCluster extends RLayerCluster {
     declare source: ZoomCluster;
 
     protected override createSource(props: Readonly<RLayerClusterProps>): BaseObject[] {
-        const { distanceForZoom, style } = props as unknown as RLayerZoomClusterProps;
+        const { distanceForZoom, fewestForZoom, style } = props as unknown as RLayerZoomClusterProps;
         this.cluster = new SourceVector<Feature<Geometry>>({ features: props.features });
-        this.source = new ZoomCluster({ source: this.cluster, distanceForZoom });
+        this.source = new ZoomCluster({ source: this.cluster, distanceForZoom, fewestForZoom });
         this.ol = new LayerVector<SourceVector<Feature<Geometry>>, Feature<Geometry>>({
             ...props,
             source: this.source,
             style,
+            // Otherwise the pins hold still until a zoom or drag ends, and groups only split after it
+            updateWhileAnimating: true,
+            updateWhileInteracting: true,
         });
         return [this.ol, this.source, this.cluster];
     }

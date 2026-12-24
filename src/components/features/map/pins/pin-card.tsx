@@ -1,149 +1,71 @@
-// @/components/features/pins/pin-card.tsx
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
-import {
-    MapPinIcon,
-    CopyIcon,
-    CheckIcon,
-} from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { PinTypeBadge } from './pin-type-badge'
-import { useState } from 'react'
-import { ButtonGroup } from "@/components/ui/button-group.tsx"
-import { AnimatePresence, motion } from "motion/react"
-import { toast } from "sonner"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx"
+import { MapPinIcon, PushPinIcon, StorefrontIcon, TreeIcon, type Icon } from "@phosphor-icons/react";
 
-import {useGetPinV1PinsPinIdGet} from "@/api/nexuscore/pins/pins.ts";
-import {PinOut} from "@/api/nexuscore/model";
+import type { PinOut } from "@/api/nexuscore/model";
+import { cn } from "@/lib/utils.ts";
+import { formatCoordinates } from "@/lib/projects.ts";
+import { Card } from "@/components/ui/card.tsx";
+import { CopyButton } from "@/components/admin/copy-button.tsx";
+import { Tag } from "@/components/admin/tag.tsx";
+import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 
-interface PinCardProps {
-    pin?: PinOut
-    pinId?: number
-    className?: string
+interface PinKind {
+    label: string;
+    icon: Icon;
+    tint: string;
 }
 
-export function PinCard({ pin, pinId, className }: PinCardProps) {
-    const { data: fetchedPin, isLoading, error } = useGetPinV1PinsPinIdGet(pinId ? pinId : 0);
-    const [copied, setCopied] = useState(false)
+const PIN_KINDS: Record<string, PinKind> = {
+    relic: { label: "Landmark", icon: MapPinIcon, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+    shop: { label: "Shop", icon: StorefrontIcon, tint: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300" },
+    farm: { label: "Farm", icon: TreeIcon, tint: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
+};
 
-    // Use provided pin or fetched pin
-    const pinData = pin || fetchedPin
+const OTHER_KIND: PinKind = { label: "Place", icon: PushPinIcon, tint: "bg-muted text-muted-foreground" };
 
-    const handleCopyCoordinates = (e: React.MouseEvent) => {
-        e.stopPropagation() // Prevent card click
-        if (!pinData) return
-
-        const coords = `${pinData.coordinates[0]} ${pinData.coordinates[1]} ${pinData.coordinates[2]}`
-        navigator.clipboard.writeText(coords).then()
-        toast.success(`Copied ${coords} to clipboard`)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-    }
-
-    if (isLoading) {
-        return (
-            <Card className={cn("overflow-hidden p-0", className)}>
-                <Skeleton className="aspect-video w-sm" />
-            </Card>
-        )
-    }
-
-    if (error || !pinData) {
-        return (
-            <Empty className={cn("border border-dashed aspect-video overflow-hidden p-0 w-sm", className)}>
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <MapPinIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>Pin Not Found</EmptyTitle>
-                    <EmptyDescription>
-                        Something went wrong with fetching this pin.
-                    </EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        )
-    }
+/**
+ * TEMPORARY: a copy of `WikiArticleCard` (features/wiki/article-card.tsx) for landmarks, shops and farms,
+ * which can't have a wiki page yet. Once the API links pins to pages (request 15 in
+ * docs/api/nexuscore-requests.md), delete this file and show `WikiArticleCardBySlug`, as projects do.
+ */
+function PinCard({ pin, className }: { pin: PinOut; className?: string }) {
+    const kind = PIN_KINDS[pin.pin_type] ?? OTHER_KIND;
+    const KindIcon = kind.icon;
 
     return (
-        <Card className={cn("min-w-[20rem] w-sm group overflow-hidden transition-colors hover:border-secondary-foreground/25 cursor-pointer p-0", className)}>
-            <div className="relative aspect-video overflow-hidden bg-black">
-                {/* Image */}
-                <img
-                    src="/landing/spawn.png"
-                    alt={pinData.name}
-                    className="object-cover w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
-                />
+        <Card className={cn("relative overflow-hidden bg-black border-0 p-0 aspect-4/3 h-full", className)}>
+            <WikiPaperMesh slug={`pin-${pin.id}`} category={pin.pin_type} snapshot />
 
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 dark:from-black/95 via-black/50 to-transparent opacity-90 group-hover:opacity-95 transition-opacity duration-300" />
+            <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
 
-                {/* Type badge - top right */}
-                <div className="absolute top-2.5 right-2.5">
-                    <PinTypeBadge type={pinData.pin_type} />
-                </div>
+            <div className="dark absolute inset-x-3 top-3 flex items-start">
+                <span className="inline-flex rounded-sm bg-row">
+                    <Tag className={kind.tint} icon={<KindIcon weight="bold" className="size-3" />}>
+                        {kind.label}
+                    </Tag>
+                </span>
+            </div>
 
-                {/* Content overlay - bottom */}
-                <div className="absolute bottom-0 left-0 right-0 p-2.5 grid gap-1">
-                    {/* Title */}
-                    <h3 className="text-base md:text-lg font-semibold leading-tight text-white line-clamp-1">
-                        {pinData.name}
-                    </h3>
+            <div className="absolute bottom-0 left-0 right-0 p-4">
+                <h3 className="font-almendra font-normal text-xl leading-snug text-white mb-1.5 line-clamp-2 [word-spacing:0.1em] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+                    {pin.name}
+                </h3>
 
-                    {/* Description */}
-                    <p className="!m-0 text-[11px] md:text-xs text-white/85 line-clamp-2 leading-relaxed">
-                        {pinData.description}
-                    </p>
+                {/* More lines than the wiki card: there is no page to read the rest on */}
+                <p className="text-xs text-white/70 line-clamp-4 leading-relaxed mb-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                    {pin.description}
+                </p>
 
-                    {/* Meta footer */}
-                    <div className="flex items-center justify-end">
-                        {/* Coordinates button group */}
-                        <ButtonGroup>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-[10px] md:text-xs px-2 gap-1.5 text-white/90 hover:text-white hover:bg-white/10 border-white/20 hover:border-white/30"
-                                onClick={handleCopyCoordinates}
-                            >
-                                <span className="font-mono tabular-nums">
-                                    {pinData.coordinates[0]}, {pinData.coordinates[2]}
-                                </span>
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-[10px] md:text-xs px-2 text-white/90 hover:text-white hover:bg-white/10 border-white/20 hover:border-white/30"
-                                onClick={handleCopyCoordinates}
-                            >
-                                <AnimatePresence mode="wait" initial={false}>
-                                    {copied ? (
-                                        <motion.div
-                                            key="check"
-                                            initial={{ scale: 0, rotate: -180 }}
-                                            animate={{ scale: 1, rotate: 0 }}
-                                            exit={{ scale: 0, rotate: 180 }}
-                                            transition={{ duration: 0.2, ease: "easeOut" }}
-                                        >
-                                            <CheckIcon className="size-3.5" weight="bold" />
-                                        </motion.div>
-                                    ) : (
-                                        <motion.div
-                                            key="copy"
-                                            initial={{ scale: 0, rotate: -180 }}
-                                            animate={{ scale: 1, rotate: 0 }}
-                                            exit={{ scale: 0, rotate: 180 }}
-                                            transition={{ duration: 0.2, ease: "easeOut" }}
-                                        >
-                                            <CopyIcon className="size-3.5" weight="bold" />
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </Button>
-                        </ButtonGroup>
-                    </div>
+                <div className="flex items-center gap-1 text-white/85">
+                    <span className="font-mono text-xs tabular-nums">{formatCoordinates(pin.coordinates)}</span>
+                    <CopyButton
+                        value={pin.coordinates.map((value) => Math.round(value)).join(" ")}
+                        label="Coordinates"
+                        className="text-white/70 hover:bg-white/15 hover:text-white dark:hover:bg-white/15"
+                    />
                 </div>
             </div>
         </Card>
-    )
+    );
 }
+
+export { PinCard };

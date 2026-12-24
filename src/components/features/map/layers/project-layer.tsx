@@ -7,6 +7,7 @@ import type { Toggle } from "@/components/features/map/types";
 import { WikiArticleCardBySlug } from "@/components/features/wiki/article-card.tsx";
 import type { ProjectOut } from "@/api/nexuscore/model";
 import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
+import { LABEL_PRIORITY } from "@/components/features/map/core/layer-order.ts";
 import { MapMarker } from "@/components/features/map/core/map-marker.tsx";
 
 // Pin images are 25.6×41.6, shown at 0.8× and anchored at their bottom-left corner
@@ -27,21 +28,16 @@ function get_style(project: ProjectOut) {
     }
 }
 
-const ProjectMarker = React.memo(function ProjectMarker({
-    project,
-    labelVisible,
-}: {
-    project: ProjectOut;
-    labelVisible: boolean;
-}) {
+const ProjectMarker = React.memo(function ProjectMarker({ project }: { project: ProjectOut }) {
     return (
         <MapMarker
             id={`project:${project.project_id}`}
+            kind="projects"
             x={project.coordinates[0]}
             z={project.coordinates[2]}
             style={get_style(project)}
             label={project.name}
-            labelVisible={labelVisible}
+            labelPriority={LABEL_PRIORITY.projects}
             popup={<div className="w-72"><WikiArticleCardBySlug slug={project.wiki_slug} /></div>}
         />
     );
@@ -59,11 +55,7 @@ export const ProjectLayer = React.memo(
         return (
             <>
                 {filtered_projects.map((project) => (
-                    <ProjectMarker
-                        key={project.project_id}
-                        project={project}
-                        labelVisible={toggle.label_visible ?? false}
-                    />
+                    <ProjectMarker key={project.project_id} project={project} />
                 ))}
             </>
         );

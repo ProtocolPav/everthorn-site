@@ -4,27 +4,35 @@ import type { MapBrowserEvent } from "ol";
 import type Feature from "ol/Feature";
 import type { FeatureLike } from "ol/Feature";
 import type { Coordinate } from "ol/coordinate";
-import { boundingExtent, getCenter, getHeight, getWidth } from "ol/extent";
+import { easeOut } from "ol/easing";
+import { boundingExtent, getCenter } from "ol/extent";
 import { LineString, Point, Polygon } from "ol/geom";
 import type Geometry from "ol/geom/Geometry";
 import type { Style } from "ol/style";
 import type { StyleFunction } from "ol/style/Style";
 
+import type { MotionLook } from "@/components/features/map/lib/pin-look.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
-import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
+import { CLUSTER_COVERAGE_STYLE, SPIDER_LEG_STYLE, createMinecraftBlockStyle, ensureMapFonts } from "@/components/features/map/lib/styles.tsx";
 import {
     INTERACTIVE_LAYER_PROPS,
     MARKER_ID,
     useMapInteraction,
 } from "@/components/features/map/core/map-interaction-context.tsx";
-import { CLUSTER_HIDDEN, RLayerZoomCluster, zoomForResolution } from "@/components/features/map/core/zoom-cluster.ts";
+import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
+import type { RegionShape } from "@/components/features/map/lib/regions.ts";
+import { GATHERED_UP_TO } from "@/components/features/map/lib/regions.ts";
+import { SHORT_FLIGHT_MS, openingZoom } from "@/components/features/map/lib/visit-camera.ts";
+import { regionNameTarget } from "@/components/features/map/lib/land-styles.ts";
+import { CLUSTER_REGION, CLUSTER_GHOST, CLUSTER_LOOK, RLayerZoomCluster } from "@/components/features/map/core/zoom-cluster.ts";
+import { PIN_KIND, useStage } from "@/components/features/map/core/pin-stage-context.tsx";
 import { MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
 
 /**
  * A cluster group, the equivalent of a Leaflet.markercluster `<MarkerClusterGroup>`.
  *
  * Put `<RFeature>`s with a `markerId` property and a style inside it. Markers that end up alone
- * render with their own style; groups render with `clusterStyle`. Marker labels and popups should
+ * render with their own style; groups render as a block with their number. Marker labels and popups should
  * use {@link useClusterPosition} so they only show while the marker isn't hidden in a cluster.
  */
 
@@ -47,6 +55,8 @@ interface ClusterPosition {
     coordinate: Coordinate;
     /** The point the marker is drawn at, which moves while clusters split or merge. */
     follow?: Point;
+    /** It's flying into a group. */
+    leaving?: boolean;
 }
 
 /**
@@ -59,23 +69,23 @@ function useClusterPosition(markerId: string, coordinate: Coordinate): ClusterPo
     const spidered = context.spider?.members.find((m) => m.id === markerId);
     if (spidered) return { coordinate: spidered.coordinate };
     const point = context.unclustered.get(markerId);
-    return point ? { coordinate, follow: point } : null;
+    return point ? { coordinate, follow: point, leaving: point.get(CLUSTER_GHOST) === true } : null;
 }
 
 interface ClusterLayerProps {
     /** Cluster radius in px per whole OL zoom (Leaflet `maxClusterRadius`). */
     distanceForZoom: (zoom: number) => number;
-    /** Style for a cluster of `count` markers at whole OL zoom `zoom` (Leaflet `iconCreateFunction`). */
-    clusterStyle: (count: number, zoom: number) => Style;
-    /**
-     * What to outline when hovering a cluster. A polygon (e.g. the region's) with its style, or
-     * `"coverage"` for the convex hull of the cluster's markers (Leaflet `showCoverageOnHover`).
-     */
-    hoverOutline?: { polygon: Coordinate[]; style: Style } | "coverage" | null;
-    /** Fan markers out when they still overlap at max zoom (Leaflet `spiderfyOnMaxZoom`). */
-    spiderfyOnMaxZoom?: boolean;
+    /** The fewest markers that make a group per whole OL zoom. */
+    fewestForZoom: (zoom: number) => number;
+    /** Groups stay inside these regions, or `null` to ignore regions. */
+    regions: RegionShape[] | null;
+    /** Kept up to date with which region names have markers gathered in them, and which have no room. */
+    regionNames: RegionNames;
     children: React.ReactNode;
 }
+
+/** How much closer a clicked group is shown than the zoom where it comes apart. */
+const PAST_OPENING = 0.5;
 
 function membersOf(feature: FeatureLike): Feature<Geometry>[] {
     return (feature.get("features") as Feature<Geometry>[] | undefined) ?? [];
@@ -140,23 +150,22 @@ function spiderOffsets(count: number): [number, number][] {
 
 function ClusterLayer({
     distanceForZoom,
-    clusterStyle,
-    hoverOutline = "coverage",
-    spiderfyOnMaxZoom = true,
+    fewestForZoom,
+    regions,
+    regionNames,
     children,
 }: ClusterLayerProps) {
     const { map } = useOL();
     const { registerLayer } = useMapInteraction();
+    const { stage } = useStage();
     const layerRef = React.useRef<RLayerZoomCluster>(null);
     const spiderLayerRef = React.useRef<RLayerVector>(null);
 
     const [unclustered, setUnclustered] = React.useState<Map<string, Point>>(() => new Map());
     const [spider, setSpider] = React.useState<SpiderState | null>(null);
-    const [outline, setOutline] = React.useState<{ polygon: Coordinate[]; style: Style } | null>(null);
+    const [outline, setOutline] = React.useState<Coordinate[] | null>(null);
 
-    // Keep the latest props for OL callbacks without re-registering them
-    const propsRef = React.useRef({ distanceForZoom, hoverOutline, spiderfyOnMaxZoom });
-    propsRef.current = { distanceForZoom, hoverOutline, spiderfyOnMaxZoom };
+    React.useEffect(() => layerRef.current?.source.setRegions(regions), [regions]);
 
     // Track which markers are on their own, so their labels/popups can show
     React.useEffect(() => {
@@ -165,18 +174,23 @@ function ClusterLayer({
         // Runs on every animation frame too; React only re-renders when the set of points changes
         const update = () => {
             const points = new Map<string, Point>();
+            const gathered = new Set<string>();
             for (const cluster of source.getFeatures()) {
                 const members = membersOf(cluster);
-                if (members.length === 1 && !cluster.get(CLUSTER_HIDDEN)) {
+                const whole = cluster.get(CLUSTER_REGION) as RegionShape | undefined;
+                if (whole && !cluster.get(CLUSTER_GHOST)) gathered.add(whole.region.id);
+                if (members.length === 1) {
                     points.set(members[0].get(MARKER_ID), cluster.getGeometry() as Point);
                 }
             }
+            regionNames.gathered = gathered;
+            regionNames.crowded = source.crowded;
             setUnclustered((prev) => (mapsEqual(prev, points) ? prev : points));
         };
         update();
         source.on("change", update);
         return () => source.un("change", update);
-    }, []);
+    }, [regionNames]);
 
     // Redraw cluster icons once the Minecraft fonts are available
     React.useEffect(() => {
@@ -224,18 +238,17 @@ function ClusterLayer({
                 if (members.length < 2) return false;
 
                 const view = map.getView();
-                const size = map.getSize();
+                const currentZoom = view.getZoom() ?? MAP_ZOOM.default;
                 const coordinates = members.map(coordinateOf);
-                const extent = boundingExtent(coordinates);
-                const zoom = Math.floor(view.getZoom() ?? MAP_ZOOM.default);
-                const maxZoomResolution = view.getResolutionForZoom(MAP_ZOOM.max);
-                const spanAtMaxZoom = Math.max(getWidth(extent), getHeight(extent)) / maxZoomResolution;
-                const { distanceForZoom: radius, spiderfyOnMaxZoom: canSpiderfy } = propsRef.current;
+                const center = getCenter(boundingExtent(coordinates));
+                const zoom = openingZoom(
+                    coordinates.map(([x, z]) => ({ x, z })),
+                    feature.get(CLUSTER_REGION) ? Math.max(currentZoom, GATHERED_UP_TO) : currentZoom,
+                );
 
-                // Still overlapping at max zoom: fan the markers out
-                if (canSpiderfy && zoom >= MAP_ZOOM.max && spanAtMaxZoom <= radius(MAP_ZOOM.max)) {
-                    const resolution = view.getResolution() ?? maxZoomResolution;
-                    const center = getCenter(extent);
+                // They never come apart, so fan the markers out
+                if (zoom === null) {
+                    const resolution = view.getResolution() ?? 1;
                     const offsets = spiderOffsets(members.length);
                     setSpider({
                         ids: new Set(members.map((m) => m.get(MARKER_ID) as string)),
@@ -250,49 +263,38 @@ function ClusterLayer({
                     return true;
                 }
 
-                // Otherwise zoom to the cluster's bounds (at least one level in)
-                const fitResolution = size ? view.getResolutionForExtent(extent, size) : maxZoomResolution;
-                const fitZoom = view.getZoomForResolution(fitResolution) ?? zoom + 1;
-                if (fitZoom <= zoom + 1) {
-                    view.animate({
-                        center: (feature.getGeometry() as Point).getCoordinates(),
-                        zoom: Math.min(zoom + 1, MAP_ZOOM.max),
-                        duration: 250,
-                    });
-                } else {
-                    view.fit(extent, { padding: [60, 60, 60, 60], maxZoom: MAP_ZOOM.max, duration: 250 });
-                }
+                // Just past where it comes apart, so the surroundings stay in view
+                const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                view.cancelAnimations();
+                view.animate({ center, zoom: Math.min(zoom + PAST_OPENING, MAP_ZOOM.max), duration: reducedMotion ? 0 : SHORT_FLIGHT_MS, easing: easeOut });
                 return true;
             },
             hover: (feature) => {
                 const members = feature ? membersOf(feature) : [];
-                const option = propsRef.current.hoverOutline;
-                if (members.length < 2 || !option) {
-                    setOutline(null);
-                } else if (option === "coverage") {
-                    // Leaflet only draws the coverage for more than 2 markers
-                    setOutline(
-                        members.length > 2
-                            ? { polygon: convexHull(members.map(coordinateOf)), style: CLUSTER_COVERAGE_STYLE }
-                            : null,
-                    );
-                } else {
-                    setOutline(option);
-                }
+                // Leaflet only draws the coverage for more than 2 markers. A whole region has its own border
+                const hasOutline = members.length > 2 && !feature?.get(CLUSTER_REGION);
+                setOutline(hasOutline ? convexHull(members.map(coordinateOf)) : null);
             },
         });
     }, [map, registerLayer]);
 
     const style = React.useMemo<StyleFunction>(
         () => (feature, resolution) => {
-            // A merged cluster waits for its children to fly in
-            if (feature.get(CLUSTER_HIDDEN)) return undefined;
             const members = membersOf(feature);
-            if (members.length === 1) return members[0].getStyle() as Style;
+            const kinds = [...new Set(members.map((m) => m.get(PIN_KIND) as string))];
+            const id = members[0].get(MARKER_ID) as string;
+            const at = (feature.getGeometry() as Point).getCoordinates();
+            const motion = feature.get(CLUSTER_LOOK) as MotionLook | undefined;
+            if (members.length === 1) return stage.dress(members[0].getStyle() as Style, { id, kinds, at, motion });
+            const whole = feature.get(CLUSTER_REGION) as RegionShape | undefined;
+            // Its name is left out because it's too crowded there
+            if (whole && regionNames.crowded.has(whole.region.id)) return undefined;
+            const block = whole ? regionNameTarget(whole, resolution) : createMinecraftBlockStyle(members.length);
             if (spider && members.some((m) => spider.ids.has(m.get(MARKER_ID)))) return undefined;
-            return clusterStyle(members.length, zoomForResolution(resolution));
+            if (!block) return undefined;
+            return stage.dress(block, { id, kinds, at, motion });
         },
-        [clusterStyle, spider],
+        [spider, stage, regionNames],
     );
 
     const context = React.useMemo(() => ({ unclustered, spider }), [unclustered, spider]);
@@ -301,13 +303,14 @@ function ClusterLayer({
         <ClusterContext.Provider value={context}>
             {outline && (
                 <RLayerVector zIndex={MAP_LAYER_Z.outlines}>
-                    <RFeature geometry={new Polygon([outline.polygon])} style={outline.style} />
+                    <RFeature geometry={new Polygon([outline])} style={CLUSTER_COVERAGE_STYLE} />
                 </RLayerVector>
             )}
 
             <RLayerZoomCluster
                 ref={layerRef}
                 distanceForZoom={distanceForZoom}
+                fewestForZoom={fewestForZoom}
                 style={style}
                 zIndex={MAP_LAYER_Z.markers}
                 properties={INTERACTIVE_LAYER_PROPS}

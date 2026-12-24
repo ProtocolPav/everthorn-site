@@ -5,6 +5,17 @@ export interface ErrorType<T> {
     data: T
 }
 
+/**
+ * The API's address. In dev, a phone opening the site by another name than localhost asks the dev server instead,
+ * which passes it on (`devProxy` in vite.config.ts).
+ */
+function apiBaseUrl(): string {
+    if (import.meta.env.DEV && typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+        return '/api'
+    }
+    return import.meta.env.VITE_NEXUSCORE_API_URL
+}
+
 export const nexuscoreFetcher = async <T>(
     url: string,
     options?: RequestInit,
@@ -14,7 +25,7 @@ export const nexuscoreFetcher = async <T>(
     // Calls the server function — token never exposed to client bundle
     const token = await getNexuscoreToken()
 
-    const baseUrl = import.meta.env.VITE_NEXUSCORE_API_URL
+    const baseUrl = apiBaseUrl()
 
     const response = await fetch(`${baseUrl}${url}`, {
         ...options,

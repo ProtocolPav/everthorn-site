@@ -25,6 +25,11 @@ it lands. The screens are in [`docs/design/screens/`](../design/screens/README.m
 | 12 | [Edited by](#12-edited-by) | Designed · part of 13 | Quests |
 | 13 | [Activity feed](#13-activity-feed) | Proposed | Everything |
 | 14 | [Quest board overview](#14-quest-board-overview) | Proposed | Quests |
+| 15 | [Wiki pages for pins](#15-wiki-pages-for-pins) | Designed | Map |
+| 16 | [A presence watching you](#16-a-presence-watching-you) | Proposed | Map |
+| 17 | [Time in the live world](#17-time-in-the-live-world) | Proposed | Map |
+| 18 | [Dimension of quest areas](#18-dimension-of-quest-areas) | Proposed | Map |
+| 19 | [Rough areas for visit objectives](#19-rough-areas-for-visit-objectives) | Proposed | Map, quest editor |
 
 ---
 
@@ -280,6 +285,85 @@ one. An events resource lets them be managed from the dashboard.
   designed yet.
 
 ---
+
+## Map
+
+### 15 Wiki pages for pins
+
+A project has a wiki page, so its map popup is that page's card. Landmarks,
+shops and farms should be able to have one too. The link is optional: most
+pins won't have a page at first.
+
+A pin linked to a project (`pin_id` on the project) already opens that
+project's page, so this is for pins without a project.
+
+- **Used on:** public map · pin popups; later the Map Editor, to pick the page.
+- `GET /v1/pins` and `GET /v1/pins/{id}` — **Changed.** Add
+  `wiki_slug: string | null`, like `wiki_slug` on a project.
+- `POST /v1/pins`, `PUT /v1/pins/{id}` and `PATCH /v1/pins/{id}` — **Changed.**
+  Accept `wiki_slug`; `null` removes the link. An unknown slug is refused.
+- **Deleting the page** clears `wiki_slug`; the pin stays. Renaming its slug
+  updates the link.
+- **Until then:** the popup is the same card, filled with the pin's own name,
+  description and coordinates. It has a drawn cover and no link.
+
+### 16 A presence watching you
+
+Clicking a player on the public map follows them around. For fun, the game
+tells that player: "You feel a presence watching you...".
+
+- **Used on:** public map · following a player.
+- `POST /v1/guilds/me/online/{thorny_id}/watch` — **New.** The site calls it
+  once when someone starts to follow. The server sends the message to that
+  player in the game, picked at random from a few lines.
+- **Never says who it is,** and the site doesn't send who's watching.
+- **Not too often:** one message per player every ten minutes or so, however
+  many people follow them. The server decides, since anyone can call this.
+- **Hidden or offline players:** answers the same but sends nothing, so it
+  doesn't give away that a hidden player is online.
+- **Until then:** following works, the player just doesn't notice.
+
+---
+
+### 17 Time in the live world
+
+The map can show the Overworld by day, at dusk and at night. It should follow
+the time in the live world, so visitors see the same sky as the players.
+
+- **New:** the world's current time of day, in ticks from 0 to 23999. Once a
+  minute is often enough, because a full Minecraft day takes 20 minutes.
+- **Until then:** visitors pick day, dusk or night themselves in the layers
+  panel. Remove that switcher once the map gets the live time.
+
+---
+
+### 18 Dimension of quest areas
+
+The map shows signed-in players where their quest sends them. Waypoints say
+which dimension they are in, but the `location` customization doesn't.
+
+- **New:** `dimension` on `LocationCustomization`, like the one on `Waypoint`.
+  Default: `minecraft:overworld`.
+- **Until then:** the map uses the dimension of the objective's first
+  waypoint, or the Overworld when it has none.
+
+---
+
+### 19 Rough areas for visit objectives
+
+A `visit` objective tells players in words where to go, and that can be a
+riddle. So the map lists only its text, under search, and never where it is.
+For ordinary visits, a rough area on the map would help. Only the quest maker
+knows which of the two it is.
+
+- **Maybe new:** `map_area` on `VisitTargetModel`, off by default: whether the
+  map may show a rough area with the place somewhere inside. It also needs a
+  switch in the quest editor.
+- **If so:** the API makes up that area, and it's never centred on the place.
+- **Also:** a player's quest should leave out the `coordinates` of `visit`
+  targets. Today anyone who looks at the data can read the answer.
+- **Until then:** quest makers who want to help add a waypoint or a location.
+  The map shows both exactly.
 
 ## Activity
 

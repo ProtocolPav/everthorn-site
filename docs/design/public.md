@@ -118,6 +118,9 @@ bottom for the text.
 - The card is the one way to show a wiki page or a project as a tile: the wiki
   grid, the landing page marquee and the map popup all use it.
   `WikiArticleCardBySlug` loads one by its slug.
+- A landmark, shop or farm on the map has no wiki page yet, so for now it uses a
+  temporary copy of this card (`PinCard`): its kind, up to 4 lines of
+  description and coordinates to copy, and no link.
 - The map popup shows it 288px wide (`w-72`): big enough to read, small enough
   to leave the map visible.
 
@@ -132,6 +135,27 @@ bottom for the text.
 4. The byline: author (or "Led by" the lead), dates, "Edited …".
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
+
+## Motion
+
+Smooth motion makes the public site feel responsive and dependable, so every
+control a visitor uses answers with it. Things grow, fold, press and settle;
+they don't blink in and out.
+
+- **Animate transform and opacity** by default. They stay smooth everywhere.
+- **Animate size when growing is the point:** a control that expands in place,
+  like the map's control bar, animates its height. Do it for one element at a
+  time, on something that floats over the page (so nothing else has to move),
+  and never on anything that repeats, like cards or rows.
+- **Open softly, close decisively.** Opening takes 200 to 300ms and eases out
+  (`cubic-bezier(0.16, 1, 0.3, 1)`). Closing takes about 150ms, fades the
+  content first and doesn't slow down at the end, so no strip of it is left
+  hanging.
+- **Answer every press** with a small change: a button scales to 95%, an icon
+  grows slightly on hover.
+- **Load images in with a fade**, never with a pop.
+- Respect `prefers-reduced-motion`: the same change happens, without the
+  movement.
 
 ## Performance
 

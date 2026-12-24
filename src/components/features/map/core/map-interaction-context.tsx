@@ -36,6 +36,10 @@ interface MapInteractionContextValue {
     select: (id: string | null) => void;
     /** Closes the popup only if `id` is the one open. */
     deselect: (id: string) => void;
+    /** The marker to select as soon as it's on the map, on its own. */
+    requestedId: string | null;
+    /** Selects a marker once it can be seen, like after flying there or changing the layer. */
+    request: (id: string | null) => void;
     registerLayer: (layer: Layer, handlers: LayerHandlers) => () => void;
 }
 
@@ -59,7 +63,13 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
     const { map } = useOL();
     const [selectedId, setSelectedId] = React.useState<string | null>(null);
     const [hoveredId, setHoveredId] = React.useState<string | null>(null);
+    const [requestedId, request] = React.useState<string | null>(null);
     const handlersRef = React.useRef(new Map<Layer, LayerHandlers>());
+
+    const select = React.useCallback((id: string | null) => {
+        setSelectedId(id);
+        request(null);
+    }, []);
 
     const deselect = React.useCallback((id: string) => {
         setSelectedId((prev) => (prev === id ? null : prev));
@@ -110,6 +120,7 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
 
         function handleClick(e: MapBrowserEvent) {
             const hit = hitTest(e.pixel);
+            request(null);
 
             if (hit?.markerId) {
                 const id = hit.markerId;
@@ -125,6 +136,11 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
             setSelectedId(null);
         }
 
+        // Someone looks elsewhere, so nothing should open any more
+        function handleDrag() {
+            request(null);
+        }
+
         function handleLeave() {
             setHovered(null);
         }
@@ -134,18 +150,20 @@ function MapInteractionProvider({ children }: { children: React.ReactNode }) {
         if (!viewport) return;
         map.on("pointermove", handlePointerMove);
         map.on("click", handleClick);
+        map.on("pointerdrag", handleDrag);
         viewport.addEventListener("pointerleave", handleLeave);
 
         return () => {
             map.un("pointermove", handlePointerMove);
             map.un("click", handleClick);
+            map.un("pointerdrag", handleDrag);
             viewport.removeEventListener("pointerleave", handleLeave);
         };
     }, [map]);
 
     const value = React.useMemo(
-        () => ({ selectedId, hoveredId, select: setSelectedId, deselect, registerLayer }),
-        [selectedId, hoveredId, deselect, registerLayer],
+        () => ({ selectedId, hoveredId, requestedId, select, deselect, request, registerLayer }),
+        [selectedId, hoveredId, requestedId, select, deselect, registerLayer],
     );
 
     return <MapInteractionContext.Provider value={value}>{children}</MapInteractionContext.Provider>;
@@ -157,5 +175,14 @@ function useMapInteraction(): MapInteractionContextValue {
     return context;
 }
 
-export { MapInteractionProvider, useMapInteraction, MARKER_ID, INTERACTIVE_LAYER_PROPS };
+/** Selects a marker that was asked for, once it's `ready`: in its place, and not in a group. */
+function useRequestedMarker(id: string, ready: boolean) {
+    const { requestedId, select } = useMapInteraction();
+    const isWanted = requestedId === id && ready;
+    React.useEffect(() => {
+        if (isWanted) select(id);
+    }, [isWanted, select, id]);
+}
+
+export { MapInteractionProvider, useMapInteraction, useRequestedMarker, resolveMarkerId, MARKER_ID, INTERACTIVE_LAYER_PROPS };
 export type { LayerHandlers };

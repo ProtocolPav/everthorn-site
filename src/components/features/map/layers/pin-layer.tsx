@@ -5,8 +5,10 @@ import relicPin from "/map/pins/relic.png";
 import farmPin from "/map/pins/farm.png";
 import type { Toggle } from "@/components/features/map/types";
 import { PinCard } from "@/components/features/map/pins/pin-card.tsx";
+import { WikiArticleCardBySlug } from "@/components/features/wiki/article-card.tsx";
 import type { PinOut } from "@/api/nexuscore/model";
 import { createMarkerIconStyle } from "@/components/features/map/lib/styles.tsx";
+import { LABEL_PRIORITY } from "@/components/features/map/core/layer-order.ts";
 import { MapMarker } from "@/components/features/map/core/map-marker.tsx";
 
 // Pin images are 64×64, anchored at their bottom-center
@@ -27,24 +29,60 @@ function get_style(pin: PinOut) {
     }
 }
 
-const PinMarker = React.memo(function PinMarker({ pin, labelVisible }: { pin: PinOut; labelVisible: boolean }) {
+function get_priority(pin: PinOut) {
+    switch (pin.pin_type) {
+        case "shop":
+            return LABEL_PRIORITY.shops;
+        case "farm":
+            return LABEL_PRIORITY.farms;
+        default:
+            return LABEL_PRIORITY.landmarks;
+    }
+}
+
+const PinMarker = React.memo(function PinMarker({
+    pin,
+    kind,
+    projectSlug,
+}: {
+    pin: PinOut;
+    kind: string;
+    /** The wiki page of the project this pin stands for. */
+    projectSlug?: string;
+}) {
     return (
         <MapMarker
             id={`pin:${pin.id}`}
+            kind={kind}
             x={pin.coordinates[0]}
             z={pin.coordinates[2]}
             style={get_style(pin)}
             label={pin.name}
-            labelVisible={labelVisible}
+            labelPriority={get_priority(pin)}
             labelOffset={[-12, -11]}
-            popup={<PinCard className="w-84" pin={pin} />}
+            popup={
+                <div className="w-72">
+                    {projectSlug ? <WikiArticleCardBySlug slug={projectSlug} /> : <PinCard pin={pin} />}
+                </div>
+            }
         />
     );
 });
 
 /** Pin markers (landmarks, farms, shops). Render inside a vector or cluster layer. */
 export const PinLayer = React.memo(
-    ({ pins, toggle, currentlayer }: { pins: PinOut[]; toggle: Toggle; currentlayer: string }) => {
+    ({
+        pins,
+        toggle,
+        currentlayer,
+        projectSlugs,
+    }: {
+        pins: PinOut[];
+        toggle: Toggle;
+        currentlayer: string;
+        /** Wiki pages of linked projects, by pin id. */
+        projectSlugs: Map<number, string>;
+    }) => {
         if (!toggle.visible) return null;
 
         const filtered_pins = pins.filter((pin) => pin.dimension === `minecraft:${currentlayer}`);
@@ -52,7 +90,7 @@ export const PinLayer = React.memo(
         return (
             <>
                 {filtered_pins.map((pin) => (
-                    <PinMarker key={pin.id} pin={pin} labelVisible={toggle.label_visible ?? false} />
+                    <PinMarker key={pin.id} pin={pin} kind={toggle.id} projectSlug={projectSlugs.get(pin.id)} />
                 ))}
             </>
         );

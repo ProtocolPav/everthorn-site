@@ -6,6 +6,7 @@ const mapSearchSchema = z.object({
     x: z.number().optional(),
     z: z.number().optional(),
     zoom: z.number().min(-5).max(6).optional(),
+    layer: z.string().optional(),
 })
 
 export const Route = createFileRoute('/(no-layout)/map/')({

@@ -138,8 +138,9 @@ misses nothing. Keep this list current when you add an entry point:
 - The `mc-ui.css` import in `src/styles/globals.css`
 - `public/mc/` (served by URL, so it can't live in the feature folder)
 - Tests: `tests/rollback/`
-- `package.json`: the `sync:mc` script and the `pngjs` dependency (`satori`
-  and `@resvg/resvg-js` stay: the quest overview image uses them)
+- `package.json`: the `sync:mc` script (`pngjs` stays: the map's
+  `sync:lights` script uses it. So do `satori` and `@resvg/resvg-js`, for the
+  quest overview image)
 - README: the "Minecraft assets" section
 
 ## Code Style

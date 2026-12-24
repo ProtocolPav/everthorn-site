@@ -23,6 +23,10 @@ ENV VITE_PUBLIC_POSTHOG_KEY=$VITE_PUBLIC_POSTHOG_KEY
 ENV VITE_PUBLIC_POSTHOG_HOST=$VITE_PUBLIC_POSTHOG_HOST
 
 COPY . .
+
+# Lights on the night map, from the live map tiles. If they can't be reached, the saved ones are used
+RUN bun run sync:lights || echo "Could not update the map lights, using the saved ones"
+
 RUN bun run build
 
 # ---- Runtime stage ----

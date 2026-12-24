@@ -53,9 +53,11 @@ shape); see [public.md](public.md).
 - **Glass:** sticky headers use `bg-background/50 backdrop-blur-sm`. Glass
   is for headers and floating controls, not everywhere.
 - **Shape:** rounded corners, soft but not bubbly (`--radius` 10px).
-- **Motion:** tells a story, not decoration: confetti for celebrations,
-  smooth page transitions, animated gradients. Animate transform and opacity
-  only, use exponential easing, and respect `prefers-reduced-motion`.
+- **Motion:** a key part of the public site, because smooth motion is what
+  makes it feel reliable. It tells a story, not decoration: confetti for
+  celebrations, smooth page transitions, animated gradients, controls that
+  open and settle. The concrete rules are under Motion in
+  [public.md](public.md).
 
 ## Avoid
 

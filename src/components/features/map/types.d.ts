@@ -1,12 +1,21 @@
 import {Icon} from "@phosphor-icons/react";
-import React from "react";
 
 export interface Toggle {
     id: string;
     icon?: Icon;
-    image?: React.ReactNode;
+    /** Image URL, shown instead of `icon`. */
+    image?: string;
     name: string;
     visible: boolean;
-    label_visible?: boolean;
-    description?: string;
+    /** Layers only: a usual ground height (Y) there, copied with a spot's X and Z. */
+    height?: number;
+}
+
+export interface Region {
+    id: string;
+    name: string;
+    /** A hex colour. */
+    color: string;
+    /** Its border, as Minecraft `[x, z]`. */
+    polygon: [number, number][];
 }

@@ -9,5 +9,16 @@ export const MAP_LAYER_Z = {
     outlines: 20,
     markers: 30,
     spider: 40,
+    quests: 45,
     players: 50,
+} as const;
+
+/** Whose name shows first where there isn't room for all. */
+export const LABEL_PRIORITY = {
+    players: 0,
+    quests: 1,
+    projects: 2,
+    landmarks: 3,
+    shops: 4,
+    farms: 5,
 } as const;

@@ -249,14 +249,18 @@ scan it, so it stays short.
   row for every topic (`Topic`) with its icon, its name and its text. On phones
   the text goes below the name.
 - **A chapter splits in parts** (`TopicGroup`) when its topics apply in different
-  places, like "In game" and "Discord and chat". Each part starts with a line in the
-  chapter's colour that carries its name and a small slot that shows the place (a
-  grass block, the Discord logo). Only when people need to know.
+  places, like "In game" and "Discord and chat", or are for different people, like
+  "Build together" and "Start your own". Each part starts with a line in the
+  chapter's colour that carries its name and a small slot that shows what it's about
+  (a grass block, the Discord logo). Only when people need to know.
+- **Projects put building together first**, before starting your own. A crafting
+  recipe shows what people can each bring, and the place that comes out of it.
 - **Colours:** every chapter has its own (`--tone`, set in
   `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
   do (`Verdict`).
 - **Icons:** duotone Phosphor for chapters and topics. Items from the game, in an
-  inventory slot (`ItemSlot`), for the six things and the banned farms. Their
+  inventory slot (`ItemSlot`), for the six things, the banned farms and the
+  project recipe. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
 - **World borders** come from the API. When it can't be reached, they show a

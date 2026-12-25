@@ -250,14 +250,13 @@ scan it, so it stays short.
   "Build together" and "Start your own". Each part starts with a line in the
   chapter's colour that carries its name and a small slot that shows what it's about
   (a grass block, the Discord logo). Only when people need to know.
-- **Projects put building together first**, before starting your own. A crafting
-  recipe shows what people can each bring, and the place that comes out of it.
+- **Projects put building together first**, before starting your own.
 - **Colours:** every chapter has its own (`--tone`, set in
   `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
   do (`Verdict`).
 - **Icons:** duotone Phosphor for chapters and topics. Items from the game, in an
-  inventory slot (`ItemSlot`), for the six things, the banned farms and the
-  project recipe. Their
+  inventory slot (`ItemSlot`), for the six things, the banned farms and what
+  people can do on a project. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
 - **World borders** come from the API. When it can't be reached, they show a

@@ -79,7 +79,7 @@ export function Topic({ id, title, icon: TopicIcon, kind, step, className, child
                 "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-4 transition-colors duration-500 focus:bg-foreground/6 sm:grid-cols-[1.75rem_12.5rem_minmax(0,1fr)] sm:gap-x-3.5 md:px-6",
                 // The line from this number to the next one
                 step &&
-                    "relative before:absolute before:top-12 before:-bottom-2.5 before:left-7 before:w-1 before:bg-[color-mix(in_oklab,var(--tone)_40%,var(--row))] last:before:hidden md:before:left-9",
+                    "relative before:absolute before:top-12 before:-bottom-2.5 before:left-7 before:w-1 max-sm:py-3 max-sm:before:top-11 max-sm:before:-bottom-1.5 before:bg-[color-mix(in_oklab,var(--tone)_40%,var(--row))] last:before:hidden md:before:left-9",
                 kind === "no" && "[--tone:var(--color-red-700)] dark:[--tone:var(--color-red-400)]",
                 className,
             )}

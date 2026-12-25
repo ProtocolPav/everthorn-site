@@ -3,8 +3,11 @@ import * as React from "react";
 import { cn } from "@/lib/utils.ts";
 import { CHAPTERS } from "./config/chapters";
 import { useReadingPosition } from "./hooks/use-reading-position";
-import { drawRoad, PIXEL } from "./lib/draw-road";
+import { drawRoad } from "./lib/draw-road";
 import { planTrail } from "./lib/road-plan";
+
+/** Screen pixels per pixel of the road. */
+const PIXEL = 3;
 
 /** The road as one thin line, for the bar on phones: it gets built from left to right while the reader scrolls. */
 export function Trail({ className, ...props }: React.ComponentProps<"div">) {

@@ -1,30 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { planRoad, planTrail, positionOnRoad, readingPosition, ROAD_COLUMNS, ROAD_WIDTH } from "@/components/features/guidelines/lib/road-plan.ts";
+import { planRoad, planTrail, positionOnRoad, readingPosition, THIN_ROAD, WIDE_ROAD } from "@/components/features/guidelines/lib/road-plan.ts";
 
-describe("planRoad", () => {
+describe.each([
+    ["wide", WIDE_ROAD],
+    ["thin", THIN_ROAD],
+])("planRoad, %s", (_, shape) => {
     const stops = [8, 40, 90];
-    const { tiles, centers } = planRoad(120, stops);
+    const { tiles, centers } = planRoad(120, stops, shape);
     const roadIn = (row: number) => tiles.filter(({ y, kind }) => y === row && kind === "road").map(({ x }) => x);
 
     it("stays inside the picture, on every row", () => {
         expect(centers).toHaveLength(120);
         for (const { x } of tiles) {
             expect(x).toBeGreaterThanOrEqual(0);
-            expect(x).toBeLessThan(ROAD_COLUMNS);
+            expect(x).toBeLessThan(shape.columns);
         }
     });
 
     it("is one road without gaps", () => {
         for (let row = 1; row < centers.length; row++) {
-            expect(roadIn(row).length).toBeGreaterThanOrEqual(ROAD_WIDTH);
+            expect(roadIn(row).length).toBeGreaterThanOrEqual(shape.width);
             expect(Math.abs(centers[row] - centers[row - 1])).toBeLessThanOrEqual(1);
         }
     });
 
     it("turns off to the right edge at every stop, and only there", () => {
-        const turnOffs = centers.map((_, row) => row).filter((row) => roadIn(row).includes(ROAD_COLUMNS - 1));
-        expect(turnOffs).toEqual(stops);
+        const turnOffs = centers.map((_, row) => row).filter((row) => roadIn(row).includes(shape.columns - 1));
+        expect(turnOffs).toEqual(stops.flatMap((stop) => Array.from({ length: shape.turnOff }, (_, row) => stop + row)));
     });
 
     it("has some grass beside the road, and never on it", () => {
@@ -33,7 +36,7 @@ describe("planRoad", () => {
     });
 
     it("is the same on every visit", () => {
-        expect(planRoad(120, stops)).toEqual({ tiles, centers });
+        expect(planRoad(120, stops, shape)).toEqual({ tiles, centers });
     });
 });
 

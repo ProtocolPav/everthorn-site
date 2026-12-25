@@ -74,7 +74,7 @@ export function Topic({ id, title, icon: TopicIcon, kind, step, className, child
             data-slot="topic"
             className={cn(
                 SCROLL_ROOM,
-                "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-4 transition-colors duration-500 focus:bg-foreground/6 sm:grid-cols-[1.75rem_11.5rem_minmax(0,1fr)] sm:gap-x-3.5 md:px-6",
+                "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-4 transition-colors duration-500 focus:bg-foreground/6 sm:grid-cols-[1.75rem_12.5rem_minmax(0,1fr)] sm:gap-x-3.5 md:px-6",
                 kind === "no" && "[--tone:var(--color-red-700)] dark:[--tone:var(--color-red-400)]",
                 className,
             )}
@@ -82,7 +82,7 @@ export function Topic({ id, title, icon: TopicIcon, kind, step, className, child
         >
             <TopicIcon aria-hidden weight="duotone" className="size-6.5 text-(--tone)" />
             <h3 className="group/heading self-start text-lg leading-6.5 font-bold tracking-normal md:text-lg">
-                {step && `${step}. `}
+                {step && <span className="mr-1.5 font-minecraft-ten text-xl leading-none font-normal text-(--tone)">{step}</span>}{" "}
                 {title}
                 <HeadingLink id={id} />
             </h3>

@@ -79,7 +79,7 @@ export function PageHeading({ draft, onChange, project, isStaff, access, titleRe
                         Drop it here for the cover
                     </div>
                 )}
-                <div className="absolute inset-x-3 top-[calc(var(--navbar-space)+var(--editor-bar-height)+0.75rem)] md:inset-x-8">
+                <div className="absolute inset-x-4 top-[calc(var(--navbar-space)+var(--editor-bar-height)+0.75rem)] md:inset-x-8">
                     <div className="mx-auto flex max-w-5xl justify-end">
                         <CoverMenu
                             cover={draft.cover_image}
@@ -92,8 +92,9 @@ export function PageHeading({ draft, onChange, project, isStaff, access, titleRe
                 </div>
             </div>
 
-            <div className="relative z-10 -mt-20 px-3 md:-mt-28 md:px-8">
-                <div className="mx-auto max-w-5xl pt-10 pb-8">
+            <div className="relative z-10 -mt-20 px-4 md:-mt-28 md:px-8">
+                {/* From `lg` up readers find the author beside the text, so there is no byline to leave room for. */}
+                <div className={cn("mx-auto max-w-5xl pt-10 pb-8", !project && "lg:pb-3")}>
                     <div className="-mt-1 mb-3 flex min-h-7 flex-wrap content-center items-center gap-2">
                         {project ? (
                             <>

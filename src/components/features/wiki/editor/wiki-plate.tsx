@@ -60,18 +60,26 @@ interface WikiPlateProps {
     onValueChange?: () => void;
 }
 
+/** What sticks to the top of the page, so a heading that is jumped to ends up under it. */
+const HEADING_ROOM = {
+    reading: "[&_:is(h1,h2,h3)]:scroll-mt-[calc(var(--navbar-height)+1.5rem)]",
+    writing: "[&_:is(h1,h2,h3)]:scroll-mt-[calc(var(--navbar-height)+var(--editor-bar-height)+4.5rem)]",
+};
+
 /** A page's text, to read or to write in. It looks the same either way. */
 export function WikiPlate({ editor, slug, readOnly = false, placeholder, onValueChange }: WikiPlateProps) {
     return (
-        <div data-slot="wiki-plate" className="wiki-plate-view">
+        <div data-slot="wiki-plate" className={cn("wiki-plate-view", readOnly ? HEADING_ROOM.reading : HEADING_ROOM.writing)}>
             <Plate editor={editor} readOnly={readOnly} onValueChange={onValueChange}>
                 <WikiLinkProvider currentSlug={slug}>
+                    {/* As wide as the page from `lg` up, so past the text and the column beside it (`ArticleColumns`). */}
                     {!readOnly && (
-                        <FixedToolbar className="top-[calc(var(--navbar-height)+var(--editor-bar-height))] z-20 mb-[13px] rounded-lg border bg-card backdrop-blur-none">
+                        <FixedToolbar className="top-[calc(var(--navbar-height)+var(--editor-bar-height))] z-20 mb-[13px] rounded-lg border bg-card backdrop-blur-none lg:w-[calc(100%+21.5rem)]">
                             <FixedToolbarButtons />
                         </FixedToolbar>
                     )}
-                    <EditorContainer className="overflow-hidden rounded-xl border-0 bg-transparent p-0 shadow-none" variant="default">
+                    {/* The room around the text sticks out, so the text itself lines up with the title. */}
+                    <EditorContainer className="-mx-4 w-auto overflow-hidden md:-mx-6 rounded-xl border-0 bg-transparent p-0 shadow-none" variant="default">
                         <PlateContent
                             className={cn(
                                 "px-4 py-4 text-[0.9375rem] leading-[1.55] font-light break-words whitespace-break-spaces focus:outline-none md:px-6",

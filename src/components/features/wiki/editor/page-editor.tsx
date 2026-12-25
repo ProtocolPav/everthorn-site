@@ -9,6 +9,7 @@ import { LeaveDialog } from "@/components/features/wiki/editor/leave-dialog.tsx"
 import { PageHeading } from "@/components/features/wiki/editor/page-heading.tsx";
 import { PublishPanel } from "@/components/features/wiki/editor/publish-panel.tsx";
 import { WikiPlate } from "@/components/features/wiki/editor/wiki-plate.tsx";
+import { ArticleColumns } from "@/components/features/wiki/page/article-columns.tsx";
 import { WritingNotice } from "@/components/features/wiki/editor/writing-notice.tsx";
 import { usePageWriting, type PageWriting } from "@/components/features/wiki/hooks/use-page-writing.ts";
 import { useSavePage } from "@/components/features/wiki/hooks/use-save-page.ts";
@@ -270,15 +271,15 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
                 upload={{ start: (file) => void uploadCover(file), isUploading, progress }}
             />
 
-            <div className="px-3 md:px-8">
-                <div className="mx-auto max-w-5xl">
+            <div className="px-4 md:px-8">
+                <ArticleColumns content={writing.content()} isWriting>
                     <WikiPlate
                         editor={writing.editor}
                         slug={page?.slug ?? null}
                         placeholder="Start writing, or type / for headings, images and tables"
                         onValueChange={writing.onTextChange}
                     />
-                </div>
+                </ArticleColumns>
             </div>
 
             <LeaveDialog

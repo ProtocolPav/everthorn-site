@@ -198,9 +198,26 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
    shows Draft; its Pending status already says it.
 2. The title in Almendra SC, 30 to 60px.
 3. The summary, 16 to 18px, muted.
-4. The byline: author (or "Led by" the lead), dates, "Edited …".
+4. The byline: author (or "Led by" the lead), dates, "Edited …". From `lg` up a page that
+   isn't a project's has a thin line here instead, because the column beside the text says who wrote it.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
+
+The cover takes a third of the screen on phones and almost half on bigger ones
+(`COVER_HEIGHT`), with the site header on top of that.
+
+## Wiki page body
+
+`ArticleColumns`: the text, up to 680px wide, with an 18rem column beside it from `lg` up. The
+column sticks under the site header.
+
+- **On this page** (`page/contents.tsx`) lists the headings from two up and marks the one being
+  read. Below `lg` it's folded up above the text, unless the text has its own table of contents.
+- **About this page** (`page/about-page.tsx`): the author, who edited it last, and the tags.
+  Below `lg` the byline and the tags under the text say this. A project's page doesn't have it.
+- **Reading on** (`page/more-pages.tsx`): four normal wiki cards under the text, in the text's
+  column. "More guides" and so on has pages from the same section. A project's page has "Nearby
+  projects": the closest ones in the same dimension, nearest first, without counting height.
 
 ## Writing a wiki page
 
@@ -231,6 +248,8 @@ page itself, in the place and size readers see them.
   and the title, summary and text sit at the same height in both, so keep them in step. The two
   crossfade (`viewTransition`, not with reduced motion), and further down the page the same
   words stay where they were (`lib/steady-text.ts`).
+- **The formatting toolbar** goes across both columns from `lg` up, because its buttons don't
+  fit above the text alone.
 - **The Edit page button** is dark in both themes. It floats over the text, and white is for
   what someone came to do.
 - **The editor loads on demand** (`lazy-page-editor.tsx`), in the background for people who can edit. It

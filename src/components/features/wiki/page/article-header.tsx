@@ -55,7 +55,8 @@ function ProjectDates({ project }: { project: ProjectOut }) {
 
 /**
  * The top of a wiki page. A project's page also shows the project's status,
- * its lead (with their Minecraft head), its dates and where it is.
+ * its lead (with their Minecraft head), its dates and where it is. From `lg` up
+ * another page says who wrote it beside the text (`AboutPage`).
  */
 export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
     const project = article.project;
@@ -67,7 +68,7 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
 
             {/* Title area */}
             <div className={cn(
-                "px-3 md:px-8 py-0 relative z-10 -mt-20 md:-mt-28",
+                "px-4 md:px-8 py-0 relative z-10 -mt-20 md:-mt-28",
             )}>
                 <div className="max-w-5xl mx-auto w-full">
                     <Link
@@ -102,7 +103,7 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
 
                     <div className={cn(
                         "flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground",
-                        project ? "pb-3" : "pb-6 border-b border-border/50",
+                        project ? "pb-3" : "pb-6 border-b border-border/50 lg:hidden",
                     )}>
                         {project ? (
                             <span className="flex items-center gap-1.5">
@@ -133,7 +134,8 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                             </span>
                         )}
                     </div>
-                    {project && <ProjectDetails project={project} />}
+                    {/* As high as the formatting toolbar needs, so the text stays put when the page is opened for writing. */}
+                    {project ? <ProjectDetails project={project} /> : <div className="h-[29px] border-b border-border/50 max-lg:hidden" />}
                 </div>
             </div>
         </header>

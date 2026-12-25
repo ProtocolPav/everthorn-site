@@ -283,7 +283,7 @@ The table of contents is a dirt path with a turn-off to every chapter, because
 every project on Everthorn connects to a road. The reader's own Minecraft head
 (Steve for visitors) walks down it while they scroll, and the road gets built
 up to where they are. `lib/road-plan.ts` plans it, the same on every visit.
-It's 20px wide, with a small tuft of grass now and then: more grass, or a wider
+It's 16px wide, with a small tuft of grass now and then: more grass, or a wider
 road, pulls the eye away from the text. Its dirt is short strokes in three close
 browns; random single pixels made it look fake.
 

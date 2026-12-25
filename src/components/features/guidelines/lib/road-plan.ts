@@ -14,19 +14,20 @@ export interface RoadShape {
     pixel: number;
     /** How wide the picture is. The road winds inside it, and the turn-offs lead to its right edge. */
     columns: number;
-    /** How wide the road itself is: an odd number, so it has a middle. */
+    /** How wide the road itself is. */
     width: number;
     /** How many rows a turn-off takes up. */
     turnOff: number;
     /** How many rows apart the tufts of grass are. */
     tuftDistance: number;
-    centerAt: (y: number) => number;
+    /** Where the road's left edge is in a row. */
+    leftAt: (y: number) => number;
     toneAt: (x: number, y: number, left: number) => Tone;
 }
 
 interface RoadPlan {
     tiles: RoadTile[];
-    /** The middle of the road in each row, from the top. */
+    /** The middle of the road in each row, from the top. Halfway between two pixels when its width is even. */
     centers: number[];
 }
 
@@ -40,10 +41,10 @@ function noise(x: number, y: number): number {
 export const WIDE_ROAD: RoadShape = {
     pixel: 4,
     columns: 14,
-    width: 5,
+    width: 4,
     turnOff: 2,
     tuftDistance: 9,
-    centerAt: (y) => Math.round(5 + 2 * Math.sin(y / 7) * Math.cos(y / 19)),
+    leftAt: (y) => Math.round(4 + 2 * Math.sin(y / 7) * Math.cos(y / 19)),
     toneAt: (x, y) => {
         const stroke = y % 2 === 0 ? Math.floor((x + y) / 3) : Math.floor((x + ((y * 2) % 5)) / 2);
         const chance = noise(stroke, y);
@@ -59,7 +60,7 @@ export const THIN_ROAD: RoadShape = {
     width: 3,
     turnOff: 1,
     tuftDistance: 15,
-    centerAt: (y) => Math.round(6 + 2.4 * Math.sin(y / 12 + 0.6)),
+    leftAt: (y) => Math.round(5 + 2.4 * Math.sin(y / 12 + 0.6)),
     toneAt: (x, y, left) => {
         const patch = Math.floor(y / 4);
         if (y % 4 > 1 || x !== left + Math.floor(noise(patch, 7) * 3)) return "base";
@@ -68,24 +69,23 @@ export const THIN_ROAD: RoadShape = {
 };
 
 /** A winding road that many rows long, with a tuft of grass here and there and a turn-off to the right at each stop. */
-export function planRoad(rows: number, stops: readonly number[], { columns, width, turnOff, tuftDistance, centerAt, toneAt }: RoadShape): RoadPlan {
-    const half = (width - 1) / 2;
-    const centers = Array.from({ length: rows }, (_, y) => centerAt(y));
+export function planRoad(rows: number, stops: readonly number[], { columns, width, turnOff, tuftDistance, leftAt, toneAt }: RoadShape): RoadPlan {
+    const lefts = Array.from({ length: rows }, (_, y) => leftAt(y));
     const tiles: RoadTile[] = [];
 
-    centers.forEach((center, y) => {
+    lefts.forEach((left, y) => {
         const isStop = stops.some((stop) => y >= stop && y < stop + turnOff);
-        const right = isStop ? columns - 1 : center + half;
-        for (let x = center - half; x <= right; x++) tiles.push({ x, y, kind: "road", tone: toneAt(x, y, center - half) });
+        const right = isStop ? columns - 1 : left + width - 1;
+        for (let x = left; x <= right; x++) tiles.push({ x, y, kind: "road", tone: toneAt(x, y, left) });
 
         // Tufts take turns between the two sides, and keep off the turn-offs
         const tuftRow = (y % tuftDistance) - 6;
         if (tuftRow !== 0 && tuftRow !== 1) return;
-        const side = Math.floor(y / tuftDistance) % 2 === 0 || isStop ? -1 : 1;
-        tiles.push({ x: center + side * (half + 1), y, kind: "grass", tone: tuftRow === 0 ? "light" : "dark" });
+        const isOnLeft = Math.floor(y / tuftDistance) % 2 === 0 || isStop;
+        tiles.push({ x: isOnLeft ? left - 1 : left + width, y, kind: "grass", tone: tuftRow === 0 ? "light" : "dark" });
     });
 
-    return { tiles, centers };
+    return { tiles, centers: lefts.map((left) => left + (width - 1) / 2) };
 }
 
 /** The same road as a straight line of single pixels, from left to right. */

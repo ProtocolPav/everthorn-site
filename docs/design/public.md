@@ -148,8 +148,9 @@ bars and don't show it.
 - **Pages** are listed once, in `config/navigation.ts`, for both the bar and
   the phone menu.
 - **One highlight** glides between the links and rests on the current page.
-- **The rainbow** is only on "Join Everthorn", which visitors see and members
-  don't. Everything else on the right stays quiet grey.
+- **The rainbow** (`RainbowLink`, shared with the footer) is only on "Join
+  Everthorn", which visitors see and members don't. Everything else on the
+  right stays quiet grey.
 - **A live event** puts a green dot on Events, and its name in the phone menu.
 
 ### Menus on wide screens
@@ -185,6 +186,50 @@ The header takes up `--navbar-space` at the top of a page. A page that opens
 with a cover adds `under-navbar`, so the cover runs up behind the glass, and
 makes the cover that much taller. Toolbars that stick under the docked header
 use `top-(--navbar-height)`.
+
+## Site footer
+
+`components/layout/footer/`: the ways on, in front of an overgrown pixel
+garden. Every page with the site header ends with it.
+
+- **One invitation, one rainbow button.** Visitors are invited to join;
+  members are asked to feed Thorny on Ko-fi. Until it is known who is looking,
+  the visitor's version shows.
+- **Links** are big (19px, 42px tall, 46px on phones). Their filled Phosphor
+  icon slides in on hover and focus, and is always there on touch screens.
+- **"Everthorn" is one word.** Never break it over two lines, in artwork
+  either.
+
+### The garden
+
+The whole footer is one small picture (`garden-scene.ts`), 2 to 3.5 screen
+pixels per pixel. `garden-plan.ts` decides what grows where, the same way on
+every visit.
+
+- **It never covers words.** Vines grow around everything with
+  `data-keep-clear`: `"text"` for the words themselves, `"box"` for a whole
+  element. Add it to anything new in the footer.
+- **Heights are fixed** (`VINE_HEIGHT`), never a share of the footer. A narrow
+  footer is taller, and its flowers should still stay low.
+- **Wide screens get more open space, not more flowers.** The thicket at each
+  side stops growing at `THICKET`.
+- Flowers open near the pointer, vines bend as it brushes past, and a click or
+  tap between the links shakes petals loose. Petals only fall by themselves
+  below the text.
+
+### Thorny
+
+Our mascot, in pixel art (`thorny-sprite.ts`, with the movement in
+`thorny-moves.ts`). For members they are hungry, and eat when someone reaches
+for them or for the button. For visitors they are already happy.
+
+- Everything moves in **whole pixels, about 20 frames a second**. Smoother
+  movement stops looking like pixel art.
+- On touch screens they get a treat every few seconds, because there is no
+  hover.
+
+Both drawings stop while they are out of sight. With reduced motion the garden
+is fully grown and still, and Thorny stands there happy.
 
 ## Motion
 

@@ -1,11 +1,11 @@
-import { ChatsCircleIcon, DiscordLogoIcon, EyeSlashIcon, FireIcon, GameControllerIcon, ScalesIcon, SwordIcon, UserIcon } from "@phosphor-icons/react";
+import { ChatsCircleIcon, DiscordLogoIcon, EyeSlashIcon, FireIcon, ScalesIcon, SwordIcon, UserIcon } from "@phosphor-icons/react";
 
-import { Chapter, No, Topic, TopicGroup } from "../parts";
+import { Chapter, ItemSlot, No, Topic, TopicGroup } from "../parts";
 
 export function Conduct() {
     return (
         <Chapter id="conduct" lead="Our community is built on trust. Respect people, and respect what they've built.">
-            <TopicGroup id="conduct-in-game" label="In game" icon={GameControllerIcon}>
+            <TopicGroup id="conduct-in-game" label="In game" mark={<ItemSlot item="grass_block" />}>
                 <Topic id="griefing" title="Griefing" icon={FireIcon} kind="no">
                     <p>
                         <No>Zero tolerance</No> for griefing, stealing or abusing exploits.
@@ -17,7 +17,15 @@ export function Conduct() {
                     </p>
                 </Topic>
             </TopicGroup>
-            <TopicGroup id="conduct-discord" label="Discord and chat" icon={DiscordLogoIcon}>
+            <TopicGroup
+                id="conduct-discord"
+                label="Discord and chat"
+                mark={
+                    <ItemSlot className="bg-[#5865f2] dark:bg-[#5865f2]">
+                        <DiscordLogoIcon weight="fill" className="size-7 text-white" />
+                    </ItemSlot>
+                }
+            >
                 <Topic id="arguments" title="Arguments" icon={ChatsCircleIcon}>
                     <p>
                         Take them to <strong>DMs</strong>, so chat stays a nice place for everyone else.

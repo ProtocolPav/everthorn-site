@@ -11,7 +11,7 @@ interface ChapterInfo {
 
 /** The chapters of the Guidelines page, in reading order. */
 export const CHAPTERS = [
-    { id: "essentials", label: "The short version", icon: ListChecksIcon, tone: "[--tone:var(--foreground)]" },
+    { id: "essentials", label: "Too long, didn't read", icon: ListChecksIcon, tone: "[--tone:var(--foreground)]" },
     { id: "joining", label: "Getting in", icon: DoorOpenIcon, tone: "[--tone:#0f766e] dark:[--tone:#5fd4c4]" },
     { id: "conduct", label: "Being a good neighbour", icon: HandshakeIcon, tone: "[--tone:#a8326f] dark:[--tone:#f59ac4]" },
     { id: "world", label: "How the world works", icon: GlobeHemisphereWestIcon, tone: "[--tone:#1d64a8] dark:[--tone:#74b9f7]" },

@@ -69,10 +69,10 @@ export function World() {
                 </p>
             </Topic>
             <Topic id="farms" title="Farms" icon={PlantIcon}>
-                <p>You're welcome to build redstone farms, as long as they're good neighbours too.</p>
+                <p>Redstone farms are welcome, but they <strong>must be decorated</strong>.</p>
                 <ul className="grid gap-1">
                     <Verdict ok>
-                        <strong>Decorated</strong>, spaced out and a reasonable size
+                        Spaced out and a reasonable size
                     </Verdict>
                     <Verdict ok={false}>Tall or floating</Verdict>
                 </ul>

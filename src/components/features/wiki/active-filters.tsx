@@ -6,7 +6,6 @@ import type { WikiView } from "@/components/features/wiki/lib/wiki-view.ts";
 interface WikiActiveFiltersProps {
     view: WikiView;
     onFilter: (change: Pick<WikiView, "status" | "tags">) => void;
-    onClear: () => void;
 }
 
 function Chip({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
@@ -24,7 +23,7 @@ function Chip({ onRemove, children }: { onRemove: () => void; children: React.Re
 }
 
 /** The filters that hide behind the Filter button, so nobody wonders where the other pages went. */
-export function WikiActiveFilters({ view, onFilter, onClear }: WikiActiveFiltersProps) {
+export function WikiActiveFilters({ view, onFilter }: WikiActiveFiltersProps) {
     const tags = view.tags ?? [];
     if (!view.status && tags.length === 0) return null;
 
@@ -38,10 +37,10 @@ export function WikiActiveFilters({ view, onFilter, onClear }: WikiActiveFilters
             ))}
             <button
                 type="button"
-                onClick={onClear}
+                onClick={() => onFilter({ status: undefined, tags: undefined })}
                 className="h-8 cursor-pointer rounded-md px-2 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
             >
-                Clear all
+                Clear filters
             </button>
         </div>
     );

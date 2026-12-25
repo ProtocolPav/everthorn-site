@@ -131,10 +131,18 @@ bottom for the text.
 `/wiki`, the library's reading room: the Everthorn Chronicles heading over its
 warm lattice, then the pages. The parts are in `features/wiki/`.
 
-- **Recently updated comes first.** Cards stand under the day they were updated
-  (Today, Yesterday, Earlier this week, then months, then years), so it's clear
-  what the order is. A to Z and search results have no days, so they are one
-  group.
+- **The front page** is what a plain `/wiki` shows. "Fresh ink" features the five
+  pages updated last that have a cover, one of them big. Below it stands a wooden
+  shelf per section with its latest pages, the section updated last first. No page is on
+  it twice, and a section without more pages has no shelf. Everything uses the
+  normal wiki card. On phones the rows are swiped sideways.
+- **Lists are for everything else**: "All", a section, a search or a filter.
+  Choosing an order or a filter on the front page goes to the list too. The books
+  tab before "All" goes back to the front page.
+- **Recently updated comes first** in a list. Cards stand under the day they were
+  updated (Today, Yesterday, Earlier this week, then months, then years), so it's
+  clear what the order is. A to Z and search results have no days, so they are
+  one group.
 - **Search is in the heading**, because it's the quickest way in. It looks in
   titles, summaries, tags and people, ignores accents and apostrophes, and
   forgives a typo when nothing else fits. Further down, the toolbar has a
@@ -147,7 +155,7 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
 - **The view stays.** It lives in the address and is remembered for the browser
   tab (`lib/wiki-view.ts`), so Back, the header and "Back to Chronicles" all
   return to it. A link to a section or a tag shows just that, in the chosen
-  order. "All pages" in the menu lets go of the filters.
+  order. "All pages" in the menu lists everything, without filters.
 - **The warm copper of "Chronicles"** is for the headings of groups and the
   search box. Sections keep their own colours.
 - **The whole wiki is loaded at once** (`wikiCatalogueQuery`) and filtered in the

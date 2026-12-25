@@ -11,11 +11,12 @@ import { WikiActiveFilters } from "@/components/features/wiki/active-filters.tsx
 import { WikiBrowseEmpty, WikiBrowseError, WikiBrowseResults, WikiBrowseSkeleton } from "@/components/features/wiki/browse-results.tsx";
 import { WikiCategoryTabs } from "@/components/features/wiki/category-tabs.tsx";
 import { WikiFilterMenu } from "@/components/features/wiki/filter-menu.tsx";
+import { WikiFrontPage } from "@/components/features/wiki/front-page.tsx";
 import { WikiHero } from "@/components/features/wiki/hero.tsx";
 import { useWikiView } from "@/components/features/wiki/hooks/use-wiki-view.ts";
 import { browseWiki } from "@/components/features/wiki/lib/browse-pages.ts";
 import { wikiCatalogueQuery } from "@/components/features/wiki/lib/catalogue.ts";
-import { parseWikiView, restoredView } from "@/components/features/wiki/lib/wiki-view.ts";
+import { isFrontPage, parseWikiView, restoredView } from "@/components/features/wiki/lib/wiki-view.ts";
 import { WikiSearchBox } from "@/components/features/wiki/search-box.tsx";
 import { WikiSortMenu } from "@/components/features/wiki/sort-menu.tsx";
 
@@ -68,7 +69,7 @@ export const Route = createFileRoute("/_main/wiki/")({
 const SEARCH_OUT_OF_SIGHT = 320;
 
 function WikiBrowsePage() {
-    const { view, sort, setSort, filter, clearFilters } = useWikiView();
+    const { view, sort, setSort, filter, showAll, showFrontPage } = useWikiView();
     const { thornyUser, isMember, isLoading: isMemberLoading } = useEverthornMember();
     const isDrafts = view.category === "drafts";
 
@@ -118,8 +119,12 @@ function WikiBrowsePage() {
             <div className="sticky top-(--navbar-height) z-30 border-b bg-background">
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 md:px-10">
                     <WikiCategoryTabs
-                        active={view.category ?? "all"}
+                        active={view.category}
                         onChange={(category) => choose({ category })}
+                        onFrontPage={() => {
+                            showFrontPage();
+                            toResults();
+                        }}
                         counts={wiki?.categories}
                         showDrafts={isMember}
                     />
@@ -157,12 +162,14 @@ function WikiBrowsePage() {
             </div>
 
             <div ref={resultsRef} className="scroll-mt-40 px-5 py-8 md:scroll-mt-32 md:px-10 md:py-10">
-                <WikiActiveFilters view={view} onFilter={choose} onClear={clearFilters} />
+                <WikiActiveFilters view={view} onFilter={choose} />
                 {pages ? (
-                    pages.length > 0 ? (
+                    isFrontPage(view) && pages.length > 0 ? (
+                        <WikiFrontPage pages={pages} onCategory={(category) => choose({ category })} />
+                    ) : pages.length > 0 ? (
                         <WikiBrowseResults pages={pages} view={view} />
                     ) : (
-                        <WikiBrowseEmpty view={view} onClear={clearFilters} />
+                        <WikiBrowseEmpty view={view} onClear={showAll} />
                     )
                 ) : catalogue.isError ? (
                     <WikiBrowseError onRetry={() => void catalogue.refetch()} isRetrying={catalogue.isFetching} />

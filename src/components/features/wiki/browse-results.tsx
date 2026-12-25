@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";
+import { GroupHeading } from "@/components/features/wiki/group-heading.tsx";
 import { useShownCount } from "@/components/features/wiki/hooks/use-shown-count.ts";
 import { groupPages, type PageGroup } from "@/components/features/wiki/lib/browse-pages.ts";
 import { viewSort, type WikiView } from "@/components/features/wiki/lib/wiki-view.ts";
@@ -38,13 +39,7 @@ export function WikiBrowseResults({ pages, view }: { pages: PageOut[]; view: Wik
         <div data-slot="wiki-browse-results" className="animate-in space-y-10 duration-300 fade-in-0 md:space-y-12">
             {firstCards(groups, shown).map(({ label, pages: all, cards }) => (
                 <section key={label} aria-label={label}>
-                    <div className="mb-4 flex items-center gap-4">
-                        <h2 className="min-w-0 truncate font-almendra text-2xl leading-tight font-normal text-[oklch(0.44_0.14_52)] [word-spacing:0.1em] dark:text-[oklch(0.80_0.08_65)]">
-                            {label}
-                        </h2>
-                        <span aria-hidden className="h-px min-w-4 flex-1 bg-linear-to-r from-[oklch(0.72_0.12_60)]/35 to-border" />
-                        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{pageCount(all.length)}</span>
-                    </div>
+                    <GroupHeading note={pageCount(all.length)}>{label}</GroupHeading>
                     <div className={GRID}>
                         {cards.map((page) => (
                             <WikiArticleCard key={page.slug} article={page} showUpdated={sort === "updated"} />

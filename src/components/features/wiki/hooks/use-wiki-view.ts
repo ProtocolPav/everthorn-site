@@ -29,6 +29,7 @@ export function useWikiView() {
             const status = "category" in change ? undefined : view.status;
             show(parseWikiView({ ...view, status, ...change }));
         },
-        clearFilters: () => show(parseWikiView({ sortBy: view.sortBy, sortOrder: view.sortOrder })),
+        showAll: () => show(parseWikiView({ category: "all", sortBy: view.sortBy, sortOrder: view.sortOrder })),
+        showFrontPage: () => show({}),
     };
 }

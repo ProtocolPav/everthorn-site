@@ -51,7 +51,7 @@ function RandomWikiPage() {
                             </Button>
                         )}
                         <Button variant="outline" asChild>
-                            <Link to="/wiki">All pages</Link>
+                            <Link to="/wiki" search={{ category: "all" }}>All pages</Link>
                         </Button>
                     </div>
                 </EmptyContent>

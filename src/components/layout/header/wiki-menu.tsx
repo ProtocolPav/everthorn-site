@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { useListWikiPagesV1GuildsMeWikiGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getVisibleCategories } from "@/components/features/wiki/config/wiki-options.ts";
-import { forgetWikiFilters } from "@/components/features/wiki/lib/wiki-view.ts";
 import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { MenuLink } from "./menu-link";
 
@@ -31,15 +30,16 @@ export function WikiCategoryLinks({ className, onNavigate }: WikiLinksProps) {
     ));
 }
 
-/** A plain link to the wiki brings back the filters it was left with, so this one lets go of them first. */
 export function AllPagesLink({ className, onNavigate }: WikiLinksProps) {
-    const showAll = () => {
-        forgetWikiFilters();
-        onNavigate();
-    };
-
     return (
-        <MenuLink to="/wiki" activeOptions={{ exact: true }} icon={ListDashesIcon} className={className} onClick={showAll}>
+        <MenuLink
+            to="/wiki"
+            search={{ category: "all" }}
+            activeOptions={{ exact: true }}
+            icon={ListDashesIcon}
+            className={className}
+            onClick={onNavigate}
+        >
             All pages
         </MenuLink>
     );

@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-    forgetWikiFilters,
-    isFiltered,
+    isFrontPage,
     parseWikiView,
     rememberWikiView,
     restoredView,
@@ -20,12 +19,12 @@ beforeEach(() => {
 
 describe("parseWikiView", () => {
     it("leaves out defaults and nonsense", () => {
-        expect(parseWikiView({ category: "all", query: " ", sortBy: "views", status: "lost", tags: [] })).toEqual({});
+        expect(parseWikiView({ query: " ", sortBy: "views", status: "lost", tags: [] })).toEqual({});
         expect(parseWikiView({ sortBy: "updated_at", sortOrder: "desc" })).toEqual({});
     });
 
     it("reads a number as a search and a single tag as a list", () => {
-        expect(parseWikiView({ query: 2025, tags: "Items" })).toEqual({ query: "2025", tags: ["Items"] });
+        expect(parseWikiView({ query: 2025, tags: "Items" })).toEqual({ category: "all", query: "2025", tags: ["Items"] });
     });
 
     it("shows projects for a status", () => {
@@ -46,9 +45,10 @@ describe("the order", () => {
         expect(withSort(view, "updated")).toEqual({ category: "lore" });
     });
 
-    it("isn't a filter", () => {
-        expect(isFiltered({ sortBy: "title" })).toBe(false);
-        expect(isFiltered({ tags: ["Items"] })).toBe(true);
+    it("leaves the front page, which has its own", () => {
+        expect(isFrontPage(parseWikiView({}))).toBe(true);
+        expect(withSort({}, "title")).toEqual({ category: "all", sortBy: "title", sortOrder: "asc" });
+        expect(withSort({}, "updated")).toEqual({ category: "all" });
     });
 });
 
@@ -72,12 +72,9 @@ describe("coming back to the wiki", () => {
         expect(restoredView(restored!)).toBeNull();
     });
 
-    it("keeps only the order after asking for all pages", () => {
+    it("stays on the front page when that was the last one", () => {
         rememberWikiView(last);
-        forgetWikiFilters();
-        expect(restoredView({})).toEqual({ sortBy: "title", sortOrder: "asc" });
-        rememberWikiView({ category: "lore" });
-        forgetWikiFilters();
+        rememberWikiView({});
         expect(restoredView({})).toBeNull();
     });
 

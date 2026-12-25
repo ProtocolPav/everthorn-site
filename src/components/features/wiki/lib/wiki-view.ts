@@ -2,8 +2,12 @@ import type { StatusEnum } from "@/api/nexuscore/model";
 import { PROJECT_STATUS_LABEL } from "@/lib/projects.ts";
 import { DEFAULT_WIKI_SORT, WIKI_SORT_OPTIONS, type WikiSort } from "@/components/features/wiki/config/wiki-options.ts";
 
-/** How the wiki is being browsed, as it stands in the page's address. Anything left out is the default. */
+/**
+ * How the wiki is being browsed, as it stands in the page's address. An empty
+ * one is the front page; anything else is a list of pages.
+ */
 export interface WikiView {
+    /** A category's slug, "all" or "drafts". */
     category?: string;
     query?: string;
     /** Only projects with this status, so the category is always projects. */
@@ -33,7 +37,15 @@ export function viewSort(view: WikiView): WikiSort {
     return (sameField.find((o) => o.sortOrder === view.sortOrder) ?? sameField[0])?.value ?? DEFAULT_WIKI_SORT;
 }
 
-/** Reads a view from an address or from storage, dropping what isn't understood and what is the default anyway. */
+export function isFrontPage(view: WikiView): boolean {
+    return Object.keys(view).length === 0;
+}
+
+/**
+ * Reads a view from an address or from storage, dropping what isn't understood
+ * and the default order. The front page has no search, filters or order, so any
+ * of those lists all pages.
+ */
 export function parseWikiView(input: Record<string, unknown>): WikiView {
     const statusName = text(input.status);
     const status = statusName && statusName in PROJECT_STATUS_LABEL ? (statusName as StatusEnum) : undefined;
@@ -41,26 +53,19 @@ export function parseWikiView(input: Record<string, unknown>): WikiView {
     const category = status ? "projects" : text(input.category);
     const tags = (Array.isArray(input.tags) ? input.tags : [input.tags]).map(text).filter((tag) => tag !== undefined);
     const view: WikiView = {
-        category: category === "all" ? undefined : category,
+        category,
         query: text(input.query),
         status,
         tags: tags.length > 0 ? tags : undefined,
         ...sortParams(viewSort(input as WikiView)),
     };
-    return Object.fromEntries(Object.entries(view).filter(([, value]) => value !== undefined));
+    const known: WikiView = Object.fromEntries(Object.entries(view).filter(([, value]) => value !== undefined));
+    return isFrontPage(known) || known.category ? known : { ...known, category: "all" };
 }
 
+/** The same pages in another order. The front page has its own, so choosing one there lists all pages. */
 export function withSort(view: WikiView, sort: WikiSort): WikiView {
-    return parseWikiView({ ...view, sortBy: undefined, sortOrder: undefined, ...sortParams(sort) });
-}
-
-/** Whether anything is narrowed down. The order doesn't count: it hides nothing. */
-export function isFiltered(view: WikiView): boolean {
-    return Boolean(view.category || view.query || view.status || view.tags?.length);
-}
-
-function onlySort({ sortBy, sortOrder }: WikiView): WikiView {
-    return parseWikiView({ sortBy, sortOrder });
+    return parseWikiView({ category: "all", ...view, sortBy: undefined, sortOrder: undefined, ...sortParams(sort) });
 }
 
 /** Keeps the view for this browser tab, so every way back to the wiki finds it as it was left. */
@@ -81,19 +86,14 @@ function recallWikiView(): WikiView {
     }
 }
 
-/** Lets go of the filters but keeps the order, for links that promise all pages. */
-export function forgetWikiFilters(): void {
-    rememberWikiView(onlySort(recallWikiView()));
-}
-
 /**
  * What to show instead of `view`, or null when it is fine as it is. A plain link
  * to the wiki brings back the last view. A link to a category or a tag shows
  * just that, in the order chosen before.
  */
 export function restoredView(view: WikiView): WikiView | null {
-    if (view.sortBy) return null;
     const last = recallWikiView();
-    if (!isFiltered(view)) return isFiltered(last) || last.sortBy ? last : null;
-    return last.sortBy ? { ...view, ...onlySort(last) } : null;
+    if (isFrontPage(view)) return isFrontPage(last) ? null : last;
+    if (view.sortBy || !last.sortBy) return null;
+    return { ...view, sortBy: last.sortBy, sortOrder: last.sortOrder };
 }

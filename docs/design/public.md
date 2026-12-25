@@ -131,11 +131,20 @@ bottom for the text.
 `/wiki`, the library's reading room: the Everthorn Chronicles heading over its
 warm lattice, then the pages. The parts are in `features/wiki/`.
 
-- **The front page** is what a plain `/wiki` shows. "Fresh ink" features the five
-  pages updated last that have a cover, one of them big. Below it stands a wooden
-  shelf per section with its latest pages, the section updated last first. No page is on
-  it twice, and a section without more pages has no shelf. Everything uses the
-  normal wiki card. On phones the rows are swiped sideways.
+- **The front page** is what a plain `/wiki` shows: one big Featured section with
+  a bit of everything, not only what was edited last. Each card has a line above
+  it that says why it's there (`lib/featured.ts`):
+  - Big: Fresh ink (updated last) and Page of the day.
+  - Small: Newest page, Being built (the ongoing project updated last), Latest finished
+    build, Today's story (lore, history or characters), Good to know (a guide),
+    From the archives (untouched for long).
+  - The day's picks are the same for everyone and change at midnight UTC. Pages
+    with a cover go first, and no page is on it twice.
+  - Two tiles tell how the wiki is doing: the last 30 days (new pages, older pages updated,
+    who wrote) and the whole library (pages, writers, edits, and the sections in
+    their colours). Views aren't shown, because the API counts none yet.
+  - Everything uses the normal wiki card. On phones the small ones are swiped
+    sideways. "See all pages" stands right under it.
 - **Lists are for everything else**: "All", a section, a search or a filter.
   Choosing an order or a filter on the front page goes to the list too. The books
   tab before "All" goes back to the front page.

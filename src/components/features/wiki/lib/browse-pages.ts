@@ -141,37 +141,6 @@ export function browseWiki(all: PageOut[], view: WikiView): BrowsedWiki {
     };
 }
 
-/** How many pages the front page features: a big one and four beside it. */
-const FEATURED = 5;
-/** Cards on a shelf: one row on a wide screen. */
-const ON_SHELF = 4;
-
-export interface FrontPage {
-    featured: PageOut[];
-    /** The latest pages of every category that has more than what is featured, the most recently updated one first. */
-    shelves: { category: string; pages: PageOut[]; count: number }[];
-}
-
-/** The front page: what was updated last, then a shelf per category. No page is on it twice. */
-export function frontPage(all: PageOut[]): FrontPage {
-    const sorted = [...all].sort(COMPARE.updated);
-    // The featured pages are shown big, so they need a picture. Without enough of those, the rest fills up.
-    const featured = [...sorted.filter((page) => page.cover_image), ...sorted.filter((page) => !page.cover_image)].slice(0, FEATURED);
-
-    const shelves = new Map<string, PageOut[]>();
-    for (const page of sorted) {
-        if (featured.includes(page)) continue;
-        const category = categoryOf(page);
-        shelves.set(category, [...(shelves.get(category) ?? []), page]);
-    }
-
-    const counts = countBy(all, categoryOf);
-    return {
-        featured,
-        shelves: [...shelves].map(([category, pages]) => ({ category, pages: pages.slice(0, ON_SHELF), count: counts[category] })),
-    };
-}
-
 export interface PageGroup {
     label: string;
     pages: PageOut[];

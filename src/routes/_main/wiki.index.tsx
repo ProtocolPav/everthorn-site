@@ -165,7 +165,7 @@ function WikiBrowsePage() {
                 <WikiActiveFilters view={view} onFilter={choose} />
                 {pages ? (
                     isFrontPage(view) && pages.length > 0 ? (
-                        <WikiFrontPage pages={pages} onCategory={(category) => choose({ category })} />
+                        <WikiFrontPage pages={pages} onShowAll={() => choose({ category: "all" })} />
                     ) : pages.length > 0 ? (
                         <WikiBrowseResults pages={pages} view={view} />
                     ) : (

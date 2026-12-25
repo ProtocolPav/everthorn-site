@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PageOut, StatusEnum } from "@/api/nexuscore/model";
-import { browseWiki, frontPage, groupPages, periodLabel, searchPages } from "@/components/features/wiki/lib/browse-pages.ts";
+import { browseWiki, groupPages, periodLabel, searchPages } from "@/components/features/wiki/lib/browse-pages.ts";
 
 function page(title: string, more: Partial<PageOut> = {}, status?: StatusEnum): PageOut {
     const author = { username: "scribe", gamertag: null, whitelist: null };
@@ -72,29 +72,6 @@ describe("browseWiki", () => {
         expect(titles(pages)).toEqual(["Caedarn's Keep"]);
         expect(statuses).toEqual({ ongoing: 1, completed: 1 });
         expect(categories.projects).toBe(2);
-    });
-});
-
-describe("frontPage", () => {
-    const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T10:00:00Z`;
-    const pages = [
-        ...Array.from({ length: 7 }, (_, i) => page(`Guide ${i}`, { cover_image: "cover.jpg", updated_at: at(20 - i) })),
-        page("Plain", { category: "lore", updated_at: at(25) }),
-        page("Keep", { cover_image: "cover.jpg", updated_at: at(1) }, "ongoing"),
-    ];
-
-    it("features the latest pages that have a picture", () => {
-        expect(titles(frontPage(pages).featured)).toEqual(["Guide 0", "Guide 1", "Guide 2", "Guide 3", "Guide 4"]);
-        expect(titles(frontPage([pages[7]]).featured)).toEqual(["Plain"]);
-    });
-
-    it("puts the rest on shelves, without repeating a page, and counts whole sections", () => {
-        const { shelves } = frontPage(pages);
-        expect(shelves.map((shelf) => [shelf.category, titles(shelf.pages), shelf.count])).toEqual([
-            ["lore", ["Plain"], 1],
-            ["guides", ["Guide 5", "Guide 6"], 7],
-            ["projects", ["Keep"], 1],
-        ]);
     });
 });
 

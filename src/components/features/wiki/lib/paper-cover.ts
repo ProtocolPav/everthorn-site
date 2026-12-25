@@ -30,7 +30,7 @@ export const GRAIN_OVERLAY = 0.78;
 
 // ─── Hash and palette, deterministic per page ─────────────────────
 
-function hashString(str: string): number {
+export function hashString(str: string): number {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {
         h ^= str.charCodeAt(i);

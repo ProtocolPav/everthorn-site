@@ -59,4 +59,4 @@ function ProjectLead({ user, size = "md", className }: { user: UserOut; size?: P
     );
 }
 
-export { ProjectLead, WikiAuthor };
+export { DiscordAvatar, ProjectLead, WikiAuthor };

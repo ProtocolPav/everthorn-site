@@ -1,13 +1,13 @@
 import type * as React from "react";
 import { createLink } from "@tanstack/react-router";
-import { LinkSimpleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, type Icon, LinkSimpleIcon, XCircleIcon } from "@phosphor-icons/react";
 
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CHAPTERS, type ChapterId } from "./config/chapters";
 
 /** Leaves room for the header, and for the chapter bar on phones, when a link leads here. */
-const SCROLL_ROOM = "scroll-mt-32 outline-none lg:scroll-mt-24";
+export const SCROLL_ROOM = "scroll-mt-32 outline-none lg:scroll-mt-24";
 
 function HeadingLink({ id }: { id: string }) {
     return (
@@ -15,60 +15,109 @@ function HeadingLink({ id }: { id: string }) {
             value={`${import.meta.env.VITE_BASE_URL}/guidelines#${id}`}
             label="Link"
             icon={<LinkSimpleIcon className="size-4" />}
-            className="ml-2 size-8 align-middle opacity-0 transition-opacity group-hover/heading:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-60"
+            className="-my-1.5 ml-1 size-8 align-middle opacity-0 transition-opacity group-hover/heading:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-50"
         />
     );
 }
 
 interface ChapterProps extends React.ComponentProps<"section"> {
     id: ChapterId;
-    /** What the chapter comes down to, in a sentence or two. */
-    intro: React.ReactNode;
+    /** What the chapter comes down to, in one short sentence. */
+    lead: React.ReactNode;
 }
 
-/** One stop on the road. Its title is the one in the table of contents. */
-export function Chapter({ id, intro, className, children, ...props }: ChapterProps) {
+/** One stop on the road: a panel in the chapter's colour, with a `Topic` in every row. */
+export function Chapter({ id, lead, className, children, ...props }: ChapterProps) {
+    const { icon: ChapterIcon, label, tone } = CHAPTERS.find((chapter) => chapter.id === id)!;
+
     return (
-        <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} data-slot="chapter" className={cn(SCROLL_ROOM, "pb-20 last:pb-4 md:pb-28", className)} {...props}>
-            <h2 id={`${id}-title`} className="group/heading font-minecraft-ten text-[28px] leading-[1.1] tracking-normal text-balance md:text-[40px]">
-                {CHAPTERS.find((chapter) => chapter.id === id)?.label}
-                <HeadingLink id={id} />
-            </h2>
-            <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-foreground/85 md:text-[19px]">{intro}</p>
-            <div className="mt-10 grid gap-12">{children}</div>
+        <section
+            id={id}
+            tabIndex={-1}
+            aria-labelledby={`${id}-title`}
+            data-slot="chapter"
+            className={cn(SCROLL_ROOM, tone, "mb-10 overflow-hidden rounded-xl bg-row last:mb-4 md:mb-14", className)}
+            {...props}
+        >
+            <header className="flex items-center gap-4 bg-[color-mix(in_oklab,var(--tone)_25%,var(--background))] p-4 md:gap-5 md:px-6 md:py-5">
+                <ChapterIcon aria-hidden weight="duotone" className="size-10 shrink-0 text-(--tone) md:size-12" />
+                <div className="min-w-0">
+                    <h2 id={`${id}-title`} className="group/heading font-minecraft-ten text-2xl leading-[1.1] tracking-normal text-balance md:text-[34px]">
+                        {label}
+                        <HeadingLink id={id} />
+                    </h2>
+                    <p className="mt-1 text-base leading-snug text-foreground/80 md:text-lg">{lead}</p>
+                </div>
+            </header>
+            <div className="divide-y divide-foreground/10">{children}</div>
         </section>
     );
 }
 
 interface TopicProps extends Omit<React.ComponentProps<"div">, "title"> {
-    /** Also the topic's `#link`, so don't change it. */
+    /** The topic's `#link`, so don't change it. */
     id: string;
     title: string;
+    icon: Icon;
+    /** "no" for a topic that is itself a don't. */
+    kind?: "no";
+    /** Its place in the order, when the topics are steps. */
+    step?: number;
 }
 
-/** Something within a chapter that people get linked to. Paragraphs and lists in it are styled here. */
-export function Topic({ id, title, className, children, ...props }: TopicProps) {
+/** A row of a chapter that people get linked to: its icon and name, then one or two short lines. */
+export function Topic({ id, title, icon: TopicIcon, kind, step, className, children, ...props }: TopicProps) {
     return (
-        <div id={id} tabIndex={-1} data-slot="topic" className={cn(SCROLL_ROOM, "min-w-0", className)} {...props}>
-            <h3 className="group/heading mb-2 text-xl leading-snug font-bold tracking-normal md:text-[22px]">
+        <div
+            id={id}
+            tabIndex={-1}
+            data-slot="topic"
+            className={cn(
+                SCROLL_ROOM,
+                "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-4 transition-colors duration-500 focus:bg-foreground/6 sm:grid-cols-[1.75rem_11.5rem_minmax(0,1fr)] sm:gap-x-3.5 md:px-6",
+                kind === "no" && "[--tone:var(--color-red-700)] dark:[--tone:var(--color-red-400)]",
+                className,
+            )}
+            {...props}
+        >
+            <TopicIcon aria-hidden weight="duotone" className="size-6.5 text-(--tone)" />
+            <h3 className="group/heading self-start text-lg leading-6.5 font-bold tracking-normal md:text-lg">
+                {step && `${step}. `}
                 {title}
                 <HeadingLink id={id} />
             </h3>
-            {children}
+            <div className="col-start-2 grid gap-2.5 text-base leading-6.5 text-foreground/75 sm:col-start-3 [&_strong]:text-foreground">{children}</div>
         </div>
     );
 }
 
-export function Text({ className, ...props }: React.ComponentProps<"p">) {
-    return <p className={cn("max-w-[65ch] text-base leading-relaxed text-foreground/75 md:text-[17px] [&_strong]:text-foreground", className)} {...props} />;
+/** The word that says it isn't allowed. */
+export function No(props: React.ComponentProps<"strong">) {
+    return <strong className="text-red-700! dark:text-red-300!" {...props} />;
 }
 
-export function BulletList({ className, ...props }: React.ComponentProps<"ul">) {
+/** What to do or not to do, with a tick or a cross. */
+export function Verdict({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+    const VerdictIcon = ok ? CheckCircleIcon : XCircleIcon;
     return (
-        <ul
-            className={cn("mt-3 grid max-w-[65ch] list-disc gap-2 pl-5 text-base leading-relaxed text-foreground/75 marker:text-foreground/35 md:text-[17px] [&_strong]:text-foreground", className)}
-            {...props}
-        />
+        <li className="flex gap-2.5">
+            <VerdictIcon aria-label={ok ? "Do" : "Don't"} weight="fill" className={cn("mt-0.75 size-5 shrink-0", ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300")} />
+            <span>{children}</span>
+        </li>
+    );
+}
+
+/** Short names side by side, in the chapter's colour. */
+export function Chips({ className, ...props }: React.ComponentProps<"ul">) {
+    return <ul data-slot="chips" className={cn("flex flex-wrap gap-2", className)} {...props} />;
+}
+
+export function Chip({ icon: ChipIcon, className, children }: { icon?: Icon; className?: string; children: React.ReactNode }) {
+    return (
+        <li className={cn("flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--tone)_15%,transparent)] px-2.5 py-1 text-[15px] text-foreground", className)}>
+            {ChipIcon && <ChipIcon aria-hidden weight="duotone" className="size-4.5 text-(--tone)" />}
+            {children}
+        </li>
     );
 }
 
@@ -92,29 +141,12 @@ export function ItemSlot({ item, className }: { item: string; className?: string
             aria-hidden
             data-slot="item-slot"
             className={cn(
-                "grid size-12 shrink-0 place-items-center border-3 border-t-black/45 border-r-white/20 border-b-white/20 border-l-black/45 bg-[#8b8b8b] dark:border-t-black dark:border-l-black dark:border-r-white/15 dark:border-b-white/15 dark:bg-[#2c2c2c]",
+                "grid size-11 shrink-0 place-items-center border-3 border-t-black/45 border-r-white/20 border-b-white/20 border-l-black/45 bg-[#8b8b8b] dark:border-t-black dark:border-l-black dark:border-r-white/15 dark:border-b-white/15 dark:bg-[#2c2c2c]",
                 className,
             )}
         >
-            <img src={`/guidelines/items/${item}.png`} alt="" width={32} height={32} className="size-8 [image-rendering:pixelated]" />
+            <img src={`/guidelines/items/${item}.png`} alt="" width={32} height={32} className="size-7.5 [image-rendering:pixelated]" />
         </span>
-    );
-}
-
-/** Steps to follow in this order. */
-export function Steps({ className, ...props }: React.ComponentProps<"ol">) {
-    return <ol data-slot="steps" className={cn("grid gap-7 [counter-reset:step]", className)} {...props} />;
-}
-
-export function Step({ title, children }: { title: string; children: React.ReactNode }) {
-    return (
-        <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 [counter-increment:step]">
-            <span aria-hidden className="font-minecraft-ten text-3xl leading-none text-[#8a7040] before:content-[counter(step)] dark:text-[#b39a61]" />
-            <div>
-                <h3 className="text-lg leading-snug font-bold tracking-normal md:text-xl">{title}</h3>
-                <Text className="mt-1">{children}</Text>
-            </div>
-        </li>
     );
 }
 

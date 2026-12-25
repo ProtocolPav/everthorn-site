@@ -1,64 +1,48 @@
-import { Chapter, CopyChip, Picture, Step, Steps, Text, TextLink, Topic } from "../parts";
+import { BookOpenTextIcon, BoundingBoxIcon, ChatsCircleIcon, GiftIcon, MapPinIcon, MapTrifoldIcon, NotePencilIcon, RoadHorizonIcon } from "@phosphor-icons/react";
 
-const BENEFITS = [
-    { title: "A pin on the map", text: "Everyone can find your build on the world map." },
-    { title: "A Discord thread", text: "Share your progress and hear what people think." },
-    { title: "A wiki page", text: "Write down its lore, its updates and how it came to be." },
-];
+import { Chapter, Chip, Chips, CopyChip, No, Picture, TextLink, Topic } from "../parts";
 
 export function Projects() {
     return (
-        <Chapter id="projects" intro="Projects are how we organise and show off what people build. Every build needs to be registered as one.">
-            <Steps>
-                <Step title="Find a spot">
-                    Look around in game or on the <TextLink to="/map">world map</TextLink>, and note the coordinates. Leave some room to the projects around you.
-                </Step>
-                <Step title="Apply for your project">
-                    On Discord, run <CopyChip value="/project apply" label="Command" /> and fill in the name, a description and the coordinates.
-                </Step>
-                <Step title="Start building once it's approved">A Community Manager looks at every application.</Step>
-                <Step title="Connect it to a road">You're not done until people can walk there.</Step>
-            </Steps>
-
-            <Topic id="start-small" title="Start small">
-                <Text>
-                    You can only apply for a large project once you've <strong>completed at least one other project</strong>. Before that, it will be denied.
-                </Text>
+        <Chapter
+            id="projects"
+            lead={
+                <>
+                    Every build is registered as a <strong>project</strong>.
+                </>
+            }
+        >
+            <Topic id="find-a-spot" title="Find a spot" icon={MapTrifoldIcon}>
+                <p>
+                    Look in game or on the <TextLink to="/map">world map</TextLink>. <strong>Leave some room</strong> to the projects around you.
+                </p>
             </Topic>
-
-            <Topic id="roads" title="Every project needs a road">
-                <Text>
-                    All projects must connect to our road system. A simple dirt path is fine, and so is an elaborate, decorated route. Building it is up to you, but you can
-                    always ask for help.
-                </Text>
+            <Topic id="apply" title="Apply first" icon={NotePencilIcon}>
+                <p>
+                    Run <CopyChip value="/project apply" label="Command" /> on Discord with a name, a description and coordinates. Build once it's <strong>approved</strong>.
+                </p>
+            </Topic>
+            <Topic id="start-small" title="Start small" icon={BoundingBoxIcon}>
+                <p>
+                    Large projects are <No>denied</No> until you've finished <strong>at least one</strong> other.
+                </p>
+            </Topic>
+            <Topic id="roads" title="Build a road" icon={RoadHorizonIcon}>
+                <p>
+                    <strong>Every project must connect to a road.</strong> A dirt path is fine, and you can always ask for help.
+                </p>
                 <Picture
                     src="/guidelines/redbeard-industries.webp"
                     alt="Dirt paths between wooden houses and colourful market tents, next to a lake"
-                    caption={
-                        <>
-                            Paths through{" "}
-                            <TextLink to="/wiki/$slug" params={{ slug: "redbeard_industries" }}>
-                                Redbeard Industries
-                            </TextLink>
-                        </>
-                    }
-                    className="mt-6"
-                    imageClassName="aspect-video sm:aspect-21/9 object-[50%_75%]"
+                    imageClassName="aspect-3/1 object-[50%_80%]"
                 />
             </Topic>
-
-            <Topic id="project-benefits" title="What you get">
-                <div className="mt-4 grid items-center gap-8 sm:grid-cols-2">
-                    <dl className="grid gap-5">
-                        {BENEFITS.map(({ title, text }) => (
-                            <div key={title}>
-                                <dt className="text-[17px] font-bold">{title}</dt>
-                                <dd className="text-base leading-relaxed text-foreground/75">{text}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                    <Picture src="/guidelines/map-hands.webp" alt="Someone holding a map of Everthorn with projects marked on it" imageClassName="aspect-1200/680 rounded-none" />
-                </div>
+            <Topic id="project-benefits" title="What you get" icon={GiftIcon}>
+                <Chips>
+                    <Chip icon={MapPinIcon}>Map pin</Chip>
+                    <Chip icon={ChatsCircleIcon}>Discord thread</Chip>
+                    <Chip icon={BookOpenTextIcon}>Wiki page</Chip>
+                </Chips>
             </Topic>
         </Chapter>
     );

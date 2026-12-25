@@ -236,22 +236,32 @@ is fully grown and still, and Thorny stands there happy.
 
 ## Guidelines page
 
-`features/guidelines/`: "Life on Everthorn", one long read for people who are
-new. It says how to get in, how to behave, how the world works and what there
-is to do.
+`features/guidelines/`: "Life on Everthorn", for people who are new. It says how
+to get in, how to behave, how the world works and what there is to do. People
+scan it, so it stays short.
 
-- **Nothing is folded away.** Every rule is on the page, so it can be read
-  top to bottom, searched with the browser, and linked to.
-- **The short version comes first:** the seven rules nobody can say they
-  missed, each leading to where it's explained.
+- **One or two short lines per topic.** Say the rule, make the words that matter
+  bold, and leave the rest out. Nothing is folded away, so it can be searched
+  with the browser and linked to.
+- **Six things come first:** griefing, killing, arguments, projects, roads and
+  farms, each leading to its topic.
+- **A chapter is one panel** (`Chapter`): a header in the chapter's colour, and a
+  row for every topic (`Topic`) with its icon, its name and its text. On phones
+  the text goes below the name.
+- **Colours:** every chapter has its own (`--tone`, set in
+  `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
+  do (`Verdict`).
+- **Icons:** duotone Phosphor for chapters and topics. Items from the game, in an
+  inventory slot (`ItemSlot`), for the six things and the banned farms. Their
+  pictures are in `public/guidelines/items/`, because the full texture package
+  is 2MB.
+- **World borders** come from the API. When it can't be reached, only the rule
+  shows.
 - **Every chapter and topic has its own link** (`/guidelines#farms`), copied
   with the button next to its title, so a rule can be sent to someone. Don't
   change those ids.
 - **Things to type** (commands, the gamertag, the address) are a `CopyChip`:
   a click anywhere on it copies.
-- **Items from the game** sit in an inventory slot (`ItemSlot`). Their
-  pictures are in `public/guidelines/items/`, because the full texture package
-  is 2MB.
 - **Numbers** are only for steps that happen in that order.
 
 ### The road

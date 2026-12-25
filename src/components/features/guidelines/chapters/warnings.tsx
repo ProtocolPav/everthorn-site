@@ -8,7 +8,7 @@ export function Warnings() {
             id="warnings"
             lead={
                 <>
-                    <strong>Three active warnings</strong> usually mean a punishment.
+                    Once is a mistake, twice is intentional, three times is disrespect.
                 </>
             }
         >
@@ -29,7 +29,7 @@ export function Warnings() {
             </Topic>
             <Topic id="how-warnings-add-up" title="How they add up" icon={StackIcon}>
                 <p>
-                    Your <strong>three most recent</strong> count. With one <No>RED</No>, it only takes <strong>two</strong>. The faster you collect them, the harsher it gets.
+                    <strong>Three active warnings</strong> usually mean a punishment, or <strong>two</strong> if one is <No>RED</No>. Only your three most recent count, and getting them quickly makes it worse.
                 </p>
             </Topic>
             <Topic id="punishments" title="Punishments" icon={GavelIcon}>
@@ -41,7 +41,7 @@ export function Warnings() {
                     <Chip className="bg-red-500/15 text-red-700 dark:text-red-300">Permanent ban</Chip>
                 </Chips>
                 <p>
-                    Community Managers decide, and <strong>can act right away</strong> without a warning first.
+                    Community Managers decide, based on the situation and what you meant to do. They <strong>can act right away</strong>, without a warning first.
                 </p>
             </Topic>
         </Chapter>

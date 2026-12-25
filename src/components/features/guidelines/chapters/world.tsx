@@ -48,27 +48,28 @@ function Borders() {
 
 export function World() {
     return (
-        <Chapter id="world" lead="A few limits keep it fair and shared.">
+        <Chapter id="world" lead="A few limits keep progression natural and the world shared.">
             <Topic id="borders" title="World borders" icon={CompassIcon}>
                 <Borders />
             </Topic>
             <Topic id="the-end" title="The End grows" icon={ArrowsOutIcon}>
                 <p>
-                    Sacrifice items to the <strong>Altar</strong>, and its border moves out for everyone.
+                    This border moves. Sacrifice items to the <strong>Altar</strong>, and it expands for everyone.
                 </p>
                 <Picture src="/guidelines/altar.webp" alt="The Altar: a dark stone lectern in a purple hall in the End" imageClassName="aspect-3/1 object-[50%_60%]" />
             </Topic>
             <Topic id="nether-portal" title="Nether portal" icon={DoorIcon}>
                 <p>
-                    There's <strong>only one</strong>, so our roads get used.
+                    There's <strong>only one</strong>, and everyone shares it. That way our roads get used.
                 </p>
             </Topic>
             <Topic id="elytra" title="Elytra" icon={FeatherIcon}>
                 <p>
-                    They <strong>can't have Mending</strong>, so they wear out.
+                    They <strong>can't be enchanted with Mending</strong>, so they wear out in the end.
                 </p>
             </Topic>
             <Topic id="farms" title="Farms" icon={PlantIcon}>
+                <p>You're welcome to build redstone farms, as long as they're good neighbours too.</p>
                 <ul className="grid gap-1">
                     <Verdict ok>
                         <strong>Decorated</strong>, spaced out and a reasonable size
@@ -94,7 +95,7 @@ export function World() {
             </Topic>
             <Topic id="addons" title="Addons" icon={PuzzlePieceIcon}>
                 <p>
-                    We have <strong>exclusive items</strong> and changes to the End. Full list:{" "}
+                    We're not quite vanilla. There are <strong>exclusive items</strong> and changes to the End. Full list:{" "}
                     <ComingSoonTag className="bg-violet-500/15 align-middle text-violet-700 dark:text-violet-300" />
                 </p>
             </Topic>

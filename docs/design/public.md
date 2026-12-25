@@ -240,8 +240,8 @@ is fully grown and still, and Thorny stands there happy.
 to get in, how to behave, how the world works and what there is to do. People
 scan it, so it stays short.
 
-- **One or two short lines per topic.** Say the rule, make the words that matter
-  bold, and leave the rest out. Nothing is folded away, so it can be searched
+- **Two or three short sentences per topic:** the rule first, then why or how. Make
+  the words that matter bold. Nothing is folded away, so it can be searched
   with the browser and linked to.
 - **Six things come first:** griefing, killing, arguments, projects, roads and
   farms, each leading to its topic.

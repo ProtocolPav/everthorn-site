@@ -1,13 +1,15 @@
 /** The road beside the Guidelines page, planned in whole pixels of pixel art. */
 
 /** How wide the picture is. The road winds inside it, and the turn-offs lead to its right edge. */
-export const ROAD_COLUMNS = 15;
-/** How wide the road itself is. */
-export const ROAD_WIDTH = 5;
+export const ROAD_COLUMNS = 16;
+/** How wide the road itself is. Thin, so it doesn't pull the eye away from the text. */
+export const ROAD_WIDTH = 3;
 const HALF_ROAD = (ROAD_WIDTH - 1) / 2;
 /** How far the middle of the road strays from its straight line. */
-const SWAY = 2;
+const SWAY = 2.4;
 const STRAIGHT_LINE = 6;
+/** How many rows apart the tufts of grass are. */
+const TUFT_DISTANCE = 15;
 
 export interface RoadTile {
     x: number;
@@ -28,75 +30,38 @@ function noise(x: number, y: number): number {
     return value - Math.floor(value);
 }
 
-/** A winding road that many rows long, with grass along it and a turn-off to the right at each stop. */
+/** A thin winding road that many rows long, with a tuft of grass here and there and a turn-off to the right at each stop. */
 export function planRoad(rows: number, stops: readonly number[]): RoadPlan {
-    const centers = Array.from({ length: rows }, (_, y) => Math.round(STRAIGHT_LINE + SWAY * Math.sin(y / 9 + 0.6)));
-    const tiles = new Map<string, RoadTile>();
-    const isInside = (x: number, y: number) => x >= 0 && x < ROAD_COLUMNS && y >= 0 && y < rows;
-    const isRoad = (x: number, y: number) => tiles.get(`${x},${y}`)?.kind === "road";
-    const put = (x: number, y: number, kind: RoadTile["kind"], tone: RoadTile["tone"]) => {
-        if (isInside(x, y)) tiles.set(`${x},${y}`, { x, y, kind, tone });
-    };
-    const pave = (y: number, right: number) => {
-        for (let x = centers[y] - HALF_ROAD; x <= right; x++) put(x, y, "road", "base");
-    };
+    const centers = Array.from({ length: rows }, (_, y) => Math.round(STRAIGHT_LINE + SWAY * Math.sin(y / 12 + 0.6)));
+    const tiles: RoadTile[] = [];
 
-    centers.forEach((center, y) => pave(y, center + HALF_ROAD));
-    for (const stop of stops) {
-        for (const y of [stop, stop + 1]) pave(y, ROAD_COLUMNS - 1);
-        // One pixel more above and below, so the corners are round
-        const corner = Math.max(...centers.slice(Math.max(stop - 1, 0), stop + 3)) + HALF_ROAD + 1;
-        for (const y of [stop - 1, stop + 2]) if (y >= 0 && y < rows) pave(y, corner);
-    }
-
-    // Worn and darker patches, a few pixels wide each: single pixels would look like noise
-    for (let y = 1; y < rows; y += 3) {
-        const tone = noise(y, 2) > 0.45 ? "light" : "dark";
-        const from = centers[y] - 1 + Math.floor(noise(y, 7) * 2);
-        for (let x = from; x < from + 2; x++) put(x, y, "road", tone);
-        if (noise(y, 4) > 0.5 && isRoad(from + 1, y + 1)) put(from + 1, y + 1, "road", tone);
-    }
-
-    // The road is darker along its edges, and grass grows right up to it
-    for (const { x, y } of [...tiles.values()]) {
-        const verge = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([nx, ny]) => isInside(nx, ny) && !isRoad(nx, ny));
-        if (verge.length > 0) put(x, y, "road", "dark");
-        for (const [nx, ny] of verge) put(nx, ny, "grass", noise(nx >> 1, ny >> 1) > 0.35 ? "light" : "dark");
-    }
-    // A wider clump now and then, taking turns between the two sides
-    for (let y = 5; y < rows - 2; y += 7) {
-        const side = y % 2 === 0 ? 1 : -1;
-        for (const row of [y, y + 1]) {
-            const x = centers[row] + side * (HALF_ROAD + 2);
-            if (!tiles.has(`${x},${row}`) && tiles.has(`${x - side},${row}`)) put(x, row, "grass", "light");
+    centers.forEach((center, y) => {
+        // A small worn or darker patch every four rows
+        const patch = Math.floor(y / 4);
+        const patchX = center - HALF_ROAD + Math.floor(noise(patch, 7) * ROAD_WIDTH);
+        const patchTone = noise(patch, 2) > 0.5 ? "light" : "dark";
+        const right = stops.includes(y) ? ROAD_COLUMNS - 1 : center + HALF_ROAD;
+        for (let x = center - HALF_ROAD; x <= right; x++) {
+            tiles.push({ x, y, kind: "road", tone: x === patchX && y % 4 < 2 ? patchTone : "base" });
         }
-    }
 
-    return { tiles: [...tiles.values()], centers };
+        // Tufts take turns between the two sides, and keep off the turn-offs
+        const tuft = Math.floor(y / TUFT_DISTANCE);
+        const tuftRow = (y % TUFT_DISTANCE) - 6;
+        if (tuftRow !== 0 && tuftRow !== 1) return;
+        const side = tuft % 2 === 0 || stops.includes(y) ? -1 : 1;
+        tiles.push({ x: center + side * (HALF_ROAD + 1), y, kind: "grass", tone: tuftRow === 0 ? "light" : "dark" });
+    });
+
+    return { tiles, centers };
 }
 
-/** How tall the picture of the short road is. */
-export const TRAIL_ROWS = 5;
-
-/** The same road in one straight line from left to right, with a turn-off upwards at each stop. */
-export function planTrail(columns: number, stops: readonly number[]): RoadTile[] {
-    const tiles: RoadTile[] = [];
-    for (let x = 0; x < columns; x++) {
-        const isStop = stops.includes(x) || stops.includes(x - 1);
-        // The verge, with a taller clump now and then
-        if (isStop) tiles.push({ x, y: 0, kind: "road", tone: "dark" }, { x, y: 1, kind: "road", tone: "dark" });
-        else {
-            const isClump = x % 9 < 2 && !stops.includes(x + 1) && !stops.includes(x - 2);
-            if (isClump) tiles.push({ x, y: 0, kind: "grass", tone: "light" });
-            tiles.push({ x, y: 1, kind: "grass", tone: noise(x >> 1, 1) > 0.35 ? "light" : "dark" });
-        }
-        const patch = Math.floor(x / 3);
-        const tone = noise(patch, 2) > 0.7 ? "light" : noise(patch, 2) < 0.3 ? "dark" : "base";
-        const patchRow = noise(patch, 7) > 0.5 ? 3 : 4;
-        tiles.push({ x, y: 2, kind: "road", tone: isStop ? "base" : "dark" });
-        for (const y of [3, 4]) tiles.push({ x, y, kind: "road", tone: y === patchRow && x % 3 < 2 ? tone : "base" });
-    }
-    return tiles;
+/** The same road as a straight line of single pixels, from left to right. */
+export function planTrail(columns: number): RoadTile[] {
+    return Array.from({ length: columns }, (_, x) => {
+        const patch = noise(Math.floor(x / 2), 3);
+        return { x, y: 0, kind: "road", tone: patch > 0.7 ? "light" : patch < 0.3 ? "dark" : "base" };
+    });
 }
 
 /**

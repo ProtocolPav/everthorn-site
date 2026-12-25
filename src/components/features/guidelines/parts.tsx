@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils.ts";
 import { CHAPTERS, type ChapterId } from "./config/chapters";
 
 /** Leaves room for the header, and for the chapter bar on phones, when a link leads here. */
-export const SCROLL_ROOM = "scroll-mt-34 outline-none lg:scroll-mt-24";
+export const SCROLL_ROOM = "scroll-mt-32 outline-none lg:scroll-mt-24";
 
 function HeadingLink({ id }: { id: string }) {
     return (

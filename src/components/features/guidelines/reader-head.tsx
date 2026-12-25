@@ -3,7 +3,7 @@ import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import { cn } from "@/lib/utils.ts";
 
 /** Whoever is reading: a member's own Minecraft head, or Steve. */
-export function ReaderHead({ size = 24, className }: { size?: PlayerHeadSize; className?: string }) {
+export function ReaderHead({ size, className }: { size: PlayerHeadSize; className?: string }) {
     const { thornyUser } = useEverthornMember();
     return (
         <PlayerHead

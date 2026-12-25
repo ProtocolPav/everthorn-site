@@ -143,6 +143,9 @@ map's control bar. It floats over the top of the page and docks against the
 screen's edge once the page is scrolled. The map and the admin have their own
 bars and don't show it.
 
+- **The glass** matches Safari's toolbar in dark mode, so the docked bar reads
+  as part of the browser: a 6px blur, 110% saturation and `--navbar-glass` at
+  83%. The values were measured, so change them together.
 - **Icons** are Phosphor: outlined, and filled on hover and for the current
   page. Labels are in Lato. Minecraft items and fonts belong to the map.
 - **Pages** are listed once, in `config/navigation.ts`, for both the bar and

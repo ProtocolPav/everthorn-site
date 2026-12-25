@@ -149,7 +149,7 @@ export function Mobile({ docked, section, liveEvent, member }: HeaderBarProps) {
                     : "h-(--navbar-height) transition-[height,inset,border-radius] duration-200 ease-[cubic-bezier(0.4,0,0.6,1)]",
             )}
         >
-            <BarGlass docked={docked || isOpen} solid={isOpen} className={isOpen ? "border-transparent bg-background/97" : undefined} />
+            <BarGlass docked={docked || isOpen} solid={isOpen} className={isOpen ? "border-transparent bg-navbar-glass/97" : undefined} />
 
             <div
                 className={cn(

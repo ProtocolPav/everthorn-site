@@ -99,6 +99,30 @@ export function Topic({ id, title, icon: TopicIcon, kind, step, className, child
     );
 }
 
+interface TopicGroupProps extends React.ComponentProps<"div"> {
+    id: string;
+    /** Where these topics apply, in a word or two. */
+    label: string;
+    icon: Icon;
+}
+
+/** Splits a chapter's topics by where they apply, with a band above each part. */
+export function TopicGroup({ id, label, icon: GroupIcon, children, ...props }: TopicGroupProps) {
+    return (
+        <div role="group" aria-labelledby={id} data-slot="topic-group" {...props}>
+            <div className="flex items-center gap-3 bg-[color-mix(in_oklab,var(--tone)_12%,var(--row))] px-4 py-2.5 sm:gap-3.5 md:px-6">
+                <span className="grid w-7 shrink-0 justify-items-start">
+                    <GroupIcon aria-hidden weight="fill" className="size-6 text-(--tone)" />
+                </span>
+                <p id={id} className="font-minecraft-ten text-base leading-6 text-(--tone)">
+                    {label}
+                </p>
+            </div>
+            <div className="divide-y divide-foreground/10">{children}</div>
+        </div>
+    );
+}
+
 /** Topics to do in this order. A line joins their numbers. */
 export function Steps(props: React.ComponentProps<"div">) {
     return <div role="list" data-slot="steps" {...props} />;

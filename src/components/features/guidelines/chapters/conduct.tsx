@@ -1,40 +1,44 @@
-import { ChatsCircleIcon, EyeSlashIcon, FireIcon, ScalesIcon, SwordIcon, UserIcon } from "@phosphor-icons/react";
+import { ChatsCircleIcon, DiscordLogoIcon, EyeSlashIcon, FireIcon, GameControllerIcon, ScalesIcon, SwordIcon, UserIcon } from "@phosphor-icons/react";
 
-import { Chapter, No, Topic } from "../parts";
+import { Chapter, No, Topic, TopicGroup } from "../parts";
 
 export function Conduct() {
     return (
         <Chapter id="conduct" lead="Our community is built on trust. Respect people, and respect what they've built.">
-            <Topic id="griefing" title="Griefing" icon={FireIcon} kind="no">
-                <p>
-                    <No>Zero tolerance</No> for griefing, stealing or abusing exploits.
-                </p>
-            </Topic>
-            <Topic id="killing" title="Killing" icon={SwordIcon} kind="no">
-                <p>
-                    <No>Never</No> without the other player's <strong>consent</strong>. It's only a fight if you both agree to it.
-                </p>
-            </Topic>
-            <Topic id="arguments" title="Arguments" icon={ChatsCircleIcon}>
-                <p>
-                    Take them to <strong>DMs</strong>, so chat stays a nice place for everyone else.
-                </p>
-            </Topic>
-            <Topic id="big-topics" title="Big topics" icon={ScalesIcon}>
-                <p>
-                    Politics, religion and the like are fine. <strong>Respect other opinions</strong>, and don't let a discussion become an argument.
-                </p>
-            </Topic>
-            <Topic id="nsfw" title="NSFW" icon={EyeSlashIcon} kind="no">
-                <p>
-                    <No>Not allowed.</No> Community Managers decide what counts.
-                </p>
-            </Topic>
-            <Topic id="one-account" title="Alt accounts" icon={UserIcon} kind="no">
-                <p>
-                    <No>Not allowed.</No> We're happy with just one of you!
-                </p>
-            </Topic>
+            <TopicGroup id="conduct-in-game" label="In game" icon={GameControllerIcon}>
+                <Topic id="griefing" title="Griefing" icon={FireIcon} kind="no">
+                    <p>
+                        <No>Zero tolerance</No> for griefing, stealing or abusing exploits.
+                    </p>
+                </Topic>
+                <Topic id="killing" title="Killing" icon={SwordIcon} kind="no">
+                    <p>
+                        <No>Never</No> without the other player's <strong>consent</strong>. It's only a fight if you both agree to it.
+                    </p>
+                </Topic>
+            </TopicGroup>
+            <TopicGroup id="conduct-discord" label="Discord and chat" icon={DiscordLogoIcon}>
+                <Topic id="arguments" title="Arguments" icon={ChatsCircleIcon}>
+                    <p>
+                        Take them to <strong>DMs</strong>, so chat stays a nice place for everyone else.
+                    </p>
+                </Topic>
+                <Topic id="big-topics" title="Big topics" icon={ScalesIcon}>
+                    <p>
+                        Politics, religion and the like are fine. <strong>Respect other opinions</strong>, and don't let a discussion become an argument.
+                    </p>
+                </Topic>
+                <Topic id="nsfw" title="NSFW" icon={EyeSlashIcon} kind="no">
+                    <p>
+                        <No>Not allowed.</No> Community Managers decide what counts.
+                    </p>
+                </Topic>
+                <Topic id="one-account" title="Alt accounts" icon={UserIcon} kind="no">
+                    <p>
+                        <No>Not allowed.</No> We're happy with just one of you!
+                    </p>
+                </Topic>
+            </TopicGroup>
         </Chapter>
     );
 }

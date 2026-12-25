@@ -43,6 +43,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* For a cover at the top of a page, to run up behind the floating site header. */
+@utility under-navbar {
+    margin-top: calc(-1 * var(--navbar-space));
+}
+
 body {
     @apply m-0;
     font-family: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -114,6 +119,11 @@ code {
 :root {
     --radius: 0.625rem;
     --navbar-height: 3.5rem;
+    /* The gap above the site header while it floats, and the room it takes at the top of a page in all. */
+    --navbar-float: 0.5rem;
+    --navbar-space: calc(var(--navbar-height) + var(--navbar-float));
+    /* Everthorn's rainbow, as colour stops. */
+    --rainbow: #ecd4ff, #ffd9c4, #fff9d4, #d4ffd4, #d4f4ff, #d4dcff, #e4d4ff, #ffd4eb, #ecd4ff;
     --background: oklch(0.955 0.022 85);
     --foreground: oklch(0.16 0.015 65);
     --card: oklch(0.965 0.018 85);
@@ -156,6 +166,12 @@ code {
     /* The empty part of a bar or timeline: visible on both row greys. */
     --track: oklch(0.86 0.025 82);
     --patron: #D93636;
+}
+
+@media (width >= 48rem) {
+    :root {
+        --navbar-float: 0.75rem;
+    }
 }
 
 .dark {

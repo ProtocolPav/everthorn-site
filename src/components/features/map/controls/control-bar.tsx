@@ -1,10 +1,10 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { MagnifyingGlassIcon, PushPinIcon, StackIcon } from "@phosphor-icons/react";
-import { motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
-import { useExpandingBar } from "@/components/features/map/hooks/use-expanding-bar.ts";
+import { ExpandingPanel } from "@/components/common/expanding-panel.tsx";
+import { useExpandingBar } from "@/hooks/use-expanding-bar.ts";
 import { listPlayers, type Place } from "@/components/features/map/lib/map-search.ts";
 import type { QuestControls } from "@/components/features/map/hooks/use-quest-extension.tsx";
 import type { ActiveQuest } from "@/components/features/map/lib/quest-spots.ts";
@@ -42,54 +42,6 @@ function BarButton({ className, ...props }: React.ComponentProps<typeof Button>)
             )}
             {...props}
         />
-    );
-}
-
-/** Grows to its content's height, and keeps showing the last panel while it folds away. */
-function ExpandingPanel({ id, openId, children }: { id: string; openId: PanelId | null; children: (panel: PanelId) => React.ReactNode }) {
-    const reducedMotion = useReducedMotion();
-    const [shownId, setShownId] = React.useState(openId);
-    const [height, setHeight] = React.useState(0);
-    if (openId && openId !== shownId) setShownId(openId);
-
-    const measure = React.useCallback((content: HTMLDivElement | null) => {
-        if (!content) return;
-        const observer = new ResizeObserver(() => setHeight(content.offsetHeight));
-        observer.observe(content);
-        return () => observer.disconnect();
-    }, []);
-
-    return (
-        <motion.div
-            id={id}
-            data-slot="map-control-panel"
-            inert={!openId}
-            // As round as what's inside, so the growing edge never cuts it off square
-            className="mx-1 overflow-hidden rounded-lg"
-            initial={false}
-            animate={{ height: openId ? height : 0, marginBottom: openId ? 4 : 0 }}
-            transition={
-                // Opening eases out softly. Closing must not: a slow finish leaves a strip of the panel hanging out
-                openId ? { duration: reducedMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] } : { duration: reducedMotion ? 0 : 0.16, ease: "easeIn" }
-            }
-            onAnimationComplete={() => {
-                if (!openId) setShownId(null);
-            }}
-        >
-            {shownId && (
-                <div
-                    ref={measure}
-                    className={cn(
-                        "max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain transition-opacity duration-100",
-                        !openId && "opacity-0",
-                    )}
-                >
-                    <div key={shownId} className="animate-in fade-in-0 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-                        {children(shownId)}
-                    </div>
-                </div>
-            )}
-        </motion.div>
     );
 }
 
@@ -159,7 +111,7 @@ export function ControlBar({ layers, update_layers, time, set_time, places, reve
                 </BarButton>
             </div>
 
-            <ExpandingPanel id={panelId} openId={openId}>
+            <ExpandingPanel id={panelId} openId={openId} gap={4} className="mx-1">
                 {(panel) =>
                     panel === "layers" ? (
                         <LayersPanel layers={layers} update_layers={update_layers} time={time} set_time={set_time} />

@@ -140,17 +140,18 @@ function EventPage() {
     return (
         <div className="min-h-screen">
             {/* Hero Section */}
-            <div className="relative h-[38vh] md:h-[44vh] overflow-hidden border-b">
+            <div className="under-navbar relative h-[calc(38vh+var(--navbar-space))] md:h-[calc(44vh+var(--navbar-space))] overflow-hidden border-b">
+                {/* Taller than its frame by the header's height, so its middle is in the middle of what's visible */}
                 <img
                     src={event.image}
                     alt={event.title}
-                    className="object-cover w-full h-full"
+                    className="object-cover w-full h-[calc(100%+var(--navbar-space))] max-w-none"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/20"/>
                 <div className="absolute inset-0 bg-gradient-to-r from-background/40 via-transparent to-transparent"/>
 
                 {/* Back Button */}
-                <Link to="/events" className="absolute top-4 left-4 md:top-6 md:left-6 z-10">
+                <Link to="/events" className="absolute top-[calc(var(--navbar-space)+0.75rem)] left-4 md:left-6 z-10">
                     <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-background/80 backdrop-blur-md border border-border/60 hover:bg-background transition-colors shadow-sm">
                         <ArrowLeftIcon className="h-4 w-4" weight="bold"/>
                         <span className="text-sm font-medium">Back</span>
@@ -158,7 +159,7 @@ function EventPage() {
                 </Link>
 
                 {/* Badges */}
-                <div className="absolute top-4 right-4 md:top-6 md:right-6 flex flex-wrap gap-2 justify-end z-10 max-w-[55%]">
+                <div className="absolute top-[calc(var(--navbar-space)+0.75rem)] right-4 md:right-6 flex flex-wrap gap-2 justify-end z-10 max-w-[55%]">
                     <Badge
                         variant="secondary"
                         className={cn(

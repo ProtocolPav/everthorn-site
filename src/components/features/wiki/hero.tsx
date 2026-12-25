@@ -7,7 +7,7 @@ export function WikiHero() {
     const encodedPattern = `url("data:image/svg+xml,${encodeURIComponent(DIAMOND_LATTICE_SVG)}")`;
 
     return (
-        <section className="relative overflow-hidden border-b">
+        <section className="under-navbar relative overflow-hidden border-b pt-(--navbar-space)">
             {/* Warm parchment wash — light */}
             <div
                 className="absolute inset-0 dark:hidden"

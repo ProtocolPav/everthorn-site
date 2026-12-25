@@ -7,9 +7,9 @@ export function WikiArticleDetailSkeleton() {
     return (
         <div className="min-h-screen">
             {/* Header Area Simulation */}
-            <header className="relative w-full">
+            <header className="under-navbar relative w-full">
                 {/* Skeleton Cover Image */}
-                <Skeleton className="w-full h-[25vh] md:h-[35vh] rounded-none" />
+                <Skeleton className="w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] rounded-none" />
 
                 <div className={cn(
                     "px-3 md:px-8 py-0 relative z-10",

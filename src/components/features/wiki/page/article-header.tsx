@@ -62,20 +62,21 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
     const leadWroteIt = !project || project.owner.thorny_id === article.author.thorny_id;
 
     return (
-        <header className="relative">
+        <header className="under-navbar relative">
             {/* Cover image or fallback */}
             {article.cover_image ? (
-                <div className="relative w-full h-[25vh] md:h-[35vh] overflow-hidden">
+                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
+                    {/* Taller than its frame by the header's height, so its middle is in the middle of what's visible */}
                     <img
                         src={article.cover_image}
                         alt={article.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-[calc(100%+var(--navbar-space))] max-w-none object-cover"
                     />
                     <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 to-transparent" />
                     <div className="absolute inset-0 bg-linear-to-r from-background/30 to-transparent" />
                 </div>
             ) : (
-                <div className="relative w-full h-[25vh] md:h-[35vh] overflow-hidden">
+                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
                     <WikiPaperMesh slug={article.slug} category={article.category} />
                     <div className="absolute inset-0 bg-linear-to-t from-background via-background/30 to-transparent" />
                 </div>

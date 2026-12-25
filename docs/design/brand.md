@@ -48,10 +48,12 @@ shape); see [public.md](public.md).
   never in the admin. Source Code Pro for code and coordinates.
 - **Colour:** neutral base with selective accents. The rainbow pastel
   gradient (`#ecd4ff → #ffd9c4 → #fff9d4 → #d4ffd4 → #d4f4ff → #d4dcff →
-  #e4d4ff → #ffd4eb`) is the signature brand element, used sparingly for
-  calls to action, highlighted text and celebrations.
-- **Glass:** sticky headers use `bg-background/50 backdrop-blur-sm`. Glass
-  is for headers and floating controls, not everywhere.
+  #e4d4ff → #ffd4eb`, `--rainbow` in `globals.css`) is the signature brand
+  element, used sparingly for calls to action, highlighted text and
+  celebrations.
+- **Glass:** the site header is a floating glass bar (see Site header in
+  [public.md](public.md)). Glass is for headers and floating controls, not
+  everywhere.
 - **Shape:** rounded corners, soft but not bubbly (`--radius` 10px).
 - **Motion:** a key part of the public site, because smooth motion is what
   makes it feel reliable. It tells a story, not decoration: confetti for

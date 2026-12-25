@@ -54,7 +54,7 @@ export function HeroCarousel() {
     }, [api])
 
     return (
-        <section className="relative w-full overflow-hidden">
+        <section className="under-navbar relative w-full overflow-hidden">
             <Carousel
                 plugins={[autoplayPlugin.current, fadePlugin.current]}
                 className="h-full w-full"
@@ -67,15 +67,15 @@ export function HeroCarousel() {
                 }}
             >
                 {/* Carousel content */}
-                <div className="relative h-[calc(69vh-var(--navbar-height))] md:h-[calc(100vh-var(--navbar-height))]">
+                <div className="relative h-[69vh] md:h-screen">
                     <CarouselContent className="h-full ml-0">
                         {hero_images.map((project) => (
-                            <CarouselItem key={project.name} className="relative h-[calc(69vh-var(--navbar-height))] w-full pl-0 overflow-hidden md:h-[calc(100vh-var(--navbar-height))]">
+                            <CarouselItem key={project.name} className="relative h-[69vh] w-full pl-0 overflow-hidden md:h-screen">
                                 {/* Full-width background image */}
                                 <img
                                     src={project.image}
                                     alt={project.name}
-                                    className="h-[calc(69vh-var(--navbar-height))] w-auto min-w-full object-cover md:h-[calc(100vh-var(--navbar-height))]"
+                                    className="h-[69vh] w-auto min-w-full object-cover md:h-screen"
                                 />
 
                                 {/* Gradient overlay - black to transparent, bottom to top */}

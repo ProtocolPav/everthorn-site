@@ -136,6 +136,56 @@ bottom for the text.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Site header
+
+`components/layout/header/`: one glass bar that is its own menu, like the
+map's control bar. It floats over the top of the page and docks against the
+screen's edge once the page is scrolled. The map and the admin have their own
+bars and don't show it.
+
+- **Icons** are Phosphor: outlined, and filled on hover and for the current
+  page. Labels are in Lato. Minecraft items and fonts belong to the map.
+- **Pages** are listed once, in `config/navigation.ts`, for both the bar and
+  the phone menu.
+- **One highlight** glides between the links and rests on the current page.
+- **The rainbow** is only on "Join Everthorn", which visitors see and members
+  don't. Everything else on the right stays quiet grey.
+- **A live event** puts a green dot on Events, and its name in the phone menu.
+
+### Menus on wide screens
+
+Wiki and Events grow the bar downwards (`ExpandingPanel` with
+`useExpandingBar`, both shared with the map). Moving from one to the other
+slides the content in from that side.
+
+| With | Opens the menu | Goes to the page |
+|---|---|---|
+| A mouse | Rest on the link, or click the arrow to keep it open | Click the name |
+| A finger | First tap on the name | Second tap |
+| The keyboard | Enter on the arrow; focus moves into the menu | Enter on the name |
+
+Esc closes it and gives focus back to the arrow. Tabbing past the last link
+closes it too.
+
+### Phone menu
+
+Below 768px the bar grows into a full-screen menu.
+
+- Rows are 58px tall with 22px text; nothing is under 44px.
+- **A row does one thing.** Tapping Wiki anywhere unfolds its links under it;
+  "All pages" comes first and leads to the wiki itself. It starts unfolded on
+  wiki pages.
+- Join, YouTube and Feed Thorny stay at the bottom, near the thumb.
+- The page behind can't be scrolled or focused while the menu is open
+  (`useCoverPage`).
+
+### Making room for it
+
+The header takes up `--navbar-space` at the top of a page. A page that opens
+with a cover adds `under-navbar`, so the cover runs up behind the glass, and
+makes the cover that much taller. Toolbars that stick under the docked header
+use `top-(--navbar-height)`.
+
 ## Motion
 
 Smooth motion makes the public site feel responsive and dependable, so every
@@ -144,7 +194,7 @@ they don't blink in and out.
 
 - **Animate transform and opacity** by default. They stay smooth everywhere.
 - **Animate size when growing is the point:** a control that expands in place,
-  like the map's control bar, animates its height. Do it for one element at a
+  like the map's control bar or the site header, animates its height. Do it for one element at a
   time, on something that floats over the page (so nothing else has to move),
   and never on anything that repeats, like cards or rows.
 - **Open softly, close decisively.** Opening takes 200 to 300ms and eases out

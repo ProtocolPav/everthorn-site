@@ -94,12 +94,9 @@ export function World() {
             </Topic>
             <Topic id="farms" title="Farms" icon={PlantIcon}>
                 <p>
-                    Redstone farms are welcome, but they <strong>must be decorated</strong>. We want the world to stay nice to look at, and a big ugly farm next door can ruin someone's view.
+                    Redstone farms are welcome, but they <strong>must be decorated</strong> and <strong>fit their surroundings</strong>. Nobody wants an ugly farm ruining their view.
                 </p>
-                <p>
-                    So think about <strong>where</strong> you build and <strong>how</strong>, and make it fit what's around it.
-                </p>
-                <ul className="grid gap-1">
+                <ul className="flex flex-wrap gap-x-6 gap-y-1">
                     <Verdict ok>
                         Spaced out and a reasonable size
                     </Verdict>

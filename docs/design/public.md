@@ -163,11 +163,21 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
   titles, summaries, tags and people, ignores accents and apostrophes, and
   forgives a typo when nothing else fits. Further down, the toolbar has a
   button that goes back to it.
-- **The toolbar** sticks under the header and is one row on every screen: a tab
-  per section with how many pages it would show, then Filter (project status and
-  tags), the order, and Write for members. Tabs that don't fit scroll sideways
-  under a fading edge. On phones the buttons are icons, 40px high, and the order
-  is in the Filter menu. The front page has no order, so it doesn't show one.
+- **The toolbar** sticks under the header, is one row, and is only for finding pages.
+  It has the same parts everywhere, in the shape that fits the screen:
+  - From `lg` up there is a tab per section (`category-tabs.tsx`). Only the open one says how many
+    pages it has, and one without pages is dimmed.
+  - Below `lg` one button says which section is open and opens all of them, with
+    their counts, from the bottom (`section-picker.tsx`). Tabs would hide most
+    sections behind a sideways swipe there.
+  - Filter (project status and tags) opens under its button on a desktop, and from
+    the bottom below `lg`. It holds the order too when there is no room for the
+    order menu, which is below `xl`.
+  - Below `lg` the buttons are 40px high, and on phones Filter is an icon. The front page
+    has no order, so it doesn't show the menu.
+- **Write a page and My Drafts** stand beside the search box, for members only
+  (`member-actions.tsx`). The toolbar is the same signed in or out, and My Drafts is a section
+  in it only while it's open.
 - **Filters behind a button also show as chips** above the pages, so nobody
   wonders where the rest went. A tag on only one page isn't offered.
 - **The view stays.** It lives in the address and is remembered for the browser

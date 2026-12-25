@@ -19,7 +19,7 @@ export function WikiSearchBox({ ref, query, onSearch, onSubmit }: WikiSearchBoxP
         <form
             role="search"
             data-slot="wiki-search-box"
-            className="relative mt-6 max-w-xl md:mt-7"
+            className="relative max-w-xl min-w-[min(100%,18rem)] flex-1"
             onSubmit={(event) => {
                 event.preventDefault();
                 onSubmit();

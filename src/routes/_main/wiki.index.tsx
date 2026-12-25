@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { useEverthornMember } from "@/hooks/use-everthorn-member.ts";
 import { useScrolledPast } from "@/hooks/use-scrolled-past.ts";
@@ -18,7 +18,9 @@ import { browseWiki } from "@/components/features/wiki/lib/browse-pages.ts";
 import { wikiCatalogueQuery } from "@/components/features/wiki/lib/catalogue.ts";
 import { isFrontPage, parseWikiView, restoredView } from "@/components/features/wiki/lib/wiki-view.ts";
 import { WikiLedger } from "@/components/features/wiki/ledger.tsx";
+import { WikiMemberActions } from "@/components/features/wiki/member-actions.tsx";
 import { WikiSearchBox } from "@/components/features/wiki/search-box.tsx";
+import { WikiSectionPicker } from "@/components/features/wiki/section-picker.tsx";
 import { WikiSortMenu } from "@/components/features/wiki/sort-menu.tsx";
 
 export const Route = createFileRoute("/_main/wiki/")({
@@ -108,38 +110,50 @@ function WikiBrowsePage() {
         toResults();
     };
 
+    const sections = {
+        active: view.category,
+        onChoose: (category?: string) => {
+            if (category) return choose({ category });
+            showFrontPage();
+            toResults();
+        },
+        counts: wiki?.categories,
+    };
+
     return (
         <div className="min-h-screen">
             <WikiHero aside={<WikiLedger pages={published.data} />}>
-                <WikiSearchBox
-                    ref={searchRef}
-                    query={view.query ?? ""}
-                    onSearch={(query) => filter({ query })}
-                    onSubmit={() => {
-                        searchRef.current?.blur();
-                        toResults(true);
-                    }}
-                />
+                <div className="mt-6 flex flex-wrap items-center gap-3 md:mt-7">
+                    <WikiSearchBox
+                        ref={searchRef}
+                        query={view.query ?? ""}
+                        onSearch={(query) => filter({ query })}
+                        onSubmit={() => {
+                            searchRef.current?.blur();
+                            toResults(true);
+                        }}
+                    />
+                    {isMember && (
+                        <WikiMemberActions
+                            onShowDrafts={() => {
+                                filter({ category: "drafts" });
+                                toResults(true);
+                            }}
+                        />
+                    )}
+                </div>
             </WikiHero>
 
             <div className="sticky top-(--navbar-height) z-30 border-b bg-background">
                 <div className="flex items-center gap-2 px-5 py-2.5 md:gap-4 md:px-10">
-                    <WikiCategoryTabs
-                        active={view.category}
-                        onChange={(category) => choose({ category })}
-                        onFrontPage={() => {
-                            showFrontPage();
-                            toResults();
-                        }}
-                        counts={wiki?.categories}
-                        showDrafts={isMember}
-                    />
-                    <div className="flex shrink-0 items-center gap-2">
+                    <WikiSectionPicker {...sections} />
+                    <WikiCategoryTabs {...sections} />
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
                         <Button
                             variant="outline"
                             size="icon"
                             aria-label="Search the wiki"
-                            className={cn("max-md:size-10", !isSearchHidden && "hidden md:invisible md:inline-flex")}
+                            className={cn("max-lg:size-10", !isSearchHidden && "hidden md:invisible md:inline-flex")}
                             onClick={() => {
                                 window.scrollTo({ top: 0 });
                                 searchRef.current?.focus({ preventScroll: true });
@@ -147,17 +161,9 @@ function WikiBrowsePage() {
                         >
                             <MagnifyingGlassIcon />
                         </Button>
-                        <WikiFilterMenu view={view} wiki={wiki} onFilter={choose} sort={sort} onSortChange={order} />
+                        <WikiFilterMenu view={view} wiki={wiki} found={pages?.length} onFilter={choose} sort={sort} onSortChange={order} />
                         {/* The front page is not in any order */}
                         {!isFrontPage(view) && <WikiSortMenu sort={sort} onSortChange={order} />}
-                        {isMember && (
-                            <Button asChild className="max-md:size-10 max-md:p-0">
-                                <Link to="/wiki/new" aria-label="Write a page">
-                                    <PlusIcon weight="bold" />
-                                    <span className="max-md:hidden">Write</span>
-                                </Link>
-                            </Button>
-                        )}
                     </div>
                 </div>
             </div>

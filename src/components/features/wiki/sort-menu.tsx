@@ -11,7 +11,7 @@ export function WikiSortMenu({ sort, onSortChange }: WikiSortMenuProps) {
         <SeamlessSelect
             value={sort}
             options={WIKI_SORT_OPTIONS}
-            className="h-9 w-[176px] px-3 text-sm font-normal max-md:hidden"
+            className="h-9 w-[176px] px-3 text-sm font-normal max-xl:hidden"
             onValueChange={(value) => onSortChange(value as WikiSort)}
         />
     );

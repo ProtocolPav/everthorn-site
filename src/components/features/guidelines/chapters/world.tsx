@@ -2,7 +2,7 @@ import { ArrowsOutIcon, CompassIcon, DoorIcon, FeatherIcon, PlantIcon, ProhibitI
 
 import { useGetWorldV1GuildsMeWorldsGet } from "@/api/nexuscore/worlds/worlds.ts";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
-import { Chapter, ItemSlot, No, Picture, SoonTag, TextLink, Topic, Verdict } from "../parts";
+import { Chapter, ItemSlot, No, Picture, TextLink, Topic, Verdict } from "../parts";
 
 const BORDERS = [
     { key: "overworld_border", dimension: "minecraft:overworld", name: "Overworld" },
@@ -66,7 +66,7 @@ export function World() {
                                 Most of the End is still out of reach. Offer up items at the <strong>Altar</strong>, and its border moves further out for everyone.
                             </p>
                             <p>
-                                How the Altar works: <SoonTag />
+                                <TextLink to="/wiki/$slug" params={{ slug: "the-altar" }}>How the Altar works</TextLink>
                             </p>
                         </div>
                         <Picture
@@ -119,7 +119,7 @@ export function World() {
             </Topic>
             <Topic id="addons" title="Addons" icon={PuzzlePieceIcon}>
                 <p>
-                    We're not quite vanilla. There are <strong>exclusive items</strong> and changes to the End. Full list: <SoonTag />
+                    We're not quite vanilla. There are <strong>exclusive items</strong> and changes to the End. <TextLink to="/wiki/$slug" params={{ slug: "amethyst-addon" }} className="whitespace-nowrap">See the full list</TextLink>
                 </p>
             </Topic>
         </Chapter>

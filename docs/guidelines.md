@@ -59,7 +59,7 @@ Every dimension has a round border, and it's **deadly**: people have died by goi
 
 ### The End and the Altar
 
-Most of the End starts out of reach. To open it up, players sacrifice items to the **Altar**, and the End's border moves further out.
+Most of the End starts out of reach. To open it up, players sacrifice items to the [Altar](/wiki/the-altar), and the End's border moves further out.
 
 It moves for everyone, not only for the person who gave something. So opening up the End is something we do together, bit by bit, and anyone can help.
 

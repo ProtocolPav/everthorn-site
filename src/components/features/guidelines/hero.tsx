@@ -19,18 +19,17 @@ export function GuidelinesHero() {
                 <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-white/90 md:text-xl">
                     How to join in, how we treat each other and the world, and what there is to do once you're here.
                 </p>
-                <p className="mt-3 text-base text-white/90">
-                    Want the reasons behind the rules?{" "}
-                    <TextLink to="/guidelines/explained" className="text-white decoration-white/50 hover:decoration-white">
-                        Read the guidelines, explained
-                    </TextLink>
-                </p>
-                <p className="mt-5 text-sm text-white/75">
-                    Pictured:{" "}
-                    <TextLink to="/wiki/$slug" params={{ slug: "the_athenaeum" }} className="text-white decoration-white/50 hover:decoration-white">
-                        The Athenaeum
-                    </TextLink>
-                </p>
+                <div className="mt-8 flex flex-wrap justify-between gap-x-6 gap-y-1.5 text-sm text-white/75 md:mt-10 [&_a]:text-white/90 [&_a]:decoration-white/40 [&_a]:hover:decoration-white [&_p]:text-sm">
+                    <p>
+                        <TextLink to="/guidelines/explained">The reasons behind the rules</TextLink>
+                    </p>
+                    <p>
+                        Pictured:{" "}
+                        <TextLink to="/wiki/$slug" params={{ slug: "the_athenaeum" }}>
+                            The Athenaeum
+                        </TextLink>
+                    </p>
+                </div>
             </div>
         </header>
     );

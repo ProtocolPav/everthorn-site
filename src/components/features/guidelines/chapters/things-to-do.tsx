@@ -7,7 +7,7 @@ import { useNow } from "@/hooks/use-now.ts";
 import { eventStatusText, getMenuEvents, isEventLive } from "@/lib/events.ts";
 import { mapLink } from "@/lib/map-link.ts";
 import { cn } from "@/lib/utils.ts";
-import { EventBoards, hasBoard } from "../event-boards";
+import { EventStrip } from "../event-strip";
 import { Chapter, CopyChip, ItemSlot, TEXT_LINK, TextLink, Topic } from "../parts";
 
 /** Where diamonds for the market go, as x, y, z. */
@@ -19,11 +19,11 @@ const QUEST_KINDS = [
     { item: "enchanted_book", name: "Storylines", text: "Every now and then" },
 ];
 
-/** The event that's on or coming up, when it isn't on the boards. */
+/** The event that's on, or else the next one. */
 function CurrentEvent() {
     const now = new Date(useNow());
     const { main: event } = getMenuEvents(events, now, 0);
-    if (!event || event.endTime < now || hasBoard(event.slug)) return null;
+    if (!event || event.endTime < now) return null;
 
     return (
         <p data-slot="current-event">
@@ -38,7 +38,7 @@ function CurrentEvent() {
 export function ThingsToDo() {
     return (
         <Chapter id="things-to-do" lead="There's usually something going on, and you're invited.">
-            <EventBoards />
+            <EventStrip />
             <Topic id="events" title="Events" icon={CalendarStarIcon}>
                 <p>
                     <strong>Four big ones a year.</strong> One day you're fishing, the next you're down to your last heart in UHC. Everyone who takes part gets a prize. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>

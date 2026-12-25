@@ -262,10 +262,9 @@ scan it, so it stays short.
   of quests, and what people can do on a project or pay with. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
-- **The year's events** stand on wooden boards in the grass (`EventBoards`), one for
-  every season. For a new year, change `YEAR` and `BOARDS`, and put a 480 × 320 crop
-  of each event's logo in `public/guidelines/events/`. An event that's on gets a tag;
-  one without a board is named in the text.
+- **Kinds of events** are four slanted pictures under the chapter's title
+  (`EventStrip`), from past events and without their logos. They name no event or
+  year, so they stay true. The event that's on or coming up is named in the text.
 - **World borders** come from the API. When it can't be reached, they show a
   question mark, so it's clear that there are borders.
 - **Every chapter and topic has its own link** (`/guidelines#farms`), copied

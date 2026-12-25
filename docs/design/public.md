@@ -222,8 +222,9 @@ because it can be taller than the screen, and only the contents under it stick.
     them a hand. An Available one says that anyone can take the lead.
   - **Below `lg`** a strip of the map with "About this project" under it stands above the text,
     and opens the same card from the bottom.
-- **Reading on** (`page/more-pages.tsx`): four normal wiki cards under the text, in the text's
-  column. "More guides" and so on has pages from the same section. A project's page has "Nearby
+- **Reading on** (`page/more-pages.tsx`): up to eight normal wiki cards after the page, not
+  part of it: a thin line, then one row as wide as both columns that scrolls sideways (to the screen's
+  edges below `lg`), with arrows for a mouse. The side column ends above it. "More guides" and so on has pages from the same section. A project's page has "Nearby
   projects": the closest ones in the same dimension, nearest first, without counting height.
 
 ## Writing a wiki page

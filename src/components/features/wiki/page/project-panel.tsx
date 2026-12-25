@@ -215,7 +215,7 @@ function ProjectPanel({ article }: PanelProps) {
     const { project } = article;
 
     return (
-        <section data-slot="project-panel" aria-label="About this project" className="divide-y overflow-hidden rounded-xl border bg-card">
+        <section data-slot="project-panel" aria-label="About this project" className="overflow-hidden rounded-xl border bg-card *:not-first:border-t">
             <Place project={project} />
             <Progress project={project} />
             <Lead article={article} />

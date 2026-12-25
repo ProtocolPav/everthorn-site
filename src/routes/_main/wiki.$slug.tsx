@@ -132,9 +132,9 @@ function WikiArticlePage() {
                             />
                             <WikiArticleTags tags={article.tags} className="pt-4 lg:hidden" />
                         </article>
-                        <MorePages article={article} />
                     </motion.div>
                 </ArticleColumns>
+                <MorePages key={slug} article={article} />
             </div>
         </div>
     );

@@ -2,6 +2,7 @@ import type * as React from "react";
 import { createLink } from "@tanstack/react-router";
 import { CheckCircleIcon, type Icon, LinkSimpleIcon, XCircleIcon } from "@phosphor-icons/react";
 
+import { ComingSoonTag } from "@/components/admin/coming-soon.tsx";
 import { CopyButton } from "@/components/admin/copy-button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CHAPTERS, type ChapterId } from "./config/chapters";
@@ -169,6 +170,11 @@ export function CopyChip({ value, label }: { value: string; label: string }) {
             <CopyButton value={value} label={label} className="after:absolute after:inset-0" />
         </span>
     );
+}
+
+/** In place of a link to something that isn't there yet, like a wiki page or a channel. */
+export function SoonTag() {
+    return <ComingSoonTag className="bg-violet-500/15 align-middle text-violet-700 dark:text-violet-300" />;
 }
 
 /** An item from the game in an inventory slot, or something else that fits in one. */

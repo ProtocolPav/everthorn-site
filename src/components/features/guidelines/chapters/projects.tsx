@@ -1,6 +1,6 @@
 import { BlueprintIcon, BookOpenTextIcon, ChatsCircleIcon, GiftIcon, HandshakeIcon, MapPinIcon, PaintBrushIcon } from "@phosphor-icons/react";
 
-import { Chapter, CopyChip, ItemSlot, Steps, TextLink, Topic, TopicGroup } from "../parts";
+import { Chapter, CopyChip, ItemSlot, SoonTag, Steps, TextLink, Topic, TopicGroup } from "../parts";
 
 const SKILLS = [
     { item: "bricks", name: "Building" },
@@ -28,10 +28,13 @@ export function Projects() {
                     <p>
                         <strong>You don't need your own to start building.</strong> Ask to help with someone else's, or invite people to yours.
                     </p>
+                    <p>
+                        Discord channel: <SoonTag />
+                    </p>
                 </Topic>
                 <Topic id="do-what-you-enjoy" title="Do what you enjoy" icon={PaintBrushIcon}>
                     <p>
-                        Do the parts you like, and <strong>ask for help with the rest</strong>.
+                        Not into interiors? Someone else loves them. Do the parts you like, and <strong>ask for help with the rest</strong>.
                     </p>
                     <ul className="grid max-w-sm grid-cols-2 gap-x-3 gap-y-2">
                         {SKILLS.map(({ item, name }) => (

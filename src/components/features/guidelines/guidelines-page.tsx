@@ -1,0 +1,32 @@
+import { ChapterBar } from "./chapter-bar";
+import { Conduct } from "./chapters/conduct";
+import { Essentials } from "./chapters/essentials";
+import { Joining } from "./chapters/joining";
+import { Projects } from "./chapters/projects";
+import { ThingsToDo } from "./chapters/things-to-do";
+import { Warnings } from "./chapters/warnings";
+import { World } from "./chapters/world";
+import { GuidelinesHero } from "./hero";
+import { Road } from "./road";
+
+/** The Guidelines page (docs/design/public.md): one long read, with a road through it. */
+export function GuidelinesPage() {
+    return (
+        <main data-slot="guidelines">
+            <GuidelinesHero />
+            <div className="mx-auto grid max-w-[1184px] gap-x-16 px-[clamp(16px,3vw,32px)] pt-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:pt-10">
+                <ChapterBar className="mb-10 lg:hidden" />
+                <Road className="sticky top-[calc(var(--navbar-height)+2.5rem)] hidden self-start lg:block" />
+                <div className="min-w-0">
+                    <Essentials />
+                    <Joining />
+                    <Conduct />
+                    <World />
+                    <Projects />
+                    <ThingsToDo />
+                    <Warnings />
+                </div>
+            </div>
+        </main>
+    );
+}

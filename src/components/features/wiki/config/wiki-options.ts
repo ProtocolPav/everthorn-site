@@ -47,6 +47,15 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         clientOnly: true,
     },
     {
+        slug: "projects",
+        value: "projects",
+        label: "Projects",
+        icon: CastleTurretIcon,
+        hue: 155,
+        tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+        adminOnly: true,
+    },
+    {
         slug: "lore",
         value: "lore",
         label: "Lore",
@@ -77,15 +86,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         icon: MapPinIcon,
         hue: 185,
         tint: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-    },
-    {
-        slug: "projects",
-        value: "projects",
-        label: "Projects",
-        icon: CastleTurretIcon,
-        hue: 155,
-        tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-        adminOnly: true,
     },
     {
         slug: "guides",

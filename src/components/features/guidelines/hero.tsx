@@ -15,9 +15,9 @@ export function GuidelinesHero() {
             <div className="absolute inset-x-0 bottom-0 -z-10 h-28 bg-linear-to-t from-background to-transparent" />
 
             <div className="mx-auto w-full max-w-[1184px] px-[clamp(16px,3vw,32px)] pt-48 pb-16 text-white md:pb-20">
-                <h1 className="font-minecraft-ten text-[clamp(2.375rem,1.2rem+5vw,5rem)] leading-[1.02] tracking-normal text-balance">Life on Everthorn</h1>
+                <h1 className="font-minecraft-ten text-[clamp(2.375rem,1.2rem+5vw,5rem)] leading-[1.02] tracking-normal text-balance">Guidelines</h1>
                 <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-white/90 md:text-xl">
-                    Our guidelines: how to join in, how we treat each other and the world, and what there is to do once you're here.
+                    How to join in, how we treat each other and the world, and what there is to do once you're here.
                 </p>
                 <p className="mt-3 text-base text-white/90">
                     Want the reasons behind the rules?{" "}

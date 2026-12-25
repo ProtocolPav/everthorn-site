@@ -236,7 +236,7 @@ is fully grown and still, and Thorny stands there happy.
 
 ## Guidelines page
 
-`features/guidelines/`: "Life on Everthorn", for people who are new. It says how
+`features/guidelines/`, for people who are new to Everthorn. It says how
 to get in, how to behave, how the world works and what there is to do. People
 scan it, so it stays short.
 

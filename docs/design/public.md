@@ -256,8 +256,8 @@ scan it, so it stays short.
   inventory slot (`ItemSlot`), for the six things and the banned farms. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
-- **World borders** come from the API. When it can't be reached, only the rule
-  shows.
+- **World borders** come from the API. When it can't be reached, they show a
+  question mark, so it's clear that there are borders.
 - **Every chapter and topic has its own link** (`/guidelines#farms`), copied
   with the button next to its title, so a rule can be sent to someone. Don't
   change those ids.

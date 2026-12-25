@@ -37,7 +37,7 @@ export function ChapterBar({ className }: { className?: string }) {
                     aria-controls={panelId}
                     className="flex h-11.5 w-full cursor-pointer items-center gap-3 px-3 text-left text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:ring-inset"
                 >
-                    <ReaderHead size={24} />
+                    <ReaderHead />
                     <span className="min-w-0 flex-1 truncate">{CHAPTERS.find(({ id }) => id === current)?.label}</span>
                     <CaretDownIcon
                         weight="bold"
@@ -45,9 +45,9 @@ export function ChapterBar({ className }: { className?: string }) {
                     />
                     <span className="sr-only">Show all chapters</span>
                 </button>
-                {/* No head on this road: it's in the bar already */}
+                {/* The thin road has no head on it: that's in the bar already */}
                 <ExpandingPanel id={panelId} openId={openId}>
-                    {() => <Road onJump={close} hasReader={false} className="mx-3 [--road-height:clamp(15rem,calc(100dvh-9.5rem),23rem)]" />}
+                    {() => <Road onJump={close} isThin className="mx-3 [--road-height:clamp(15rem,calc(100dvh-9.5rem),23rem)]" />}
                 </ExpandingPanel>
                 <Trail className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-200", openId && "opacity-0")} />
             </nav>

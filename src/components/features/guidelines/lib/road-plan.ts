@@ -1,21 +1,27 @@
 /** The road beside the Guidelines page, planned in whole pixels of pixel art. */
 
-/** How wide the picture is. The road winds inside it, and the turn-offs lead to its right edge. */
-export const ROAD_COLUMNS = 16;
-/** How wide the road itself is. Thin, so it doesn't pull the eye away from the text. */
-export const ROAD_WIDTH = 3;
-const HALF_ROAD = (ROAD_WIDTH - 1) / 2;
-/** How far the middle of the road strays from its straight line. */
-const SWAY = 2.4;
-const STRAIGHT_LINE = 6;
-/** How many rows apart the tufts of grass are. */
-const TUFT_DISTANCE = 15;
+type Tone = "light" | "base" | "dark";
 
 export interface RoadTile {
     x: number;
     y: number;
     kind: "road" | "grass";
-    tone: "light" | "base" | "dark";
+    tone: Tone;
+}
+
+export interface RoadShape {
+    /** Screen pixels per pixel of the road. */
+    pixel: number;
+    /** How wide the picture is. The road winds inside it, and the turn-offs lead to its right edge. */
+    columns: number;
+    /** How wide the road itself is: an odd number, so it has a middle. */
+    width: number;
+    /** How many rows a turn-off takes up. */
+    turnOff: number;
+    /** How many rows apart the tufts of grass are. */
+    tuftDistance: number;
+    centerAt: (y: number) => number;
+    toneAt: (x: number, y: number, left: number) => Tone;
 }
 
 interface RoadPlan {
@@ -30,27 +36,53 @@ function noise(x: number, y: number): number {
     return value - Math.floor(value);
 }
 
-/** A thin winding road that many rows long, with a tuft of grass here and there and a turn-off to the right at each stop. */
-export function planRoad(rows: number, stops: readonly number[]): RoadPlan {
-    const centers = Array.from({ length: rows }, (_, y) => Math.round(STRAIGHT_LINE + SWAY * Math.sin(y / 12 + 0.6)));
+/** Beside the text on wide screens. Its dirt is short strokes: single random pixels looked like noise. */
+export const WIDE_ROAD: RoadShape = {
+    pixel: 4,
+    columns: 14,
+    width: 5,
+    turnOff: 2,
+    tuftDistance: 9,
+    centerAt: (y) => Math.round(5 + 2 * Math.sin(y / 7) * Math.cos(y / 19)),
+    toneAt: (x, y) => {
+        const stroke = y % 2 === 0 ? Math.floor((x + y) / 3) : Math.floor((x + ((y * 2) % 5)) / 2);
+        const chance = noise(stroke, y);
+        if (chance < 0.27) return "dark";
+        return chance > 0.76 ? "light" : "base";
+    },
+};
+
+/** In the list on phones, where it has to stay out of the way: a small patch every four rows, and little grass. */
+export const THIN_ROAD: RoadShape = {
+    pixel: 3,
+    columns: 16,
+    width: 3,
+    turnOff: 1,
+    tuftDistance: 15,
+    centerAt: (y) => Math.round(6 + 2.4 * Math.sin(y / 12 + 0.6)),
+    toneAt: (x, y, left) => {
+        const patch = Math.floor(y / 4);
+        if (y % 4 > 1 || x !== left + Math.floor(noise(patch, 7) * 3)) return "base";
+        return noise(patch, 2) > 0.5 ? "light" : "dark";
+    },
+};
+
+/** A winding road that many rows long, with a tuft of grass here and there and a turn-off to the right at each stop. */
+export function planRoad(rows: number, stops: readonly number[], { columns, width, turnOff, tuftDistance, centerAt, toneAt }: RoadShape): RoadPlan {
+    const half = (width - 1) / 2;
+    const centers = Array.from({ length: rows }, (_, y) => centerAt(y));
     const tiles: RoadTile[] = [];
 
     centers.forEach((center, y) => {
-        // A small worn or darker patch every four rows
-        const patch = Math.floor(y / 4);
-        const patchX = center - HALF_ROAD + Math.floor(noise(patch, 7) * ROAD_WIDTH);
-        const patchTone = noise(patch, 2) > 0.5 ? "light" : "dark";
-        const right = stops.includes(y) ? ROAD_COLUMNS - 1 : center + HALF_ROAD;
-        for (let x = center - HALF_ROAD; x <= right; x++) {
-            tiles.push({ x, y, kind: "road", tone: x === patchX && y % 4 < 2 ? patchTone : "base" });
-        }
+        const isStop = stops.some((stop) => y >= stop && y < stop + turnOff);
+        const right = isStop ? columns - 1 : center + half;
+        for (let x = center - half; x <= right; x++) tiles.push({ x, y, kind: "road", tone: toneAt(x, y, center - half) });
 
         // Tufts take turns between the two sides, and keep off the turn-offs
-        const tuft = Math.floor(y / TUFT_DISTANCE);
-        const tuftRow = (y % TUFT_DISTANCE) - 6;
+        const tuftRow = (y % tuftDistance) - 6;
         if (tuftRow !== 0 && tuftRow !== 1) return;
-        const side = tuft % 2 === 0 || stops.includes(y) ? -1 : 1;
-        tiles.push({ x: center + side * (HALF_ROAD + 1), y, kind: "grass", tone: tuftRow === 0 ? "light" : "dark" });
+        const side = Math.floor(y / tuftDistance) % 2 === 0 || isStop ? -1 : 1;
+        tiles.push({ x: center + side * (half + 1), y, kind: "grass", tone: tuftRow === 0 ? "light" : "dark" });
     });
 
     return { tiles, centers };

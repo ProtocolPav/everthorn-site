@@ -75,6 +75,30 @@ export function planRoad(rows: number, stops: readonly number[]): RoadPlan {
     return { tiles: [...tiles.values()], centers };
 }
 
+/** How tall the picture of the short road is. */
+export const TRAIL_ROWS = 5;
+
+/** The same road in one straight line from left to right, with a turn-off upwards at each stop. */
+export function planTrail(columns: number, stops: readonly number[]): RoadTile[] {
+    const tiles: RoadTile[] = [];
+    for (let x = 0; x < columns; x++) {
+        const isStop = stops.includes(x) || stops.includes(x - 1);
+        // The verge, with a taller clump now and then
+        if (isStop) tiles.push({ x, y: 0, kind: "road", tone: "dark" }, { x, y: 1, kind: "road", tone: "dark" });
+        else {
+            const isClump = x % 9 < 2 && !stops.includes(x + 1) && !stops.includes(x - 2);
+            if (isClump) tiles.push({ x, y: 0, kind: "grass", tone: "light" });
+            tiles.push({ x, y: 1, kind: "grass", tone: noise(x >> 1, 1) > 0.35 ? "light" : "dark" });
+        }
+        const patch = Math.floor(x / 3);
+        const tone = noise(patch, 2) > 0.7 ? "light" : noise(patch, 2) < 0.3 ? "dark" : "base";
+        const patchRow = noise(patch, 7) > 0.5 ? 3 : 4;
+        tiles.push({ x, y: 2, kind: "road", tone: isStop ? "base" : "dark" });
+        for (const y of [3, 4]) tiles.push({ x, y, kind: "road", tone: y === patchRow && x % 3 < 2 ? tone : "base" });
+    }
+    return tiles;
+}
+
 /**
  * How far along the chapters the reader is: 2.5 is halfway through the third. `tops` are the tops of the
  * chapters and `end` the bottom of the last one, both measured from the line the reader is at.

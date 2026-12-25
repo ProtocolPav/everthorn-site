@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planRoad, positionOnRoad, readingPosition, ROAD_COLUMNS, ROAD_WIDTH } from "@/components/features/guidelines/lib/road-plan.ts";
+import { planRoad, planTrail, positionOnRoad, readingPosition, ROAD_COLUMNS, ROAD_WIDTH, TRAIL_ROWS } from "@/components/features/guidelines/lib/road-plan.ts";
 
 describe("planRoad", () => {
     const stops = [8, 40, 90];
@@ -39,6 +39,25 @@ describe("planRoad", () => {
 
     it("is the same on every visit", () => {
         expect(planRoad(120, stops)).toEqual({ tiles, centers });
+    });
+});
+
+describe("planTrail", () => {
+    const stops = [5, 20, 35];
+    const tiles = planTrail(50, stops);
+
+    it("is one straight road, as wide as it needs to be", () => {
+        for (let x = 0; x < 50; x++) {
+            const road = tiles.filter((tile) => tile.x === x && tile.kind === "road").map(({ y }) => y);
+            expect(road).toEqual(expect.arrayContaining([2, 3, 4]));
+        }
+        expect(Math.max(...tiles.map(({ y }) => y))).toBe(TRAIL_ROWS - 1);
+        expect(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size).toBe(tiles.length);
+    });
+
+    it("turns off to the top edge at every stop, and only there", () => {
+        const turnOffs = tiles.filter(({ y, kind }) => y === 0 && kind === "road").map(({ x }) => x);
+        expect(turnOffs).toEqual(stops.flatMap((stop) => [stop, stop + 1]));
     });
 });
 

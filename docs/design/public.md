@@ -112,6 +112,8 @@ bottom for the text.
 ```
 
 - A normal page shows its author and the day it was created.
+- In a list of recent updates (`showUpdated`) every card shows when it was last
+  updated instead: "5 minutes ago" for a week, then the day.
 - A project's page shows the status tag, the lead, and one date: "Since Mar
   2025" while ongoing, "Started …" when available, "Completed Jun 2026" once
   done, "Applied Dec 2026" while pending.
@@ -123,6 +125,34 @@ bottom for the text.
   description and coordinates to copy, and no link.
 - The map popup shows it 288px wide (`w-72`): big enough to read, small enough
   to leave the map visible.
+
+## Wiki browser
+
+`/wiki`, the library's reading room: the Everthorn Chronicles heading over its
+warm lattice, then the pages. The parts are in `features/wiki/`.
+
+- **Recently updated comes first.** Cards stand under the day they were updated
+  (Today, Yesterday, Earlier this week, then months, then years), so it's clear
+  what the order is. A to Z and search results have no days, so they are one
+  group.
+- **Search is in the heading**, because it's the quickest way in. It looks in
+  titles, summaries, tags and people, ignores accents and apostrophes, and
+  forgives a typo when nothing else fits. Further down, the toolbar has a
+  button that goes back to it.
+- **The toolbar** sticks under the header: a tab per section with how many pages
+  it would show, then Filter (project status and tags), the order, and Write for
+  members.
+- **Filters behind a button also show as chips** above the pages, so nobody
+  wonders where the rest went. A tag on only one page isn't offered.
+- **The view stays.** It lives in the address and is remembered for the browser
+  tab (`lib/wiki-view.ts`), so Back, the header and "Back to Chronicles" all
+  return to it. A link to a section or a tag shows just that, in the chosen
+  order. "All pages" in the menu lets go of the filters.
+- **The warm copper of "Chronicles"** is for the headings of groups and the
+  search box. Sections keep their own colours.
+- **The whole wiki is loaded at once** (`wikiCatalogueQuery`) and filtered in the
+  browser, because the API searches only titles and doesn't count. Cards are
+  still drawn a few rows at a time.
 
 ## Wiki page header
 

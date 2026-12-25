@@ -3,7 +3,8 @@ import { motion } from "motion/react";
 const DIAMOND_LATTICE_SVG = `<svg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'><g fill='none' stroke='#ffffff' stroke-width='0.8'><path d='M30 0L60 30L30 60L0 30Z'/><path d='M30 10L50 30L30 50L10 30Z'/></g></svg>`;
 const PATTERN_OPACITY = "0.035";
 
-export function WikiHero() {
+/** The heading of the wiki. What is passed to it goes under the introduction. */
+export function WikiHero({ children }: { children?: React.ReactNode }) {
     const encodedPattern = `url("data:image/svg+xml,${encodeURIComponent(DIAMOND_LATTICE_SVG)}")`;
 
     return (
@@ -51,7 +52,7 @@ export function WikiHero() {
                 }}
             />
 
-            <div className="relative px-5 md:px-10 py-12 md:py-20">
+            <div className="relative px-5 md:px-10 pt-10 pb-8 md:pt-16 md:pb-14">
                 <div className="max-w-4xl">
                     <h1 className="flex flex-col font-normal leading-none mb-1">
                         <motion.span
@@ -74,13 +75,15 @@ export function WikiHero() {
                     </h1>
 
                     <motion.p
-                        className="text-sm md:text-base text-muted-foreground max-w-xl leading-relaxed mt-4 mb-6 relative z-10"
+                        className="text-sm md:text-base text-muted-foreground max-w-xl leading-relaxed mt-4 relative z-10"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 }}
                     >
                         The community-maintained encyclopedia of Everthorn. Dive into server history, explore player lore, or start writing pages to document your own adventures.
                     </motion.p>
+
+                    {children}
                 </div>
             </div>
         </section>

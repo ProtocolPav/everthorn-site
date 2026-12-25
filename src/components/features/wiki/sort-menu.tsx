@@ -1,31 +1,18 @@
-import { SeamlessSelect } from "@/components/common/seamless-select";
-import { WIKI_SORT_OPTIONS } from "@/components/features/wiki/config/wiki-options";
-import type { WikiSearchState } from "@/components/features/wiki/hooks/use-wiki-search";
+import { SeamlessSelect } from "@/components/common/seamless-select.tsx";
+import { WIKI_SORT_OPTIONS, type WikiSort } from "@/components/features/wiki/config/wiki-options.ts";
 
 interface WikiSortMenuProps {
-    activeSortBy: WikiSearchState["sortBy"];
-    activeSortOrder: WikiSearchState["sortOrder"];
-    onSortChange: (sortBy: WikiSearchState["sortBy"], sortOrder: WikiSearchState["sortOrder"]) => void;
+    sort: WikiSort;
+    onSortChange: (sort: WikiSort) => void;
 }
 
-export function WikiSortMenu({ activeSortBy, activeSortOrder, onSortChange }: WikiSortMenuProps) {
-    // Find the currently active value to pass to the controlled input
-    const activeOption = WIKI_SORT_OPTIONS.find(
-        (o) => o.sortBy === activeSortBy && o.sortOrder === activeSortOrder
-    );
-
+export function WikiSortMenu({ sort, onSortChange }: WikiSortMenuProps) {
     return (
         <SeamlessSelect
-            value={activeOption?.value}
+            value={sort}
             options={WIKI_SORT_OPTIONS}
-            placeholder="Sort by"
-            className="w-[140px] border-input/50 bg-background/50 hover:bg-muted/50 shadow-sm"
-            onValueChange={(val) => {
-                const option = WIKI_SORT_OPTIONS.find((o) => o.value === val);
-                if (option) {
-                    onSortChange(option.sortBy, option.sortOrder);
-                }
-            }}
+            className="h-9 flex-1 px-3 text-sm font-normal md:w-[176px] md:flex-none"
+            onValueChange={(value) => onSortChange(value as WikiSort)}
         />
     );
 }

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { BlueprintIcon, CalendarBlankIcon } from "@phosphor-icons/react";
-import { formatDate } from "date-fns";
+import { BlueprintIcon, CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
+import { formatDate, formatDistanceToNowStrict } from "date-fns";
 
 import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
@@ -15,6 +15,8 @@ import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx
 
 interface WikiArticleCardProps {
     article: PageOut;
+    /** Show when the page was last updated instead of its own date, for lists in that order. */
+    showUpdated?: boolean;
     className?: string;
 }
 
@@ -27,11 +29,17 @@ function projectDateText(project: ProjectOut): string {
     return project.status === "ongoing" ? `Since ${month}` : `Started ${month}`;
 }
 
+/** "5 minutes ago" for a week, then the day. */
+function updatedText(updated: Date): string {
+    const isRecent = Date.now() - updated.getTime() < 7 * 86_400_000;
+    return isRecent ? formatDistanceToNowStrict(updated, { addSuffix: true }) : formatDate(updated, "d MMM, y");
+}
+
 /**
  * A wiki page as a card. A project's page also shows the project's status, its
  * lead (with their Minecraft head) and when it started or was completed.
  */
-export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
+export function WikiArticleCard({ article, showUpdated = false, className }: WikiArticleCardProps) {
     const project = article.project;
 
     return (
@@ -82,8 +90,18 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
                             <WikiAuthor user={article.author} size="sm" className="text-xs text-white/85" />
                         )}
                         <span className="flex shrink-0 items-center gap-1 text-[11px] text-white/55">
-                            <CalendarBlankIcon weight="duotone" className="size-3" />
-                            {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
+                            {showUpdated ? (
+                                <>
+                                    <ClockIcon weight="duotone" className="size-3" />
+                                    <span className="sr-only">Updated</span>
+                                    {updatedText(new Date(article.updated_at))}
+                                </>
+                            ) : (
+                                <>
+                                    <CalendarBlankIcon weight="duotone" className="size-3" />
+                                    {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
+                                </>
+                            )}
                         </span>
                     </div>
                 </div>

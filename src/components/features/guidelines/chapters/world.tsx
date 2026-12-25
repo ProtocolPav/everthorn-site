@@ -27,7 +27,7 @@ function Borders() {
     return (
         <>
             <p>
-                Every dimension has a <strong>round</strong> border. {isError ? "We can't load the sizes right now." : "In blocks, they're now at:"}
+                Every dimension has a <strong>round</strong> border, and it's <No>deadly</No>. Go past it and you die. {isError ? "We can't load the sizes right now." : "Where they are now, in blocks:"}
             </p>
             <dl data-slot="border-sizes" className="grid max-w-md grid-cols-3 gap-3 sm:gap-4">
                 {BORDERS.map(({ key, name, dimension }) => (

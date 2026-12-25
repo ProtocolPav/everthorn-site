@@ -102,6 +102,13 @@ function countTags(pages: PageOut[]): TagCount[] {
     return [...counts.values()].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
+/** Every tag on the wiki, the ones used most in this section first, for a writer to choose from. */
+export function tagsForSection(pages: PageOut[], category: string): string[] {
+    const inSection = countTags(pages.filter((page) => categoryOf(page) === category));
+    const names = [...inSection, ...countTags(pages)].map(({ tag }) => tag);
+    return names.filter((tag, index) => names.findIndex((other) => isSameTag(tag, other)) === index);
+}
+
 function countBy(pages: PageOut[], key: (page: PageOut) => string | undefined): Record<string, number> {
     const counts: Record<string, number> = {};
     for (const page of pages) {

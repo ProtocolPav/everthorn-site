@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PageOut, StatusEnum } from "@/api/nexuscore/model";
-import { browseWiki, groupPages, periodLabel, searchPages } from "@/components/features/wiki/lib/browse-pages.ts";
+import { browseWiki, groupPages, periodLabel, searchPages, tagsForSection } from "@/components/features/wiki/lib/browse-pages.ts";
 
 function page(title: string, more: Partial<PageOut> = {}, status?: StatusEnum): PageOut {
     const author = { username: "scribe", gamertag: null, whitelist: null };
@@ -99,5 +99,17 @@ describe("groupPages", () => {
         ]);
         expect(groupPages(sorted, "title", now)).toHaveLength(1);
         expect(groupPages([], "title", now)).toEqual([]);
+    });
+});
+
+describe("tagsForSection", () => {
+    it("starts with the section's own tags, and lists each spelling once", () => {
+        const pages = [
+            page("A", { category: "lore", tags: ["Dragons"] }),
+            page("B", { tags: ["The End", "Farm"] }),
+            page("C", { tags: ["the end "] }),
+        ];
+        expect(tagsForSection(pages, "lore")).toEqual(["Dragons", "The End", "Farm"]);
+        expect(tagsForSection(pages, "guides")).toEqual(["The End", "Farm", "Dragons"]);
     });
 });

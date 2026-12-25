@@ -202,6 +202,29 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
 5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
    "Show on map" for the Overworld.
 
+## Writing a wiki page
+
+`/wiki/new` and `/wiki/<page>?edit=true` are the same editor (`features/wiki/editor/`).
+There is no form: the title, summary, section, cover and text are changed on the
+page itself, in the place and size readers see them.
+
+- **The bar** (`editor-bar.tsx`) sticks under the header, with the way back, whether the
+  writing is saved, and the buttons. A new page or a draft has Save draft and Publish. A
+  published page or a project's page has Details and Save changes. Cmd or Ctrl + S saves.
+- **The panel** (`publish-panel.tsx`) holds what isn't on the page: the link (new pages only),
+  tags and who can edit. It opens under its button from `lg` up, and from the bottom
+  below that. It doesn't focus a field, so no keyboard jumps up on a phone.
+- **Checks** say what is done (green), what has to be done before publishing (amber) and
+  what is only a tip (grey). A title, a free link and some text are needed.
+- **Tags** offer the ones other pages use, the section's own first, and take over
+  their spelling.
+- **A cover link** has to load as an image before it's used.
+- **Unsaved writing is kept in the browser** (`lib/kept-writing.ts`) and comes back the next
+  time. When someone else saved the page since, the writer is asked first. Leaving
+  with unsaved writing asks too, and a failed save says so and can be tried again.
+- **The editor loads on demand** (`lazy-page-editor.tsx`), when somebody starts writing. It
+  only runs in the browser: the server can't load the CSS that Plate's kits bring along.
+
 ## Site header
 
 `components/layout/header/`: one glass bar that is its own menu, like the

@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { NewspaperClippingIcon } from "@phosphor-icons/react";
 import { WikiArticleHeader } from "@/components/features/wiki/page/article-header.tsx";
+import { WikiArticleContent } from "@/components/features/wiki/page/article-content.tsx";
 import { WikiArticleTags } from "@/components/features/wiki/page/article-tags.tsx";
 import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";
-import { WikiContentEditor } from "@/components/features/wiki/editor/wiki-content-editor.tsx";
+import { WikiPageEditor } from "@/components/features/wiki/editor/lazy-page-editor.tsx";
 import { wikiShareTags } from "@/components/features/wiki/lib/share-tags.ts";
 import { getWikiShareInfo } from "@/components/features/wiki/server/share-info.ts";
 import { WikiArticleDetailSkeleton } from "@/components/features/wiki/page/article-skeleton.tsx";
@@ -15,6 +16,8 @@ import {useEverthornMember} from "@/hooks/use-everthorn-member"
 
 export const Route = createFileRoute("/_main/wiki/$slug")({
     component: WikiArticlePage,
+    // In the address, so going back closes the editor and a reload doesn't.
+    validateSearch: (search: Record<string, unknown>): { edit?: true } => (search.edit ? { edit: true } : {}),
     // Only previews of shared links need this, and those are read from the server's
     // HTML. Moving around inside the site doesn't wait for it.
     loader: ({ params }) => (typeof window === "undefined" ? getWikiShareInfo({ data: params.slug }) : null),
@@ -26,8 +29,10 @@ export const Route = createFileRoute("/_main/wiki/$slug")({
 
 function WikiArticlePage() {
     const { slug } = Route.useParams();
+    const { edit } = Route.useSearch();
+    const navigate = useNavigate();
     const { data: article, isLoading, error } = useGetWikiPageV1GuildsMeWikiSlugGet(slug);
-    const {isCM, thornyUser, isMember} = useEverthornMember()
+    const {isCM, thornyUser, isMember, isLoading: isMemberLoading} = useEverthornMember()
 
     const { data: relatedArticles } = useListWikiPagesV1GuildsMeWikiGet({
         category: article?.category,
@@ -39,7 +44,7 @@ function WikiArticlePage() {
 
     const canEdit = isCM || (isMember && !article?.locked) || (article?.locked && thornyUser?.thorny_id === article?.author.thorny_id)
 
-    if (isLoading) {
+    if (isLoading || (edit && isMemberLoading)) {
         return <WikiArticleDetailSkeleton />;
     }
 
@@ -105,6 +110,12 @@ function WikiArticlePage() {
         );
     }
 
+    if (edit && canEdit && thornyUser) {
+        return <WikiPageEditor key={slug} page={article} writer={thornyUser} isStaff={isCM} />;
+    }
+
+    const startEditing = () => void navigate({ to: "/wiki/$slug", params: { slug }, search: { edit: true }, resetScroll: false });
+
     return (
         <div className="min-h-screen">
             <WikiArticleHeader article={article} />
@@ -117,9 +128,10 @@ function WikiArticlePage() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.4 }}
                         >
-                            <WikiContentEditor
+                            <WikiArticleContent
+                                key={`${slug} ${article.updated_at}`}
                                 article={article}
-                                canEdit={canEdit}
+                                onEdit={canEdit ? startEditing : undefined}
                             />
                         </motion.div>
 

@@ -34,7 +34,7 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useWikiLinkContext } from '@/components/features/wiki/editor/wiki-link-context.tsx';
-import { slugify } from '@/components/features/wiki/editor/wiki-page-form.tsx';
+import { slugify } from '@/components/features/wiki/lib/slug.ts';
 import { useListWikiPagesV1GuildsMeWikiGet } from '@/api/nexuscore/wiki-pages/wiki-pages.ts';
 
 const popoverVariants = cva(

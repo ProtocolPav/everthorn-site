@@ -301,7 +301,7 @@ the Guidelines.
 
 - A `##` is a chapter and needs the name of a chapter in `config/chapters.ts`; a
   `###` is a topic. Their links come from their titles.
-- It can show paragraphs, bold, links, lists, quotes and commands (as code). A
+- It can show paragraphs, bold, links, lists (also numbered), quotes and commands (as code). A
   test fails on anything else.
 - When a rule changes, change both: the rule on the Guidelines page, the
   reasoning in `docs/guidelines.md`.

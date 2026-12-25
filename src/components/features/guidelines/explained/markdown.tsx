@@ -1,6 +1,7 @@
 import type * as React from "react";
 import type { Token, Tokens } from "marked";
 
+import { cn } from "@/lib/utils.ts";
 import { CopyChip, TextLink } from "../parts";
 
 /** Words within a sentence: bold, links, and commands to copy. */
@@ -41,16 +42,19 @@ export function Blocks({ tokens }: { tokens: Token[] }): React.ReactNode {
                         <Inline tokens={token.tokens} />
                     </p>
                 );
-            case "list":
+            case "list": {
+                const { ordered, items } = token as Tokens.List;
+                const List = ordered ? "ol" : "ul";
                 return (
-                    <ul key={index} className="grid list-disc gap-1.5 pl-5 marker:text-(--tone)">
-                        {(token as Tokens.List).items.map((item, itemIndex) => (
+                    <List key={index} className={cn("grid gap-1.5 pl-5 marker:text-(--tone)", ordered ? "list-decimal marker:font-bold" : "list-disc")}>
+                        {items.map((item, itemIndex) => (
                             <li key={itemIndex} className="pl-1">
                                 <Inline tokens={item.tokens} />
                             </li>
                         ))}
-                    </ul>
+                    </List>
                 );
+            }
             case "blockquote":
                 return (
                     <blockquote key={index} className="text-xl leading-snug font-bold text-foreground md:text-2xl">

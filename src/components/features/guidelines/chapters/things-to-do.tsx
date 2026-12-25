@@ -38,12 +38,12 @@ function CurrentEvent() {
 export function ThingsToDo() {
     return (
         <Chapter id="things-to-do" lead="There's usually something going on, and you're invited.">
-            <EventStrip />
             <Topic id="events" title="Events" icon={CalendarStarIcon}>
                 <p>
                     <strong>Four big ones a year.</strong> One day you're fishing, the next you're down to your last heart in UHC. Everyone who takes part gets a prize. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>
                 </p>
                 <CurrentEvent />
+                <EventStrip />
             </Topic>
             <Topic id="quests" title="Quests" icon={ScrollIcon}>
                 <p>

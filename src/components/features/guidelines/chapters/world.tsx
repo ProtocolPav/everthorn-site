@@ -1,9 +1,8 @@
 import { ArrowsOutIcon, CompassIcon, DoorIcon, FeatherIcon, PlantIcon, ProhibitIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
 
 import { useGetWorldV1GuildsMeWorldsGet } from "@/api/nexuscore/worlds/worlds.ts";
-import { ComingSoonTag } from "@/components/admin/coming-soon.tsx";
 import { DimensionIcon } from "@/components/admin/dimension.tsx";
-import { Chapter, ItemSlot, No, Picture, TextLink, Topic, Verdict } from "../parts";
+import { Chapter, ItemSlot, No, Picture, SoonTag, TextLink, Topic, Verdict } from "../parts";
 
 const BORDERS = [
     { key: "overworld_border", dimension: "minecraft:overworld", name: "Overworld" },
@@ -51,11 +50,6 @@ function Borders() {
             </dl>
         </>
     );
-}
-
-/** For a wiki page that isn't written yet. */
-function SoonTag() {
-    return <ComingSoonTag className="bg-violet-500/15 align-middle text-violet-700 dark:text-violet-300" />;
 }
 
 export function World() {

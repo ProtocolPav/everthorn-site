@@ -42,6 +42,7 @@ describe("docs/guidelines.md", () => {
         const html = renderToStaticMarkup(createElement(Blocks, { tokens: blocks }));
         expect(html).toContain("<code>/project apply</code>");
         expect(html).toContain('href="/guidelines#borders"');
+        expect(html).toContain("<ol");
         expect(html).not.toContain("&amp;#");
     });
 });

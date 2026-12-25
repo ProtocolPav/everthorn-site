@@ -103,18 +103,17 @@ interface TopicGroupProps extends React.ComponentProps<"div"> {
     id: string;
     /** Where these topics apply, in a word or two. */
     label: string;
-    icon: Icon;
+    /** An `ItemSlot` that shows the place. */
+    mark: React.ReactNode;
 }
 
-/** Splits a chapter's topics by where they apply, with a band above each part. */
-export function TopicGroup({ id, label, icon: GroupIcon, children, ...props }: TopicGroupProps) {
+/** Splits a chapter's topics by where they apply. A gap in the panel sets the parts apart. */
+export function TopicGroup({ id, label, mark, className, children, ...props }: TopicGroupProps) {
     return (
-        <div role="group" aria-labelledby={id} data-slot="topic-group" {...props}>
-            <div className="flex items-center gap-3 bg-[color-mix(in_oklab,var(--tone)_12%,var(--row))] px-4 py-2.5 sm:gap-3.5 md:px-6">
-                <span className="grid w-7 shrink-0 justify-items-start">
-                    <GroupIcon aria-hidden weight="fill" className="size-6 text-(--tone)" />
-                </span>
-                <p id={id} className="font-minecraft-ten text-base leading-6 text-(--tone)">
+        <div role="group" aria-labelledby={id} data-slot="topic-group" className={cn("border-b-0! not-first:border-t-8 not-first:border-background", className)} {...props}>
+            <div className="flex items-center gap-3 px-4 pt-5 pb-1.5 md:gap-6 md:px-6">
+                {mark}
+                <p id={id} className="font-minecraft-ten text-xl leading-none md:text-[22px]">
                     {label}
                 </p>
             </div>
@@ -171,8 +170,8 @@ export function CopyChip({ value, label }: { value: string; label: string }) {
     );
 }
 
-/** An item from the game in an inventory slot. */
-export function ItemSlot({ item, className }: { item: string; className?: string }) {
+/** An item from the game in an inventory slot, or something else that fits in one. */
+export function ItemSlot({ item, className, children }: { item?: string; className?: string; children?: React.ReactNode }) {
     return (
         <span
             aria-hidden
@@ -182,7 +181,8 @@ export function ItemSlot({ item, className }: { item: string; className?: string
                 className,
             )}
         >
-            <img src={`/guidelines/items/${item}.png`} alt="" width={32} height={32} className="size-7.5 [image-rendering:pixelated]" />
+            {item && <img src={`/guidelines/items/${item}.png`} alt="" width={32} height={32} className="size-7.5 [image-rendering:pixelated]" />}
+            {children}
         </span>
     );
 }

@@ -248,8 +248,10 @@ scan it, so it stays short.
 - **A chapter is one panel** (`Chapter`): a header in the chapter's colour, and a
   row for every topic (`Topic`) with its icon, its name and its text. On phones
   the text goes below the name.
-- **A band splits a chapter** (`TopicGroup`) when its topics apply in different
-  places, like "In game" and "Discord and chat". Only when people need to know.
+- **A chapter splits in parts** (`TopicGroup`) when its topics apply in different
+  places, like "In game" and "Discord and chat". Each part has a slot that shows
+  the place (a grass block, the Discord logo), and a gap in the panel between
+  them. Only when people need to know.
 - **Colours:** every chapter has its own (`--tone`, set in
   `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
   do (`Verdict`).

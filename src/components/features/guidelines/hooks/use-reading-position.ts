@@ -10,9 +10,9 @@ const READING_LINE = 0.35;
  * Which chapter is being read. `onMove` also gets the exact position on every scroll, to move something
  * along with the reader without rendering again.
  */
-export function useReadingPosition(onMove: (position: number) => void): ChapterId {
+export function useReadingPosition(onMove?: (position: number) => void): ChapterId {
     const [current, setCurrent] = React.useState<ChapterId>(CHAPTER_IDS[0]);
-    const move = React.useEffectEvent(onMove);
+    const move = React.useEffectEvent((position: number) => onMove?.(position));
 
     React.useEffect(() => {
         let frame = 0;

@@ -3,37 +3,21 @@ import * as React from "react";
 import { cn } from "@/lib/utils.ts";
 import { CHAPTERS } from "./config/chapters";
 import { useReadingPosition } from "./hooks/use-reading-position";
+import { drawRoad, PIXEL } from "./lib/draw-road";
 import { planRoad, positionOnRoad, ROAD_COLUMNS } from "./lib/road-plan";
 import { JumpLink } from "./jump-link";
 import { ReaderHead } from "./reader-head";
 
-/** Screen pixels per pixel of the road. */
-const PIXEL = 4;
-/** Minecraft's dirt path and grass. */
-const COLORS = {
-    road: { light: "#aa9059", base: "#a08650", dark: "#94794a" },
-    grass: { light: "#4f8f45", base: "#4f8f45", dark: "#3f7a3a" },
-};
-/** The road that's still ahead, readable on light and dark. */
-const AHEAD_COLOR = "#808080";
-
-function drawRoad(canvas: HTMLCanvasElement, tiles: ReturnType<typeof planRoad>["tiles"], rows: number, isBuilt: boolean) {
-    canvas.width = ROAD_COLUMNS;
-    canvas.height = rows;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    for (const { x, y, kind, tone } of tiles) {
-        if (!isBuilt && kind === "grass") continue;
-        ctx.fillStyle = isBuilt ? COLORS[kind][tone] : AHEAD_COLOR;
-        ctx.fillRect(x, y, 1, 1);
-    }
+interface RoadProps extends React.ComponentProps<"div"> {
+    /** Called when the reader picks a chapter. */
+    onJump?: () => void;
 }
 
 /**
  * The table of contents, as a road with a turn-off to every chapter. The reader walks down it as they
  * scroll, and the road gets built up to where they are.
  */
-export function Road({ className, ...props }: React.ComponentProps<"nav">) {
+export function Road({ onJump, className, ...props }: RoadProps) {
     const listRef = React.useRef<HTMLOListElement>(null);
     const aheadRef = React.useRef<HTMLCanvasElement>(null);
     const builtRef = React.useRef<HTMLCanvasElement>(null);
@@ -69,8 +53,8 @@ export function Road({ className, ...props }: React.ComponentProps<"nav">) {
             const { tiles, centers } = planRoad(rows, stops);
             road.current = { stops, centers };
             for (const canvas of [aheadRef.current, builtRef.current]) canvas.style.height = `${rows * PIXEL}px`;
-            drawRoad(aheadRef.current, tiles, rows, false);
-            drawRoad(builtRef.current, tiles, rows, true);
+            drawRoad(aheadRef.current, tiles, ROAD_COLUMNS, rows, false);
+            drawRoad(builtRef.current, tiles, ROAD_COLUMNS, rows, true);
             onBuilt();
         };
         build();
@@ -82,17 +66,18 @@ export function Road({ className, ...props }: React.ComponentProps<"nav">) {
     const canvasClass = "pointer-events-none absolute top-0 left-0 w-15 max-w-none [image-rendering:pixelated]";
 
     return (
-        <nav aria-label="Chapters" data-slot="road" className={cn("relative", className)} {...props}>
+        <div data-slot="road" className={cn("relative", className)} {...props}>
             <canvas ref={aheadRef} aria-hidden className={cn(canvasClass, "opacity-20")} />
             <canvas ref={builtRef} aria-hidden className={canvasClass} />
             {/* Room at the end, so the road leads on past the last chapter */}
-            <ol ref={listRef} className="relative flex h-[clamp(19rem,calc(100dvh-11rem),33rem)] flex-col pb-10">
+            <ol ref={listRef} className="relative flex h-(--road-height) flex-col pb-10">
                 {CHAPTERS.map(({ id, label }) => (
-                    <li key={id} className="flex flex-1 items-center">
+                    <li key={id} className="flex min-h-0 flex-1 items-center">
                         <JumpLink
                             to={id}
+                            onClick={onJump}
                             aria-current={id === current ? "location" : undefined}
-                            className="ml-15 rounded-md px-2.5 py-1.5 text-[15px] leading-tight text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/70 aria-[current]:text-foreground"
+                            className="ml-15 rounded-md px-2.5 py-1.5 text-[15px] leading-tight max-lg:flex max-lg:h-full max-lg:flex-1 max-lg:items-center max-lg:py-0 max-lg:text-base text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/70 aria-[current]:text-foreground"
                         >
                             {label}
                         </JumpLink>
@@ -102,6 +87,6 @@ export function Road({ className, ...props }: React.ComponentProps<"nav">) {
             <div ref={readerRef} aria-hidden className="pointer-events-none absolute top-0 left-0">
                 <ReaderHead className="-translate-1/2" />
             </div>
-        </nav>
+        </div>
     );
 }

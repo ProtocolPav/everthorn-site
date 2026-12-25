@@ -284,7 +284,9 @@ It's drawn in calm pixel art: three close browns in small patches, a darker rim,
 and grass along both sides. Random single pixels made it look fake.
 
 Below 1024px there's no room beside the text, so one bar under the header names
-the chapter, shows the progress, and grows into the list.
+the chapter. The same road runs along its bottom edge in one line, with the head
+walking from left to right, and the bar grows into the whole road with its
+turn-offs. The page fades out just below the bar.
 
 A new chapter goes in `config/chapters.ts` and gets a file in `chapters/`; the
 road makes room for it.

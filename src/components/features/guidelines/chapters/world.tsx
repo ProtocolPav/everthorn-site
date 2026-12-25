@@ -65,21 +65,23 @@ export function World() {
                 <Borders />
             </Topic>
             <Topic id="the-end" title="The End grows" icon={ArrowsOutIcon}>
-                <div className="flex items-start gap-4">
-                    <div className="grid flex-1 gap-2.5">
-                        <p>
-                            Most of the End is still out of reach. Offer up items at the <strong>Altar</strong>, and its border moves further out for everyone.
-                        </p>
-                        <p>
-                            How the Altar works: <SoonTag />
-                        </p>
+                <div className="@container">
+                    <div className="flex flex-col gap-3 @sm:flex-row @sm:items-start @sm:gap-4">
+                        <div className="grid flex-1 gap-2.5">
+                            <p>
+                                Most of the End is still out of reach. Offer up items at the <strong>Altar</strong>, and its border moves further out for everyone.
+                            </p>
+                            <p>
+                                How the Altar works: <SoonTag />
+                            </p>
+                        </div>
+                        <Picture
+                            src="/guidelines/altar.webp"
+                            alt="The Altar: a dark stone lectern in a purple hall in the End"
+                            className="h-24 shrink-0 overflow-hidden rounded-lg @sm:size-28"
+                            imageClassName="size-full object-[50%_62%] @sm:origin-[46%_60%] @sm:scale-160"
+                        />
                     </div>
-                    <Picture
-                        src="/guidelines/altar.webp"
-                        alt="The Altar: a dark stone lectern in a purple hall in the End"
-                        className="size-24 shrink-0 overflow-hidden rounded-lg sm:size-28"
-                        imageClassName="size-full origin-[46%_60%] scale-160"
-                    />
                 </div>
             </Topic>
             <Topic id="nether-portal" title="Nether portal" icon={DoorIcon}>
@@ -107,17 +109,19 @@ export function World() {
                 <p>
                     <No>Not allowed</No>, because they cause lag or upset the balance.
                 </p>
-                <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-4">
-                    {BANNED_FARMS.map(({ item, name, detail }) => (
-                        <li key={item} className="flex items-center gap-2.5 leading-snug text-foreground sm:gap-3">
-                            <ItemSlot item={item} className="max-sm:size-9 max-sm:[&_img]:size-6" />
-                            <span>
-                                {name}
-                                {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                <div className="@container mt-1">
+                    <ul className="grid gap-x-4 gap-y-2 @md:grid-cols-2 @md:gap-y-3">
+                        {BANNED_FARMS.map(({ item, name, detail }) => (
+                            <li key={item} className="flex items-center gap-3 leading-snug text-foreground">
+                                <ItemSlot item={item} className="max-sm:size-10 max-sm:[&_img]:size-6.5" />
+                                <span>
+                                    {name}
+                                    {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </Topic>
             <Topic id="addons" title="Addons" icon={PuzzlePieceIcon}>
                 <p>

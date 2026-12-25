@@ -2,12 +2,13 @@ import { ArrowsOutIcon, CompassIcon, DoorIcon, FeatherIcon, PlantIcon, ProhibitI
 
 import { useGetWorldV1GuildsMeWorldsGet } from "@/api/nexuscore/worlds/worlds.ts";
 import { ComingSoonTag } from "@/components/admin/coming-soon.tsx";
-import { Chapter, ItemSlot, No, Picture, Topic, Verdict } from "../parts";
+import { DimensionIcon } from "@/components/admin/dimension.tsx";
+import { Chapter, ItemSlot, No, Picture, TextLink, Topic, Verdict } from "../parts";
 
 const BORDERS = [
-    { key: "overworld_border", name: "Overworld" },
-    { key: "nether_border", name: "Nether" },
-    { key: "end_border", name: "The End" },
+    { key: "overworld_border", dimension: "minecraft:overworld", name: "Overworld" },
+    { key: "nether_border", dimension: "minecraft:nether", name: "Nether" },
+    { key: "end_border", dimension: "minecraft:the_end", name: "The End" },
 ] as const;
 
 const BANNED_FARMS = [
@@ -19,25 +20,31 @@ const BANNED_FARMS = [
     { item: "ender_pearl", name: "Chunk loaders" },
 ];
 
-/** Where the borders are right now. Without the sizes when the API can't say. */
+/** Where the borders are right now, straight from the API. */
 function Borders() {
     const { data: world, isError } = useGetWorldV1GuildsMeWorldsGet();
-    const rule = (
-        <>
-            Every dimension has a <strong>round</strong> border.
-        </>
-    );
-    if (isError) return <p>{rule}</p>;
 
     return (
         <>
-            <p>{rule} In blocks, they're now at:</p>
-            <dl data-slot="border-sizes" className="grid max-w-sm grid-cols-3 gap-4">
-                {BORDERS.map(({ key, name }) => (
-                    <div key={key}>
-                        <dt className="text-sm leading-5">{name}</dt>
-                        <dd className="text-xl leading-7 font-bold text-foreground tabular-nums">
-                            {world ? world[key].toLocaleString("en-US") : <span aria-label="Loading" className="block h-7 w-16 animate-pulse rounded bg-foreground/10 motion-reduce:animate-none" />}
+            <p>
+                Every dimension has a <strong>round</strong> border. {isError ? "We can't load the sizes right now." : "In blocks, they're now at:"}
+            </p>
+            <dl data-slot="border-sizes" className="grid max-w-md grid-cols-3 gap-3 sm:gap-4">
+                {BORDERS.map(({ key, name, dimension }) => (
+                    <div key={key} className="grid grid-cols-[auto_1fr] items-center gap-x-2.5">
+                        <DimensionIcon dimension={dimension} className="row-span-2 size-8 max-sm:hidden" />
+                        <dt className="flex items-center gap-1.5 text-sm leading-5 max-sm:col-span-2">
+                            <DimensionIcon dimension={dimension} className="sm:hidden" />
+                            {name}
+                        </dt>
+                        <dd className="text-xl leading-6 font-bold text-foreground tabular-nums max-sm:col-span-2">
+                            {world ? (
+                                Math.floor(world[key]).toLocaleString("en-US")
+                            ) : isError ? (
+                                <span aria-label="Unknown">?</span>
+                            ) : (
+                                <span aria-label="Loading" className="block h-6 w-14 animate-pulse rounded bg-foreground/10 motion-reduce:animate-none" />
+                            )}
                         </dd>
                     </div>
                 ))}
@@ -46,30 +53,52 @@ function Borders() {
     );
 }
 
+/** For a wiki page that isn't written yet. */
+function SoonTag() {
+    return <ComingSoonTag className="bg-violet-500/15 align-middle text-violet-700 dark:text-violet-300" />;
+}
+
 export function World() {
     return (
-        <Chapter id="world" lead="A few limits keep progression natural and the world shared.">
+        <Chapter id="world" lead="Everthorn is the Minecraft you know, plus a few changes of our own.">
             <Topic id="borders" title="World borders" icon={CompassIcon}>
                 <Borders />
             </Topic>
             <Topic id="the-end" title="The End grows" icon={ArrowsOutIcon}>
-                <p>
-                    This border moves. Sacrifice items to the <strong>Altar</strong>, and it expands for everyone.
-                </p>
-                <Picture src="/guidelines/altar.webp" alt="The Altar: a dark stone lectern in a purple hall in the End" imageClassName="aspect-3/1 object-[50%_60%]" />
+                <div className="flex items-start gap-4">
+                    <div className="grid flex-1 gap-2.5">
+                        <p>
+                            Most of the End is still out of reach. Offer up items at the <strong>Altar</strong>, and its border moves further out for everyone.
+                        </p>
+                        <p>
+                            How the Altar works: <SoonTag />
+                        </p>
+                    </div>
+                    <Picture
+                        src="/guidelines/altar.webp"
+                        alt="The Altar: a dark stone lectern in a purple hall in the End"
+                        className="size-24 shrink-0 overflow-hidden rounded-lg sm:size-28"
+                        imageClassName="size-full origin-[46%_60%] scale-160"
+                    />
+                </div>
             </Topic>
             <Topic id="nether-portal" title="Nether portal" icon={DoorIcon}>
                 <p>
-                    There's <strong>only one</strong>, and everyone shares it. That way our roads get used.
+                    There's <strong>only one</strong>, at spawn in <TextLink to="/wiki/$slug" params={{ slug: "caedarns_keep" }}>Caedarn's Keep</TextLink>. Everyone shares it, so our roads get used.
                 </p>
             </Topic>
             <Topic id="elytra" title="Elytra" icon={FeatherIcon}>
                 <p>
-                    They <strong>can't be enchanted with Mending</strong>, so they wear out in the end.
+                    They <strong>can't have Mending</strong>, so they won't last forever. That's on purpose: we want people out on our <strong>roads</strong>.
                 </p>
             </Topic>
             <Topic id="farms" title="Farms" icon={PlantIcon}>
-                <p>Redstone farms are welcome, but they <strong>must be decorated</strong>.</p>
+                <p>
+                    Redstone farms are welcome, but they <strong>must be decorated</strong>. We want the world to stay nice to look at, and a big ugly farm next door can ruin someone's view.
+                </p>
+                <p>
+                    So think about <strong>where</strong> you build and <strong>how</strong>, and make it fit what's around it.
+                </p>
                 <ul className="grid gap-1">
                     <Verdict ok>
                         Spaced out and a reasonable size
@@ -95,8 +124,7 @@ export function World() {
             </Topic>
             <Topic id="addons" title="Addons" icon={PuzzlePieceIcon}>
                 <p>
-                    We're not quite vanilla. There are <strong>exclusive items</strong> and changes to the End. Full list:{" "}
-                    <ComingSoonTag className="bg-violet-500/15 align-middle text-violet-700 dark:text-violet-300" />
+                    We're not quite vanilla. There are <strong>exclusive items</strong> and changes to the End. Full list: <SoonTag />
                 </p>
             </Topic>
         </Chapter>

@@ -12,7 +12,7 @@ export function Joining() {
                 </>
             }
         >
-            <Topic id="gamertag" step={1} title="Add your gamertag" icon={IdentificationCardIcon}>
+            <Topic id="gamertag" step={1} title="Your gamertag" icon={IdentificationCardIcon}>
                 <p>
                     Run <CopyChip value="/profile view" label="Command" /> on Discord, click <strong>Edit Profile</strong> and enter your Xbox gamertag.
                 </p>

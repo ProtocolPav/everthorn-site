@@ -54,41 +54,54 @@ export function Chapter({ id, lead, className, children, ...props }: ChapterProp
     );
 }
 
-interface TopicProps extends Omit<React.ComponentProps<"div">, "title"> {
+type TopicProps = Omit<React.ComponentProps<"div">, "title"> & {
     /** The topic's `#link`, so don't change it. */
     id: string;
     title: string;
-    icon: Icon;
     /** "no" for a topic that is itself a don't. */
     kind?: "no";
-    /** Its place in the order, when the topics are steps. */
-    step?: number;
-}
+} & (
+        | { icon: Icon; step?: never }
+        /** Within `Steps`: its place in the order, shown instead of an icon. */
+        | { step: number; icon?: never }
+    );
 
-/** A row of a chapter that people get linked to: its icon and name, then one or two short lines. */
+/** A row of a chapter that people get linked to: its icon and name, then a few short sentences. */
 export function Topic({ id, title, icon: TopicIcon, kind, step, className, children, ...props }: TopicProps) {
     return (
         <div
             id={id}
             tabIndex={-1}
+            role={step ? "listitem" : undefined}
             data-slot="topic"
             className={cn(
                 SCROLL_ROOM,
                 "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-4 transition-colors duration-500 focus:bg-foreground/6 sm:grid-cols-[1.75rem_12.5rem_minmax(0,1fr)] sm:gap-x-3.5 md:px-6",
+                // The line from this number to the next one
+                step &&
+                    "relative before:absolute before:top-12 before:-bottom-2.5 before:left-7 before:w-1 before:bg-[color-mix(in_oklab,var(--tone)_40%,var(--row))] last:before:hidden md:before:left-9",
                 kind === "no" && "[--tone:var(--color-red-700)] dark:[--tone:var(--color-red-400)]",
                 className,
             )}
             {...props}
         >
-            <TopicIcon aria-hidden weight="duotone" className="size-6.5 text-(--tone)" />
+            {TopicIcon ? (
+                <TopicIcon aria-hidden weight="duotone" className="size-6.5 text-(--tone)" />
+            ) : (
+                <span className="text-center font-minecraft-ten text-[26px] leading-6.5 text-(--tone)">{step}</span>
+            )}
             <h3 className="group/heading self-start text-lg leading-6.5 font-bold tracking-normal md:text-lg">
-                {step && <span className="mr-1.5 font-minecraft-ten text-xl leading-none font-normal text-(--tone)">{step}</span>}{" "}
                 {title}
                 <HeadingLink id={id} />
             </h3>
             <div className="col-start-2 grid gap-2.5 text-base leading-6.5 text-foreground/75 sm:col-start-3 [&_strong]:text-foreground">{children}</div>
         </div>
     );
+}
+
+/** Topics to do in this order. A line joins their numbers. */
+export function Steps(props: React.ComponentProps<"div">) {
+    return <div role="list" data-slot="steps" {...props} />;
 }
 
 /** The word that says it isn't allowed. */

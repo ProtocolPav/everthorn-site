@@ -20,10 +20,11 @@ export default function CMProjects() {
                             <ul className="text-sm grid gap-2 list-disc pl-4">
                                 <li>
                                     <strong>Wait-List if: </strong>
-                                    there is something wrong, like coordinates are too close, or it is too large.
+                                    it's way out of scope, or it's close to someone else's project and they haven't agreed to it yet.
+                                    Always ask the people who were there first, also when the styles don't match.
                                 </li>
                                 <li><strong>Accept if: </strong>
-                                    Everything is OK! Coords are fine, project size is fine.
+                                    Everything is OK! Most projects should get a yes. Being close to others is fine if they're happy with it.
                                     You can't Un-accept a project, so be sure about it!
                                 </li>
                             </ul>
@@ -32,8 +33,8 @@ export default function CMProjects() {
                                 <BoundingBoxIcon weight={'duotone'} className="size-4" />
                                 <AlertDescription>
                                     <div>
-                                        We do NOT accept large-scale projects. If a project is deemed too large, wait-list it
-                                        and ask Pav or Ezio to delete it.
+                                        Way out of scope means that it's way too big for what it should be, or that we don't believe
+                                        they can finish it in a reasonable amount of time. Wait-list it and ask Pav or Ezio to delete it.
                                     </div>
                                 </AlertDescription>
                             </Alert>

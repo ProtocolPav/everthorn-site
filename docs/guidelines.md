@@ -146,12 +146,21 @@ It's a simple process:
 
 ### What gets a yes
 
-**Most projects do.** We're not looking for reasons to turn you down, and you don't have to be a great builder. There are only two reasons we'd say no:
+**Most projects do.** We're not looking for reasons to turn you down, and you don't have to be a great builder. There are only two reasons we'd say no.
 
-- **It's way out of scope.**
-- **It's too close to someone else's project, and they don't want it there.** They were there first, and it changes the place they're building.
+**It's way out of scope.** That mainly means one of two things:
 
-The second one is really up to your neighbour. Being close isn't a problem by itself, and it can be a great thing: two projects next to each other can grow into one town. If they're happy with it, so are we. So **talk to them before you apply**. It saves you both a surprise, and you may end up building together.
+- It's **way too big** for what it should be.
+- We don't believe you can finish it in a **reasonable amount of time**.
+
+We know that projects take time, and that's fine. We'd just rather see a project get finished eventually than have it stand there half done forever. If your idea is a big one, you could start with a smaller part of it, or find people to build it with.
+
+**It doesn't work for the people who were there first.** When a project is close to someone else's, we always ask them. It can be about two things:
+
+- **The distance.** They may have plans for that spot, or want some space around their build.
+- **The style.** A futuristic town next to a medieval one can be great if it's done right, but sometimes it isn't.
+
+Neither is a problem by itself. Two projects next to each other can even grow into one town. If your neighbours are happy with it, so are we. So **talk to them before you apply**, and show them what you have in mind. It saves everyone a surprise, and you may end up building together.
 
 ### Every project needs a road
 

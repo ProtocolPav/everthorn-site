@@ -43,6 +43,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* For a cover at the top of a page, to run up behind the floating site header. */
+@utility under-navbar {
+    margin-top: calc(-1 * var(--navbar-space));
+}
+
 body {
     @apply m-0;
     font-family: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -62,6 +67,7 @@ code {
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
     --color-background: var(--background);
+    --color-navbar-glass: var(--navbar-glass);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
     --color-card-foreground: var(--card-foreground);
@@ -114,7 +120,13 @@ code {
 :root {
     --radius: 0.625rem;
     --navbar-height: 3.5rem;
+    /* The gap above the site header while it floats, and the room it takes at the top of a page in all. */
+    --navbar-float: 0.5rem;
+    --navbar-space: calc(var(--navbar-height) + var(--navbar-float));
+    /* Everthorn's rainbow, as colour stops. */
+    --rainbow: #ecd4ff, #ffd9c4, #fff9d4, #d4ffd4, #d4f4ff, #d4dcff, #e4d4ff, #ffd4eb, #ecd4ff;
     --background: oklch(0.955 0.022 85);
+    --navbar-glass: var(--background);
     --foreground: oklch(0.16 0.015 65);
     --card: oklch(0.965 0.018 85);
     --card-foreground: oklch(0.16 0.015 65);
@@ -158,8 +170,16 @@ code {
     --patron: #D93636;
 }
 
+@media (width >= 48rem) {
+    :root {
+        --navbar-float: 0.75rem;
+    }
+}
+
 .dark {
     --background: oklch(0.11 0 0);
+    /* Safari's toolbar tint, which the docked site header continues (docs/design/public.md). */
+    --navbar-glass: #0d0d0d;
     --foreground: oklch(0.93 0 0);
     --card: oklch(0.14 0 0);
     --card-foreground: oklch(0.93 0 0);

@@ -1,9 +1,13 @@
 // hooks/use-everthorn-member.ts
 import { useLookupUserV1GuildsMeUsersLookupGet } from "@/api/nexuscore/users/users.ts";
+import { useHydrated } from "@/hooks/use-hydrated.ts";
 import { authClient } from "@/lib/auth-client";
 
 export function useEverthornMember() {
     const { data: session, isPending: isSessionLoading } = authClient.useSession();
+    // The session can arrive before React has taken over the server's HTML. The first render has to match that HTML
+    // (nobody known yet), or React leaves the server's classes in place: a button hidden while loading stays hidden.
+    const isHydrated = useHydrated();
 
     const discordId = session?.user?.discord_id as unknown as number;
 
@@ -17,11 +21,11 @@ export function useEverthornMember() {
     );
 
     return {
-        isMember: !!thornyUser,
-        isCM: thornyUser?.role === "Community Manager" || thornyUser?.role === "Owner",
+        isMember: isHydrated && !!thornyUser,
+        isCM: isHydrated && (thornyUser?.role === "Community Manager" || thornyUser?.role === "Owner"),
         isPatron: thornyUser?.patron,
         thornyUser,
-        isLoading: isSessionLoading || isLoading,
+        isLoading: !isHydrated || isSessionLoading || isLoading,
         error,
     };
 }

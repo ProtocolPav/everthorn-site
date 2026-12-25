@@ -54,7 +54,7 @@ describe("the made-up regions", () => {
         const inside = spots.map((spot) => apart.filter(({ border }) => isInParts(spot, border)).length);
         expect(inside.filter((count) => count > 1).length / spots.length).toBeLessThan(0.01);
         expect(regionsAt([-1000, 1600], REGIONS)).toEqual([]);
-    });
+    }, 20_000); // Checks 8100 spots, which is slow on CI
 });
 
 describe("grouping by region", () => {

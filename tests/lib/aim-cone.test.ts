@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAimingAt } from "@/components/features/map/lib/aim-cone";
+import { isAimingAt } from "@/lib/aim-cone";
 
 // The bar's layout: 280px wide, the pins button near its right end
 const target = { left: 10, right: 290, y: 120 };

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { isAimingAt, type ScreenPoint } from "@/components/features/map/lib/aim-cone.ts";
+import { isAimingAt, type ScreenPoint } from "@/lib/aim-cone.ts";
 
 /** Resting on a button this long opens it, so passing over the bar doesn't. */
 const HOVER_OPEN_MS = 120;
@@ -15,17 +15,18 @@ const AIM_STEP_PX = 4;
 const AIM_DEPTH_PX = 60;
 
 /**
- * Which panel the control bar is expanded to. A mouse can open one by resting on its button, and it
- * folds away when the mouse leaves. Crossing the other button on the way into the open panel doesn't
- * switch to it. A click or tap keeps it open until the map is used or Esc is pressed.
+ * Which panel a bar is expanded to: the map's control bar and the site's header. A mouse can open one by
+ * resting on its button, and it folds away when the mouse leaves. Crossing another button on the way into
+ * the open panel doesn't switch to it. A click or tap keeps it open until the page is used or Esc is
+ * pressed. Show the panel itself with `ExpandingPanel`.
  */
 export function useExpandingBar<Id extends string>() {
     const barRef = React.useRef<HTMLDivElement>(null);
     const timer = React.useRef<number | undefined>(undefined);
     const [{ openId, held }, setState] = React.useState<{ openId: Id | null; held: boolean }>({ openId: null, held: false });
 
-    /** The other button, while the mouse is on it and might switch to it. */
-    const candidate = React.useRef<Id | null>(null);
+    /** The other button, while the mouse is on it and might switch to it. Its id is null when it has no panel. */
+    const candidate = React.useRef<{ id: Id | null } | null>(null);
     const lastPoint = React.useRef<ScreenPoint | null>(null);
     const aiming = React.useRef(false);
 
@@ -42,11 +43,12 @@ export function useExpandingBar<Id extends string>() {
         setState({ openId: null, held: false });
     };
 
-    const switchAfter = (ms: number, id: Id) => {
-        candidate.current = id;
+    /** A button without a panel folds the open one away, unless it's held open. */
+    const switchAfter = (ms: number, id: Id | null) => {
+        candidate.current = { id };
         after(ms, () => {
             candidate.current = null;
-            setState(({ held }) => ({ openId: id, held }));
+            setState((state) => (id || !state.held ? { openId: id, held: state.held } : state));
         });
     };
 
@@ -62,7 +64,7 @@ export function useExpandingBar<Id extends string>() {
         const last = lastPoint.current;
         if (last && Math.hypot(point.x - last.x, point.y - last.y) < AIM_STEP_PX) return;
         lastPoint.current = point;
-        const panel = barRef.current?.querySelector("[data-slot=map-control-panel]")?.getBoundingClientRect();
+        const panel = barRef.current?.querySelector("[data-slot=expanding-panel]")?.getBoundingClientRect();
         aiming.current = !!last && !!panel && isAimingAt(last, point, { left: panel.left, right: panel.right, y: panel.top + AIM_DEPTH_PX });
     };
 
@@ -77,7 +79,7 @@ export function useExpandingBar<Id extends string>() {
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             // Focus would be lost with the panel, so hand it back to the panel's button
-            const panel = barRef.current?.querySelector("[data-slot=map-control-panel]");
+            const panel = barRef.current?.querySelector("[data-slot=expanding-panel]");
             if (panel?.contains(document.activeElement)) {
                 barRef.current?.querySelector<HTMLElement>("[aria-expanded=true]")?.focus();
             }
@@ -86,7 +88,7 @@ export function useExpandingBar<Id extends string>() {
             close();
         };
 
-        // Capture: the map may stop these from bubbling
+        // Capture: the page (the map) may stop these from bubbling
         document.addEventListener("pointerdown", onPointerDown, true);
         document.addEventListener("keydown", onKeyDown);
         return () => {
@@ -107,12 +109,12 @@ export function useExpandingBar<Id extends string>() {
         onPointerMove: (e: React.PointerEvent) => {
             if (e.pointerType !== "mouse") return;
             track(e);
-            if (candidate.current && aiming.current) switchAfter(AIMING_SWITCH_MS, candidate.current);
+            if (candidate.current && aiming.current) switchAfter(AIMING_SWITCH_MS, candidate.current.id);
         },
     };
 
-    const triggerProps = (id: Id) => ({
-        "aria-expanded": openId === id,
+    /** For anything in the bar the mouse can rest on: the id of its panel, or null when it has none. */
+    const hoverProps = (id: Id | null) => ({
         onPointerEnter: (e: React.PointerEvent) => {
             if (e.pointerType !== "mouse" || openId === id || isTyping()) return;
             track(e);
@@ -122,15 +124,19 @@ export function useExpandingBar<Id extends string>() {
         onPointerLeave: (e: React.PointerEvent) => {
             if (e.pointerType === "mouse") cancel();
         },
-        onClick: () => {
-            cancel();
-            if (openId === id && held) close();
-            else setState({ openId: id, held: true });
-        },
     });
+
+    /** Opens a panel and keeps it open, or folds it away when it already was. */
+    const toggle = (id: Id) => {
+        cancel();
+        if (openId === id && held) close();
+        else setState({ openId: id, held: true });
+    };
+
+    const triggerProps = (id: Id) => ({ ...hoverProps(id), "aria-expanded": openId === id, onClick: () => toggle(id) });
 
     /** Keeps the open panel open when the mouse leaves. */
     const hold = () => setState((state) => (state.held || !state.openId ? state : { ...state, held: true }));
 
-    return { openId, held, hold, close, barProps, triggerProps };
+    return { openId, held, hold, close, toggle, barProps, hoverProps, triggerProps };
 }

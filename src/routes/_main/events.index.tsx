@@ -4,37 +4,13 @@ import {Badge} from "@/components/ui/badge"
 import {CalendarIcon, ClockIcon, ConfettiIcon, GlobeIcon, SparkleIcon, TrophyIcon, UsersIcon} from "@phosphor-icons/react"
 import {cn} from "@/lib/utils"
 import {events, EventData} from "@/config/events.ts"
+import {getFeaturedEvent} from "@/lib/events.ts"
 import {format} from "date-fns";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 
 export const Route = createFileRoute('/_main/events/')({
   component: Events,
 })
-
-// Helper function to determine featured event
-function getFeaturedEvent(events: EventData[]): EventData | null {
-    const now = new Date();
-
-    // Find current events
-    const currentEvents = events.filter(
-        event => now >= event.startTime && now <= event.endTime
-    );
-
-    if (currentEvents.length > 0) {
-        return currentEvents[0];
-    }
-
-    // Find upcoming events
-    const upcomingEvents = events
-        .filter(event => event.startTime > now)
-        .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-
-    if (upcomingEvents.length > 0) {
-        return upcomingEvents[0];
-    }
-
-    return null;
-}
 
 // Featured Event Card Component
 function FeaturedEventCard({ event }: { event: EventData }) {
@@ -503,7 +479,7 @@ function EventCard({ event }: { event: EventData }) {
 function Events() {
     const shownEvents = events.filter(event => !event.hidden)
 
-    const featuredEvent = getFeaturedEvent(shownEvents);
+    const featuredEvent = getFeaturedEvent(shownEvents, new Date());
     const regularEvents = shownEvents.filter(event => event.slug !== featuredEvent?.slug);
 
     return (

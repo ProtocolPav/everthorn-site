@@ -1,24 +1,25 @@
-/** The road beside the Guidelines page, planned in blocks, as seen from above. */
+/** The road beside the Guidelines page, planned in whole pixels of pixel art. */
 
-/** How many blocks wide the strip of land is. The road winds inside it, and the turn-offs lead to its right edge. */
-export const LAND_WIDTH = 5;
-/** How many blocks wide the road itself is. */
-export const ROAD_WIDTH = 2;
+/** How wide the picture is. The road winds inside it, and the turn-offs lead to its right edge. */
+export const ROAD_COLUMNS = 15;
+/** How wide the road itself is. */
+export const ROAD_WIDTH = 5;
+const HALF_ROAD = (ROAD_WIDTH - 1) / 2;
+/** How far the middle of the road strays from its straight line. */
+const SWAY = 2;
+const STRAIGHT_LINE = 6;
 
-export type Plant = "poppy" | "dandelion" | "grass";
-
-export interface Block {
+export interface RoadTile {
     x: number;
     y: number;
     kind: "road" | "grass";
-    /** What grows on it, if anything. */
-    plant?: Plant;
+    tone: "light" | "base" | "dark";
 }
 
 interface RoadPlan {
-    blocks: Block[];
-    /** The road's left block in each row, from the top. */
-    lefts: number[];
+    tiles: RoadTile[];
+    /** The middle of the road in each row, from the top. */
+    centers: number[];
 }
 
 /** The same "random" number for the same spot every time, so the road never changes between visits. */
@@ -27,40 +28,51 @@ function noise(x: number, y: number): number {
     return value - Math.floor(value);
 }
 
-function plantAt(x: number, y: number): Plant | undefined {
-    const chance = noise(x + 11, y + 5);
-    if (chance > 0.94) return "poppy";
-    if (chance > 0.88) return "dandelion";
-    return chance > 0.7 ? "grass" : undefined;
-}
-
-/** A winding road that many rows long, through a strip of grass, with a turn-off to the right at each stop. */
+/** A winding road that many rows long, with grass along it and a turn-off to the right at each stop. */
 export function planRoad(rows: number, stops: readonly number[]): RoadPlan {
-    // It moves over one block at a time, and never right at a turn-off
-    const lefts: number[] = [];
-    for (let y = 0; y < rows; y++) {
-        const previous = lefts[y - 1] ?? 1;
-        const isNearStop = stops.includes(y) || stops.includes(y - 1);
-        lefts.push(isNearStop ? previous : Math.sin(y / 3.1) + Math.sin(y / 7.3) > 0 ? 2 : 1);
+    const centers = Array.from({ length: rows }, (_, y) => Math.round(STRAIGHT_LINE + SWAY * Math.sin(y / 9 + 0.6)));
+    const tiles = new Map<string, RoadTile>();
+    const isInside = (x: number, y: number) => x >= 0 && x < ROAD_COLUMNS && y >= 0 && y < rows;
+    const isRoad = (x: number, y: number) => tiles.get(`${x},${y}`)?.kind === "road";
+    const put = (x: number, y: number, kind: RoadTile["kind"], tone: RoadTile["tone"]) => {
+        if (isInside(x, y)) tiles.set(`${x},${y}`, { x, y, kind, tone });
+    };
+    const pave = (y: number, right: number) => {
+        for (let x = centers[y] - HALF_ROAD; x <= right; x++) put(x, y, "road", "base");
+    };
+
+    centers.forEach((center, y) => pave(y, center + HALF_ROAD));
+    for (const stop of stops) {
+        for (const y of [stop, stop + 1]) pave(y, ROAD_COLUMNS - 1);
+        // One pixel more above and below, so the corners are round
+        const corner = Math.max(...centers.slice(Math.max(stop - 1, 0), stop + 3)) + HALF_ROAD + 1;
+        for (const y of [stop - 1, stop + 2]) if (y >= 0 && y < rows) pave(y, corner);
     }
 
-    const blocks: Block[] = [];
-    lefts.forEach((left, y) => {
-        const from = Math.min(left, lefts[y - 1] ?? left);
-        const to = stops.includes(y) ? LAND_WIDTH - 1 : Math.max(left, lefts[y - 1] ?? left) + ROAD_WIDTH - 1;
-        for (let x = 0; x < LAND_WIDTH; x++) {
-            if (x >= from && x <= to) {
-                blocks.push({ x, y, kind: "road" });
-                continue;
-            }
-            // The coast: a few blocks are missing along both edges
-            const isEdge = x === 0 || x === LAND_WIDTH - 1;
-            if (isEdge && noise(x, Math.floor(y / 2)) > 0.72) continue;
-            blocks.push({ x, y, kind: "grass", plant: plantAt(x, y) });
-        }
-    });
+    // Worn and darker patches, a few pixels wide each: single pixels would look like noise
+    for (let y = 1; y < rows; y += 3) {
+        const tone = noise(y, 2) > 0.45 ? "light" : "dark";
+        const from = centers[y] - 1 + Math.floor(noise(y, 7) * 2);
+        for (let x = from; x < from + 2; x++) put(x, y, "road", tone);
+        if (noise(y, 4) > 0.5 && isRoad(from + 1, y + 1)) put(from + 1, y + 1, "road", tone);
+    }
 
-    return { blocks, lefts };
+    // The road is darker along its edges, and grass grows right up to it
+    for (const { x, y } of [...tiles.values()]) {
+        const verge = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([nx, ny]) => isInside(nx, ny) && !isRoad(nx, ny));
+        if (verge.length > 0) put(x, y, "road", "dark");
+        for (const [nx, ny] of verge) put(nx, ny, "grass", noise(nx >> 1, ny >> 1) > 0.35 ? "light" : "dark");
+    }
+    // A wider clump now and then, taking turns between the two sides
+    for (let y = 5; y < rows - 2; y += 7) {
+        const side = y % 2 === 0 ? 1 : -1;
+        for (const row of [y, y + 1]) {
+            const x = centers[row] + side * (HALF_ROAD + 2);
+            if (!tiles.has(`${x},${row}`) && tiles.has(`${x - side},${row}`)) put(x, row, "grass", "light");
+        }
+    }
+
+    return { tiles: [...tiles.values()], centers };
 }
 
 /**

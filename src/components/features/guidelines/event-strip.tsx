@@ -8,24 +8,24 @@ const KINDS = [
     { name: "Party", picture: "party", alt: "Members together at an anniversary festival" },
 ];
 
-/** The kinds of events we have, as four slanted pictures from one edge of the panel to the other. `--slant` is how far each side leans. */
+/** The kinds of events we have, as four slanted pictures in one frame. `--slant` is how far each side leans. */
 export function EventStrip() {
     return (
         <ul
             data-slot="event-strip"
             aria-label="Kinds of events"
-            className="relative h-44 overflow-hidden [--slant:1.25rem] [--step:calc((100%+var(--slant))/4)] sm:h-60 sm:[--slant:3rem]"
+            className="relative mt-1 h-32 overflow-hidden rounded-lg [--slant:1rem] [--step:calc((100%+var(--slant))/4)] sm:h-36 sm:[--slant:1.75rem]"
         >
             {KINDS.map(({ name, picture, alt }, index) => (
                 <li
                     key={name}
                     style={{ left: `calc(${index} * var(--step) - var(--slant))` }}
-                    className="absolute inset-y-0 [--gap:3px] first:[--gap:0px] w-[calc(var(--step)+var(--slant))] [clip-path:polygon(calc(var(--slant)+var(--gap))_0,100%_0,calc(100%-var(--slant))_100%,var(--gap)_100%)]"
+                    className="absolute inset-y-0 [--gap:2px] first:[--gap:0px] w-[calc(var(--step)+var(--slant))] [clip-path:polygon(calc(var(--slant)+var(--gap))_0,100%_0,calc(100%-var(--slant))_100%,var(--gap)_100%)]"
                 >
                     <img src={`/guidelines/events/${picture}.webp`} alt={alt} width={640} height={520} loading="lazy" decoding="async" className="size-full object-cover" />
                     <span
                         className={cn(
-                            "absolute inset-0 flex items-end justify-center bg-linear-to-t from-black/80 to-transparent to-50% pr-(--slant) pb-3 font-minecraft-ten text-[13px] leading-none text-white sm:pb-5 sm:text-xl",
+                            "absolute inset-0 flex items-end justify-center bg-linear-to-t from-black/80 to-transparent to-50% pr-(--slant) pb-2.5 font-minecraft-ten text-xs leading-none text-white sm:pb-3 sm:text-sm",
                             index === 0 && "pl-(--slant)",
                         )}
                     >

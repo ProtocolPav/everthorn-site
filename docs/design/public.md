@@ -262,7 +262,7 @@ scan it, so it stays short.
   of quests, and what people can do on a project or pay with. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
-- **Kinds of events** are four slanted pictures under the chapter's title
+- **Kinds of events** are four slanted pictures in the Events row
   (`EventStrip`), from past events and without their logos. They name no event or
   year, so they stay true. The event that's on or coming up is named in the text.
 - **World borders** come from the API. When it can't be reached, they show a

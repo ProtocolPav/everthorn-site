@@ -36,7 +36,7 @@ forking it.
 |---|---|---|
 | Colour | Only for data and status; everything else grey | Also for identity and discovery: categories have colours, covers are full colour |
 | Mood | Dense, grey surfaces, no hero images | Cinematic: cover images, room to breathe, display type |
-| Type | Lato only, never above 20px | Lato for text and UI; Almendra SC for wiki titles; Minecraft Ten and Seven for landing headings |
+| Type | Lato only, never above 20px | Lato for text and UI; Almendra SC for wiki titles; Minecraft Ten and Seven for landing headings, Minecraft Ten for the guidelines' chapters |
 | Theme | Dark only | Dark first, light ready. Surfaces over cover images stay dark in both. The site is forced dark for now (`forcedTheme` in `__root.tsx`), so give every colour its light value too |
 | People | Minecraft heads everywhere | Depends on the role the person plays (see People) |
 | Tag tint | 10% background, `-500` text | 15% background, `-700` text in light mode, `-300` in dark (see Tags) |
@@ -233,6 +233,93 @@ for them or for the button. For visitors they are already happy.
 
 Both drawings stop while they are out of sight. With reduced motion the garden
 is fully grown and still, and Thorny stands there happy.
+
+## Guidelines page
+
+`features/guidelines/`, for people who are new to Everthorn. It says how
+to get in, how to behave, how the world works and what there is to do. People
+scan it, so it stays short.
+
+- **Two or three short sentences per topic:** the rule first, then why or how. Make
+  the words that matter bold. Nothing is folded away, so it can be searched
+  with the browser and linked to.
+- **Six things come first:** griefing, killing, arguments, projects, roads and
+  farms, each leading to its topic.
+- **A chapter is one panel** (`Chapter`): a header in the chapter's colour, and a
+  row for every topic (`Topic`) with its icon, its name and its text. On phones
+  the text goes below the name.
+- **A chapter splits in parts** (`TopicGroup`) when its topics apply in different
+  places, like "In game" and "Discord and chat", or are for different people, like
+  "Build together" and "Start your own". Each part starts with a line in the
+  chapter's colour that carries its name and a small slot that shows what it's about
+  (a grass block, the Discord logo). Only when people need to know.
+- **Projects put building together first**, before starting your own.
+- **Colours:** every chapter has its own (`--tone`, set in
+  `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
+  do (`Verdict`).
+- **Icons:** duotone Phosphor for chapters and topics. Items from the game, in an
+  inventory slot (`ItemSlot`), for the six things, the banned farms, the kinds
+  of quests, and what people can do on a project or pay with. Their
+  pictures are in `public/guidelines/items/`, because the full texture package
+  is 2MB.
+- **Warnings** have one icon and colour per level, the same in its own row and in
+  the slots that show how many add up to a punishment.
+- **Kinds of events** are four slanted pictures in the Events row
+  (`EventStrip`), from past events and without their logos. They name no event or
+  year, so they stay true. The event that's on or coming up is named in the text.
+- **World borders** come from the API. When it can't be reached, they show a
+  question mark, so it's clear that there are borders.
+- **Every chapter and topic has its own link** (`/guidelines#farms`), copied
+  with the button next to its title, so a rule can be sent to someone. Don't
+  change those ids.
+- **Things to type** (commands, the gamertag, the address) are a `CopyChip`:
+  a click anywhere on it copies.
+- **Steps** (`Steps`) have a number in the pixel font instead of an icon, and a
+  line that joins them. Only for things that happen in that order.
+
+### The road
+
+The table of contents is a dirt path with a turn-off to every chapter, because
+every project on Everthorn connects to a road. The reader's own Minecraft head
+(Steve for visitors) walks down it while they scroll, and the road gets built
+up to where they are. `lib/road-plan.ts` plans it, the same on every visit.
+It's 16px wide, with a small tuft of grass now and then: more grass, or a wider
+road, pulls the eye away from the text. Its dirt is short strokes in three close
+browns; random single pixels made it look fake.
+
+Below 1024px there's no room beside the text, so one bar under the header names
+the chapter. The road is a 3px line along its bottom edge there, and the bar
+grows into the winding road with its turn-offs, thinner (9px) than on desktop. The page fades out just below the bar.
+
+A new chapter goes in `config/chapters.ts` and gets a file in `chapters/`; the
+road makes room for it.
+
+### The guidelines, explained
+
+`/guidelines/explained` shows [`docs/guidelines.md`](../guidelines.md): the same
+rules with the reasons behind them, for members, staff and AI agents alike. The
+text lives only in that file. The page is for reading, so it has one column of
+text and no panels, slots or road, and takes its chapters' icons and colours from
+the Guidelines.
+
+- A `##` is a chapter and needs the name of a chapter in `config/chapters.ts`; a
+  `###` is a topic. Their links come from their titles.
+- It can show paragraphs, bold, links, lists (also numbered), quotes and commands (as code). A
+  test fails on anything else.
+- When a rule changes, change both: the rule on the Guidelines page, the
+  reasoning in `docs/guidelines.md`.
+
+### How the guidelines talk
+
+- **Friendly, a bit cheeky.** "Too long, didn't read? We get it."
+- **Firm where it's a must.** "Must have a road", not "has a road".
+- **Say why**, in a few words. People follow a rule sooner when they get it.
+- **Don't make the community sound worse than it is.** "Not everyone will agree
+  with you" made it sound like a place full of arguments, so the text about big
+  topics asks for kindness instead.
+- **Don't forbid what nobody asked about.** "You can still build close to
+  others" only made people wonder why they couldn't.
+- **Nothing tied to a year**, so it stays true.
 
 ## Motion
 

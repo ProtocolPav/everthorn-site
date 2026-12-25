@@ -33,13 +33,14 @@ Run `bun run test` and `bun run check` before you commit. CI
 check fails, its message says what to move where. No lint or format scripts
 are configured. To typecheck manually: `bunx tsc --noEmit` (run
 `bun run build` or `bun run dev` once first, to generate `routeTree.gen.ts`).
-Two known errors remain: the `/technical` link in `guidelines/addons.tsx` and
-the commented-out `QuestsSection` on the home page. Don't add new ones.
+One known error remains: the commented-out `QuestsSection` on the home page.
+Don't add new ones.
 
 ## Project Structure
 
 ```
 docs/
+├── guidelines.md     # How Everthorn works and why: the rules with their reasons (shown at /guidelines/explained)
 ├── design/           # Design language, brand, reference screens and components (start at README.md)
 └── api/              # Requests for the NexusCore API
 src/
@@ -184,6 +185,9 @@ Order: external packages → `@/` alias imports → relative imports. Include `.
   (`.claude/skills/admin-ui/`) walks through building admin UI. The quest
   editor keeps its own design.
 - **Public pages and brand:** `docs/design/brand.md`.
+- **How Everthorn works:** `docs/guidelines.md` has the server's rules and the
+  reasons behind them. Read it before you write about projects, rules or life on
+  the server, and don't make up a reason that isn't there: ask.
 - **API gaps:** design against them with a Coming soon state and record them
   in `docs/api/nexuscore-requests.md`.
 

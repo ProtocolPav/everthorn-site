@@ -101,13 +101,13 @@ export function Topic({ id, title, icon: TopicIcon, kind, step, className, child
 
 interface TopicGroupProps extends React.ComponentProps<"div"> {
     id: string;
-    /** Where these topics apply, in a word or two. */
+    /** Where these topics apply or who they are for, in a word or two. */
     label: string;
-    /** An `ItemSlot` that shows the place. */
+    /** An `ItemSlot` that shows what the part is about. */
     mark: React.ReactNode;
 }
 
-/** Splits a chapter's topics by where they apply, with a titled line above each part. */
+/** Splits a chapter's topics in parts, with a titled line above each one. */
 export function TopicGroup({ id, label, mark, className, children, ...props }: TopicGroupProps) {
     return (
         <div role="group" aria-labelledby={id} data-slot="topic-group" className={cn("group/part border-b-0!", className)} {...props}>

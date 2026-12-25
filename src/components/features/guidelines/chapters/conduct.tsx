@@ -33,7 +33,7 @@ export function Conduct() {
                 </Topic>
                 <Topic id="big-topics" title="Big topics" icon={ScalesIcon}>
                     <p>
-                        Politics, religion and the like are fine. <strong>Respect other opinions</strong>, and don't let a discussion become an argument.
+                        You can talk about politics, religion and the like, but <strong>not everyone will agree with you</strong>. Don't let it become an argument, and <No>never</No> treat someone differently for what they believe.
                     </p>
                 </Topic>
                 <Topic id="nsfw" title="NSFW" icon={EyeSlashIcon} kind="no">

@@ -7,60 +7,65 @@ import { useNow } from "@/hooks/use-now.ts";
 import { eventStatusText, getMenuEvents, isEventLive } from "@/lib/events.ts";
 import { mapLink } from "@/lib/map-link.ts";
 import { cn } from "@/lib/utils.ts";
-import { Chapter, CopyChip, TEXT_LINK, TextLink, Topic } from "../parts";
+import { EventBoards, hasBoard } from "../event-boards";
+import { Chapter, CopyChip, ItemSlot, TEXT_LINK, TextLink, Topic } from "../parts";
 
 /** Where diamonds for the market go, as x, y, z. */
 const MARKET_BARRELS = [80, 0, -20];
 
-/** The event that's on, the next one, or else the last one. */
+const QUEST_KINDS = [
+    { item: "clock", name: "Daily", text: "New every day" },
+    { item: "filled_map", name: "Weekly", text: "New every week" },
+    { item: "enchanted_book", name: "Storylines", text: "Every now and then" },
+];
+
+/** The event that's on or coming up, when it isn't on the boards. */
 function CurrentEvent() {
     const now = new Date(useNow());
     const { main: event } = getMenuEvents(events, now, 0);
-    if (!event) return null;
+    if (!event || event.endTime < now || hasBoard(event.slug)) return null;
 
     return (
-        <Link
-            to="/events/$slug"
-            params={{ slug: event.slug }}
-            data-slot="current-event"
-            className="group/event flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-row"
-        >
-            <img
-                src={(event.startTime > now && event.teaserImage) || event.image}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="aspect-video w-32 shrink-0 rounded-md bg-foreground/8 object-cover sm:w-40"
-            />
-            <span className="min-w-0">
-                <span className={cn("block text-sm leading-5", isEventLive(event, now) && "text-emerald-700 dark:text-emerald-300")}>{eventStatusText(event, now)}</span>
-                <span className="block leading-snug font-bold text-foreground decoration-1 underline-offset-4 group-hover/event:underline">{event.title}</span>
-            </span>
-        </Link>
+        <p data-slot="current-event">
+            <span className={cn(isEventLive(event, now) && "text-emerald-700 dark:text-emerald-300")}>{eventStatusText(event, now)}:</span>{" "}
+            <Link to="/events/$slug" params={{ slug: event.slug }} className={TEXT_LINK}>
+                {event.title}
+            </Link>
+        </p>
     );
 }
 
 export function ThingsToDo() {
     return (
         <Chapter id="things-to-do" lead="There's usually something going on, and you're invited.">
+            <EventBoards />
             <Topic id="events" title="Events" icon={CalendarStarIcon}>
                 <p>
-                    <strong>Four big ones a year</strong>: UHC, boss fights, dream worlds and more. Everyone who takes part gets a prize. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>
+                    <strong>Four big ones a year.</strong> One day you're fishing, the next you're down to your last heart in UHC. Everyone who takes part gets a prize. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>
                 </p>
                 <CurrentEvent />
             </Topic>
             <Topic id="quests" title="Quests" icon={ScrollIcon}>
                 <p>
-                    Earn <strong>Nugs and in-game items</strong>, and follow storylines that span several quests. Run <CopyChip value="/quests view" label="Command" /> on Discord to start one.
+                    Little adventures that earn you <strong>Nugs and in-game items</strong>. Run <CopyChip value="/quests view" label="Command" /> on Discord to start one.
                 </p>
+                <ul className="mt-1 grid grid-cols-3 gap-2 sm:gap-3">
+                    {QUEST_KINDS.map(({ item, name, text }) => (
+                        <li key={item} className="leading-snug">
+                            <ItemSlot item={item} className="mb-1.5" />
+                            <strong className="block">{name}</strong>
+                            <span className="block text-[15px] leading-snug">{text}</span>
+                        </li>
+                    ))}
+                </ul>
             </Topic>
             <Topic id="market" title="Monthly market" icon={StorefrontIcon}>
                 <p>
-                    A new themed selection every month in <strong>#market</strong> on Discord, while stock lasts. Pay either way, and it gets delivered to you.
+                    A new theme every month in <strong>#market</strong> on Discord, while stock lasts. We'll <strong>deliver it to you</strong>.
                 </p>
-                <ul className="grid gap-2.5">
-                    <li className="flex gap-3">
-                        <img src="/guidelines/items/diamond.png" alt="" width={24} height={24} className="size-6 shrink-0 [image-rendering:pixelated]" />
+                <ul aria-label="Ways to pay" className="grid gap-2">
+                    <li className="flex items-center gap-3">
+                        <ItemSlot item="diamond" />
                         <span>
                             <strong>Diamonds:</strong> in a barrel with your name on it, at{" "}
                             <a href={mapLink(MARKET_BARRELS, "minecraft:overworld")} className={cn(TEXT_LINK, "whitespace-nowrap")}>
@@ -68,10 +73,10 @@ export function ThingsToDo() {
                             </a>
                         </span>
                     </li>
-                    <li className="flex gap-3">
-                        <span className="grid size-6 shrink-0 place-items-center">
-                            <NugIcon size={24} />
-                        </span>
+                    <li className="flex items-center gap-3">
+                        <ItemSlot>
+                            <NugIcon size={28} />
+                        </ItemSlot>
                         <span>
                             <strong>Nugs,</strong> our own currency: run <CopyChip value="/pay @market payment" label="Command" />
                         </span>
@@ -80,7 +85,7 @@ export function ThingsToDo() {
             </Topic>
             <Topic id="map" title="World map" icon={MapTrifoldIcon}>
                 <p>
-                    Every project and landmark, and who's playing where right now. <TextLink to="/map" className="whitespace-nowrap">Open the map</TextLink>
+                    Every project and landmark, and <strong>who's playing where right now</strong>. <TextLink to="/map" className="whitespace-nowrap">Open the map</TextLink>
                 </p>
             </Topic>
             <Topic id="wiki" title="Wiki" icon={BookOpenTextIcon}>

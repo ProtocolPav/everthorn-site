@@ -255,10 +255,14 @@ scan it, so it stays short.
   `config/chapters.ts`). Red and green are kept for don't (`No`, `kind="no"`) and
   do (`Verdict`).
 - **Icons:** duotone Phosphor for chapters and topics. Items from the game, in an
-  inventory slot (`ItemSlot`), for the six things, the banned farms and what
-  people can do on a project. Their
+  inventory slot (`ItemSlot`), for the six things, the banned farms, the kinds
+  of quests, and what people can do on a project or pay with. Their
   pictures are in `public/guidelines/items/`, because the full texture package
   is 2MB.
+- **The year's events** stand on wooden boards in the grass (`EventBoards`), one for
+  every season. For a new year, change `YEAR` and `BOARDS`, and put a 480 × 320 crop
+  of each event's logo in `public/guidelines/events/`. An event that's on gets a tag;
+  one without a board is named in the text.
 - **World borders** come from the API. When it can't be reached, they show a
   question mark, so it's clear that there are borders.
 - **Every chapter and topic has its own link** (`/guidelines#farms`), copied

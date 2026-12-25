@@ -280,9 +280,12 @@ scan it, so it stays short.
 ### The road
 
 The table of contents is a dirt path with a turn-off to every chapter, because
-every project on Everthorn connects to a road. The reader's own Minecraft head
-(Steve for visitors) walks down it while they scroll, and the road gets built
-up to where they are. `lib/road-plan.ts` plans it, the same on every visit.
+every project on Everthorn connects to a road. It is a strip of
+grass seen from above, in the game's own block textures (`road.png`) at one
+pixel per texture pixel, so it looks like the game and not like a drawing of it.
+The reader's own Minecraft head (Steve for visitors) walks down it while they
+scroll, and digs the dirt path block by block. `lib/road-plan.ts` plans it in
+whole blocks, the same on every visit.
 
 Below 1024px there's no room beside the text, so one bar under the header names
 the chapter, shows the progress, and grows into the list.

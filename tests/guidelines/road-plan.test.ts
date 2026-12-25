@@ -1,34 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { planRoad, positionOnRoad, readingPosition, ROAD_COLUMNS, ROAD_WIDTH } from "@/components/features/guidelines/lib/road-plan.ts";
+import { LAND_WIDTH, planRoad, positionOnRoad, readingPosition, ROAD_WIDTH } from "@/components/features/guidelines/lib/road-plan.ts";
 
 describe("planRoad", () => {
-    const stops = [8, 40, 90];
-    const { tiles, centers } = planRoad(120, stops);
-    const roadIn = (row: number) => tiles.filter(({ y, kind }) => y === row && kind === "road").map(({ x }) => x);
+    const stops = [2, 6, 10, 14, 30];
+    const { blocks, lefts } = planRoad(40, stops);
+    const roadIn = (row: number) => blocks.filter(({ y, kind }) => y === row && kind === "road").map(({ x }) => x);
 
-    it("stays inside the picture, on every row", () => {
-        expect(centers).toHaveLength(120);
-        for (const { x } of tiles) {
+    it("stays on the land, on every row", () => {
+        expect(lefts).toHaveLength(40);
+        for (const { x } of blocks) {
             expect(x).toBeGreaterThanOrEqual(0);
-            expect(x).toBeLessThan(ROAD_COLUMNS);
+            expect(x).toBeLessThan(LAND_WIDTH);
         }
     });
 
-    it("is one road without gaps", () => {
-        for (let row = 1; row < centers.length; row++) {
+    it("winds, as one road without gaps", () => {
+        expect(new Set(lefts).size).toBeGreaterThan(1);
+        for (let row = 1; row < lefts.length; row++) {
             expect(roadIn(row).length).toBeGreaterThanOrEqual(ROAD_WIDTH);
-            expect(Math.abs(centers[row] - centers[row - 1])).toBeLessThanOrEqual(1);
+            const shared = roadIn(row).filter((x) => roadIn(row - 1).includes(x));
+            expect(shared.length).toBeGreaterThanOrEqual(ROAD_WIDTH);
         }
     });
 
     it("turns off to the right edge at every stop, and only there", () => {
-        const turnOffs = centers.map((_, row) => row).filter((row) => roadIn(row).includes(ROAD_COLUMNS - 1));
-        expect(turnOffs).toEqual(stops.flatMap((stop) => [stop, stop + 1]));
+        const turnOffs = lefts.map((_, row) => row).filter((row) => roadIn(row).includes(LAND_WIDTH - 1));
+        expect(turnOffs).toEqual(stops);
+    });
+
+    it("has nothing growing on the road", () => {
+        expect(blocks.some(({ plant }) => plant)).toBe(true);
+        expect(blocks.filter(({ kind, plant }) => kind === "road" && plant)).toEqual([]);
     });
 
     it("is the same on every visit", () => {
-        expect(planRoad(120, stops)).toEqual({ tiles, centers });
+        expect(planRoad(40, stops)).toEqual({ blocks, lefts });
     });
 });
 

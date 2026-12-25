@@ -9,15 +9,17 @@ export const HEADER_BUTTON =
 /**
  * The bar's glass. A layer of its own, because a blur on the bar itself would become the frame for
  * everything inside it.
+ *
+ * Docked, it continues Safari's toolbar: the blur, saturation and tint were measured from Safari in dark mode.
  */
 export function BarGlass({ docked, solid, className }: { docked: boolean; solid: boolean; className?: string }) {
     return (
         <div
             data-slot="bar-glass"
             className={cn(
-                "pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border backdrop-blur-md backdrop-saturate-125 transition-[background-color,border-color,box-shadow] duration-250",
+                "pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border backdrop-blur-[6px] backdrop-saturate-110 transition-[background-color,border-color,box-shadow] duration-250",
                 docked ? "border-x-transparent border-t-transparent border-b-foreground/10" : "border-foreground/18",
-                solid ? "bg-background/90" : docked ? "bg-background/80" : "bg-background/55",
+                solid ? "bg-navbar-glass/90" : docked ? "bg-navbar-glass/83" : "bg-navbar-glass/55",
                 className,
             )}
         />

@@ -32,6 +32,14 @@ describe("pageContents", () => {
         expect(pageContents([{ type: "column_group", children: [{ type: "column", children: [heading] }] }])).toEqual([{ text: "The Altar", depth: 0, index: 0 }]);
     });
 
+    it("leaves out headings that fold away under a toggle, but counts them", () => {
+        const text = [node("h2", "Rules"), node("toggle", "More"), { ...node("h2", "Hidden"), indent: 1 }, node("h2", "Shops")];
+        expect(pageContents(text)).toEqual([
+            { text: "Rules", depth: 0, index: 0 },
+            { text: "Shops", depth: 0, index: 2 },
+        ]);
+    });
+
     it("has nothing to list without text", () => {
         expect(pageContents(undefined)).toEqual([]);
         expect(pageContents([node("p", "Only a paragraph")])).toEqual([]);

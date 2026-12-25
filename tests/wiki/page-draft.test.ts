@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { coverLinkProblem } from "@/components/features/wiki/lib/cover-image.ts";
 import { hasContent } from "@/components/features/wiki/lib/page-content.ts";
 import { checkPage, draftFields, isSameDraft, newDraft, oneLine } from "@/components/features/wiki/lib/page-draft.ts";
 
@@ -49,13 +48,5 @@ describe("hasContent", () => {
     it("counts text deep inside columns, and a picture on its own", () => {
         expect(hasContent([{ type: "column_group", children: [{ type: "column", children: [{ type: "p", children: [{ text: "Hi" }] }] }] }])).toBe(true);
         expect(hasContent([{ type: "img", url: "x", children: [{ text: "" }] }])).toBe(true);
-    });
-});
-
-describe("coverLinkProblem", () => {
-    it("wants a secure link", () => {
-        expect(coverLinkProblem("castle.png")).toMatch(/https/);
-        expect(coverLinkProblem("http://example.com/castle.png")).toMatch(/https/);
-        expect(coverLinkProblem("https://example.com/castle.png")).toBeNull();
     });
 });

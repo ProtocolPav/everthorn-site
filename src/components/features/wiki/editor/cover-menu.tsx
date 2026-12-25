@@ -1,10 +1,10 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ImageIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 
+import { ImageLinkForm } from "@/components/common/image-link-form.tsx";
 import { EditorPanel, PanelPart } from "@/components/features/wiki/editor/panel.tsx";
-import { COVER_TYPES, coverLinkProblem, loadsAsImage } from "@/components/features/wiki/lib/cover-image.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
+import { IMAGE_TYPES } from "@/lib/images.ts";
 
 interface CoverMenuProps {
     cover: string | null;
@@ -13,58 +13,6 @@ interface CoverMenuProps {
     isUploading: boolean;
     /** How far the upload is, in percent. */
     progress: number;
-}
-
-const NOT_AN_IMAGE = "That link doesn't lead to an image. Right-click the picture itself and choose “Copy image address”.";
-
-/** A cover from a link, which has to load as an image before it goes on the page. */
-function CoverLink({ onChange }: { onChange: (cover: string) => void }) {
-    const id = useId();
-    const [link, setLink] = useState("");
-    const [problem, setProblem] = useState<string | null>(null);
-    const [isChecking, setIsChecking] = useState(false);
-
-    const useLink = async (event: React.FormEvent) => {
-        event.preventDefault();
-        const url = link.trim();
-        const wrong = coverLinkProblem(url);
-        if (wrong) return setProblem(wrong);
-
-        setIsChecking(true);
-        const loads = await loadsAsImage(url);
-        setIsChecking(false);
-        if (loads) onChange(url);
-        else setProblem(NOT_AN_IMAGE);
-    };
-
-    return (
-        <form onSubmit={useLink} className="space-y-2">
-            <div className="flex gap-2">
-                <Input
-                    aria-label="Link to an image"
-                    aria-invalid={!!problem}
-                    aria-describedby={problem ? id : undefined}
-                    inputMode="url"
-                    placeholder="https://"
-                    value={link}
-                    onChange={(event) => {
-                        setLink(event.target.value);
-                        setProblem(null);
-                    }}
-                    className="max-lg:h-11"
-                />
-                <Button type="submit" variant="outline" disabled={!link.trim() || isChecking} className="font-normal max-lg:h-11">
-                    {isChecking && <SpinnerIcon className="animate-spin" />}
-                    {isChecking ? "Checking" : "Use link"}
-                </Button>
-            </div>
-            {problem && (
-                <p id={id} role="alert" className="text-[13px] leading-snug text-destructive">
-                    {problem}
-                </p>
-            )}
-        </form>
-    );
 }
 
 /** The button on the cover, with the ways to change it. */
@@ -101,7 +49,7 @@ export function CoverMenu({ cover, onChange, onUpload, isUploading, progress }: 
                 <input
                     ref={fileInput}
                     type="file"
-                    accept={COVER_TYPES.join(",")}
+                    accept={IMAGE_TYPES.join(",")}
                     className="hidden"
                     onChange={(event) => {
                         const file = event.target.files?.[0];
@@ -113,7 +61,7 @@ export function CoverMenu({ cover, onChange, onUpload, isUploading, progress }: 
                 />
             </div>
             <PanelPart title="Or use a link">
-                <CoverLink onChange={choose} />
+                <ImageLinkForm onChange={choose} />
             </PanelPart>
             {cover && (
                 <Button variant="ghost" className="-ml-3 font-normal text-muted-foreground max-lg:h-11" onClick={() => choose(null)}>

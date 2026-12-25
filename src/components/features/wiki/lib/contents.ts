@@ -10,6 +10,8 @@ export interface ContentsItem {
 interface TextNode {
     type?: string;
     text?: string;
+    indent?: number;
+    listStyleType?: string;
     children?: TextNode[];
 }
 
@@ -29,15 +31,33 @@ function walk(nodes: TextNode[], visit: (node: TextNode) => void): void {
     }
 }
 
-/** The headings of a page's text, for the list of contents beside it. */
+/** The blocks that fold away under a toggle: the ones after it that are further in, as in Plate's toggle. */
+function foldedBlocks(blocks: TextNode[]): Set<TextNode> {
+    const folded = new Set<TextNode>();
+    let toggles: number[] = [];
+    for (const block of blocks) {
+        const indent = block.indent ?? 0;
+        const depth = block.listStyleType && indent ? indent - 1 : indent;
+        toggles = toggles.filter((toggle) => toggle < depth);
+        if (toggles.length > 0) folded.add(block);
+        if (block.type === "toggle") toggles.push(indent);
+    }
+    return folded;
+}
+
+/**
+ * The headings of a page's text, for the list of contents beside it. Without
+ * the ones in toggles, because there's nothing to go to while those are folded.
+ */
 export function pageContents(value: unknown): ContentsItem[] {
     if (!Array.isArray(value)) return [];
     const headings: { text: string; level: string; index: number }[] = [];
     let index = 0;
+    const folded = foldedBlocks(value as TextNode[]);
     walk(value as TextNode[], (node) => {
         if (!node.type || !LEVELS.includes(node.type)) return;
         const text = textOf(node).trim();
-        if (text) headings.push({ text, level: node.type, index });
+        if (text && !folded.has(node)) headings.push({ text, level: node.type, index });
         index++;
     });
     // By the bigger headings each one is under, because writers start with any size and skip some.

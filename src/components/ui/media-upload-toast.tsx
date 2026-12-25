@@ -6,64 +6,26 @@ import { PlaceholderPlugin, UploadErrorCode } from '@platejs/media/react';
 import { usePluginOption } from 'platejs/react';
 import { toast } from 'sonner';
 
+/** Says why files that were dropped or pasted aren't uploaded. */
 export function MediaUploadToast() {
-  useUploadErrorToast();
+  const error = usePluginOption(PlaceholderPlugin, 'error');
+
+  React.useEffect(() => {
+    if (!error) return;
+    if (error.code === UploadErrorCode.TOO_MANY_FILES) {
+      toast.error('That is too many pictures at once', {
+        description: `Add up to ${error.data.maxFileCount} at a time.`,
+      });
+    } else if (error.code === UploadErrorCode.TOO_LARGE) {
+      toast.error('That picture is too big', {
+        description: `It can be up to ${error.data.maxFileSize}.`,
+      });
+    } else {
+      toast.error("That file can't be added", {
+        description: 'Use a PNG, JPG, WebP or GIF image.',
+      });
+    }
+  }, [error]);
 
   return null;
 }
-
-const useUploadErrorToast = () => {
-  const uploadError = usePluginOption(PlaceholderPlugin, 'error');
-
-  React.useEffect(() => {
-    if (!uploadError) return;
-
-    const { code, data } = uploadError;
-
-    switch (code) {
-      case UploadErrorCode.INVALID_FILE_SIZE: {
-        toast.error(
-          `The size of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is invalid`
-        );
-
-        break;
-      }
-      case UploadErrorCode.INVALID_FILE_TYPE: {
-        toast.error(
-          `The type of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is invalid`
-        );
-
-        break;
-      }
-      case UploadErrorCode.TOO_LARGE: {
-        toast.error(
-          `The size of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is too large than ${data.maxFileSize}`
-        );
-
-        break;
-      }
-      case UploadErrorCode.TOO_LESS_FILES: {
-        toast.error(
-          `The mini um number of files is ${data.minFileCount} for ${data.fileType}`
-        );
-
-        break;
-      }
-      case UploadErrorCode.TOO_MANY_FILES: {
-        toast.error(
-          `The maximum number of files is ${data.maxFileCount} ${
-            data.fileType ? `for ${data.fileType}` : ''
-          }`
-        );
-
-        break;
-      }
-    }
-  }, [uploadError]);
-};

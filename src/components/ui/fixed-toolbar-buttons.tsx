@@ -21,7 +21,7 @@ import {
   TodoListToolbarButton,
 } from './list-toolbar-button';
 import { MarkToolbarButton } from './mark-toolbar-button';
-import { MediaToolbarButton } from './media-toolbar-button';
+import { ImageToolbarButton } from './media-toolbar-button';
 import { TableToolbarButton } from './table-toolbar-button';
 import { ToggleToolbarButton } from './toggle-toolbar-button';
 import { ToolbarGroup } from './toolbar';
@@ -104,7 +104,7 @@ export function FixedToolbarButtons() {
       <ToolbarGroup>
           <LinkToolbarButton />
         <TableToolbarButton />
-        <MediaToolbarButton nodeType={KEYS.img} />
+        <ImageToolbarButton />
       </ToolbarGroup>
 
       <ToolbarGroup>

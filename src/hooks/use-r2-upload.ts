@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { useGetPresignedUploadUrlV1ImagesPresignPost } from '@/api/nexuscore/images/images.ts';
+import { uploadName } from '@/lib/images.ts';
 
 export interface R2UploadedFile {
   url: string;
@@ -32,7 +33,7 @@ export function useR2UploadFile() {
         const { upload_url, public_url } =
           await presignMutation.mutateAsync({
             data: {
-              filename: file.name,
+              filename: uploadName(file),
               content_type: file.type as never,
             },
           });

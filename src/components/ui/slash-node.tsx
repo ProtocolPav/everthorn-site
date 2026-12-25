@@ -12,6 +12,7 @@ import {
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
+  ImageIcon,
   LightbulbIcon,
   ListIcon,
   ListOrdered,
@@ -100,7 +101,7 @@ const groups: Group[] = [
       },
       {
         icon: <ChevronRightIcon />,
-        keywords: ['collapsible', 'expandable'],
+        keywords: ['collapsible', 'expandable', 'fold', 'spoiler'],
         label: 'Toggle',
         value: KEYS.toggle,
       },
@@ -109,6 +110,12 @@ const groups: Group[] = [
         keywords: ['```'],
         label: 'Code Block',
         value: KEYS.codeBlock,
+      },
+      {
+        icon: <ImageIcon />,
+        keywords: ['image', 'photo', 'screenshot', 'upload'],
+        label: 'Picture',
+        value: KEYS.img,
       },
       {
         icon: <Table />,

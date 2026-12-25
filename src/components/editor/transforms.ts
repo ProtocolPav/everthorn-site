@@ -8,15 +8,10 @@ import { insertCodeDrawing } from '@platejs/code-drawing';
 import { insertDate } from '@platejs/date';
 import { insertColumnGroup, toggleColumnGroup } from '@platejs/layout';
 import { triggerFloatingLink } from '@platejs/link/react';
-import {
-  insertAudioPlaceholder,
-  insertFilePlaceholder,
-  insertMedia,
-  insertVideoPlaceholder,
-} from '@platejs/media';
-import { SuggestionPlugin } from '@platejs/suggestion/react';
+import { insertImagePlaceholder } from '@platejs/media';
 import { TablePlugin } from '@platejs/table/react';
 import { insertToc } from '@platejs/toc';
+import { openNextToggles } from '@platejs/toggle/react';
 import {
   type NodeEntry,
   type Path,
@@ -59,26 +54,15 @@ const insertBlockMap: Record<
   [KEYS.ul]: insertList,
   [ACTION_THREE_COLUMNS]: (editor) =>
     insertColumnGroup(editor, { columns: 3, select: true }),
-  [KEYS.audio]: (editor) => insertAudioPlaceholder(editor, { select: true }),
   [KEYS.callout]: (editor) => insertCallout(editor, { select: true }),
   [KEYS.codeBlock]: (editor) => insertCodeBlock(editor, { select: true }),
   [KEYS.codeDrawing]: (editor) =>
     insertCodeDrawing(editor, {}, { select: true }),
-  [KEYS.file]: (editor) => insertFilePlaceholder(editor, { select: true }),
-  [KEYS.img]: (editor) =>
-    insertMedia(editor, {
-      select: true,
-      type: KEYS.img,
-    }),
-  [KEYS.mediaEmbed]: (editor) =>
-    insertMedia(editor, {
-      select: true,
-      type: KEYS.mediaEmbed,
-    }),
+  // Asks for the picture where it goes.
+  [KEYS.img]: (editor) => insertImagePlaceholder(editor, { select: true }),
   [KEYS.table]: (editor) =>
     editor.getTransforms(TablePlugin).insert.table({}, { select: true }),
   [KEYS.toc]: (editor) => insertToc(editor, { select: true }),
-  [KEYS.video]: (editor) => insertVideoPlaceholder(editor, { select: true }),
 };
 
 const insertInlineMap: Record<
@@ -121,9 +105,7 @@ export const insertBlock = (
       editor.tf.insertNodes(createBlockquote(editor), { at: insertPath });
 
       if (!isSameBlockType && isCurrentBlockEmpty) {
-        editor.getApi(SuggestionPlugin).suggestion.withoutSuggestions(() => {
-          editor.tf.removeNodes({ at: path });
-        });
+        editor.tf.removeNodes({ at: path });
       }
 
       selectBlockquoteStart(
@@ -140,12 +122,12 @@ export const insertBlock = (
         at: PathApi.next(path),
         select: true,
       });
+      // So the writer can go on inside it.
+      if (type === KEYS.toggle) openNextToggles(editor);
     }
 
     if (!isSameBlockType) {
-      editor.getApi(SuggestionPlugin).suggestion.withoutSuggestions(() => {
-        editor.tf.removeNodes({ previousEmptyBlock: true });
-      });
+      editor.tf.removeNodes({ previousEmptyBlock: true });
     }
   });
 };

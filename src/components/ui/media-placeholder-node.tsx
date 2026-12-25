@@ -5,249 +5,174 @@ import * as React from 'react';
 import type { TPlaceholderElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
 
-import {
-  PlaceholderPlugin,
-  PlaceholderProvider,
-  updateUploadHistory,
-} from '@platejs/media/react';
-import { AudioLines, FileUp, Film, ImageIcon, Loader2Icon } from 'lucide-react';
+import { PlaceholderPlugin, updateUploadHistory } from '@platejs/media/react';
+import { ImageIcon, SpinnerIcon, UploadSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { KEYS } from 'platejs';
-import { PlateElement, useEditorPlugin, withHOC } from 'platejs/react';
-import { useFilePicker } from 'use-file-picker';
+import { PlateElement, useEditorPlugin, useReadOnly } from 'platejs/react';
 
-import { cn } from '@/lib/utils';
+import { ImageLinkForm } from '@/components/common/image-link-form';
+import { Button } from '@/components/ui/button';
 import { useR2UploadFile } from '@/hooks/use-r2-upload';
+import { IMAGE_TYPES } from '@/lib/images';
 
-const CONTENT: Record<
-  string,
-  {
-    accept: string[];
-    content: React.ReactNode;
-    icon: React.ReactNode;
-  }
-> = {
-  [KEYS.audio]: {
-    accept: ['audio/*'],
-    content: 'Add an audio file',
-    icon: <AudioLines />,
-  },
-  [KEYS.file]: {
-    accept: ['*'],
-    content: 'Add a file',
-    icon: <FileUp />,
-  },
-  [KEYS.img]: {
-    accept: ['image/*'],
-    content: 'Add an image',
-    icon: <ImageIcon />,
-  },
-  [KEYS.video]: {
-    accept: ['video/*'],
-    content: 'Add a video',
-    icon: <Film />,
-  },
-};
+const isImageType = (file: File) => IMAGE_TYPES.includes(file.type);
 
-export const PlaceholderElement = withHOC(
-  PlaceholderProvider,
-  function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>) {
-    const { editor, element } = props;
+/** Where a picture goes: the ways to add one, and then how far the upload is. */
+export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>) {
+  const { editor, element } = props;
+  const id = element.id as string;
+  const { api } = useEditorPlugin(PlaceholderPlugin);
+  const readOnly = useReadOnly();
+  const { progress, uploadFile } = useR2UploadFile();
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const [file, setFile] = React.useState<File | null>(null);
+  const [failed, setFailed] = React.useState<File | null>(null);
 
-    const { api } = useEditorPlugin(PlaceholderPlugin);
-
-    const { isUploading, progress, uploadedFile, uploadFile, uploadingFile } =
-      useR2UploadFile();
-
-    const loading = isUploading && uploadingFile;
-
-    const currentContent = CONTENT[element.mediaType];
-
-    const isImage = element.mediaType === KEYS.img;
-
-    const imageRef = React.useRef<HTMLImageElement>(null);
-
-    const { openFilePicker } = useFilePicker({
-      accept: currentContent.accept,
-      multiple: true,
-      onFilesSelected: ({ plainFiles: updatedFiles }) => {
-        const firstFile = updatedFiles[0];
-        const restFiles = updatedFiles.slice(1);
-
-        replaceCurrentPlaceholder(firstFile);
-
-        if (restFiles.length > 0) {
-          editor.getTransforms(PlaceholderPlugin).insert.media(restFiles);
-        }
-      },
-    });
-
-    const replaceCurrentPlaceholder = React.useCallback(
-      (file: File) => {
-        void uploadFile(file);
-        api.placeholder.addUploadingFile(element.id as string, file);
-      },
-      [api.placeholder, element.id, uploadFile]
-    );
-
-    React.useEffect(() => {
-      if (!uploadedFile) return;
-
-      const path = editor.api.findPath(element);
-
-      editor.tf.withoutSaving(() => {
-        editor.tf.removeNodes({ at: path });
-
-        const node = {
-          children: [{ text: '' }],
-          initialHeight: imageRef.current?.height,
-          initialWidth: imageRef.current?.width,
-          isUpload: true,
-          name: element.mediaType === KEYS.file ? uploadedFile.name : '',
-          placeholderId: element.id as string,
-          type: element.mediaType!,
-          url: uploadedFile.url,
-        };
-
-        editor.tf.insertNodes(node, { at: path });
-
-        updateUploadHistory(editor, node);
-      });
-
-      api.placeholder.removeUploadingFile(element.id as string);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uploadedFile, element.id]);
-
-    // React dev mode will call React.useEffect twice
-    const isReplaced = React.useRef(false);
-
-    /** Paste and drop */
-    React.useEffect(() => {
-      if (isReplaced.current) return;
-
-      isReplaced.current = true;
-      const currentFiles = api.placeholder.getUploadingFile(
-        element.id as string
-      );
-
-      if (!currentFiles) return;
-
-      replaceCurrentPlaceholder(currentFiles);
-
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isReplaced]);
-
-    return (
-      <PlateElement className="my-1" {...props}>
-        {(!loading || !isImage) && (
-          <div
-            className={cn(
-              'flex cursor-pointer select-none items-center rounded-sm bg-muted p-3 pr-9 hover:bg-primary/10'
-            )}
-            onClick={() => !loading && openFilePicker()}
-            contentEditable={false}
-          >
-            <div className="relative mr-3 flex text-muted-foreground/80 [&_svg]:size-6">
-              {currentContent.icon}
-            </div>
-            <div className="whitespace-nowrap text-muted-foreground text-sm">
-              <div>
-                {loading ? uploadingFile?.name : currentContent.content}
-              </div>
-
-              {loading && !isImage && (
-                <div className="mt-1 flex items-center gap-1.5">
-                  <div>{formatBytes(uploadingFile?.size ?? 0)}</div>
-                  <div>–</div>
-                  <div className="flex items-center">
-                    <Loader2Icon className="mr-1 size-3.5 animate-spin text-muted-foreground" />
-                    {progress ?? 0}%
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {isImage && loading && (
-          <ImageProgress
-            file={uploadingFile}
-            imageRef={imageRef}
-            progress={progress}
-          />
-        )}
-
-        {props.children}
-      </PlateElement>
-    );
-  }
-);
-
-export function ImageProgress({
-  className,
-  file,
-  imageRef,
-  progress = 0,
-}: {
-  file: File;
-  className?: string;
-  imageRef?: React.RefObject<HTMLImageElement | null>;
-  progress?: number;
-}) {
-  const [objectUrl, setObjectUrl] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    const url = URL.createObjectURL(file);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Store the object URL tied to this File and revoke it on cleanup.
-    setObjectUrl(url);
-
-    return () => {
-      URL.revokeObjectURL(url);
+  const place = (url: string, isUpload = false) => {
+    const path = editor.api.findPath(element);
+    // Deleted while it uploaded
+    if (!path) return;
+    const node = {
+      children: [{ text: '' }],
+      type: KEYS.img,
+      url,
+      ...(isUpload && { isUpload, placeholderId: id }),
     };
-  }, [file]);
+    const swap = () => {
+      editor.tf.removeNodes({ at: path });
+      editor.tf.insertNodes(node, { at: path });
+    };
+    if (!isUpload) return editor.tf.withoutNormalizing(swap);
+    editor.tf.withoutSaving(() => {
+      swap();
+      updateUploadHistory(editor, node);
+    });
+  };
 
-  if (!objectUrl) {
-    return null;
-  }
+  const upload = async (next: File) => {
+    if (!isImageType(next)) {
+      setFile(null);
+      return setFailed(next);
+    }
+    setFailed(null);
+    setFile(next);
+    api.placeholder.addUploadingFile(id, next);
+    try {
+      const { url } = await uploadFile(next);
+      api.placeholder.removeUploadingFile(id);
+      place(url, true);
+    } catch {
+      setFile(null);
+      setFailed(next);
+    }
+  };
+
+  const choose = (files: File[]) => {
+    const [first, ...rest] = files;
+    if (!first) return;
+    void upload(first);
+    if (rest.length === 0) return;
+    const others = new DataTransfer();
+    for (const other of rest) others.items.add(other);
+    editor.getTransforms(PlaceholderPlugin).insert.media(others.files);
+  };
+
+  // A file that was pasted or dropped starts by itself. React runs effects twice in development.
+  const hasStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (hasStarted.current || readOnly) return;
+    hasStarted.current = true;
+    const waiting = api.placeholder.getUploadingFile(id);
+    if (waiting) void upload(waiting);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Someone saved the page before choosing a picture. Readers don't need to know.
+  if (readOnly) return <PlateElement {...props} className="hidden" />;
 
   return (
-    <div className={cn('relative', className)} contentEditable={false}>
-      <img
-        ref={imageRef}
-        className="h-auto w-full rounded-sm object-cover"
-        alt={file.name}
-        src={objectUrl}
-      />
-      {progress < 100 && (
-        <div className="absolute right-1 bottom-1 flex items-center space-x-2 rounded-full bg-black/50 px-1 py-0.5">
-          <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />
-          <span className="font-medium text-white text-xs">
-            {Math.round(progress)}%
-          </span>
-        </div>
-      )}
-    </div>
+    <PlateElement {...props} className="py-2.5">
+      <div contentEditable={false} className="select-none">
+        {file ? (
+          <UploadingImage file={file} progress={progress} />
+        ) : (
+          <div className="relative rounded-lg border bg-card p-4 text-sm">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Remove"
+              className="absolute top-2 right-2 size-8 text-muted-foreground"
+              onClick={() => editor.tf.removeNodes({ at: editor.api.findPath(element) })}
+            >
+              <XIcon />
+            </Button>
+            <p className="mb-3 flex items-center gap-2 pr-8">
+              <ImageIcon className="size-4.5 text-muted-foreground" />
+              Add a picture
+            </p>
+            {failed && (
+              <p role="alert" className="mb-3 text-[13px] leading-snug text-destructive">
+                {isImageType(failed)
+                  ? `${failed.name} didn't upload. Check your connection and try again.`
+                  : `${failed.name} can't be uploaded. Use a PNG, JPG, WebP or GIF image.`}
+              </p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              {failed && isImageType(failed) && (
+                <Button className="font-normal max-lg:h-11" onClick={() => void upload(failed)}>
+                  Try again
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                className="font-normal max-lg:h-11"
+                onClick={() => fileInput.current?.click()}
+              >
+                <UploadSimpleIcon />
+                {failed ? 'Choose another' : 'Upload'}
+              </Button>
+              <div className="min-w-0 flex-1">
+                <ImageLinkForm onChange={(link) => place(link)} />
+              </div>
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept={IMAGE_TYPES.join(',')}
+              onChange={(event) => {
+                choose([...(event.target.files ?? [])]);
+                event.target.value = '';
+              }}
+            />
+          </div>
+        )}
+      </div>
+      {props.children}
+    </PlateElement>
   );
 }
 
-function formatBytes(
-  bytes: number,
-  opts: {
-    decimals?: number;
-    sizeType?: 'accurate' | 'normal';
-  } = {}
-) {
-  const { decimals = 0, sizeType = 'normal' } = opts;
+function UploadingImage({ file, progress }: { file: File; progress: number }) {
+  const [preview, setPreview] = React.useState<string>();
 
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const accurateSizes = ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB'];
+  React.useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
-  if (bytes === 0) return '0 Byte';
-
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-
-  return `${(bytes / 1024 ** i).toFixed(decimals)} ${
-    sizeType === 'accurate'
-      ? (accurateSizes[i] ?? 'Bytest')
-      : (sizes[i] ?? 'Bytes')
-  }`;
+  return (
+    <div className="relative">
+      <img src={preview} alt={file.name} className="w-full rounded-sm opacity-60" />
+      <p
+        role="status"
+        className="absolute right-2 bottom-2 flex items-center gap-1.5 rounded-md bg-background/85 px-2 py-1 text-[13px]"
+      >
+        <SpinnerIcon className="size-3.5 animate-spin" />
+        Uploading {progress}%
+      </p>
+    </div>
+  );
 }

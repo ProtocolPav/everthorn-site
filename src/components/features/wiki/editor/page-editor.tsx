@@ -14,7 +14,6 @@ import { WritingNotice } from "@/components/features/wiki/editor/writing-notice.
 import { usePageWriting, type PageWriting } from "@/components/features/wiki/hooks/use-page-writing.ts";
 import { useSavePage } from "@/components/features/wiki/hooks/use-save-page.ts";
 import { useSlugCheck } from "@/components/features/wiki/hooks/use-slug-check.ts";
-import { COVER_TYPES } from "@/components/features/wiki/lib/cover-image.ts";
 import { checkPage } from "@/components/features/wiki/lib/page-draft.ts";
 import { noteTextPlace, putTextBack } from "@/components/features/wiki/lib/steady-text.ts";
 import { slugify } from "@/components/features/wiki/lib/slug.ts";
@@ -23,6 +22,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer.ts";
 import { useR2UploadFile } from "@/hooks/use-r2-upload.ts";
 import { getApiErrorMessage } from "@/lib/nexuscore-errors.ts";
+import { IMAGE_TYPES } from "@/lib/images.ts";
 
 interface WikiPageEditorProps {
     /** The page to change; null for a new one. */
@@ -105,7 +105,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     };
 
     const uploadCover = async (file: File) => {
-        if (!COVER_TYPES.includes(file.type)) {
+        if (!IMAGE_TYPES.includes(file.type)) {
             toast.error("That file can't be a cover", { description: "Use a PNG, JPG, WebP or GIF image." });
             return;
         }

@@ -263,6 +263,20 @@ page itself, in the place and size readers see them.
 - **The editor loads on demand** (`lazy-page-editor.tsx`), in the background for people who can edit. It
   only runs in the browser: the server can't load the CSS that Plate's kits bring along.
 
+### What a page can hold
+
+The blocks are Plate kits (`components/editor/plugins/`), combined in `wiki-plate.tsx`. A block
+looks and measures the same while reading and writing.
+
+- **A heading that comes first** has no space above it, so the text starts level with the side column.
+- **Tables** fill the page. Columns without a width share what's left. Dragging the right edge gives the
+  table its own width, and letting go near the page's edge makes it fill the page again. On
+  phones widths shrink along, down to 96px a column, and then the table scrolls sideways.
+- **A toggle** folds what is indented under it, and starts closed for readers. Headings
+  inside a closed one aren't in "On this page".
+- **A picture** starts as a card with Upload and a link field. It can also be dropped on the text.
+  A failed upload says so in that card, with Try again. Readers never see an empty card.
+
 ## Site header
 
 `components/layout/header/`: one glass bar that is its own menu, like the

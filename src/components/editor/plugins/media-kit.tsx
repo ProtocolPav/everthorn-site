@@ -9,7 +9,8 @@ import {
   PlaceholderPlugin,
   VideoPlugin,
 } from '@platejs/media/react';
-import { KEYS } from 'platejs';
+import { KEYS, PathApi } from 'platejs';
+import { createPlatePlugin } from 'platejs/react';
 
 import { AudioElement } from '@/components/ui/media-audio-node';
 import { MediaEmbedElement } from '@/components/ui/media-embed-node';
@@ -20,7 +21,31 @@ import { MediaPreviewDialog } from '@/components/ui/media-preview-dialog';
 import { MediaUploadToast } from '@/components/ui/media-upload-toast';
 import { VideoElement } from '@/components/ui/media-video-node';
 
+/** How many can be added at once. */
+const MAX_PICTURES = 10;
+
+/** Uploads pictures that are dropped on the text, and puts them where they landed. Plate doesn't do that by itself. */
+const PictureDropPlugin = createPlatePlugin({
+  key: 'picture-drop',
+  handlers: {
+    onDrop: ({ editor, event }) => {
+      const { files } = event.dataTransfer;
+      if (files.length === 0) return false;
+      // Without this the browser opens the file in place of the page.
+      event.preventDefault();
+      event.stopPropagation();
+      const range = editor.api.findEventRange(event);
+      const block = range && editor.api.block({ at: range, highest: true });
+      editor
+        .getTransforms(PlaceholderPlugin)
+        .insert.media(files, block ? { at: PathApi.next(block[1]), nextBlock: false } : undefined);
+      return true;
+    },
+  },
+});
+
 export const MediaKit = [
+  PictureDropPlugin,
   ImagePlugin.configure({
     options: { disableUploadInsert: true },
     render: { afterEditable: MediaPreviewDialog, node: ImageElement },
@@ -32,16 +57,10 @@ export const MediaKit = [
   PlaceholderPlugin.configure({
     options: {
       disableEmptyPlaceholder: true,
-      // Remove the default 4MB image / 8-16MB media caps from Plate's
-      // upload validation so the wiki editor is only limited by the storage
-      // backend (R2 presigned PUT), not the client.
+      maxFileCount: MAX_PICTURES,
+      // Which image types the storage takes is up to `PlaceholderElement`: Plate only knows "image".
       uploadConfig: {
-        image: { mediaType: KEYS.img, maxFileSize: '1GB' },
-        video: { mediaType: KEYS.video, maxFileSize: '1GB' },
-        audio: { mediaType: KEYS.audio, maxFileSize: '1GB' },
-        blob: { mediaType: KEYS.file, maxFileSize: '1GB' },
-        pdf: { mediaType: KEYS.file, maxFileSize: '1GB' },
-        text: { mediaType: KEYS.file, maxFileSize: '1GB' },
+        image: { maxFileCount: MAX_PICTURES, maxFileSize: '1GB', mediaType: KEYS.img },
       },
     },
     render: { afterEditable: MediaUploadToast, node: PlaceholderElement },

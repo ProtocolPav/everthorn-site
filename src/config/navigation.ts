@@ -1,10 +1,10 @@
 import {
     ConfettiIcon,
     FingerprintIcon,
+    HandshakeIcon,
     HouseIcon,
     MapTrifoldIcon,
     NewspaperClippingIcon,
-    ShieldCheckIcon,
     type Icon,
 } from "@phosphor-icons/react";
 
@@ -27,7 +27,7 @@ export const navigationItems: NavItem[] = [
     { id: "map", href: "/map", icon: MapTrifoldIcon, label: "World Map", inBar: true },
     { id: "wiki", href: "/wiki", icon: NewspaperClippingIcon, label: "Wiki", inBar: true },
     { id: "events", href: "/events", icon: ConfettiIcon, label: "Events", inBar: true },
-    { id: "guidelines", href: "/guidelines", icon: ShieldCheckIcon, label: "Guidelines", inBar: true },
+    { id: "guidelines", href: "/guidelines", icon: HandshakeIcon, label: "Guidelines", inBar: true },
     { id: "admin", href: "/admin", icon: FingerprintIcon, label: "Admin", inBar: false, admin: true },
 ];
 

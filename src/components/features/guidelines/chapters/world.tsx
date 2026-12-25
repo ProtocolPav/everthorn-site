@@ -60,7 +60,7 @@ function SoonTag() {
 
 export function World() {
     return (
-        <Chapter id="world" lead="Everthorn is the Minecraft you know, plus a few changes of our own.">
+        <Chapter id="world" lead="We keep it as vanilla as possible, with a few additions of our own.">
             <Topic id="borders" title="World borders" icon={CompassIcon}>
                 <Borders />
             </Topic>

@@ -9,7 +9,7 @@ import { World } from "./chapters/world";
 import { GuidelinesHero } from "./hero";
 import { Road } from "./road";
 
-/** The Guidelines page (docs/design/public.md): one long read, with a road through it. */
+/** The Guidelines page (docs/design/public.md): a panel for every chapter, with a road beside them. */
 export function GuidelinesPage() {
     return (
         <main data-slot="guidelines">

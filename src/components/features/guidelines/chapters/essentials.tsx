@@ -1,42 +1,40 @@
 import { JumpLink } from "../jump-link";
-import { Chapter, ItemSlot } from "../parts";
+import { ItemSlot, SCROLL_ROOM } from "../parts";
 
 /** The rules nobody can say they missed. Each leads to where it's explained. */
 const RULES = [
-    { item: "iron_sword", id: "in-game", rule: "Never kill someone without their consent." },
-    { item: "poppy", id: "discord", rule: "Keep chat friendly. Arguments go to DMs." },
-    { item: "writable_book", id: "projects", rule: "Register every build as a project." },
-    { item: "dirt_path", id: "roads", rule: "Connect every project to a road." },
-    { item: "hopper", id: "farms", rule: "Decorate your farms, and check which ones aren't allowed." },
-    { item: "name_tag", id: "one-account", rule: "One account per person. No alts." },
+    { item: "tnt", id: "griefing", rule: "No griefing", detail: "No stealing or exploits either." },
+    { item: "iron_sword", id: "killing", rule: "No killing without consent", detail: "Both of you have to agree to it." },
+    { item: "poppy", id: "arguments", rule: "Arguments go to DMs", detail: "Chat stays friendly for everyone." },
+    { item: "writable_book", id: "apply", rule: "Every build is a project", detail: "Apply before you start building." },
+    { item: "dirt_path", id: "roads", rule: "Every project has a road", detail: "A simple dirt path is fine." },
+    { item: "redstone", id: "farms", rule: "Farms are decorated", detail: "And some aren't allowed at all." },
 ];
-
-const RULE_LINK =
-    "group/rule flex items-center gap-4 rounded-lg outline-none transition-[scale] duration-150 active:scale-98 focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background";
-const RULE_TEXT = "decoration-foreground/40 decoration-1 underline-offset-4 group-hover/rule:underline";
 
 export function Essentials() {
     return (
-        <Chapter id="essentials" intro="Read the whole page once, it's worth it. But if you only remember seven things, make it these.">
-            <ul className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-                <li className="sm:col-span-2">
-                    <JumpLink to="in-game" className={RULE_LINK}>
-                        <ItemSlot item="tnt" className="size-18 [&_img]:size-12" />
-                        <span className="text-balance">
-                            <span className={`${RULE_TEXT} block text-xl leading-snug font-bold md:text-2xl`}>No griefing, no stealing, no exploits.</span>
-                            <span className="mt-1 block text-base text-red-700 dark:text-red-300">We have zero tolerance for this one.</span>
-                        </span>
-                    </JumpLink>
-                </li>
-                {RULES.map(({ item, id, rule }) => (
+        <section id="essentials" tabIndex={-1} aria-labelledby="essentials-title" data-slot="essentials" className={`${SCROLL_ROOM} pb-12 md:pb-16`}>
+            <h2 id="essentials-title" className="font-minecraft-ten text-[28px] leading-[1.1] tracking-normal text-balance md:text-[40px]">
+                If you only remember six things
+            </h2>
+            <ul className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 md:gap-y-7">
+                {RULES.map(({ item, id, rule, detail }) => (
                     <li key={id}>
-                        <JumpLink to={id} className={RULE_LINK}>
-                            <ItemSlot item={item} />
-                            <span className={`${RULE_TEXT} text-[17px] leading-snug`}>{rule}</span>
+                        <JumpLink
+                            to={id}
+                            className="group/rule flex items-center gap-4 rounded-lg outline-none transition-[scale] duration-150 active:scale-98 focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                        >
+                            <ItemSlot item={item} className="size-14 [&_img]:size-9" />
+                            <span>
+                                <span className="block text-lg leading-snug font-bold decoration-foreground/40 decoration-1 underline-offset-4 group-hover/rule:underline md:text-xl">
+                                    {rule}
+                                </span>
+                                <span className="block text-base leading-snug text-foreground/75">{detail}</span>
+                            </span>
                         </JumpLink>
                     </li>
                 ))}
             </ul>
-        </Chapter>
+        </section>
     );
 }

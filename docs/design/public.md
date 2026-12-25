@@ -291,6 +291,33 @@ grows into the winding road with its turn-offs, thinner (9px) than on desktop. T
 A new chapter goes in `config/chapters.ts` and gets a file in `chapters/`; the
 road makes room for it.
 
+### The guidelines, explained
+
+`/guidelines/explained` shows [`docs/guidelines.md`](../guidelines.md): the same
+rules with the reasons behind them, for members, staff and AI agents alike. The
+text lives only in that file. The page is for reading, so it has one column of
+text and no panels, slots or road, and takes its chapters' icons and colours from
+the Guidelines.
+
+- A `##` is a chapter and needs the name of a chapter in `config/chapters.ts`; a
+  `###` is a topic. Their links come from their titles.
+- It can show paragraphs, bold, links, lists, quotes and commands (as code). A
+  test fails on anything else.
+- When a rule changes, change both: the rule on the Guidelines page, the
+  reasoning in `docs/guidelines.md`.
+
+### How the guidelines talk
+
+- **Friendly, a bit cheeky.** "Too long, didn't read? We get it."
+- **Firm where it's a must.** "Must have a road", not "has a road".
+- **Say why**, in a few words. People follow a rule sooner when they get it.
+- **Don't make the community sound worse than it is.** "Not everyone will agree
+  with you" made it sound like a place full of arguments, so the text about big
+  topics asks for kindness instead.
+- **Don't forbid what nobody asked about.** "You can still build close to
+  others" only made people wonder why they couldn't.
+- **Nothing tied to a year**, so it stays true.
+
 ## Motion
 
 Smooth motion makes the public site feel responsive and dependable, so every

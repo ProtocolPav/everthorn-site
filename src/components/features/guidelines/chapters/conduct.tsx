@@ -12,7 +12,7 @@ export function Conduct() {
             </Topic>
             <Topic id="killing" title="Killing" icon={SwordIcon} kind="no">
                 <p>
-                    <No>Never</No> without the other player's <strong>consent</strong>. If you've both agreed to it, it's fine.
+                    <No>Never</No> without the other player's <strong>consent</strong>. It's only a fight if you both agree to it.
                 </p>
             </Topic>
             <Topic id="arguments" title="Arguments" icon={ChatsCircleIcon}>

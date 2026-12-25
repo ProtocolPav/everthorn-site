@@ -107,15 +107,16 @@ interface TopicGroupProps extends React.ComponentProps<"div"> {
     mark: React.ReactNode;
 }
 
-/** Splits a chapter's topics by where they apply. A gap in the panel sets the parts apart. */
+/** Splits a chapter's topics by where they apply, with a titled line above each part. */
 export function TopicGroup({ id, label, mark, className, children, ...props }: TopicGroupProps) {
     return (
-        <div role="group" aria-labelledby={id} data-slot="topic-group" className={cn("border-b-0! not-first:border-t-8 not-first:border-background", className)} {...props}>
-            <div className="flex items-center gap-3 px-4 pt-5 pb-1.5 md:gap-6 md:px-6">
-                {mark}
-                <p id={id} className="font-minecraft-ten text-xl leading-none md:text-[22px]">
+        <div role="group" aria-labelledby={id} data-slot="topic-group" className={cn("group/part border-b-0!", className)} {...props}>
+            <div className="flex items-center gap-2.5 px-4 pt-2 group-first/part:pt-4 sm:gap-3 md:px-6">
+                <span className="-ml-0.5 flex shrink-0 [&_[data-slot=item-slot]]:size-8 [&_[data-slot=item-slot]]:border-2 [&_img]:size-5.5 [&_svg]:size-5">{mark}</span>
+                <p id={id} className="font-minecraft-ten text-base leading-none md:text-lg">
                     {label}
                 </p>
+                <span aria-hidden className="h-0.5 flex-1 bg-[color-mix(in_oklab,var(--tone)_40%,var(--row))]" />
             </div>
             <div className="divide-y divide-foreground/10">{children}</div>
         </div>

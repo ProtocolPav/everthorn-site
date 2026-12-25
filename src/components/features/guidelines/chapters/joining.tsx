@@ -25,10 +25,13 @@ export function Joining() {
                     <p>
                         Add <CopyChip value="PlayEverthorn" label="Gamertag" /> as a friend on Xbox, and wait to be accepted.
                     </p>
+                    <p>
+                        On PC, you can also add <CopyChip value="play.everthorn.net" label="Server address" /> as a server.
+                    </p>
                 </Topic>
                 <Topic id="connect" step={4} title="Join">
                     <p>
-                        Everthorn is in Minecraft's <strong>Friends</strong> tab, in the top right. On PC, you can also use <CopyChip value="play.everthorn.net" label="Server address" />
+                        Hop in from Minecraft's <strong>Friends</strong> tab, in the top right. <strong>Enjoy!</strong>
                     </p>
                 </Topic>
             </Steps>

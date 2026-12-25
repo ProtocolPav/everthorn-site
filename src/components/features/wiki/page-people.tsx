@@ -10,8 +10,8 @@ import { getDiscordAvatar } from "@/components/features/wiki/server/discord-avat
 type PersonSize = "sm" | "md";
 
 const discordSizes: Record<PersonSize, string> = {
-    sm: "size-5 text-[8px]",
-    md: "size-6 text-[9px]",
+    sm: "size-5",
+    md: "size-6",
 };
 
 function displayName(user: Pick<UserOut, "username" | "gamertag" | "thorny_id">): string {
@@ -30,7 +30,7 @@ function DiscordAvatar({ user, size = "md", className }: { user: UserOut; size?:
     return (
         <Avatar className={cn("shrink-0 bg-muted", discordSizes[size], className)}>
             {avatar.data && <AvatarImage src={avatar.data} alt={`${name}'s avatar`} />}
-            <AvatarFallback className="bg-muted font-semibold uppercase text-muted-foreground">
+            <AvatarFallback className={cn("bg-muted text-muted-foreground uppercase", size === "sm" ? "text-[9px]" : "text-[10px]")}>
                 {name.slice(0, 2)}
             </AvatarFallback>
         </Avatar>

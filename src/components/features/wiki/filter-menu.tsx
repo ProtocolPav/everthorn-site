@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils.ts";
 import { PROJECT_STATUS_LABEL } from "@/lib/projects.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
+import { WIKI_SORT_OPTIONS, type WikiSort } from "@/components/features/wiki/config/wiki-options.ts";
 import { isSameTag, type BrowsedWiki } from "@/components/features/wiki/lib/browse-pages.ts";
 import type { WikiView } from "@/components/features/wiki/lib/wiki-view.ts";
 
@@ -12,6 +13,8 @@ interface WikiFilterMenuProps {
     view: WikiView;
     wiki?: BrowsedWiki;
     onFilter: (change: Pick<WikiView, "status" | "tags">) => void;
+    sort: WikiSort;
+    onSortChange: (sort: WikiSort) => void;
 }
 
 /** The order a project goes through them. */
@@ -46,8 +49,11 @@ function Choices({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
-/** Narrowing down further than a section: by a project's status and by tags. */
-export function WikiFilterMenu({ view, wiki, onFilter }: WikiFilterMenuProps) {
+/**
+ * Narrowing down further than a section: by a project's status and by tags. On a
+ * phone it holds the order too, which has its own menu when there is room.
+ */
+export function WikiFilterMenu({ view, wiki, onFilter, sort, onSortChange }: WikiFilterMenuProps) {
     const active = view.tags ?? [];
     const isActive = (tag: string) => active.some((other) => isSameTag(tag, other));
     const tags = wiki?.tags.filter(({ tag, count }) => count >= MIN_TAGGED || isActive(tag)) ?? [];
@@ -59,17 +65,27 @@ export function WikiFilterMenu({ view, wiki, onFilter }: WikiFilterMenuProps) {
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <Button variant="outline" className="flex-1 font-normal md:flex-none">
+                <Button variant="outline" className="relative font-normal max-md:size-10 max-md:p-0">
                     <FunnelSimpleIcon />
-                    Filter
+                    <span className="max-md:sr-only">Filter</span>
+                    <span className="sr-only md:hidden">and order</span>
                     {chosen > 0 && (
-                        <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground tabular-nums">
+                        <span className="grid h-4.5 max-md:absolute max-md:-top-1.5 max-md:-right-1.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground tabular-nums">
                             {chosen}
                         </span>
                     )}
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="end" collisionPadding={20} className="max-h-[60vh] w-[min(22rem,calc(100vw-2.5rem))] space-y-5 overflow-y-auto">
+                <div className="md:hidden">
+                    <Choices title="Order">
+                        {WIKI_SORT_OPTIONS.map(({ value, label }) => (
+                            <Choice key={value} isOn={sort === value} onClick={() => onSortChange(value)}>
+                                {label}
+                            </Choice>
+                        ))}
+                    </Choices>
+                </div>
                 <Choices title="Project status">
                     {STATUSES.map((status) => (
                         <Choice

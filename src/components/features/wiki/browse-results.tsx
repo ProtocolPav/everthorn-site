@@ -11,7 +11,7 @@ import { useShownCount } from "@/components/features/wiki/hooks/use-shown-count.
 import { groupPages, type PageGroup } from "@/components/features/wiki/lib/browse-pages.ts";
 import { viewSort, type WikiView } from "@/components/features/wiki/lib/wiki-view.ts";
 
-const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
 
 function pageCount(count: number): string {
     return count === 1 ? "1 page" : `${count} pages`;

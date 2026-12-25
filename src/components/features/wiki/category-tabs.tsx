@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { BooksIcon } from "@phosphor-icons/react";
+import { StarIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 
 import { cn } from "@/lib/utils.ts";
@@ -21,21 +21,17 @@ interface TabProps {
     onClick: () => void;
     icon: React.ElementType;
     iconClassName?: string;
-    /** For a tab that is only an icon. */
-    label?: string;
-    children?: React.ReactNode;
+    children: React.ReactNode;
 }
 
-function Tab({ isActive, onClick, icon: Icon, iconClassName, label, children }: TabProps) {
+function Tab({ isActive, onClick, icon: Icon, iconClassName, children }: TabProps) {
     return (
         <button
             type="button"
             aria-pressed={isActive}
-            aria-label={label}
-            title={label}
             onClick={onClick}
             className={cn(
-                "group relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap outline-none transition-[color,scale] active:scale-97 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+                "group relative isolate flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap md:h-9 outline-none transition-[color,scale] active:scale-97 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
                 isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
         >
@@ -55,7 +51,7 @@ function Tab({ isActive, onClick, icon: Icon, iconClassName, label, children }: 
     );
 }
 
-/** The front page, then the wiki's sections with how many pages each has. On a narrow screen the row scrolls sideways. */
+/** The front page, then the wiki's sections with how many pages each has. When there is no room for all, the row scrolls sideways under a fading edge. */
 export function WikiCategoryTabs({ active, onChange, onFrontPage, counts, showDrafts }: WikiCategoryTabsProps) {
     const row = useRef<HTMLDivElement>(null);
 
@@ -72,9 +68,11 @@ export function WikiCategoryTabs({ active, onChange, onFrontPage, counts, showDr
             role="group"
             aria-label="Sections"
             data-slot="wiki-category-tabs"
-            className="relative -mx-5 flex max-w-[100vw] gap-1 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:max-w-full md:px-0"
+            className="relative -ml-5 flex min-w-0 flex-1 gap-1 overflow-x-auto mask-[linear-gradient(to_right,black_calc(100%-2rem),transparent)] pr-8 pl-5 [scrollbar-width:none] md:ml-0 md:pl-0"
         >
-            <Tab isActive={!active} onClick={onFrontPage} icon={BooksIcon} iconClassName="size-4.5" label="Front page" />
+            <Tab isActive={!active} onClick={onFrontPage} icon={StarIcon}>
+                Featured
+            </Tab>
             {getVisibleCategories(true, true, showDrafts).map((category) => {
                 const count = category.slug === "drafts" ? undefined : counts && (counts[category.slug] ?? 0);
 
@@ -87,7 +85,7 @@ export function WikiCategoryTabs({ active, onChange, onFrontPage, counts, showDr
                         iconClassName={category.slug === "all" ? undefined : categoryTextColour(category)}
                     >
                         {category.label}
-                        {count !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+                        {count !== undefined && <span className={cn("text-xs text-muted-foreground tabular-nums", count === 0 && "opacity-50")}>{count}</span>}
                     </Tab>
                 );
             })}

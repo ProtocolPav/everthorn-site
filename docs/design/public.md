@@ -106,11 +106,15 @@ bottom for the text.
 │                cover                 │
 │                                      │
 │ Spawn Village                        │  Almendra SC 20px, up to 2 lines
-│ A short summary of the page.         │  12px, white 70%, 1 line
-│ ▣ BobBuilds          ▢ Since Mar 2025│  byline 12px · date 11px, white 55%
+│ A short summary of the page.         │  12px, white 75%, 1 line
+│ ▣ BobBuilds          ▢ Since Mar 2025│  byline 12px · date 11px, white 65%
 └──────────────────────────────────────┘
 ```
 
+- Many covers have lettering of their own, so the gradient is dark up to 6rem
+  from the bottom, behind the text, and gone at 12rem. It has a fixed height, so a big
+  card shows more of its cover. A hairline edge keeps the dark bottom from melting into the page.
+- The cover fades in. One that can't load becomes a paper cover.
 - A normal page shows its author and the day it was created.
 - In a list of recent updates (`showUpdated`) every card shows when it was last
   updated instead: "5 minutes ago" for a week, then the day.
@@ -134,20 +138,23 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
 - **The front page** is what a plain `/wiki` shows: one big Featured section with
   a bit of everything, not only what was edited last. Each card has a line above
   it that says why it's there (`lib/featured.ts`):
-  - Big: Fresh ink (updated last) and Page of the day.
-  - Small: Newest page, Being built (the ongoing project updated last), Latest finished
-    build, Today's story (lore, history or characters), Good to know (a guide),
-    From the archives (untouched for long).
+  - The main card is Fresh ink, the page updated last. Only this one is big, so
+    it's clear where to look first.
+  - Beside it: Newest page, Being built (the ongoing project updated last), Latest finished
+    build and Today's story (lore, history or characters).
+  - Below: Good to know (a guide), Page of the day, and From the archives (untouched
+    for long).
   - The day's picks are the same for everyone and change at midnight UTC. Pages
     with a cover go first, and no page is on it twice.
-  - Two tiles tell how the wiki is doing: the last 30 days (new pages, older pages updated,
-    who wrote) and the whole library (pages, writers, edits, and the sections in
-    their colours). Views aren't shown, because the API counts none yet.
   - Everything uses the normal wiki card. On phones the small ones are swiped
     sideways. "See all pages" stands right under it.
+- **The ledger** (`ledger.tsx`) in the heading says how the wiki is doing, for the last
+  30 days and in all. It's set like the index of an old book, with dots from the
+  word to the number, instead of tiles with big figures. Views aren't in it,
+  because the API counts none yet.
 - **Lists are for everything else**: "All", a section, a search or a filter.
-  Choosing an order or a filter on the front page goes to the list too. The books
-  tab before "All" goes back to the front page.
+  Choosing an order or a filter on the front page goes to the list too. The Featured
+  tab goes back to the front page.
 - **Recently updated comes first** in a list. Cards stand under the day they were
   updated (Today, Yesterday, Earlier this week, then months, then years), so it's
   clear what the order is. A to Z and search results have no days, so they are
@@ -156,9 +163,11 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
   titles, summaries, tags and people, ignores accents and apostrophes, and
   forgives a typo when nothing else fits. Further down, the toolbar has a
   button that goes back to it.
-- **The toolbar** sticks under the header: a tab per section with how many pages
-  it would show, then Filter (project status and tags), the order, and Write for
-  members.
+- **The toolbar** sticks under the header and is one row on every screen: a tab
+  per section with how many pages it would show, then Filter (project status and
+  tags), the order, and Write for members. Tabs that don't fit scroll sideways
+  under a fading edge. On phones the buttons are icons, 40px high, and the order
+  is in the Filter menu. The front page has no order, so it doesn't show one.
 - **Filters behind a button also show as chips** above the pages, so nobody
   wonders where the rest went. A tag on only one page isn't offered.
 - **The view stays.** It lives in the address and is remembered for the browser

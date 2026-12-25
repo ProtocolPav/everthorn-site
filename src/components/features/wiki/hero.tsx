@@ -3,8 +3,14 @@ import { motion } from "motion/react";
 const DIAMOND_LATTICE_SVG = `<svg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'><g fill='none' stroke='#ffffff' stroke-width='0.8'><path d='M30 0L60 30L30 60L0 30Z'/><path d='M30 10L50 30L30 50L10 30Z'/></g></svg>`;
 const PATTERN_OPACITY = "0.035";
 
-/** The heading of the wiki. What is passed to it goes under the introduction. */
-export function WikiHero({ children }: { children?: React.ReactNode }) {
+interface WikiHeroProps {
+    /** Beside the heading on a wide screen, below it on others. */
+    aside?: React.ReactNode;
+    /** Under the introduction. */
+    children?: React.ReactNode;
+}
+
+export function WikiHero({ aside, children }: WikiHeroProps) {
     const encodedPattern = `url("data:image/svg+xml,${encodeURIComponent(DIAMOND_LATTICE_SVG)}")`;
 
     return (
@@ -52,8 +58,8 @@ export function WikiHero({ children }: { children?: React.ReactNode }) {
                 }}
             />
 
-            <div className="relative px-5 md:px-10 pt-10 pb-8 md:pt-16 md:pb-14">
-                <div className="max-w-4xl">
+            <div className="relative flex flex-col gap-8 px-5 pt-8 pb-8 md:px-10 md:pt-12 md:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+                <div className="min-w-0 lg:flex-1">
                     <h1 className="flex flex-col font-normal leading-none mb-1">
                         <motion.span
                             className="font-minecraft-ten text-[clamp(3rem,2rem+3.33vw,5rem)] text-foreground relative z-10"
@@ -85,6 +91,7 @@ export function WikiHero({ children }: { children?: React.ReactNode }) {
 
                     {children}
                 </div>
+                {aside}
             </div>
         </section>
     );

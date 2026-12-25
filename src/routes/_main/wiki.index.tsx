@@ -11,12 +11,13 @@ import { WikiActiveFilters } from "@/components/features/wiki/active-filters.tsx
 import { WikiBrowseEmpty, WikiBrowseError, WikiBrowseResults, WikiBrowseSkeleton } from "@/components/features/wiki/browse-results.tsx";
 import { WikiCategoryTabs } from "@/components/features/wiki/category-tabs.tsx";
 import { WikiFilterMenu } from "@/components/features/wiki/filter-menu.tsx";
-import { WikiFrontPage } from "@/components/features/wiki/front-page.tsx";
+import { WikiFrontPage, WikiFrontPageSkeleton } from "@/components/features/wiki/front-page.tsx";
 import { WikiHero } from "@/components/features/wiki/hero.tsx";
 import { useWikiView } from "@/components/features/wiki/hooks/use-wiki-view.ts";
 import { browseWiki } from "@/components/features/wiki/lib/browse-pages.ts";
 import { wikiCatalogueQuery } from "@/components/features/wiki/lib/catalogue.ts";
 import { isFrontPage, parseWikiView, restoredView } from "@/components/features/wiki/lib/wiki-view.ts";
+import { WikiLedger } from "@/components/features/wiki/ledger.tsx";
 import { WikiSearchBox } from "@/components/features/wiki/search-box.tsx";
 import { WikiSortMenu } from "@/components/features/wiki/sort-menu.tsx";
 
@@ -102,9 +103,14 @@ function WikiBrowsePage() {
         toResults();
     };
 
+    const order = (next: typeof sort) => {
+        setSort(next);
+        toResults();
+    };
+
     return (
         <div className="min-h-screen">
-            <WikiHero>
+            <WikiHero aside={<WikiLedger pages={published.data} />}>
                 <WikiSearchBox
                     ref={searchRef}
                     query={view.query ?? ""}
@@ -117,7 +123,7 @@ function WikiBrowsePage() {
             </WikiHero>
 
             <div className="sticky top-(--navbar-height) z-30 border-b bg-background">
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 md:px-10">
+                <div className="flex items-center gap-2 px-5 py-2.5 md:gap-4 md:px-10">
                     <WikiCategoryTabs
                         active={view.category}
                         onChange={(category) => choose({ category })}
@@ -128,12 +134,12 @@ function WikiBrowsePage() {
                         counts={wiki?.categories}
                         showDrafts={isMember}
                     />
-                    <div className="flex w-full items-center gap-2 md:ml-auto md:w-auto">
+                    <div className="flex shrink-0 items-center gap-2">
                         <Button
                             variant="outline"
                             size="icon"
                             aria-label="Search the wiki"
-                            className={cn(!isSearchHidden && "hidden md:invisible md:inline-flex")}
+                            className={cn("max-md:size-10", !isSearchHidden && "hidden md:invisible md:inline-flex")}
                             onClick={() => {
                                 window.scrollTo({ top: 0 });
                                 searchRef.current?.focus({ preventScroll: true });
@@ -141,16 +147,11 @@ function WikiBrowsePage() {
                         >
                             <MagnifyingGlassIcon />
                         </Button>
-                        <WikiFilterMenu view={view} wiki={wiki} onFilter={choose} />
-                        <WikiSortMenu
-                            sort={sort}
-                            onSortChange={(next) => {
-                                setSort(next);
-                                toResults();
-                            }}
-                        />
+                        <WikiFilterMenu view={view} wiki={wiki} onFilter={choose} sort={sort} onSortChange={order} />
+                        {/* The front page is not in any order */}
+                        {!isFrontPage(view) && <WikiSortMenu sort={sort} onSortChange={order} />}
                         {isMember && (
-                            <Button asChild className="max-md:size-9 max-md:p-0">
+                            <Button asChild className="max-md:size-10 max-md:p-0">
                                 <Link to="/wiki/new" aria-label="Write a page">
                                     <PlusIcon weight="bold" />
                                     <span className="max-md:hidden">Write</span>
@@ -161,7 +162,7 @@ function WikiBrowsePage() {
                 </div>
             </div>
 
-            <div ref={resultsRef} className="scroll-mt-40 px-5 py-8 md:scroll-mt-32 md:px-10 md:py-10">
+            <div ref={resultsRef} className="scroll-mt-32 px-5 py-6 md:px-10 md:py-8">
                 <WikiActiveFilters view={view} onFilter={choose} />
                 {pages ? (
                     isFrontPage(view) && pages.length > 0 ? (
@@ -174,7 +175,7 @@ function WikiBrowsePage() {
                 ) : catalogue.isError ? (
                     <WikiBrowseError onRetry={() => void catalogue.refetch()} isRetrying={catalogue.isFetching} />
                 ) : (
-                    <WikiBrowseSkeleton />
+                    isFrontPage(view) ? <WikiFrontPageSkeleton /> : <WikiBrowseSkeleton />
                 )}
             </div>
         </div>

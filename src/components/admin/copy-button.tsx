@@ -10,10 +10,12 @@ interface CopyButtonProps extends Omit<React.ComponentProps<typeof Button>, "val
     value: string;
     /** What is copied, e.g. "ThornyID". Used for the label and the toast. */
     label: string;
+    /** What it shows instead of the copy icon, e.g. a link for an address. */
+    icon?: React.ReactNode;
 }
 
 /** A small ghost icon button that copies a value, ticks, and says so in a toast. */
-function CopyButton({ value, label, className, ...props }: CopyButtonProps) {
+function CopyButton({ value, label, icon, className, ...props }: CopyButtonProps) {
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
@@ -41,7 +43,7 @@ function CopyButton({ value, label, className, ...props }: CopyButtonProps) {
             onClick={copy}
             {...props}
         >
-            {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+            {copied ? <CheckIcon className="size-3.5" /> : (icon ?? <CopyIcon className="size-3.5" />)}
         </Button>
     );
 }

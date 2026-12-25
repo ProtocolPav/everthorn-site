@@ -36,7 +36,7 @@ forking it.
 |---|---|---|
 | Colour | Only for data and status; everything else grey | Also for identity and discovery: categories have colours, covers are full colour |
 | Mood | Dense, grey surfaces, no hero images | Cinematic: cover images, room to breathe, display type |
-| Type | Lato only, never above 20px | Lato for text and UI; Almendra SC for wiki titles; Minecraft Ten and Seven for landing headings |
+| Type | Lato only, never above 20px | Lato for text and UI; Almendra SC for wiki titles; Minecraft Ten and Seven for landing headings, Minecraft Ten for the guidelines' chapters |
 | Theme | Dark only | Dark first, light ready. Surfaces over cover images stay dark in both. The site is forced dark for now (`forcedTheme` in `__root.tsx`), so give every colour its light value too |
 | People | Minecraft heads everywhere | Depends on the role the person plays (see People) |
 | Tag tint | 10% background, `-500` text | 15% background, `-700` text in light mode, `-300` in dark (see Tags) |
@@ -230,6 +230,39 @@ for them or for the button. For visitors they are already happy.
 
 Both drawings stop while they are out of sight. With reduced motion the garden
 is fully grown and still, and Thorny stands there happy.
+
+## Guidelines page
+
+`features/guidelines/`: "Life on Everthorn", one long read for people who are
+new. It says how to get in, how to behave, how the world works and what there
+is to do.
+
+- **Nothing is folded away.** Every rule is on the page, so it can be read
+  top to bottom, searched with the browser, and linked to.
+- **The short version comes first:** the seven rules nobody can say they
+  missed, each leading to where it's explained.
+- **Every chapter and topic has its own link** (`/guidelines#farms`), copied
+  with the button next to its title, so a rule can be sent to someone. Don't
+  change those ids.
+- **Things to type** (commands, the gamertag, the address) are a `CopyChip`:
+  a click anywhere on it copies.
+- **Items from the game** sit in an inventory slot (`ItemSlot`). Their
+  pictures are in `public/guidelines/items/`, because the full texture package
+  is 2MB.
+- **Numbers** are only for steps that happen in that order.
+
+### The road
+
+The table of contents is a dirt path with a turn-off to every chapter, because
+every project on Everthorn connects to a road. The reader's own Minecraft head
+(Steve for visitors) walks down it while they scroll, and the road gets built
+up to where they are. `lib/road-plan.ts` plans it, the same on every visit.
+
+Below 1024px there's no room beside the text, so one bar under the header names
+the chapter, shows the progress, and grows into the list.
+
+A new chapter goes in `config/chapters.ts` and gets a file in `chapters/`; the
+road makes room for it.
 
 ## Motion
 

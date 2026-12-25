@@ -133,6 +133,8 @@ The idea is **co-creation**: you build one thing, someone else works on another,
 
 It works both ways. **Ask for help** with the parts you don't like, and **offer your help** with the parts you do. You don't have to finish something perfectly before you show it to anyone, either. A half-finished build is a good moment for someone to join in.
 
+Some projects are marked **Available** on the wiki. Nobody is building those right now, so **anyone can take the lead** on one.
+
 If you're new, joining a project is also a good way to start. You get to know people, and you see how we work before you plan something of your own. A Discord channel for finding projects to join is coming soon.
 
 ### How applying works

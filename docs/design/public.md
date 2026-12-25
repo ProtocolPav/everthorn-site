@@ -198,10 +198,8 @@ warm lattice, then the pages. The parts are in `features/wiki/`.
    shows Draft; its Pending status already says it.
 2. The title in Almendra SC, 30 to 60px.
 3. The summary, 16 to 18px, muted.
-4. The byline: author (or "Led by" the lead), dates, "Edited …". From `lg` up a page that
-   isn't a project's has a thin line here instead, because the column beside the text says who wrote it.
-5. On a project's page, `ProjectDetails`: coordinates to copy, dimension, and
-   "Show on map" for the Overworld.
+4. The byline: author (or "Led by" the lead), dates, "Edited …". From `lg` up there's a thin
+   line here instead, because the column beside the text says all of it.
 
 The cover takes a third of the screen on phones and almost half on bigger ones
 (`COVER_HEIGHT`), with the site header on top of that.
@@ -209,12 +207,21 @@ The cover takes a third of the screen on phones and almost half on bigger ones
 ## Wiki page body
 
 `ArticleColumns`: the text, up to 680px wide, with an 18rem column beside it from `lg` up. The
-column sticks under the site header.
+column sticks under the site header. On a project's page the panel scrolls along with the text,
+because it can be taller than the screen, and only the contents under it stick.
 
 - **On this page** (`page/contents.tsx`) lists the headings from two up and marks the one being
   read. Below `lg` it's folded up above the text, unless the text has its own table of contents.
 - **About this page** (`page/about-page.tsx`): the author, who edited it last, and the tags.
-  Below `lg` the byline and the tags under the text say this. A project's page doesn't have it.
+  Below `lg` the byline and the tags under the text say this. A project's page has the project panel instead.
+- **The project panel** (`page/project-panel.tsx`), one card: a picture of the map with the
+  project's pin that opens the map, the coordinates to copy, how long it has been building (or
+  took) in the status colour, the lead with their character and the other projects they lead,
+  who edited the page last, and its tags. No dimension, because the map shows it.
+  - **Getting involved:** an ongoing project whose lead is still active asks people to offer
+    them a hand. An Available one says that anyone can take the lead.
+  - **Below `lg`** a strip of the map with "About this project" under it stands above the text,
+    and opens the same card from the bottom.
 - **Reading on** (`page/more-pages.tsx`): four normal wiki cards under the text, in the text's
   column. "More guides" and so on has pages from the same section. A project's page has "Nearby
   projects": the closest ones in the same dimension, nearest first, without counting height.

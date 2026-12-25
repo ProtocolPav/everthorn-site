@@ -94,7 +94,7 @@ export function PageHeading({ draft, onChange, project, isStaff, access, titleRe
 
             <div className="relative z-10 -mt-20 px-4 md:-mt-28 md:px-8">
                 {/* From `lg` up readers find the author beside the text, so there is no byline to leave room for. */}
-                <div className={cn("mx-auto max-w-5xl pt-10 pb-8", !project && "lg:pb-3")}>
+                <div className="mx-auto max-w-5xl pt-10 pb-8 lg:pb-3">
                     <div className="-mt-1 mb-3 flex min-h-7 flex-wrap content-center items-center gap-2">
                         {project ? (
                             <>

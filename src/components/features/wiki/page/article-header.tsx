@@ -13,7 +13,6 @@ import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { projectMilestone } from "@/lib/projects.ts";
 import { ProjectLead, WikiAuthor } from "@/components/features/wiki/page-people.tsx";
 import { ArticleCover } from "@/components/features/wiki/page/article-cover.tsx";
-import { ProjectDetails } from "@/components/features/wiki/page/project-details.tsx";
 import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
 
 interface WikiArticleHeaderProps {
@@ -54,9 +53,9 @@ function ProjectDates({ project }: { project: ProjectOut }) {
 }
 
 /**
- * The top of a wiki page. A project's page also shows the project's status,
- * its lead (with their Minecraft head), its dates and where it is. From `lg` up
- * another page says who wrote it beside the text (`AboutPage`).
+ * The top of a wiki page. A project's page also shows the project's status, its
+ * lead (with their Minecraft head) and its dates. From `lg` up all but the status
+ * is beside the text (`ArticleColumns`).
  */
 export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
     const project = article.project;
@@ -101,13 +100,10 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                         </p>
                     )}
 
-                    <div className={cn(
-                        "flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground",
-                        project ? "pb-3" : "pb-6 border-b border-border/50 lg:hidden",
-                    )}>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border/50 pb-6 text-xs text-muted-foreground lg:hidden">
                         {project ? (
                             <span className="flex items-center gap-1.5">
-                                Led by
+                                {project.status === "abandoned" ? "Last led by" : "Led by"}
                                 <ProjectLead user={project.owner} className="text-foreground/80" />
                             </span>
                         ) : (
@@ -135,7 +131,7 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                         )}
                     </div>
                     {/* As high as the formatting toolbar needs, so the text stays put when the page is opened for writing. */}
-                    {project ? <ProjectDetails project={project} /> : <div className="h-[29px] border-b border-border/50 max-lg:hidden" />}
+                    <div className={cn("border-b border-border/50 max-lg:hidden", project ? "h-[60px]" : "h-[29px]")} />
                 </div>
             </div>
         </header>

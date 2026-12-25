@@ -272,7 +272,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
             />
 
             <div className="px-4 md:px-8">
-                <ArticleColumns content={writing.content()} isWriting>
+                <ArticleColumns page={page} content={writing.content()} isWriting>
                     <WikiPlate
                         editor={writing.editor}
                         slug={page?.slug ?? null}

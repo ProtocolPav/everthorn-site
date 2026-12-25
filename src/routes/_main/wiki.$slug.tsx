@@ -5,11 +5,9 @@ import { NewspaperClippingIcon } from "@phosphor-icons/react";
 import { WikiArticleHeader } from "@/components/features/wiki/page/article-header.tsx";
 import { WikiArticleContent } from "@/components/features/wiki/page/article-content.tsx";
 import { WikiArticleTags } from "@/components/features/wiki/page/article-tags.tsx";
-import { AboutPage } from "@/components/features/wiki/page/about-page.tsx";
 import { ArticleColumns } from "@/components/features/wiki/page/article-columns.tsx";
 import { MorePages } from "@/components/features/wiki/page/more-pages.tsx";
 import { pageContent } from "@/components/features/wiki/lib/page-content.ts";
-import { cn } from "@/lib/utils.ts";
 import { WikiPageEditor } from "@/components/features/wiki/editor/lazy-page-editor.tsx";
 import { wikiShareTags } from "@/components/features/wiki/lib/share-tags.ts";
 import { getWikiShareInfo } from "@/components/features/wiki/server/share-info.ts";
@@ -124,7 +122,7 @@ function WikiArticlePage() {
             <WikiArticleHeader article={article} />
 
             <div className="px-4 pt-5 md:px-8">
-                <ArticleColumns content={content} side={!article.project && <AboutPage article={article} />}>
+                <ArticleColumns page={article} content={content}>
                     <motion.div initial={fadeIn} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
                         <article>
                             <WikiArticleContent
@@ -132,7 +130,7 @@ function WikiArticlePage() {
                                 article={article}
                                 onEdit={canEdit ? startEditing : undefined}
                             />
-                            <WikiArticleTags tags={article.tags} className={cn("pt-4", !article.project && "lg:hidden")} />
+                            <WikiArticleTags tags={article.tags} className="pt-4 lg:hidden" />
                         </article>
                         <MorePages article={article} />
                     </motion.div>

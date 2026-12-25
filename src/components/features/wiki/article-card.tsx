@@ -37,7 +37,7 @@ function updatedText(updated: Date): string {
 }
 
 /** The cover fades in once it has loaded. One that can't load, e.g. a dead link to another site, becomes a drawn one. */
-function CardCover({ article }: { article: PageOut }) {
+export function CardCover({ article }: { article: PageOut }) {
     const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
 
     if (!article.cover_image || state === "failed") {

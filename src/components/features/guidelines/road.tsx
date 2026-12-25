@@ -11,13 +11,15 @@ import { ReaderHead } from "./reader-head";
 interface RoadProps extends React.ComponentProps<"div"> {
     /** Called when the reader picks a chapter. */
     onJump?: () => void;
+    /** Whether the reader's head is on the road. */
+    hasReader?: boolean;
 }
 
 /**
  * The table of contents, as a road with a turn-off to every chapter. The reader walks down it as they
  * scroll, and the road gets built up to where they are.
  */
-export function Road({ onJump, className, ...props }: RoadProps) {
+export function Road({ onJump, hasReader = true, className, ...props }: RoadProps) {
     const listRef = React.useRef<HTMLOListElement>(null);
     const aheadRef = React.useRef<HTMLCanvasElement>(null);
     const builtRef = React.useRef<HTMLCanvasElement>(null);
@@ -28,14 +30,13 @@ export function Road({ onJump, className, ...props }: RoadProps) {
     const walk = (to: number) => {
         position.current = to;
         const { stops, centers } = road.current;
-        if (!readerRef.current || !builtRef.current || centers.length === 0) return;
+        if (!builtRef.current || centers.length === 0) return;
         const row = positionOnRoad(to, stops, centers.length - 1);
         const above = Math.floor(row);
         const below = Math.min(above + 1, centers.length - 1);
         const x = centers[above] + (centers[below] - centers[above]) * (row - above);
-        readerRef.current.style.translate = `${Math.round((x + 0.5) * PIXEL)}px ${Math.round((row + 0.5) * PIXEL)}px`;
-        // Ends just behind the top of the head, on a whole pixel of the road, so no grass sticks out beside it
-        builtRef.current.style.clipPath = `inset(0 0 ${(centers.length - Math.round(row) + 1) * PIXEL}px 0)`;
+        if (readerRef.current) readerRef.current.style.translate = `${Math.round((x + 0.5) * PIXEL)}px ${Math.round((row + 0.5) * PIXEL)}px`;
+        builtRef.current.style.clipPath = `inset(0 0 ${(centers.length - Math.round(row) - 1) * PIXEL}px 0)`;
     };
     const current = useReadingPosition(walk);
     const onBuilt = React.useEffectEvent(() => walk(position.current));
@@ -48,7 +49,7 @@ export function Road({ onJump, className, ...props }: RoadProps) {
             if (rows === 0 || !aheadRef.current || !builtRef.current) return;
             const stops = [...list.children].map((item) => {
                 const { offsetTop, offsetHeight } = item as HTMLElement;
-                return Math.round((offsetTop + offsetHeight / 2) / PIXEL) - 1;
+                return Math.floor((offsetTop + offsetHeight / 2) / PIXEL);
             });
             const { tiles, centers } = planRoad(rows, stops);
             road.current = { stops, centers };
@@ -63,7 +64,7 @@ export function Road({ onJump, className, ...props }: RoadProps) {
         return () => observer.disconnect();
     }, []);
 
-    const canvasClass = "pointer-events-none absolute top-0 left-0 w-15 max-w-none [image-rendering:pixelated]";
+    const canvasClass = "pointer-events-none absolute top-0 left-0 w-12 max-w-none [image-rendering:pixelated]";
 
     return (
         <div data-slot="road" className={cn("relative", className)} {...props}>
@@ -77,16 +78,18 @@ export function Road({ onJump, className, ...props }: RoadProps) {
                             to={id}
                             onClick={onJump}
                             aria-current={id === current ? "location" : undefined}
-                            className="ml-15 rounded-md px-2.5 py-1.5 text-[15px] leading-tight max-lg:flex max-lg:h-full max-lg:flex-1 max-lg:items-center max-lg:py-0 max-lg:text-base text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/70 aria-[current]:text-foreground"
+                            className="ml-12 rounded-md px-2.5 py-1.5 text-[15px] leading-tight max-lg:flex max-lg:h-full max-lg:flex-1 max-lg:items-center max-lg:py-0 max-lg:text-base text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/70 aria-[current]:text-foreground"
                         >
                             {label}
                         </JumpLink>
                     </li>
                 ))}
             </ol>
-            <div ref={readerRef} aria-hidden className="pointer-events-none absolute top-0 left-0">
-                <ReaderHead className="-translate-1/2" />
-            </div>
+            {hasReader && (
+                <div ref={readerRef} aria-hidden className="pointer-events-none absolute top-0 left-0">
+                    <ReaderHead size={20} className="-translate-1/2" />
+                </div>
+            )}
         </div>
     );
 }

@@ -1,7 +1,7 @@
 import type { RoadTile } from "./road-plan";
 
 /** Screen pixels per pixel of the road. */
-export const PIXEL = 4;
+export const PIXEL = 3;
 /** Minecraft's dirt path and grass. */
 const COLORS = {
     road: { light: "#aa9059", base: "#a08650", dark: "#94794a" },

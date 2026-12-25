@@ -283,13 +283,13 @@ The table of contents is a dirt path with a turn-off to every chapter, because
 every project on Everthorn connects to a road. The reader's own Minecraft head
 (Steve for visitors) walks down it while they scroll, and the road gets built
 up to where they are. `lib/road-plan.ts` plans it, the same on every visit.
-It's drawn in calm pixel art: three close browns in small patches, a darker rim,
-and grass along both sides. Random single pixels made it look fake.
+It's thin on purpose (9px): a wider road, or one with a lot of grass, pulls the
+eye away from the text. Three close browns in small patches; random single
+pixels made it look fake.
 
 Below 1024px there's no room beside the text, so one bar under the header names
-the chapter. The same road runs along its bottom edge in one line, with the head
-walking from left to right, and the bar grows into the whole road with its
-turn-offs. The page fades out just below the bar.
+the chapter. The road is a 3px line along its bottom edge there, and the bar
+grows into the winding road with its turn-offs. The page fades out just below the bar.
 
 A new chapter goes in `config/chapters.ts` and gets a file in `chapters/`; the
 road makes room for it.

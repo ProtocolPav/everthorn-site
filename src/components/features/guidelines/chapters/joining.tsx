@@ -1,6 +1,4 @@
-import { GameControllerIcon, IdentificationCardIcon, ListPlusIcon, UserPlusIcon } from "@phosphor-icons/react";
-
-import { Chapter, CopyChip, TextLink, Topic } from "../parts";
+import { Chapter, CopyChip, Steps, TextLink, Topic } from "../parts";
 
 export function Joining() {
     return (
@@ -12,26 +10,28 @@ export function Joining() {
                 </>
             }
         >
-            <Topic id="gamertag" step={1} title="Your gamertag" icon={IdentificationCardIcon}>
-                <p>
-                    Run <CopyChip value="/profile view" label="Command" /> on Discord, click <strong>Edit Profile</strong> and enter your Xbox gamertag.
-                </p>
-            </Topic>
-            <Topic id="whitelist" step={2} title="Get whitelisted" icon={ListPlusIcon}>
-                <p>
-                    Ping a <strong>Community Manager</strong> on Discord, and they'll add you.
-                </p>
-            </Topic>
-            <Topic id="befriend" step={3} title="Add the server" icon={UserPlusIcon}>
-                <p>
-                    Add <CopyChip value="PlayEverthorn" label="Gamertag" /> as a friend on Xbox, and wait to be accepted.
-                </p>
-            </Topic>
-            <Topic id="connect" step={4} title="Join" icon={GameControllerIcon}>
-                <p>
-                    Everthorn is in Minecraft's <strong>Friends</strong> tab, in the top right. On PC, you can also use <CopyChip value="play.everthorn.net" label="Server address" />
-                </p>
-            </Topic>
+            <Steps>
+                <Topic id="gamertag" step={1} title="Add your gamertag">
+                    <p>
+                        Run <CopyChip value="/profile view" label="Command" /> on Discord, click <strong>Edit Profile</strong> and enter your Xbox gamertag.
+                    </p>
+                </Topic>
+                <Topic id="whitelist" step={2} title="Get whitelisted">
+                    <p>
+                        Ping a <strong>Community Manager</strong> on Discord, and they'll add you.
+                    </p>
+                </Topic>
+                <Topic id="befriend" step={3} title="Add the server">
+                    <p>
+                        Add <CopyChip value="PlayEverthorn" label="Gamertag" /> as a friend on Xbox, and wait to be accepted.
+                    </p>
+                </Topic>
+                <Topic id="connect" step={4} title="Join">
+                    <p>
+                        Everthorn is in Minecraft's <strong>Friends</strong> tab, in the top right. On PC, you can also use <CopyChip value="play.everthorn.net" label="Server address" />
+                    </p>
+                </Topic>
+            </Steps>
         </Chapter>
     );
 }

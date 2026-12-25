@@ -262,7 +262,8 @@ scan it, so it stays short.
   change those ids.
 - **Things to type** (commands, the gamertag, the address) are a `CopyChip`:
   a click anywhere on it copies.
-- **Numbers** are only for steps that happen in that order.
+- **Steps** (`Steps`) have a number in the pixel font instead of an icon, and a
+  line that joins them. Only for things that happen in that order.
 
 ### The road
 

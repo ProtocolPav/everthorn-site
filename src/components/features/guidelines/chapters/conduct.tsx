@@ -4,7 +4,7 @@ import { Chapter, No, Topic } from "../parts";
 
 export function Conduct() {
     return (
-        <Chapter id="conduct" lead="Respect people, and respect what they've built.">
+        <Chapter id="conduct" lead="Our community is built on trust. Respect people, and respect what they've built.">
             <Topic id="griefing" title="Griefing" icon={FireIcon} kind="no">
                 <p>
                     <No>Zero tolerance</No> for griefing, stealing or abusing exploits.
@@ -12,17 +12,17 @@ export function Conduct() {
             </Topic>
             <Topic id="killing" title="Killing" icon={SwordIcon} kind="no">
                 <p>
-                    <No>Never</No> without the other player's <strong>consent</strong>.
+                    <No>Never</No> without the other player's <strong>consent</strong>. If you've both agreed to it, it's fine.
                 </p>
             </Topic>
             <Topic id="arguments" title="Arguments" icon={ChatsCircleIcon}>
                 <p>
-                    Take them to <strong>DMs</strong>, so chat stays friendly.
+                    Take them to <strong>DMs</strong>, so chat stays a nice place for everyone else.
                 </p>
             </Topic>
             <Topic id="big-topics" title="Big topics" icon={ScalesIcon}>
                 <p>
-                    Politics, religion and the like are fine. <strong>Respect other opinions</strong> and keep a level head.
+                    Politics, religion and the like are fine. <strong>Respect other opinions</strong>, and don't let a discussion become an argument.
                 </p>
             </Topic>
             <Topic id="nsfw" title="NSFW" icon={EyeSlashIcon} kind="no">

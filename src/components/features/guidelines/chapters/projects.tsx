@@ -1,6 +1,12 @@
 import { BookOpenTextIcon, BoundingBoxIcon, ChatsCircleIcon, GiftIcon, MapPinIcon, MapTrifoldIcon, NotePencilIcon, RoadHorizonIcon } from "@phosphor-icons/react";
 
-import { Chapter, Chip, Chips, CopyChip, No, Picture, TextLink, Topic } from "../parts";
+import { Chapter, CopyChip, No, Picture, TextLink, Topic } from "../parts";
+
+const BENEFITS = [
+    { icon: MapPinIcon, name: "A pin on the map,", text: "so everyone can find your build." },
+    { icon: ChatsCircleIcon, name: "A Discord thread", text: "to share your progress." },
+    { icon: BookOpenTextIcon, name: "A wiki page", text: "for its lore and its story." },
+];
 
 export function Projects() {
     return (
@@ -8,18 +14,18 @@ export function Projects() {
             id="projects"
             lead={
                 <>
-                    Every build is registered as a <strong>project</strong>.
+                    How we organise and show off builds. <strong>Every build is one.</strong>
                 </>
             }
         >
             <Topic id="find-a-spot" title="Find a spot" icon={MapTrifoldIcon}>
                 <p>
-                    Look in game or on the <TextLink to="/map">world map</TextLink>. <strong>Leave some room</strong> to the projects around you.
+                    Look in game or on the <TextLink to="/map">world map</TextLink>, and note the coordinates. <strong>Leave some room</strong> to the projects around you.
                 </p>
             </Topic>
             <Topic id="apply" title="Apply first" icon={NotePencilIcon}>
                 <p>
-                    Run <CopyChip value="/project apply" label="Command" /> on Discord with a name, a description and coordinates. Build once it's <strong>approved</strong>.
+                    Run <CopyChip value="/project apply" label="Command" /> on Discord with a name, a description and coordinates. Start building once it's <strong>approved</strong>.
                 </p>
             </Topic>
             <Topic id="start-small" title="Start small" icon={BoundingBoxIcon}>
@@ -29,7 +35,7 @@ export function Projects() {
             </Topic>
             <Topic id="roads" title="Build a road" icon={RoadHorizonIcon}>
                 <p>
-                    <strong>Every project must connect to a road.</strong> A dirt path is fine, and you can always ask for help.
+                    <strong>Every project must connect to our road system</strong>, so people can walk there. A simple dirt path is fine, and you can always ask for help.
                 </p>
                 <Picture
                     src="/guidelines/redbeard-industries.webp"
@@ -38,11 +44,16 @@ export function Projects() {
                 />
             </Topic>
             <Topic id="project-benefits" title="What you get" icon={GiftIcon}>
-                <Chips>
-                    <Chip icon={MapPinIcon}>Map pin</Chip>
-                    <Chip icon={ChatsCircleIcon}>Discord thread</Chip>
-                    <Chip icon={BookOpenTextIcon}>Wiki page</Chip>
-                </Chips>
+                <ul className="grid gap-2">
+                    {BENEFITS.map(({ icon: BenefitIcon, name, text }) => (
+                        <li key={name} className="flex gap-2.5">
+                            <BenefitIcon aria-hidden weight="duotone" className="mt-0.75 size-5 shrink-0 text-(--tone)" />
+                            <span>
+                                <strong>{name}</strong> {text}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
             </Topic>
         </Chapter>
     );

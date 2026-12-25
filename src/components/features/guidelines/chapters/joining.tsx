@@ -19,17 +19,17 @@ export function Joining() {
             </Topic>
             <Topic id="whitelist" step={2} title="Get whitelisted" icon={ListPlusIcon}>
                 <p>
-                    Ping a <strong>Community Manager</strong> on Discord.
+                    Ping a <strong>Community Manager</strong> on Discord, and they'll add you.
                 </p>
             </Topic>
             <Topic id="befriend" step={3} title="Add the server" icon={UserPlusIcon}>
                 <p>
-                    Befriend <CopyChip value="PlayEverthorn" label="Gamertag" /> on Xbox and wait to be accepted.
+                    Add <CopyChip value="PlayEverthorn" label="Gamertag" /> as a friend on Xbox, and wait to be accepted.
                 </p>
             </Topic>
             <Topic id="connect" step={4} title="Join" icon={GameControllerIcon}>
                 <p>
-                    Everthorn is in Minecraft's <strong>Friends</strong> tab. On PC, <CopyChip value="play.everthorn.net" label="Server address" /> works too.
+                    Everthorn is in Minecraft's <strong>Friends</strong> tab, in the top right. On PC, you can also use <CopyChip value="play.everthorn.net" label="Server address" />
                 </p>
             </Topic>
         </Chapter>

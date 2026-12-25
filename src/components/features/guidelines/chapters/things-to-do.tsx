@@ -42,21 +42,21 @@ function CurrentEvent() {
 
 export function ThingsToDo() {
     return (
-        <Chapter id="things-to-do" lead="There's usually something going on.">
+        <Chapter id="things-to-do" lead="There's usually something going on, and you're invited.">
             <Topic id="events" title="Events" icon={CalendarStarIcon}>
                 <p>
-                    <strong>Four big ones a year</strong>, with a prize for everyone who takes part. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>
+                    <strong>Four big ones a year</strong>: UHC, boss fights, dream worlds and more. Everyone who takes part gets a prize. <TextLink to="/events" className="whitespace-nowrap">See all events</TextLink>
                 </p>
                 <CurrentEvent />
             </Topic>
             <Topic id="quests" title="Quests" icon={ScrollIcon}>
                 <p>
-                    Earn <strong>Nugs and items</strong>. Run <CopyChip value="/quests view" label="Command" /> on Discord to start one.
+                    Earn <strong>Nugs and in-game items</strong>, and follow storylines that span several quests. Run <CopyChip value="/quests view" label="Command" /> on Discord to start one.
                 </p>
             </Topic>
             <Topic id="market" title="Monthly market" icon={StorefrontIcon}>
                 <p>
-                    A new selection every month in <strong>#market</strong> on Discord. Pay either way, and it gets delivered to you.
+                    A new themed selection every month in <strong>#market</strong> on Discord, while stock lasts. Pay either way, and it gets delivered to you.
                 </p>
                 <ul className="grid gap-2.5">
                     <li className="flex gap-3">
@@ -80,12 +80,12 @@ export function ThingsToDo() {
             </Topic>
             <Topic id="map" title="World map" icon={MapTrifoldIcon}>
                 <p>
-                    See every project, and who's playing right now. <TextLink to="/map">Open the map</TextLink>
+                    Every project and landmark, and who's playing where right now. <TextLink to="/map" className="whitespace-nowrap">Open the map</TextLink>
                 </p>
             </Topic>
             <Topic id="wiki" title="Wiki" icon={BookOpenTextIcon}>
                 <p>
-                    Our history, lore and guides. <strong>Any member can write.</strong> <TextLink to="/wiki">Open the wiki</TextLink>
+                    Our history, lore and guides. <strong>Any member can write for it.</strong> <TextLink to="/wiki" className="whitespace-nowrap">Open the wiki</TextLink>
                 </p>
             </Topic>
         </Chapter>

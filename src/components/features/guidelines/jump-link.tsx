@@ -18,7 +18,7 @@ export function JumpLink({ to, onClick, ...props }: JumpLinkProps) {
         // A new tab or window is the browser's business
         if (!target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        void navigate({ to: "/guidelines", hash: to, hashScrollIntoView: false, resetScroll: false });
+        void navigate({ to: ".", hash: to, hashScrollIntoView: false, resetScroll: false });
         target.focus({ preventScroll: true });
         target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
     }

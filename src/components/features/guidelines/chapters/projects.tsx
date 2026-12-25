@@ -20,7 +20,7 @@ export function Projects() {
         <Chapter id="projects" lead="Everything we build is a project, and we build best together.">
             <Topic id="why-projects" title="Why projects?" icon={BlueprintIcon} className="border-b-0!">
                 <p>
-                    They keep our world <strong>organised and nice to look at</strong>. Think about how yours <strong>fits into the world as a whole</strong>.
+                    They keep our world <strong>organised and nice to look at</strong>. Think about how yours <strong>fits into the world as a whole</strong>. <TextLink to="/guidelines/explained" hash="projects">How we work, explained</TextLink>
                 </p>
             </Topic>
             <TopicGroup id="projects-together" label="Build together" mark={<ItemSlot item="crafting_table" />}>

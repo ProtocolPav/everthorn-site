@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { GuidelinesPage } from "@/components/features/guidelines/guidelines-page.tsx";
 
-export const Route = createFileRoute('/_main/guidelines')({
+export const Route = createFileRoute('/_main/guidelines/')({
     component: GuidelinesPage,
     head: () => ({
         meta: [

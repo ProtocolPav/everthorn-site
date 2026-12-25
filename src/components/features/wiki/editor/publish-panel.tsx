@@ -104,7 +104,7 @@ function TagsField({ tags, category, onChange }: { tags: string[]; category: str
 }
 
 /** Whether every member can edit the page, or only its author and staff. */
-function WhoCanEdit({ locked, author, onChange }: { locked: boolean; /** Undefined for the author themselves. */ author?: string; onChange: (locked: boolean) => void }) {
+function WhoCanEdit({ locked, author, isProject, onChange }: { locked: boolean; /** Undefined for the author themselves. */ author?: string; isProject: boolean; onChange: (locked: boolean) => void }) {
     const options = [
         { isLocked: false, label: "All members", icon: UsersThreeIcon },
         { isLocked: true, label: author ? `${author} and staff` : "Me and staff", icon: LockIcon },
@@ -127,6 +127,7 @@ function WhoCanEdit({ locked, author, onChange }: { locked: boolean; /** Undefin
                     </label>
                 ))}
             </div>
+            {isProject && <p className="text-[13px] text-muted-foreground">Every page starts out open to all members, a project's page too.</p>}
         </PanelPart>
     );
 }
@@ -187,7 +188,7 @@ export function PublishPanel({
             {canPublish && <PageChecks checks={checks} />}
             {link && draft.title.trim() && <PageLinkField slug={draft.slug} state={link.state} onChange={link.onChange} />}
             <TagsField tags={draft.tags} category={draft.category} onChange={(tags) => onChange({ tags })} />
-            <WhoCanEdit locked={draft.locked} author={author} onChange={(locked) => onChange({ locked })} />
+            <WhoCanEdit locked={draft.locked} author={author} isProject={isProject} onChange={(locked) => onChange({ locked })} />
             {isProject && !isPublished && (
                 <p className="flex gap-2.5 text-sm text-muted-foreground">
                     <InfoIcon weight="bold" className="mt-px size-4.5 shrink-0" />

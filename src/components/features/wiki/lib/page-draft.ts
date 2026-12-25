@@ -5,10 +5,15 @@ export function newDraft(slug = ""): PageDraft {
     return { title: "", summary: "", category: "lore", tags: [], cover_image: null, locked: false, slug };
 }
 
+/** Titles and summaries are one line, however they were typed or pasted. Readers never see their line breaks. */
+export function oneLine(text: string): string {
+    return text.replace(/\s*\n\s*/g, " ");
+}
+
 export function draftOf(page: PageOut): PageDraft {
     return {
         title: page.title,
-        summary: page.summary ?? "",
+        summary: oneLine(page.summary ?? ""),
         category: page.category,
         tags: [...page.tags],
         cover_image: page.cover_image,

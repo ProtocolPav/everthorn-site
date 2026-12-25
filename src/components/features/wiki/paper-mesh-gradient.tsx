@@ -41,13 +41,13 @@ export function WikiPaperMesh({ slug, category, className, snapshot = false }: P
         };
     }, [snapshot, slug, category]);
 
-    // Shown until the drawn cover arrives: the same colours as a plain gradient.
+    // Shown until the cover is drawn: the same colours as a plain gradient.
     const placeholder = `linear-gradient(${params.rotation}deg, ${colors[0]}, ${colors[1]} 40%, ${colors[3]} 75%, ${colors[2]})`;
 
     return (
         <div
             className={className ?? "absolute inset-0 overflow-hidden"}
-            style={snapshot ? { background: placeholder } : undefined}
+            style={{ background: placeholder }}
             aria-hidden
         >
             {snapshot ? (

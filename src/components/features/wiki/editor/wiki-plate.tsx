@@ -67,7 +67,7 @@ export function WikiPlate({ editor, slug, readOnly = false, placeholder, onValue
             <Plate editor={editor} readOnly={readOnly} onValueChange={onValueChange}>
                 <WikiLinkProvider currentSlug={slug}>
                     {!readOnly && (
-                        <FixedToolbar className="top-[calc(var(--navbar-height)+var(--editor-bar-height))] z-20 rounded-lg border bg-card backdrop-blur-none">
+                        <FixedToolbar className="top-[calc(var(--navbar-height)+var(--editor-bar-height))] z-20 mb-[13px] rounded-lg border bg-card backdrop-blur-none">
                             <FixedToolbarButtons />
                         </FixedToolbar>
                     )}

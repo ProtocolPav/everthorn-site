@@ -1,15 +1,17 @@
-import { useState } from "react";
-import { BookOpenIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { BookOpenIcon, PencilSimpleIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 
 import type { PageOut } from "@/api/nexuscore/model";
+import { loadPageEditor } from "@/components/features/wiki/editor/lazy-page-editor.tsx";
 import { WikiPlate, useWikiPlate } from "@/components/features/wiki/editor/wiki-plate.tsx";
 import { hasContent, pageContent } from "@/components/features/wiki/lib/page-content.ts";
+import { noteTextPlace, putTextBack } from "@/components/features/wiki/lib/steady-text.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
 import { useScrollVisibility } from "@/hooks/use-scroll-visibility.ts";
 
-function EditButton({ onClick }: { onClick: () => void }) {
+function EditButton({ onClick, isOpening }: { onClick: () => void; isOpening: boolean }) {
     const isVisible = useScrollVisibility(80);
 
     return (
@@ -23,8 +25,13 @@ function EditButton({ onClick }: { onClick: () => void }) {
                         transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
                         className="pointer-events-auto"
                     >
-                        <Button onClick={onClick} className="h-10 px-5 font-normal shadow-lg">
-                            <PencilSimpleIcon weight="bold" />
+                        {/* Dark in both themes: it floats over the text and isn't the reason someone came here. */}
+                        <Button
+                            onClick={onClick}
+                            aria-busy={isOpening}
+                            className="h-10 border border-zinc-700 bg-zinc-900 px-5 font-normal text-white shadow-lg hover:bg-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                        >
+                            {isOpening ? <SpinnerIcon className="animate-spin" /> : <PencilSimpleIcon weight="bold" />}
                             Edit page
                         </Button>
                     </motion.div>
@@ -38,6 +45,23 @@ function EditButton({ onClick }: { onClick: () => void }) {
 export function WikiArticleContent({ article, onEdit }: { article: PageOut; /** Only for people who can edit the page. */ onEdit?: () => void }) {
     const [content] = useState(() => pageContent(article));
     const editor = useWikiPlate(content);
+    const [isOpening, setOpening] = useState(false);
+    const canEdit = !!onEdit;
+
+    useLayoutEffect(putTextBack, []);
+
+    useEffect(() => {
+        // A failure shows once someone really opens the editor.
+        if (canEdit) loadPageEditor().catch(() => {});
+    }, [canEdit]);
+
+    const edit = async () => {
+        if (isOpening) return;
+        setOpening(true);
+        await loadPageEditor().catch(() => {});
+        noteTextPlace();
+        onEdit?.();
+    };
 
     if (!hasContent(content)) {
         return (
@@ -49,9 +73,9 @@ export function WikiArticleContent({ article, onEdit }: { article: PageOut; /** 
                     <EmptyTitle className="font-almendra text-xl">This page is empty</EmptyTitle>
                     <EmptyDescription className="max-w-md">Nothing's been written here yet. Start the first draft whenever you're ready.</EmptyDescription>
                 </EmptyHeader>
-                {onEdit && (
+                {canEdit && (
                     <EmptyContent className="mt-4">
-                        <Button onClick={onEdit} className="px-5 font-normal">
+                        <Button onClick={() => void edit()} className="px-5 font-normal">
                             <PencilSimpleIcon weight="bold" />
                             Start writing
                         </Button>
@@ -63,7 +87,7 @@ export function WikiArticleContent({ article, onEdit }: { article: PageOut; /** 
 
     return (
         <>
-            {onEdit && <EditButton onClick={onEdit} />}
+            {canEdit && <EditButton onClick={() => void edit()} isOpening={isOpening} />}
             <WikiPlate editor={editor} slug={article.slug} readOnly />
         </>
     );

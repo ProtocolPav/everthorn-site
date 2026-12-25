@@ -27,7 +27,11 @@ export function EditorBar({ backLabel, onBack, state, children }: EditorBarProps
     const Icon = status?.icon;
 
     return (
-        <div data-slot="wiki-editor-bar" className="sticky top-(--navbar-height) z-30 h-(--editor-bar-height) border-b bg-background px-3 md:px-8">
+        <div
+            data-slot="wiki-editor-bar"
+            // The part above it covers the cover behind the site header, so the bar and the header stand on one surface.
+            className="sticky top-(--navbar-height) z-30 h-(--editor-bar-height) border-b bg-background px-3 before:absolute before:inset-x-0 before:bottom-full before:h-(--navbar-space) before:bg-background md:px-8"
+        >
             <div className="mx-auto flex h-full max-w-5xl items-center gap-2 sm:gap-4">
                 <button
                     type="button"

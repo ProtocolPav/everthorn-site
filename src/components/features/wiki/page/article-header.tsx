@@ -8,11 +8,11 @@ import {
     FlagCheckeredIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils.ts";
-import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { formatDate } from "date-fns";
 import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { projectMilestone } from "@/lib/projects.ts";
 import { ProjectLead, WikiAuthor } from "@/components/features/wiki/page-people.tsx";
+import { ArticleCover } from "@/components/features/wiki/page/article-cover.tsx";
 import { ProjectDetails } from "@/components/features/wiki/page/project-details.tsx";
 import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
 
@@ -63,24 +63,7 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
 
     return (
         <header className="under-navbar relative">
-            {/* Cover image or fallback */}
-            {article.cover_image ? (
-                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
-                    {/* Taller than its frame by the header's height, so its middle is in the middle of what's visible */}
-                    <img
-                        src={article.cover_image}
-                        alt={article.title}
-                        className="w-full h-[calc(100%+var(--navbar-space))] max-w-none object-cover"
-                    />
-                    <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 to-transparent" />
-                    <div className="absolute inset-0 bg-linear-to-r from-background/30 to-transparent" />
-                </div>
-            ) : (
-                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
-                    <WikiPaperMesh slug={article.slug} category={article.category} />
-                    <div className="absolute inset-0 bg-linear-to-t from-background via-background/30 to-transparent" />
-                </div>
-            )}
+            <ArticleCover image={article.cover_image} slug={article.slug} category={article.category} />
 
             {/* Title area */}
             <div className={cn(

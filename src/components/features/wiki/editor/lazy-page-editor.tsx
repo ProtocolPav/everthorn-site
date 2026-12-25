@@ -1,14 +1,28 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { WikiArticleDetailSkeleton } from "@/components/features/wiki/page/article-skeleton.tsx";
 
-const PageEditor = lazy(() => import("@/components/features/wiki/editor/page-editor.tsx").then((module) => ({ default: module.WikiPageEditor })));
+type PageEditor = typeof import("@/components/features/wiki/editor/page-editor.tsx").WikiPageEditor;
 
-/** The page editor, only loaded once someone writes. */
-export function WikiPageEditor(props: React.ComponentProps<typeof PageEditor>) {
+let loadedEditor: PageEditor | null = null;
+
+/** Gets the editor ready, so a page can open for writing without a loading screen in between. */
+export async function loadPageEditor() {
+    const { WikiPageEditor } = await import("@/components/features/wiki/editor/page-editor.tsx");
+    loadedEditor = WikiPageEditor;
+    return { default: WikiPageEditor };
+}
+
+const LazyPageEditor = lazy(loadPageEditor);
+
+/** The page editor, only loaded for people who can write. */
+export function WikiPageEditor(props: React.ComponentProps<PageEditor>) {
+    // Chosen once: changing it later would start the editor over.
+    const [Editor] = useState(() => loadedEditor ?? LazyPageEditor);
+
     return (
         <Suspense fallback={<WikiArticleDetailSkeleton />}>
-            <PageEditor {...props} />
+            <Editor {...props} />
         </Suspense>
     );
 }

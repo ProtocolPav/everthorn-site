@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { coverLinkProblem } from "@/components/features/wiki/lib/cover-image.ts";
 import { hasContent } from "@/components/features/wiki/lib/page-content.ts";
-import { checkPage, draftFields, isSameDraft, newDraft } from "@/components/features/wiki/lib/page-draft.ts";
+import { checkPage, draftFields, isSameDraft, newDraft, oneLine } from "@/components/features/wiki/lib/page-draft.ts";
 
 const todos = (page: Partial<Parameters<typeof checkPage>[0]>) =>
     checkPage({ draft: newDraft(), hasText: false, isCoverBroken: false, ...page })
@@ -30,6 +30,10 @@ describe("drafts", () => {
         const draft = { ...newDraft(), tags: ["castle"] };
         expect(isSameDraft(draft, { ...draft, tags: ["castle"] })).toBe(true);
         expect(isSameDraft(draft, { ...draft, tags: ["castle", "spawn"] })).toBe(false);
+    });
+
+    it("have a one-line summary, as readers see it", () => {
+        expect(oneLine("A village underwater. \n\nWith a lagoon")).toBe("A village underwater. With a lagoon");
     });
 
     it("are sent without stray spaces, and without an empty summary", () => {

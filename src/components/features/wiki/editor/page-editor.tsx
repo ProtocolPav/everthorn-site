@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretDownIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { useSavePage } from "@/components/features/wiki/hooks/use-save-page.ts";
 import { useSlugCheck } from "@/components/features/wiki/hooks/use-slug-check.ts";
 import { COVER_TYPES } from "@/components/features/wiki/lib/cover-image.ts";
 import { checkPage } from "@/components/features/wiki/lib/page-draft.ts";
+import { noteTextPlace, putTextBack } from "@/components/features/wiki/lib/steady-text.ts";
 import { slugify } from "@/components/features/wiki/lib/slug.ts";
 import type { PageDraft } from "@/components/features/wiki/schemas/page-draft.ts";
 import { Button } from "@/components/ui/button.tsx";
@@ -64,6 +65,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     const isNew = !page;
     const isPublished = page?.published ?? false;
     const isProject = !!page?.project;
+    const author = page && page.author.thorny_id !== writer.thorny_id ? (page.author.username ?? undefined) : undefined;
     const slugState = useSlugCheck(draft.slug, isNew && !isSaving);
     const isCoverBroken = !!draft.cover_image && draft.cover_image === brokenCover;
     const checks = checkPage({ draft, hasText: writing.hasText, slug: isNew ? slugState : undefined, isCoverBroken });
@@ -78,6 +80,8 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
         withResolver: true,
     });
 
+    useLayoutEffect(putTextBack, []);
+
     useEffect(() => {
         // On a phone the keyboard would cover half the page before anyone has seen it.
         if (isNew && !isTouch && !draft.title) titleRef.current?.focus();
@@ -91,7 +95,11 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     };
 
     const close = () => {
-        if (page) void navigate({ to: "/wiki/$slug", params: { slug: page.slug }, replace: true, resetScroll: false });
+        if (page) {
+            // With unsaved writing the leave question comes first, and the page can still be scrolled by then.
+            if (!isDirty) noteTextPlace();
+            void navigate({ to: "/wiki/$slug", params: { slug: page.slug }, replace: true, resetScroll: false, viewTransition: true });
+        }
         else void navigate({ to: "/wiki" });
     };
 
@@ -150,12 +158,14 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
             writing.finish();
             if (staysHere) toast.success("Draft saved", { description: "You'll find it under My Drafts." });
             else toast.success(published && !isPublished ? "Your page is published" : "Changes saved");
+            if (published === isPublished) noteTextPlace();
             void navigate({
                 to: "/wiki/$slug",
                 params: { slug: saved.slug },
                 search: staysHere ? { edit: true } : {},
                 replace: true,
                 resetScroll: published && !isPublished,
+                viewTransition: true,
             });
         } catch (error) {
             setHasFailed(true);
@@ -184,6 +194,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     const leave = (discard: boolean) => {
         mayLeave.current = true;
         if (discard) writing.finish();
+        if (blocker.next?.pathname === blocker.current?.pathname) noteTextPlace();
         blocker.proceed?.();
     };
 
@@ -229,7 +240,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
                               }
                             : undefined
                     }
-                    author={page && page.author.thorny_id !== writer.thorny_id ? (page.author.username ?? undefined) : undefined}
+                    author={author}
                     isPublished={isPublished}
                     isProject={isProject}
                     isSaving={isSaving}
@@ -250,6 +261,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
                 onChange={update}
                 project={page?.project ?? null}
                 isStaff={isStaff}
+                access={isProject ? { locked: draft.locked, author, onOpen: () => setPanelOpen(true) } : undefined}
                 titleRef={titleRef}
                 isNew={isNew}
                 onDone={() => writing.editor?.tf.focus({ edge: "startEditor" })}
@@ -258,7 +270,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
                 upload={{ start: (file) => void uploadCover(file), isUploading, progress }}
             />
 
-            <div className="px-3 pt-5 md:px-8">
+            <div className="px-3 md:px-8">
                 <div className="mx-auto max-w-5xl">
                     <WikiPlate
                         editor={writing.editor}

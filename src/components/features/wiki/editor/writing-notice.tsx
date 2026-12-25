@@ -45,7 +45,7 @@ export function WritingNotice({ writing, lastEditor }: { writing: PageWriting; l
     if (!notice) return null;
 
     return (
-        <div role="status" className="border-b bg-row px-4 py-2 md:px-8">
+        <div role="status" className="relative z-20 border-b bg-row px-4 py-2 md:px-8">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 <ClockCounterClockwiseIcon className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
                 <p className="flex-1 basis-64">{notice.text}</p>

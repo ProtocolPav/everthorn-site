@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { NewspaperClippingIcon } from "@phosphor-icons/react";
@@ -31,6 +32,7 @@ function WikiArticlePage() {
     const { slug } = Route.useParams();
     const { edit } = Route.useSearch();
     const navigate = useNavigate();
+    const cameFromEditor = useRef(false);
     const { data: article, isLoading, error } = useGetWikiPageV1GuildsMeWikiSlugGet(slug);
     const {isCM, thornyUser, isMember, isLoading: isMemberLoading} = useEverthornMember()
 
@@ -111,10 +113,13 @@ function WikiArticlePage() {
     }
 
     if (edit && canEdit && thornyUser) {
+        cameFromEditor.current = true;
         return <WikiPageEditor key={slug} page={article} writer={thornyUser} isStaff={isCM} />;
     }
 
-    const startEditing = () => void navigate({ to: "/wiki/$slug", params: { slug }, search: { edit: true }, resetScroll: false });
+    const startEditing = () => void navigate({ to: "/wiki/$slug", params: { slug }, search: { edit: true }, resetScroll: false, viewTransition: true });
+    // The page is already in sight when the editor closes, so it doesn't fade in again.
+    const fadeIn = cameFromEditor.current ? false : { opacity: 0, y: 10 };
 
     return (
         <div className="min-h-screen">
@@ -124,7 +129,7 @@ function WikiArticlePage() {
                 <div className="max-w-5xl mx-auto">
                     <article>
                         <motion.div
-                            initial={{ opacity: 0, y: 10 }}
+                            initial={fadeIn}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.4 }}
                         >
@@ -145,7 +150,7 @@ function WikiArticlePage() {
                     {filteredRelated && filteredRelated.length > 0 && (
                         <motion.section
                             className="pt-10"
-                            initial={{ opacity: 0, y: 10 }}
+                            initial={fadeIn}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.4, delay: 0.2 }}
                         >

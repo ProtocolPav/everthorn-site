@@ -3,15 +3,17 @@ import { useRef, useState } from "react";
 import type { PageOut } from "@/api/nexuscore/model";
 import { GrowingTextarea } from "@/components/common/growing-textarea.tsx";
 import { CoverMenu } from "@/components/features/wiki/editor/cover-menu.tsx";
+import { PageAccess } from "@/components/features/wiki/editor/page-access.tsx";
 import { SectionMenu } from "@/components/features/wiki/editor/section-menu.tsx";
+import { ArticleCover } from "@/components/features/wiki/page/article-cover.tsx";
 import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
-import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
+import { oneLine } from "@/components/features/wiki/lib/page-draft.ts";
 import { SUMMARY_LIMIT, TITLE_LIMIT, type PageDraft } from "@/components/features/wiki/schemas/page-draft.ts";
 import { useDebounce } from "@/hooks/use-debounce.ts";
 import { cn } from "@/lib/utils.ts";
 
 /** Lines up with the text below it, with room around the words to show where they can be typed. */
-const FIELD = "-mx-2 rounded-md px-2 transition-colors hover:bg-foreground/5 focus-within:bg-foreground/5";
+const FIELD = "-mx-2 rounded-md transition-colors hover:bg-foreground/5 focus-within:bg-foreground/5";
 
 /** How much room is left, once there isn't much. Only while writing in its field (`group/field`). */
 function RoomLeft({ text, limit }: { text: string; limit: number }) {
@@ -25,6 +27,8 @@ interface PageHeadingProps {
     onChange: (patch: Partial<PageDraft>) => void;
     project: PageOut["project"];
     isStaff: boolean;
+    /** Who can edit the page, for a project's page. */
+    access?: React.ComponentProps<typeof PageAccess>;
     titleRef: React.Ref<HTMLTextAreaElement>;
     isNew: boolean;
     /** Enter in the summary goes on to the text. */
@@ -35,7 +39,7 @@ interface PageHeadingProps {
 }
 
 /** The top of a wiki page as readers see it (`WikiArticleHeader`), with everything on it ready to change. */
-export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew, onDone, isCoverBroken, onCoverBroken, upload }: PageHeadingProps) {
+export function PageHeading({ draft, onChange, project, isStaff, access, titleRef, isNew, onDone, isCoverBroken, onCoverBroken, upload }: PageHeadingProps) {
     const summaryRef = useRef<HTMLTextAreaElement>(null);
     const [isDropping, setIsDropping] = useState(false);
     // The painted cover comes from the link. Painting it again for every letter would flicker.
@@ -46,13 +50,12 @@ export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew
         event.preventDefault();
         next();
     };
-    // Titles and summaries are one line, also when they are pasted from somewhere with more.
-    const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
     return (
-        <header>
+        // Under the editor's bar as well as the site header, so everything is where it is for readers.
+        <header className="relative mt-[calc(-1*(var(--navbar-space)+var(--editor-bar-height)))]">
             <div
-                className="relative h-[25vh] overflow-hidden md:h-[35vh]"
+                className="relative"
                 onDragOver={(event) => {
                     event.preventDefault();
                     setIsDropping(true);
@@ -65,18 +68,18 @@ export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew
                     if (file) upload.start(file);
                 }}
             >
-                {draft.cover_image && !isCoverBroken ? (
-                    <img src={draft.cover_image} alt="" onError={onCoverBroken} className="size-full object-cover" />
-                ) : (
-                    <WikiPaperMesh slug={paintedFor} category={draft.category} />
-                )}
-                <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/40 to-transparent" />
+                <ArticleCover
+                    image={isCoverBroken ? null : draft.cover_image}
+                    slug={paintedFor}
+                    category={draft.category}
+                    onError={onCoverBroken}
+                />
                 {isDropping && (
-                    <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-xl border-2 border-dashed border-foreground/60 bg-background/70 text-sm">
+                    <div className="pointer-events-none absolute inset-x-3 top-[calc(var(--navbar-space)+var(--editor-bar-height)+0.75rem)] bottom-3 grid place-items-center rounded-xl border-2 border-dashed border-foreground/60 bg-background/70 text-sm">
                         Drop it here for the cover
                     </div>
                 )}
-                <div className="absolute inset-x-3 top-3 md:inset-x-8 md:top-4">
+                <div className="absolute inset-x-3 top-[calc(var(--navbar-space)+var(--editor-bar-height)+0.75rem)] md:inset-x-8">
                     <div className="mx-auto flex max-w-5xl justify-end">
                         <CoverMenu
                             cover={draft.cover_image}
@@ -90,8 +93,8 @@ export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew
             </div>
 
             <div className="relative z-10 -mt-20 px-3 md:-mt-28 md:px-8">
-                <div className="mx-auto max-w-5xl border-b border-border/50 pb-6">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                <div className="mx-auto max-w-5xl pt-10 pb-8">
+                    <div className="-mt-1 mb-3 flex min-h-7 flex-wrap content-center items-center gap-2">
                         {project ? (
                             <>
                                 <CategoryTag category={draft.category} />
@@ -111,7 +114,7 @@ export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew
                             value={draft.title}
                             onChange={(event) => onChange({ title: oneLine(event.target.value) })}
                             onKeyDown={goOn(() => summaryRef.current?.focus())}
-                            className={cn(FIELD, "font-almendra text-3xl leading-tight font-normal [word-spacing:0.1em] md:text-5xl lg:text-6xl")}
+                            className={cn(FIELD, "font-almendra text-3xl leading-tight font-normal tracking-tight [word-spacing:0.1em] md:text-5xl lg:text-6xl")}
                         />
                         <RoomLeft text={draft.title} limit={TITLE_LIMIT} />
                     </div>
@@ -125,10 +128,11 @@ export function PageHeading({ draft, onChange, project, isStaff, titleRef, isNew
                             value={draft.summary}
                             onChange={(event) => onChange({ summary: oneLine(event.target.value) })}
                             onKeyDown={goOn(onDone)}
-                            className={cn(FIELD, "mt-3 max-w-2xl py-0.5 text-base leading-relaxed text-muted-foreground focus-within:text-foreground md:text-lg")}
+                            className={cn(FIELD, "mt-3.5 max-w-2xl py-0.5 text-base leading-relaxed text-muted-foreground focus-within:text-foreground md:text-lg")}
                         />
                         <RoomLeft text={draft.summary} limit={SUMMARY_LIMIT} />
                     </div>
+                    {access && <PageAccess {...access} />}
                 </div>
             </div>
         </header>

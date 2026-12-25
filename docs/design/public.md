@@ -214,6 +214,11 @@ page itself, in the place and size readers see them.
 - **The panel** (`publish-panel.tsx`) holds what isn't on the page: the link (new pages only),
   tags and who can edit. It opens under its button from `lg` up, and from the bottom
   below that. It doesn't focus a field, so no keyboard jumps up on a phone.
+- **Who can edit** is every member by default, on a project's page too. Its author (the
+  project lead) and staff can limit it to themselves. A project's page says which of the two
+  it is under the summary (`page-access.tsx`), because people expect it to be the project's own.
+- **Sections only staff can choose** (`adminOnly`, now just Projects) stand apart at the
+  bottom of the section menu, under "Only staff can choose". Members don't see them.
 - **Checks** say what is done (green), what has to be done before publishing (amber) and
   what is only a tip (grey). A title, a free link and some text are needed.
 - **Tags** offer the ones other pages use, the section's own first, and take over
@@ -222,7 +227,13 @@ page itself, in the place and size readers see them.
 - **Unsaved writing is kept in the browser** (`lib/kept-writing.ts`) and comes back the next
   time. When someone else saved the page since, the writer is asked first. Leaving
   with unsaved writing asks too, and a failed save says so and can be tried again.
-- **The editor loads on demand** (`lazy-page-editor.tsx`), when somebody starts writing. It
+- **Reading turns into writing in place.** Both use the same cover (`page/article-cover.tsx`),
+  and the title, summary and text sit at the same height in both, so keep them in step. The two
+  crossfade (`viewTransition`, not with reduced motion), and further down the page the same
+  words stay where they were (`lib/steady-text.ts`).
+- **The Edit page button** is dark in both themes. It floats over the text, and white is for
+  what someone came to do.
+- **The editor loads on demand** (`lazy-page-editor.tsx`), in the background for people who can edit. It
   only runs in the browser: the server can't load the CSS that Plate's kits bring along.
 
 ## Site header

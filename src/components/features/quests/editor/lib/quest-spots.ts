@@ -26,7 +26,7 @@ export interface QuestSpot {
 /** The quest while it's edited on the map. */
 export interface QuestDraft {
     objectives: ObjectiveFormValues[];
-    /** Where areas were placed, by id. The form can't keep it (request 18 in docs/api/nexuscore-requests.md). */
+    /** Where areas were placed, by id. The form can't keep it (nexuscore#52). */
     dimensions: Record<string, string>;
 }
 

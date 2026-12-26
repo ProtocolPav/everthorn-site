@@ -24,8 +24,8 @@ const OTHER_KIND: PinKind = { label: "Place", icon: PushPinIcon, tint: "bg-muted
 
 /**
  * TEMPORARY: a copy of `WikiArticleCard` (features/wiki/article-card.tsx) for landmarks, shops and farms,
- * which can't have a wiki page yet. Once the API links pins to pages (request 15 in
- * docs/api/nexuscore-requests.md), delete this file and show `WikiArticleCardBySlug`, as projects do.
+ * which can't have a wiki page yet. If pins get wiki pages (nexuscore#203),
+ * delete this file and show `WikiArticleCardBySlug`, as projects do.
  */
 function PinCard({ pin, className }: { pin: PinOut; className?: string }) {
     const kind = PIN_KINDS[pin.pin_type] ?? OTHER_KIND;

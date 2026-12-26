@@ -408,7 +408,7 @@ function Declined() {
         <>
             <ComingSoonBanner
                 description="Declined applications, who declined them and why, with Reopen. NexusCore needs a Declined status first."
-                request="#02-declined-status-for-projects"
+                issue={200}
             />
             <EmptyState
                 icon={<ProhibitIcon />}

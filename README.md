@@ -32,8 +32,8 @@ There is no lint or typecheck script; typecheck with `bunx tsc --noEmit`.
   forms and routing.
 - [`docs/design/`](docs/design/README.md): the admin design language, the
   brand, and reference screens and components.
-- [`docs/api/nexuscore-requests.md`](docs/api/nexuscore-requests.md): what the
-  dashboard needs from the NexusCore API.
+- [NexusCore issues](https://github.com/ProtocolPav/nexuscore/issues): what the
+  site needs from the API. Discuss new ones first, see "API gaps" in `AGENTS.md`.
 
 ## Minecraft assets
 

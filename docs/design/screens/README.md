@@ -2,7 +2,7 @@
 
 The designed admin screens, one image per state. Names, numbers and map
 terrain are sample data. Each section notes what works with today's API and
-which [feature request](../../api/nexuscore-requests.md) the rest waits on.
+which [NexusCore issue](https://github.com/ProtocolPav/nexuscore/issues) the rest waits on.
 
 The quest editor is not here: it keeps its own design.
 
@@ -13,8 +13,8 @@ The quest editor is not here: it keeps its own design.
 | [overview.jpg](overview.jpg) | Today's home, plus range tabs on each chart and three new cards: Active Quests, Coming Up, Projects |
 
 Chart ranges: Daily 7/14/30 days, Weekly 4/8/26/52 weeks, Monthly 6/12/24
-months. The longest of each waits on request 06 and shows as Coming soon.
-Coming Up reads events from the site config until request 07.
+months. The longest of each waits on [nexuscore#202](https://github.com/ProtocolPav/nexuscore/issues/202) and shows as Coming soon.
+Coming Up reads events from the site config until [nexuscore#194](https://github.com/ProtocolPav/nexuscore/issues/194).
 
 ## Players
 
@@ -25,8 +25,8 @@ Coming Up reads events from the site config until request 07.
 
 Built at `/admin/players` and `/admin/players/$thornyId`, on today's user
 endpoints. The directory uses the filter bar (search, Status, Role, Level,
-Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need request 04; the weekly
-Top Playtime switch needs request 05. "Where they are" is
+Joined, Sort), kept in the URL; the image still shows the older pill tabs. Past sessions and Joined/Left markers need [nexuscore#199](https://github.com/ProtocolPav/nexuscore/issues/199); the weekly
+Top Playtime switch needs [nexuscore#202](https://github.com/ProtocolPav/nexuscore/issues/202). "Where they are" is
 `PlayerMap`: it always follows the player and only zooms. Its dotted path starts
 when the page opens, because the API doesn't keep past positions.
 
@@ -49,8 +49,8 @@ live in the URL (`?tab=applications`, `?project=42`), so the home Projects
 card and a player's Projects card open the same dialog. Approve, status
 changes and edits (name, description, owner, dimension, coordinates, map pin)
 work today; approving and status changes toast with Undo. Decline and the
-Declined tab wait on request 02 and show as Coming soon; Delete waits on
-request 03. Changing the cover and New project are left out: covers come from
+Declined tab wait on [nexuscore#200](https://github.com/ProtocolPav/nexuscore/issues/200) and show as Coming soon; Delete waits on
+[nexuscore#197](https://github.com/ProtocolPav/nexuscore/issues/197). Changing the cover and New project are left out: covers come from
 the wiki page, and projects start as applications in Discord.
 
 The dialog differs from the image: links and Close are at the top, and under them
@@ -76,8 +76,8 @@ The board's tab, filters and the open player panel live in the URL (`?tab=past`,
 `?player=1002`). The quest's actions (Extend, Edit and the menu) sit in the top
 bar. The four chips stay on the single quest page for now, while we decide
 what the tabs replace. The Players tab works today but loads every member
-(request 08 fixes it). Activity is Coming soon and needs request 01 (part of
-13). The per-day chart still shows accepted and finished only. The quest
+([nexuscore#201](https://github.com/ProtocolPav/nexuscore/issues/201) looks at fixing it). Activity is Coming soon and needs
+[nexuscore#199](https://github.com/ProtocolPav/nexuscore/issues/199). The per-day chart still shows accepted and finished only. The quest
 editor is unchanged.
 
 The header shows the run as a strip (filled to today, a mark each week), the
@@ -105,12 +105,12 @@ template is on), from
 
 What waits on NexusCore:
 
-- **Finishes per hour** (request 09): shown as Coming soon on the live cards.
-- **Recent finisher heads** (request 08) and **"Edited by"** (request 12): left
+- **Finishes per hour** ([nexuscore#201](https://github.com/ProtocolPav/nexuscore/issues/201)): shown as Coming soon on the live cards.
+- **Recent finisher heads** ([nexuscore#201](https://github.com/ProtocolPav/nexuscore/issues/201)) and **"Edited by"** ([nexuscore#198](https://github.com/ProtocolPav/nexuscore/issues/198)): left
   out; edited days show "Edited" and the date.
-- **Template finish rates** (request 11): left out of the template cards.
-- **Past chart** (request 10): works today by loading each of the last 30
-  dailies' statistics; request 10 would make it one call. Past dailies don't
+- **Template finish rates** ([nexuscore#144](https://github.com/ProtocolPav/nexuscore/issues/144)): left out of the template cards.
+- **Past chart** ([nexuscore#201](https://github.com/ProtocolPav/nexuscore/issues/201)): works today by loading each of the last 30
+  dailies' statistics, one call each. Past dailies don't
   say which template they came from, so the Past list leaves it out.
 - **Yesterday's template**: the single-day endpoint has no `template_id`, so
   yesterday's live card leaves the template line out.
@@ -118,8 +118,8 @@ What waits on NexusCore:
 ## Map and pins
 
 No drawings: the Map Editor (`/admin/map`) is the public map with editing
-tools. The rules are under [Map](../admin.md#map). Removing pins needs request
-03, and saving regions request 20; until then the region tools only work in
+tools. The rules are under [Map](../admin.md#map). Removing pins needs
+[nexuscore#197](https://github.com/ProtocolPav/nexuscore/issues/197), and saving regions [nexuscore#109](https://github.com/ProtocolPav/nexuscore/issues/109); until then the region tools only work in
 development.
 
 ## Activity log
@@ -142,9 +142,9 @@ scroll. The
 controls and column headings stay pinned while the list scrolls. Blocks and
 items show their minecraft-textures icon; mobs and script events a Phosphor
 icon. Highlights
-and Server and staff show a Coming soon banner linking to request 13; the
+and Server and staff show a Coming soon banner linking to [nexuscore#199](https://github.com/ProtocolPav/nexuscore/issues/199); the
 concept boards above are what they become.
 
 ## Not designed yet
 
-Server (waits on Geode), Events (waits on request 07), Handbook.
+Server (waits on Geode), Events (waits on [nexuscore#194](https://github.com/ProtocolPav/nexuscore/issues/194)), Handbook.

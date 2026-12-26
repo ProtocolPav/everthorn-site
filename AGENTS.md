@@ -188,8 +188,12 @@ Order: external packages → `@/` alias imports → relative imports. Include `.
 - **How Everthorn works:** `docs/guidelines.md` has the server's rules and the
   reasons behind them. Read it before you write about projects, rules or life on
   the server, and don't make up a reason that isn't there: ask.
-- **API gaps:** design against them with a Coming soon state and record them
-  in `docs/api/nexuscore-requests.md`.
+- **API gaps:** discuss them first. When a screen needs something NexusCore
+  doesn't have, stop and say what's missing, which screen needs it, and whether
+  an existing route could cover it. Every new route needs a real use. Only once
+  it's agreed, create an issue in [nexuscore](https://github.com/ProtocolPav/nexuscore/issues) and
+  add it to the Everthorn Features project on GitHub. The screen can show a
+  Coming soon state that links to the issue.
 
 ### Visual Coherence (Critical)
 

@@ -26,8 +26,8 @@ them; don't add a third way.
    place with the fix next to it ("Ends in 2 days, nobody has finished ·
    Extend 7 days"), not on a separate page.
 5. **Design ahead of the API, honestly.** Parts that wait on the API are shown
-   with a Coming soon tag or banner and sample data, and listed in
-   [`docs/api/nexuscore-requests.md`](../api/nexuscore-requests.md).
+   with a Coming soon tag or banner and sample data, and have an agreed issue
+   in [NexusCore](https://github.com/ProtocolPav/nexuscore/issues).
 
 ## Surfaces
 
@@ -229,10 +229,11 @@ things with history. Afterwards a toast with **Undo** (Sonner).
 
 ### Coming soon
 
-When a feature waits on the API, design it anyway: a violet **Coming soon**
+When an agreed feature waits on the API, design it anyway: a violet **Coming soon**
 tag on its tab, button or menu item, and a violet banner at the top of the
 section with a "Feature request" link. Sample data below the banner is
-labelled as sample. Add the request to `docs/api/nexuscore-requests.md`.
+labelled as sample. The link goes to the NexusCore issue. Discuss the gap before
+creating one, see "API gaps" in `AGENTS.md`.
 
 ### Live data
 

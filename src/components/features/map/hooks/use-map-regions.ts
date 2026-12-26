@@ -10,7 +10,7 @@ const NO_REGIONS: Region[] = [];
 /**
  * The world's regions.
  *
- * TODO: The API has none yet (request 20 in docs/api/nexuscore-requests.md), so these are the made-up ones and
+ * TODO: The API has none yet (nexuscore#109), so these are the made-up ones and
  * changes to them last until the page reloads. Load them here once it does, and save them in `use-map-edits.ts`.
  */
 export function useMapRegions(): Region[] {

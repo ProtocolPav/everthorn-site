@@ -38,7 +38,7 @@ each new part there too.
 | Mini chart | `mini-chart.tsx` | Built | On shadcn `ChartContainer` and recharts. Area or line, no axes, in `currentColor`. The only small trend chart |
 | Item row | `item-row.tsx` | Built | On shadcn `Item`. `ItemRow` with `IconTile` or `DateTile`; progress goes in `children`. `DateTile` takes `top="weekday"` (weekday over the day, for schedules) and `utc` (for dailies, which run on UTC days) |
 | Info tabs | `info-tabs.tsx` | Built | On shadcn `Tabs`. `InfoTabs` (fill or fit) and indicators `TabLine`, `TabSegments`, `TabBar` (shadcn `Progress`), `TabStacked`, `TabSpark` (Mini chart) |
-| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge`, `Item` and `Tooltip`. `ComingSoonTag`, `ComingSoonBanner` with a link to the request, `ComingSoonTooltip` around a disabled button |
+| Coming soon | `coming-soon.tsx` | Built | On shadcn `Badge`, `Item` and `Tooltip`. `ComingSoonTag`, `ComingSoonBanner` with a link to the NexusCore issue, `ComingSoonTooltip` around a disabled button |
 | Dimension | `dimension.tsx` | Built | `DimensionIcon` and `DimensionName`: the grass block, netherrack and end stone the live map uses for its layers. Use them wherever a dimension is named |
 | Nug | `common/nug-icon.tsx` | Built | Everthorn's currency as crisp pixel art. Put it before every balance and nug reward instead of a coin icon or the word "nugs" |
 | Item texture | `common/item-texture-icon.tsx` | Built | A block or item icon from the `minecraft-textures` package, with a muted cube when it has none. Mobs have no package pictures: use a Phosphor icon |

@@ -6,7 +6,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { Tag } from "./tag.tsx";
 
-const REQUESTS_URL = "https://github.com/ProtocolPav/everthorn-site/blob/main/docs/api/nexuscore-requests.md";
+const ISSUES_URL = "https://github.com/ProtocolPav/nexuscore/issues";
 
 /** On a tab, button or menu item whose feature waits on the API. */
 function ComingSoonTag({ className }: { className?: string }) {
@@ -21,15 +21,15 @@ interface ComingSoonBannerProps extends Omit<React.ComponentProps<typeof Item>, 
     title?: React.ReactNode;
     /** What the section will do and what it waits on. */
     description: React.ReactNode;
-    /** Anchor of the request in docs/api/nexuscore-requests.md, e.g. "#13-activity-feed". */
-    request?: string;
+    /** Number of the NexusCore issue it waits on. */
+    issue?: number;
 }
 
 /**
  * At the top of a section that is designed but waits on the API, on a shadcn
  * Item. Anything below it is sample data, and says so.
  */
-function ComingSoonBanner({ title = "Coming soon", description, request, className, ...props }: ComingSoonBannerProps) {
+function ComingSoonBanner({ title = "Coming soon", description, issue, className, ...props }: ComingSoonBannerProps) {
     return (
         <Item
             data-slot="coming-soon-banner"
@@ -43,10 +43,10 @@ function ComingSoonBanner({ title = "Coming soon", description, request, classNa
                 <ItemTitle className="leading-5 font-bold">{title}</ItemTitle>
                 <ItemDescription className="text-xs leading-4">{description}</ItemDescription>
             </ItemContent>
-            {request !== undefined && (
+            {issue !== undefined && (
                 <ItemActions>
                     <Button variant="outline" size="sm" asChild>
-                        <a href={`${REQUESTS_URL}${request}`} target="_blank" rel="noreferrer">
+                        <a href={`${ISSUES_URL}/${issue}`} target="_blank" rel="noreferrer">
                             <ArrowSquareOutIcon />
                             Feature request
                         </a>

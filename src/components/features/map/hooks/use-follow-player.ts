@@ -34,7 +34,7 @@ export function useFollowPlayer({ following, point, dimension, layer, onTravel, 
     React.useEffect(() => {
         if (!following) return;
         // TODO: let the player know in the game, with something like "You feel a presence watching you...".
-        // Needs `POST /v1/guilds/me/online/{thorny_id}/watch`, request 16 in docs/api/nexuscore-requests.md.
+        // Needs a way to tell NexusCore that someone is following (nexuscore#204).
     }, [following]);
 
     React.useEffect(() => {

@@ -22,7 +22,7 @@ const chartConfig = {
 
 type DailyRange = "7" | "14" | "30";
 
-/** The API returns the last 14 days; 30 needs request 06. */
+/** The API returns the last 14 days; 30 needs nexuscore#202. */
 const RANGES: RangeOption<DailyRange>[] = [
     { value: "7", label: "7D" },
     { value: "14", label: "14D" },

@@ -6,7 +6,6 @@ import {
     clampZoom,
     dragZoom,
     pullToNotch,
-    reachedNotch,
     stretchPastEnds,
     touchIntent,
 } from "@/components/features/map/lib/edge-zoom.ts";
@@ -93,8 +92,8 @@ export function useEdgeZoom() {
         lingerTimer.current = window.setTimeout(() => setTouch(null), LINGER_MS);
     }
 
-    /** Follows a finger that landed on the edge. `tick` plays each time it reaches a zoom level. */
-    function press(side: EdgeSide, event: React.PointerEvent<HTMLElement>, tick: () => void) {
+    /** Follows a finger that landed on the edge. */
+    function press(side: EdgeSide, event: React.PointerEvent<HTMLElement>) {
         if (gesture.current) return;
         const down = event.nativeEvent;
         const surface = event.currentTarget;
@@ -110,7 +109,6 @@ export function useEdgeZoom() {
         let below: Element = viewport;
         let startY = 0;
         let startLevel = 0;
-        let notch = 0;
 
         const startZoom = (y: number) => {
             use = "zoom";
@@ -120,10 +118,8 @@ export function useEdgeZoom() {
             isLoose.current = true;
             startY = y;
             startLevel = currentZoom();
-            notch = Math.round(startLevel);
             level.set(startLevel);
             setTouch({ side, phase: "zooming", y: y - viewport.getBoundingClientRect().top, zoom: startLevel });
-            tick();
         };
 
         const giveToMap = () => {
@@ -150,9 +146,6 @@ export function useEdgeZoom() {
             const zoom = dragZoom(startLevel, e.clientY - startY);
             view.setZoom(pullToNotch(clampZoom(zoom)));
             level.set(stretchPastEnds(zoom));
-            const next = reachedNotch(clampZoom(zoom), notch);
-            if (next !== notch) tick();
-            notch = next;
         };
 
         const lift = (e: PointerEvent) => {
@@ -165,14 +158,26 @@ export function useEdgeZoom() {
                 // Buttons in a popup need a real click, the map makes its own
                 if (isTap && below instanceof HTMLElement) below.click();
             }
+            finish();
+        };
+
+        const finish = () => {
             ending.abort();
             if (use === "zoom") settle();
             else setTouch(null);
         };
 
-        // A second finger means a pinch, so the map needs this one too
-        const joinPinch = (e: PointerEvent) => {
-            if (e.pointerId !== down.pointerId && use === "undecided") giveToMap();
+        const otherDown = (e: PointerEvent) => {
+            if (e.pointerId === down.pointerId) return;
+            // The first finger of a new touch, so this one is gone and its lift got lost. Without this the
+            // rail stays up and the edge ignores every touch after it
+            if (e.isPrimary && e.pointerType === down.pointerType) {
+                if (use === "map") passOn(new PointerEvent("pointercancel", down), below);
+                finish();
+                return;
+            }
+            // A second finger means a pinch, so the map needs this one too
+            if (use === "undecided") giveToMap();
         };
 
         signal.addEventListener("abort", () => {
@@ -182,7 +187,7 @@ export function useEdgeZoom() {
         surface.addEventListener("pointermove", move, { signal });
         surface.addEventListener("pointerup", lift, { signal });
         surface.addEventListener("pointercancel", lift, { signal });
-        window.addEventListener("pointerdown", joinPinch, { signal, capture: true });
+        window.addEventListener("pointerdown", otherDown, { signal, capture: true });
         // A finger stays with the element it landed on, a mouse doesn't
         if (down.pointerType !== "touch") surface.setPointerCapture(down.pointerId);
 

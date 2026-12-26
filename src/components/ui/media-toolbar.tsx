@@ -8,7 +8,6 @@ import {
   FloatingMedia as FloatingMediaPrimitive,
   FloatingMediaStore,
   useFloatingMediaValue,
-  useImagePreviewValue,
 } from '@platejs/media/react';
 import { cva } from 'class-variance-authority';
 import { Link, Trash2Icon } from 'lucide-react';
@@ -37,13 +36,16 @@ const inputVariants = cva(
 );
 
 export function MediaToolbar({
+  actions,
   children,
   plugin,
 }: {
+  /** What only this kind of block can do. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
-  plugin: WithRequiredKey;
+  /** Leave it out when the block isn't one link. */
+  plugin?: WithRequiredKey;
 }) {
-  const editor = useEditorRef();
   const readOnly = useReadOnly();
   const selected = useSelected();
   const isFocusedLast = useFocusedLast();
@@ -51,13 +53,11 @@ export function MediaToolbar({
     (editor) => !editor.api.isExpanded(),
     []
   );
-  const isImagePreviewOpen = useImagePreviewValue('isOpen', editor.id);
   const open =
     isFocusedLast &&
     !readOnly &&
     selected &&
-    selectionCollapsed &&
-    !isImagePreviewOpen;
+    selectionCollapsed;
   const isEditing = useFloatingMediaValue('isEditing');
 
   React.useEffect(() => {
@@ -67,18 +67,26 @@ export function MediaToolbar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const editor = useEditorRef();
   const element = useElement();
+  const anchor = React.useRef({
+    getBoundingClientRect: () => new DOMRect(),
+  });
+  anchor.current.getBoundingClientRect = () =>
+    editor.api.toDOMNode(element)?.getBoundingClientRect() ?? new DOMRect();
   const { props: buttonProps } = useRemoveNodeButton({ element });
 
   return (
     <Popover open={open} modal={false}>
-      <PopoverAnchor>{children}</PopoverAnchor>
+      {/* Not around the block, because text can't go around it then. */}
+      <PopoverAnchor virtualRef={anchor} />
+      {children}
 
       <PopoverContent
         className="w-auto p-1"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        {isEditing ? (
+        {isEditing && plugin ? (
           <div className="flex w-[330px] flex-col">
             <div className="flex items-center">
               <div className="flex items-center pr-1 pl-2 text-muted-foreground">
@@ -87,18 +95,27 @@ export function MediaToolbar({
 
               <FloatingMediaPrimitive.UrlInput
                 className={inputVariants()}
-                placeholder="Paste the embed link..."
+                placeholder="Paste another link"
                 options={{ plugin }}
               />
             </div>
           </div>
         ) : (
           <div className="box-content flex items-center">
-            <FloatingMediaPrimitive.EditButton
-              className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-            >
-              Edit link
-            </FloatingMediaPrimitive.EditButton>
+            {actions && (
+              <>
+                {actions}
+                <Separator orientation="vertical" className="mx-1 h-6" />
+              </>
+            )}
+
+            {plugin && (
+              <FloatingMediaPrimitive.EditButton
+                className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+              >
+                Edit link
+              </FloatingMediaPrimitive.EditButton>
+            )}
 
             <CaptionButton size="sm" variant="ghost">
               Caption
@@ -106,7 +123,7 @@ export function MediaToolbar({
 
             <Separator orientation="vertical" className="mx-1 h-6" />
 
-            <Button size="sm" variant="ghost" {...buttonProps}>
+            <Button size="sm" variant="ghost" aria-label="Remove" {...buttonProps}>
               <Trash2Icon />
             </Button>
           </div>

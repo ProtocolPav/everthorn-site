@@ -4,6 +4,7 @@ import { Plate, PlateContent, usePlateEditor, type PlateEditor } from "platejs/r
 import { TextAlignKit } from "@/components/editor/plugins/align-kit.tsx";
 import { BasicBlocksKit } from "@/components/editor/plugins/basic-blocks-kit.tsx";
 import { BasicMarksKit } from "@/components/editor/plugins/basic-marks-kit.tsx";
+import { BlockMoveKit } from "@/components/editor/plugins/block-move-kit.tsx";
 import { CalloutKit } from "@/components/editor/plugins/callout-kit.tsx";
 import { CodeBlockKit } from "@/components/editor/plugins/code-block-kit.tsx";
 import { CodeDrawingKit } from "@/components/editor/plugins/code-drawing-kit.tsx";
@@ -11,6 +12,7 @@ import { ColumnKit } from "@/components/editor/plugins/column-kit.tsx";
 import { DateKit } from "@/components/editor/plugins/date-kit.tsx";
 import { FontKit } from "@/components/editor/plugins/font-kit.tsx";
 import { BlockIdKit } from "@/components/editor/plugins/block-id-kit.tsx";
+import { GalleryKit } from "@/components/editor/plugins/gallery-kit.tsx";
 import { LineHeightKit } from "@/components/editor/plugins/line-height-kit.tsx";
 import { ListKit } from "@/components/editor/plugins/list-kit.tsx";
 import { MediaKit } from "@/components/editor/plugins/media-kit.tsx";
@@ -36,6 +38,7 @@ const PLUGINS = [
     ...LinkKit,
     ...BlockIdKit,
     ...MediaKit,
+    ...GalleryKit,
     ...CodeBlockKit,
     ...CalloutKit,
     ...ColumnKit,
@@ -46,6 +49,7 @@ const PLUGINS = [
     ...FontKit,
     ...LineHeightKit,
     ...SlashKit,
+    ...BlockMoveKit,
 ];
 
 /** An editor that knows every block a wiki page can have. */

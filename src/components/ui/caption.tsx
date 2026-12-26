@@ -12,9 +12,17 @@ import {
 } from '@platejs/caption/react';
 import { createPrimitiveComponent } from '@udecode/cn';
 import { cva } from 'class-variance-authority';
+import { type TCaptionElement, type TElement, NodeApi } from 'platejs';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+
+/** The words under a picture, also for people who can't see it. */
+export function captionText(element: TElement): string {
+  const { caption } = element as TCaptionElement;
+
+  return caption?.map((node) => NodeApi.string(node)).join('') ?? '';
+}
 
 const captionVariants = cva('max-w-full', {
   defaultVariants: {
@@ -50,7 +58,7 @@ export function CaptionTextarea(
     <CaptionTextareaPrimitive
       {...props}
       className={cn(
-        'mt-2 w-full resize-none border-none bg-inherit p-0 font-[inherit] text-inherit',
+        'mt-2 w-full resize-none border-none bg-inherit p-0 font-[inherit] text-[13px] leading-snug text-muted-foreground',
         'focus:outline-none focus:[&::placeholder]:opacity-0',
         'text-center print:placeholder:text-transparent',
         props.className

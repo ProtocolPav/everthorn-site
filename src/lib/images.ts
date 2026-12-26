@@ -41,3 +41,12 @@ export function uploadName(file: Pick<File, "name" | "type">): string {
         .slice(0, 100);
     return `${plain || "image"}.${ENDINGS[file.type] ?? ending ?? "bin"}`;
 }
+
+export const isImageType = (file: File) => IMAGE_TYPES.includes(file.type);
+
+/** What to say about a file that didn't upload. */
+export function uploadProblem(file: File): string {
+    return isImageType(file)
+        ? `${file.name} didn't upload. Check your connection and try again.`
+        : `${file.name} can't be uploaded. Use a PNG, JPG, WebP or GIF image.`;
+}

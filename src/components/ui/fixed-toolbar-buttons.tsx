@@ -26,6 +26,7 @@ import { TableToolbarButton } from './table-toolbar-button';
 import { ToggleToolbarButton } from './toggle-toolbar-button';
 import { ToolbarGroup } from './toolbar';
 import { TurnIntoToolbarButton } from './turn-into-toolbar-button';
+import { BlockMenuToolbarButton } from './block-menu';
 import { AlignToolbarButton } from './align-toolbar-button';
 import { FontColorToolbarButton } from './font-color-toolbar-button';
 import { FontSizeToolbarButton } from './font-size-toolbar-button';
@@ -42,6 +43,10 @@ export function FixedToolbarButtons() {
       <ToolbarGroup>
         <UndoToolbarButton />
         <RedoToolbarButton />
+      </ToolbarGroup>
+
+      <ToolbarGroup className="lg:not-pointer-coarse:hidden!">
+        <BlockMenuToolbarButton />
       </ToolbarGroup>
 
       <ToolbarGroup>

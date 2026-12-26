@@ -9,11 +9,15 @@ import type { PlateElementProps } from 'platejs/react';
 import { parseTwitterUrl, parseVideoUrl } from '@platejs/media';
 import { MediaEmbedPlugin, useMediaState } from '@platejs/media/react';
 import { ResizableProvider, useResizableValue } from '@platejs/resizable';
-import { PlateElement, withHOC } from 'platejs/react';
+import { YoutubeLogoIcon } from '@phosphor-icons/react';
+import { PlateElement, useReadOnly, withHOC } from 'platejs/react';
 
+import { LinkForm } from '@/components/common/link-form';
 import { cn } from '@/lib/utils';
+import { youtubeLink, youtubeVideo } from '@/lib/youtube';
 
-import { Caption, CaptionTextarea } from './caption';
+import { AddBlockCard } from './add-block-card';
+import { Caption, CaptionTextarea, captionText } from './caption';
 import { MediaToolbar } from './media-toolbar';
 import {
   mediaResizeHandleVariants,
@@ -30,7 +34,6 @@ export const MediaEmbedElement = withHOC(
       focused,
       isTweet,
       isVideo,
-      isYoutube,
       readOnly,
       selected,
     } = useMediaState({
@@ -38,6 +41,10 @@ export const MediaEmbedElement = withHOC(
     });
     const width = useResizableValue('width');
     const provider = embed?.provider;
+    const { element } = props;
+    const video = youtubeVideo(element.url);
+
+    if (!element.url) return <AddVideo {...props} />;
 
     return (
       <MediaToolbar plugin={MediaEmbedPlugin}>
@@ -59,12 +66,14 @@ export const MediaEmbedElement = withHOC(
                 options={{ direction: 'left' }}
               />
 
-              {isVideo ? (
-                isYoutube ? (
-                  <div>
+              {video || isVideo ? (
+                video ? (
+                  // While writing, a click selects the video instead of playing it.
+                  <div className={cn(!readOnly && 'pointer-events-none')}>
                     <LiteYouTubeEmbed
-                      id={embed!.id!}
-                      title="youtube"
+                      id={video.id}
+                      params={video.start ? { start: video.start } : undefined}
+                      title={captionText(element) || 'YouTube video'}
                       wrapperClass={cn(
                         'rounded-sm',
                         focused && selected && 'ring-2 ring-ring ring-offset-2',
@@ -78,6 +87,7 @@ export const MediaEmbedElement = withHOC(
                         '[&_>_.lty-playbtn]:before:border-[transparent_transparent_transparent_#fff] [&_>_.lty-playbtn]:before:border-y-[11px] [&_>_.lty-playbtn]:before:border-r-0 [&_>_.lty-playbtn]:before:border-l-[19px] [&_>_.lty-playbtn]:before:content-[""]',
                         '[&_>_.lty-playbtn]:absolute [&_>_.lty-playbtn]:top-1/2 [&_>_.lty-playbtn]:left-1/2 [&_>_.lty-playbtn]:[transform:translate3d(-50%,-50%,0)]',
                         '[&_>_.lty-playbtn]:before:absolute [&_>_.lty-playbtn]:before:top-1/2 [&_>_.lty-playbtn]:before:left-1/2 [&_>_.lty-playbtn]:before:[transform:translate3d(-50%,-50%,0)]',
+                        '[&_.lty-visually-hidden]:sr-only',
                         '[&.lyt-activated]:cursor-[unset]',
                         '[&.lyt-activated]:before:pointer-events-none [&.lyt-activated]:before:opacity-0',
                         '[&.lyt-activated_>_.lty-playbtn]:pointer-events-none [&.lyt-activated_>_.lty-playbtn]:opacity-0!'
@@ -127,7 +137,7 @@ export const MediaEmbedElement = withHOC(
             </Resizable>
 
             <Caption style={{ width }} align={align}>
-              <CaptionTextarea placeholder="Write a caption..." />
+              <CaptionTextarea readOnly={readOnly} placeholder="Write a caption..." />
             </Caption>
           </figure>
 
@@ -137,3 +147,34 @@ export const MediaEmbedElement = withHOC(
     );
   }
 );
+
+function AddVideo(props: PlateElementProps<TMediaEmbedElement>) {
+  const { editor, element } = props;
+  const readOnly = useReadOnly();
+
+  // Someone saved the page before pasting a link. Readers don't need to know.
+  if (readOnly) return <PlateElement {...props} className="hidden" />;
+
+  return (
+    <PlateElement {...props} className="py-2.5">
+      <div contentEditable={false} className="select-none">
+        <AddBlockCard element={element} icon={<YoutubeLogoIcon />} title="Add a YouTube video">
+          <LinkForm
+            label="Link to a YouTube video"
+            placeholder="Paste a link to one"
+            check={(link) =>
+              youtubeVideo(link) ? null : "That link doesn't lead to a YouTube video. Copy it with Share under the video."
+            }
+            onChange={(link) =>
+              editor.tf.setNodes(
+                { url: youtubeLink(youtubeVideo(link)!) },
+                { at: editor.api.findPath(element) }
+              )
+            }
+          />
+        </AddBlockCard>
+      </div>
+      {props.children}
+    </PlateElement>
+  );
+}

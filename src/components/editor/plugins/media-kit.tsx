@@ -12,14 +12,16 @@ import {
 import { KEYS, PathApi } from 'platejs';
 import { createPlatePlugin } from 'platejs/react';
 
+import { GALLERY } from '@/components/editor/gallery';
+import { insertBlock } from '@/components/editor/transforms';
 import { AudioElement } from '@/components/ui/media-audio-node';
 import { MediaEmbedElement } from '@/components/ui/media-embed-node';
 import { FileElement } from '@/components/ui/media-file-node';
 import { ImageElement } from '@/components/ui/media-image-node';
 import { PlaceholderElement } from '@/components/ui/media-placeholder-node';
-import { MediaPreviewDialog } from '@/components/ui/media-preview-dialog';
 import { MediaUploadToast } from '@/components/ui/media-upload-toast';
 import { VideoElement } from '@/components/ui/media-video-node';
+import { youtubeLink, youtubeVideo } from '@/lib/youtube';
 
 /** How many can be added at once. */
 const MAX_PICTURES = 10;
@@ -44,11 +46,27 @@ const PictureDropPlugin = createPlatePlugin({
   },
 });
 
+/** A YouTube link pasted on an empty line becomes the video. Anywhere else it stays a link. */
+const YouTubePastePlugin = createPlatePlugin({ key: 'youtube-paste' }).overrideEditor(
+  ({ editor, tf: { insertData } }) => ({
+    transforms: {
+      insertData: (data) => {
+        const video = youtubeVideo(data.getData('text/plain'));
+        const block = editor.api.block();
+        if (!video || !block || block[0].type !== KEYS.p || !editor.api.isEmpty(block[0])) return insertData(data);
+        insertBlock(editor, KEYS.mediaEmbed);
+        editor.tf.setNodes({ url: youtubeLink(video) }, { match: { type: KEYS.mediaEmbed } });
+      },
+    },
+  })
+);
+
 export const MediaKit = [
+  YouTubePastePlugin,
   PictureDropPlugin,
   ImagePlugin.configure({
     options: { disableUploadInsert: true },
-    render: { afterEditable: MediaPreviewDialog, node: ImageElement },
+    render: { node: ImageElement },
   }),
   MediaEmbedPlugin.withComponent(MediaEmbedElement),
   VideoPlugin.withComponent(VideoElement),
@@ -68,7 +86,7 @@ export const MediaKit = [
   CaptionPlugin.configure({
     options: {
       query: {
-        allow: [KEYS.img, KEYS.video, KEYS.audio, KEYS.file, KEYS.mediaEmbed],
+        allow: [KEYS.img, GALLERY, KEYS.video, KEYS.audio, KEYS.file, KEYS.mediaEmbed],
       },
     },
   }),

@@ -20,7 +20,9 @@ import {
   PathApi,
 } from 'platejs';
 
-const ACTION_THREE_COLUMNS = 'action_three_columns';
+/** What the menus call these, since columns have no type of their own per number. */
+export const TWO_COLUMNS = 'action_two_columns';
+export const THREE_COLUMNS = 'action_three_columns';
 
 const insertList = (editor: PlateEditor, type: string) => {
   editor.tf.insertNodes(
@@ -52,7 +54,9 @@ const insertBlockMap: Record<
   [KEYS.listTodo]: insertList,
   [KEYS.ol]: insertList,
   [KEYS.ul]: insertList,
-  [ACTION_THREE_COLUMNS]: (editor) =>
+  [TWO_COLUMNS]: (editor) =>
+    insertColumnGroup(editor, { columns: 2, select: true }),
+  [THREE_COLUMNS]: (editor) =>
     insertColumnGroup(editor, { columns: 3, select: true }),
   [KEYS.callout]: (editor) => insertCallout(editor, { select: true }),
   [KEYS.codeBlock]: (editor) => insertCodeBlock(editor, { select: true }),
@@ -161,7 +165,8 @@ const setBlockMap: Record<
   [KEYS.listTodo]: setList,
   [KEYS.ol]: setList,
   [KEYS.ul]: setList,
-  [ACTION_THREE_COLUMNS]: (editor) => toggleColumnGroup(editor, { columns: 3 }),
+  [TWO_COLUMNS]: (editor) => toggleColumnGroup(editor, { columns: 2 }),
+  [THREE_COLUMNS]: (editor) => toggleColumnGroup(editor, { columns: 3 }),
   [KEYS.codeBlock]: (editor) => toggleCodeBlock(editor),
 };
 

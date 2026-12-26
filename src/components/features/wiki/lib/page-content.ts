@@ -19,7 +19,7 @@ export function pageContent(page: PageOut): Value {
 }
 
 /** Blocks that show something without any text in them. */
-const SHOWS_WITHOUT_TEXT = new Set(["img", "video", "audio", "file", "media_embed", "table", "date", "code_drawing"]);
+const SHOWS_WITHOUT_TEXT = new Set(["img", "video", "audio", "file", "media_embed", "gallery", "table", "date", "code_drawing"]);
 
 interface ContentNode {
     type?: string;

@@ -102,6 +102,14 @@
   overflow: hidden;
 }
 
+/* Text goes around a picture that is on the left or right. Everything else needs the whole width. */
+.wiki-plate-view [data-slate-editor] {
+  display: flow-root;
+}
+.wiki-plate-view [data-slate-editor] > :not(.slate-p, .slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6, .slate-blockquote, .slate-toggle, [data-float]) {
+  clear: both;
+}
+
 /* Placeholder */
 .wiki-plate-view [data-slate-placeholder] {
   color: var(--muted-foreground) !important;

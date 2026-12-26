@@ -6,16 +6,17 @@ import type { TPlaceholderElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
 
 import { PlaceholderPlugin, updateUploadHistory } from '@platejs/media/react';
-import { ImageIcon, SpinnerIcon, UploadSimpleIcon, XIcon } from '@phosphor-icons/react';
+import { ImageIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { KEYS } from 'platejs';
 import { PlateElement, useEditorPlugin, useReadOnly } from 'platejs/react';
 
 import { ImageLinkForm } from '@/components/common/image-link-form';
 import { Button } from '@/components/ui/button';
 import { useR2UploadFile } from '@/hooks/use-r2-upload';
-import { IMAGE_TYPES } from '@/lib/images';
+import { isImageType, uploadProblem } from '@/lib/images';
 
-const isImageType = (file: File) => IMAGE_TYPES.includes(file.type);
+import { AddBlockCard } from './add-block-card';
+import { PictureUploadButton } from './picture-upload-button';
 
 /** Where a picture goes: the ways to add one, and then how far the upload is. */
 export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>) {
@@ -24,7 +25,6 @@ export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>
   const { api } = useEditorPlugin(PlaceholderPlugin);
   const readOnly = useReadOnly();
   const { progress, uploadFile } = useR2UploadFile();
-  const fileInput = React.useRef<HTMLInputElement>(null);
   const [file, setFile] = React.useState<File | null>(null);
   const [failed, setFailed] = React.useState<File | null>(null);
 
@@ -69,7 +69,6 @@ export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>
 
   const choose = (files: File[]) => {
     const [first, ...rest] = files;
-    if (!first) return;
     void upload(first);
     if (rest.length === 0) return;
     const others = new DataTransfer();
@@ -96,25 +95,10 @@ export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>
         {file ? (
           <UploadingImage file={file} progress={progress} />
         ) : (
-          <div className="relative rounded-lg border bg-card p-4 text-sm">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Remove"
-              className="absolute top-2 right-2 size-8 text-muted-foreground"
-              onClick={() => editor.tf.removeNodes({ at: editor.api.findPath(element) })}
-            >
-              <XIcon />
-            </Button>
-            <p className="mb-3 flex items-center gap-2 pr-8">
-              <ImageIcon className="size-4.5 text-muted-foreground" />
-              Add a picture
-            </p>
+          <AddBlockCard element={element} icon={<ImageIcon />} title="Add a picture">
             {failed && (
               <p role="alert" className="mb-3 text-[13px] leading-snug text-destructive">
-                {isImageType(failed)
-                  ? `${failed.name} didn't upload. Check your connection and try again.`
-                  : `${failed.name} can't be uploaded. Use a PNG, JPG, WebP or GIF image.`}
+                {uploadProblem(failed)}
               </p>
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -123,30 +107,14 @@ export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>
                   Try again
                 </Button>
               )}
-              <Button
-                variant="outline"
-                className="font-normal max-lg:h-11"
-                onClick={() => fileInput.current?.click()}
-              >
-                <UploadSimpleIcon />
+              <PictureUploadButton className="font-normal max-lg:h-11" onChoose={choose}>
                 {failed ? 'Choose another' : 'Upload'}
-              </Button>
+              </PictureUploadButton>
               <div className="min-w-0 flex-1">
                 <ImageLinkForm onChange={(link) => place(link)} />
               </div>
             </div>
-            <input
-              ref={fileInput}
-              type="file"
-              multiple
-              hidden
-              accept={IMAGE_TYPES.join(',')}
-              onChange={(event) => {
-                choose([...(event.target.files ?? [])]);
-                event.target.value = '';
-              }}
-            />
-          </div>
+          </AddBlockCard>
         )}
       </div>
       {props.children}

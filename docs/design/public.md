@@ -276,6 +276,25 @@ looks and measures the same while reading and writing.
   inside a closed one aren't in "On this page".
 - **A picture** starts as a card with Upload and a link field. It can also be dropped on the text.
   A failed upload says so in that card, with Try again. Readers never see an empty card.
+  It sits in the middle, fills the page, or goes left or right with the text around it
+  (`editor/picture-position.ts`). On phones it always goes above the text. Tables, galleries,
+  videos and columns never go beside a picture. Readers click a picture to see it large.
+- **A gallery** puts several pictures in one grid without gaps: rows of three, with larger
+  pictures first when the number doesn't divide (`tileSizes`). They crop to 4:3 and open large and
+  whole in the `PictureViewer`, which single pictures use too.
+- **A YouTube video** comes from the "/" menu, or from pasting its link on an empty line.
+  Anywhere else a pasted link stays a link. While writing, a click selects the video instead of playing it.
+- **2 or 3 columns** go under each other on phones. Their dashed frames only show while writing.
+- **An empty block** (`AddBlockCard`) looks the same for every kind: what it needs, one or two
+  ways to add it, and a cross to remove it. Readers don't see it.
+
+### Moving blocks
+
+One handle follows the mouse in the margin beside the text (`ui/block-handle.tsx`). Drag it to
+move a block, or click it for Move up, Move down, Duplicate and Delete. A toggle takes what's in it
+along. Without a mouse the same menu is in the toolbar, and with the keyboard it's
+Alt + Shift + ↑ or ↓. Blocks have no controls of their own around them, so they keep their
+size while writing.
 
 ## Site header
 

@@ -44,12 +44,12 @@ export function TimelineEntry(props: PlateElementProps<RowElement>) {
             <span
                 aria-hidden
                 contentEditable={false}
-                className="absolute top-3 -bottom-3 left-[4px] w-px bg-border group-last/entry:hidden sm:left-[9.25rem]"
+                className="absolute top-3 -bottom-3 left-[4px] w-px bg-foreground/20 group-last/entry:hidden sm:left-[9.25rem]"
             />
             <span
                 aria-hidden
                 contentEditable={false}
-                className="absolute top-2 left-0 size-[9px] rounded-full border-2 border-foreground/60 bg-background sm:left-[9rem]"
+                className="absolute top-2 left-0 size-[9px] rounded-full border-2 border-foreground/50 bg-background sm:left-[9rem]"
             />
             <RowLabel
                 row={element}

@@ -34,7 +34,7 @@ const SHOWS_WHEN_FILLED: Record<string, (node: ContentNode) => boolean> = {
     wiki_map: ({ view }) => !!view,
     page_card: ({ slug }) => !!slug,
     before_after: ({ before, after }) => !!before && !!after,
-    fact_box: ({ picture }) => !!picture,
+    fact_box: ({ picture, name }) => !!picture || !!name,
 };
 
 /** Whether there is anything to read or look at. Empty lines, columns and lists don't count. */

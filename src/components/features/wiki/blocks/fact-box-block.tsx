@@ -5,11 +5,13 @@ import { ImageIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { type Side, sideOf } from "@/components/editor/beside-text.ts";
 import { placeBlock } from "@/components/editor/move-blocks.ts";
+import { GrowingTextarea } from "@/components/common/growing-textarea.tsx";
 import { PictureViewer } from "@/components/common/picture-viewer.tsx";
-import { addRow, type RowElement } from "@/components/features/wiki/blocks/labelled-rows.ts";
+import { addRow, focusLabel, type RowElement } from "@/components/features/wiki/blocks/labelled-rows.ts";
 import { NotText } from "@/components/features/wiki/blocks/not-text.tsx";
 import { RowLabel } from "@/components/features/wiki/blocks/row-label.tsx";
 import { hasContent } from "@/components/features/wiki/lib/page-content.ts";
+import { oneLine } from "@/components/features/wiki/lib/page-draft.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { MediaPositionButtons } from "@/components/ui/media-position-buttons.tsx";
 import { MediaToolbar } from "@/components/ui/media-toolbar.tsx";
@@ -20,8 +22,12 @@ import { cn } from "@/lib/utils.ts";
 
 interface FactBoxElement extends TElement {
     picture?: string;
+    /** Who or what the facts are about. */
+    name?: string;
     float?: Side;
 }
+
+const NAME = "font-almendra text-xl leading-tight [word-spacing:0.1em]";
 
 /** A picture with the main facts, beside the start of the text as on other wikis. On phones it goes above it. */
 export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
@@ -31,9 +37,9 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
     const [upload, setUpload] = useState<File | null>(null);
     const [isAdding, setIsAdding] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
-    const { picture } = element;
+    const { picture, name = "" } = element;
     const side = sideOf(element) ?? "right";
-    if (readOnly && !picture && !hasContent(element.children)) return <PlateElement {...props} className="hidden" />;
+    if (readOnly && !hasContent([element])) return <PlateElement {...props} className="hidden" />;
 
     const setPicture = (url: string | undefined) => {
         editor.tf.setNodes<FactBoxElement>({ picture: url }, { at: editor.api.findPath(element) });
@@ -86,7 +92,7 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
                 {...props}
                 attributes={{ ...props.attributes, "data-float": side }}
                 // The text's own box lies over it, so it has to be on top to be clicked
-                className={cn("z-10 py-2 sm:clear-both sm:w-[17.5rem]", side === "left" ? "sm:float-left sm:mr-6" : "sm:float-right sm:ml-6")}
+                className={cn("z-10 py-2 sm:clear-both sm:w-72", side === "left" ? "sm:float-left sm:mr-6" : "sm:float-right sm:ml-6")}
             >
                 <div className="overflow-hidden rounded-xl border bg-card">
                     {(picture || upload) && (
@@ -100,7 +106,7 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
                                     disabled={!readOnly}
                                     onClick={() => setIsOpen(true)}
                                 >
-                                    <img src={picture} alt="" draggable={false} className="max-h-80 w-full object-cover" />
+                                    <img src={picture} alt="" draggable={false} className="max-h-60 w-full object-cover sm:max-h-88" />
                                 </button>
                             ) : (
                                 upload && (
@@ -111,7 +117,28 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
                             )}
                         </NotText>
                     )}
-                    {props.children}
+                    {readOnly
+                        ? name && <div className={cn("px-4 pt-3", NAME)}>{name}</div>
+                        : (
+                              <NotText className={cn("px-4 pt-3", NAME)}>
+                                  <GrowingTextarea
+                                      aria-label="Who or what the facts are about"
+                                      placeholder="Name"
+                                      value={name}
+                                      maxLength={80}
+                                      className="-mx-2"
+                                      onChange={(event) =>
+                                          editor.tf.setNodes<FactBoxElement>({ name: oneLine(event.target.value) }, { at: editor.api.findPath(element) })
+                                      }
+                                      onKeyDown={(event) => {
+                                          if (event.key !== "Enter" && (event.key !== "Tab" || event.shiftKey)) return;
+                                          event.preventDefault();
+                                          focusLabel(editor, [...editor.api.findPath(element)!, 0]);
+                                      }}
+                                  />
+                              </NotText>
+                          )}
+                    <div className="space-y-1.5 px-4 py-3">{props.children}</div>
                 </div>
                 {readOnly && picture && <PictureViewer pictures={[picture]} start={isOpen ? 0 : null} onClose={() => setIsOpen(false)} />}
             </PlateElement>
@@ -126,8 +153,8 @@ export function Fact(props: PlateElementProps<RowElement>) {
     if (readOnly && isEmpty) return <PlateElement {...props} className="hidden" />;
 
     return (
-        <PlateElement {...props} className="grid grid-cols-[6.5rem_1fr] gap-x-3 border-t px-3.5 py-2 text-sm leading-snug first:border-t-0">
-            <RowLabel row={element} name="What kind of fact" placeholder="Label" className="text-muted-foreground" />
+        <PlateElement {...props} className="grid grid-cols-[4.75rem_1fr] gap-x-3 text-sm leading-snug">
+            <RowLabel row={element} name="What kind of fact" placeholder="Label" className="text-[13px] leading-[1.48] text-muted-foreground" />
             <div className="min-w-0" data-hint={!readOnly && isEmpty ? "Fact" : undefined}>
                 {props.children}
             </div>

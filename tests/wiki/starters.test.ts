@@ -53,5 +53,6 @@ describe("blocks that still have to be filled in", () => {
         expect(hasContent(block("before_after", { before: "x" }))).toBe(false);
         expect(hasContent(block("before_after", { before: "x", after: "y" }))).toBe(true);
         expect(hasContent(block("fact_box", { picture: "x" }))).toBe(true);
+        expect(hasContent(block("fact_box", { name: "Walford Village" }))).toBe(true);
     });
 });

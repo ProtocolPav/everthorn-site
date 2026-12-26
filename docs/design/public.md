@@ -299,8 +299,10 @@ A block looks and measures the same while reading and writing.
 - **A page card** (`wiki/blocks/page-card-block.tsx`) shows another page small, normal or wide
   (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. It's looked up each time, so it
   follows the page. When that page is gone, writers are asked for another and readers see nothing.
-- **A fact box** (`wiki/blocks/fact-box-block.tsx`) has the main facts, with a picture on top if there
-  is one. It sits on the right or the left with the text around it, and above the text on phones.
+- **A fact box** (`wiki/blocks/fact-box-block.tsx`) has a picture, a name in Almendra and the main facts, each
+  only if it's filled in. The facts have no lines between them. It sits on the right or the left with the
+  text around it, and above the text on phones.
+- **A callout** (`ui/callout-node.tsx`) is a card like the other blocks, with an emoji in front of its text.
 - **A timeline** (`wiki/blocks/timeline-block.tsx`) has the date beside a thin line and what happened after
   it. On phones the date goes above the text.
 - **Rows** are what both are made of: a label or a date, and a text (`wiki/blocks/labelled-rows.ts`). Enter

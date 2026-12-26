@@ -15,7 +15,6 @@ import {
 import { useOL } from "rlayers";
 
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer.ts";
-import { useHapticDrag } from "@/hooks/use-haptic-drag.ts";
 import { type EdgeSide, useEdgeZoom } from "@/components/features/map/hooks/use-edge-zoom.ts";
 import { PX_PER_ZOOM_LEVEL, ZOOM_NOTCHES, clampZoom, zoomTier } from "@/components/features/map/lib/edge-zoom.ts";
 import { MAP_ZOOM } from "@/components/features/map/lib/projections.ts";
@@ -52,7 +51,7 @@ const MAX_LEAN = 22;
 
 /**
  * One-thumb zoom for touch screens, like Snapchat's camera: drag up or down anywhere along either
- * edge of the map. A rail opens at the thumb, with a notch and a haptic tick for every zoom level,
+ * edge of the map. A rail opens at the thumb, with a notch for every zoom level,
  * and the creature that lives at this height.
  */
 export function EdgeZoomControl() {
@@ -132,7 +131,6 @@ interface EdgeStripProps {
 /** The part that takes the touches: the whole side of the map, but thin and invisible. */
 function EdgeStrip({ side, notch, onPress, onStep }: EdgeStripProps) {
     const strip = React.useRef<HTMLDivElement>(null);
-    const tick = useHapticDrag(strip);
 
     React.useEffect(() => {
         const element = strip.current;
@@ -164,12 +162,11 @@ function EdgeStrip({ side, notch, onPress, onStep }: EdgeStripProps) {
             aria-valuenow={notch}
             aria-valuetext={`Level ${notch}, ${zoomTier(notch).label}`}
             className={cn(
-                // As wide as the map, so the haptics keep up with a thumb that swings inwards, but only its
-                // outer 24px can be touched. Any deeper and it gets in the way of the map
-                "pointer-events-auto absolute inset-x-0 top-16 bottom-0 touch-none outline-none select-none [-webkit-touch-callout:none]",
-                side === "left" ? "[clip-path:inset(0_calc(100%-24px)_0_0)]" : "[clip-path:inset(0_0_0_calc(100%-24px))]",
+                // Any wider and it gets in the way of the map
+                "pointer-events-auto absolute top-16 bottom-0 w-6 touch-none outline-none select-none [-webkit-touch-callout:none]",
+                side === "left" ? "left-0" : "right-0",
             )}
-            onPointerDown={(e) => onPress(side, e, tick)}
+            onPointerDown={(e) => onPress(side, e)}
             onContextMenu={(e) => e.preventDefault()}
         />
     );

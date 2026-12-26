@@ -38,11 +38,13 @@ const inputVariants = cva(
 export function MediaToolbar({
   actions,
   children,
+  hasCaption = true,
   plugin,
 }: {
   /** What only this kind of block can do. */
   actions?: React.ReactNode;
   children: React.ReactNode;
+  hasCaption?: boolean;
   /** Leave it out when the block isn't one link. */
   plugin?: WithRequiredKey;
 }) {
@@ -117,11 +119,14 @@ export function MediaToolbar({
               </FloatingMediaPrimitive.EditButton>
             )}
 
-            <CaptionButton size="sm" variant="ghost">
-              Caption
-            </CaptionButton>
-
-            <Separator orientation="vertical" className="mx-1 h-6" />
+            {hasCaption && (
+              <>
+                <CaptionButton size="sm" variant="ghost">
+                  Caption
+                </CaptionButton>
+                <Separator orientation="vertical" className="mx-1 h-6" />
+              </>
+            )}
 
             <Button size="sm" variant="ghost" aria-label="Remove" {...buttonProps}>
               <Trash2Icon />

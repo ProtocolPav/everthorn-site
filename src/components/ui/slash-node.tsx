@@ -47,7 +47,8 @@ import {
   InlineComboboxItem,
 } from './inline-combobox';
 
-type Group = {
+/** Blocks that go together in the menu. A feature can add its own, see `slashKit`. */
+export type SlashGroup = {
   group: string;
   items: {
     icon: React.ReactNode;
@@ -60,7 +61,10 @@ type Group = {
   }[];
 };
 
-const groups: Group[] = [
+/** Where a feature's own blocks go: after the text and pictures that most pages need. */
+const OWN_GROUPS_AT = 2;
+
+const groups: SlashGroup[] = [
   {
     group: 'Text',
     items: [
@@ -236,9 +240,10 @@ const groups: Group[] = [
   },
 ];
 
-export function SlashInputElement(
-  props: PlateElementProps<TComboboxInputElement>
-) {
+export function SlashInputElement({
+  ownGroups = [],
+  ...props
+}: PlateElementProps<TComboboxInputElement> & { ownGroups?: SlashGroup[] }) {
   const { editor, element } = props;
 
   return (
@@ -249,7 +254,7 @@ export function SlashInputElement(
         <InlineComboboxContent>
           <InlineComboboxEmpty>No results</InlineComboboxEmpty>
 
-          {groups.map(({ group, items }) => (
+          {[...groups.slice(0, OWN_GROUPS_AT), ...ownGroups, ...groups.slice(OWN_GROUPS_AT)].map(({ group, items }) => (
             <InlineComboboxGroup key={group}>
               <InlineComboboxGroupLabel>{group}</InlineComboboxGroupLabel>
 

@@ -265,8 +265,9 @@ page itself, in the place and size readers see them.
 
 ### What a page can hold
 
-The blocks are Plate kits (`components/editor/plugins/`), combined in `wiki-plate.tsx`. A block
-looks and measures the same while reading and writing.
+The blocks are Plate kits (`components/editor/plugins/`), combined in `wiki-plate.tsx`. The ones that
+show things from Everthorn are the wiki's own (`wiki/blocks/`), with their own group in the "/" menu.
+A block looks and measures the same while reading and writing.
 
 - **A heading that comes first** has no space above it, so the text starts level with the side column.
 - **Tables** fill the page. Columns without a width share what's left. Dragging the right edge gives the
@@ -284,6 +285,14 @@ looks and measures the same while reading and writing.
   whole in the `PictureViewer`, which single pictures use too.
 - **A YouTube video** comes from the "/" menu, or from pasting its link on an empty line.
   Anywhere else a pasted link stays a link. While writing, a click selects the video instead of playing it.
+- **A map** (`wiki/blocks/map-block.tsx`) is a piece of the world map that stays as the writer set it
+  up: the middle, the world, the zoom, the kinds of pins and the shape. They choose it by moving the
+  map itself (`map/embed/map-frame-dialog.tsx`), and can give the middle a name. Readers can't move
+  or zoom it, only open the full map. It shows the same land at every width (`lib/frame-view.ts`), and
+  new builds do show up in it. It loads when it's almost on the screen.
+- **A page card** (`wiki/blocks/page-card-block.tsx`) shows another page small, normal or wide
+  (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. It's looked up each time, so it
+  follows the page. When that page is gone, writers are asked for another and readers see nothing.
 - **2 or 3 columns** go under each other on phones. Their dashed frames only show while writing.
 - **An empty block** (`AddBlockCard`) looks the same for every kind: what it needs, one or two
   ways to add it, and a cross to remove it. Readers don't see it.

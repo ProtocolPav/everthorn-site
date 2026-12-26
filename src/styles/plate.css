@@ -32,13 +32,8 @@
   min-height: 14rem;
 }
 
-/* Headings — match former bn overrides + Almendra */
-.wiki-plate-view h1,
-.wiki-plate-view h2,
-.wiki-plate-view h3,
-.wiki-plate-view h4,
-.wiki-plate-view h5,
-.wiki-plate-view h6 {
+/* Headings — match former bn overrides + Almendra. Only the page's own, not the ones in a card or a map */
+.wiki-plate-view :is(h1, h2, h3, h4, h5, h6)[data-slate-node="element"] {
   font-family: var(--font-almendra), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
   word-spacing: 0.1em;

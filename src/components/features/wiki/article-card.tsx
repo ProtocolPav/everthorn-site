@@ -65,6 +65,35 @@ export function CardCover({ article }: { article: PageOut }) {
     );
 }
 
+interface CardFooterProps extends Pick<WikiArticleCardProps, "article" | "showUpdated" | "className"> {
+    dateClassName?: string;
+}
+
+/** Who it's by and from when: at the bottom of a card in every size. */
+export function CardFooter({ article, showUpdated = false, className, dateClassName }: CardFooterProps) {
+    const project = article.project;
+
+    return (
+        <div className={cn("flex items-center justify-between gap-3 text-xs", className)}>
+            {project ? <ProjectLead user={project.owner} size="sm" /> : <WikiAuthor user={article.author} size="sm" />}
+            <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", dateClassName)}>
+                {showUpdated ? (
+                    <>
+                        <ClockIcon weight="duotone" className="size-3" />
+                        <span className="sr-only">Updated</span>
+                        {updatedText(new Date(article.updated_at))}
+                    </>
+                ) : (
+                    <>
+                        <CalendarBlankIcon weight="duotone" className="size-3" />
+                        {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
+                    </>
+                )}
+            </span>
+        </div>
+    );
+}
+
 /**
  * A wiki page as a card. A project's page also shows the project's status, its
  * lead (with their Minecraft head) and when it started or was completed.
@@ -110,27 +139,7 @@ export function WikiArticleCard({ article, showUpdated = false, className }: Wik
                         </p>
                     )}
 
-                    <div className="flex items-center justify-between gap-3">
-                        {project ? (
-                            <ProjectLead user={project.owner} size="sm" className="text-xs text-white/85" />
-                        ) : (
-                            <WikiAuthor user={article.author} size="sm" className="text-xs text-white/85" />
-                        )}
-                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-white/65">
-                            {showUpdated ? (
-                                <>
-                                    <ClockIcon weight="duotone" className="size-3" />
-                                    <span className="sr-only">Updated</span>
-                                    {updatedText(new Date(article.updated_at))}
-                                </>
-                            ) : (
-                                <>
-                                    <CalendarBlankIcon weight="duotone" className="size-3" />
-                                    {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
-                                </>
-                            )}
-                        </span>
-                    </div>
+                    <CardFooter article={article} showUpdated={showUpdated} className="text-white/85" dateClassName="text-white/65" />
                 </div>
             </Card>
         </Link>

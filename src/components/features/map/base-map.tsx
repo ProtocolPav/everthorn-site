@@ -93,12 +93,14 @@ interface BaseMapProps {
     extensions?: MapExtension[];
     /** Keeps the shown pins, the layer and the time of day in this browser. Otherwise the map always opens with every pin. */
     remembers?: boolean;
+    /** Only these kinds of pins, by id. The page around the map chooses them, and can change them. */
+    shows?: string[];
     /** The quests listed in the search. */
     quests?: QuestControls;
 }
 
 /** The world with its places and players, and the controls to look around. */
-export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
+export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, shows, quests }: BaseMapProps) {
     // Get URL search parameters
     const pageSearch = useSearch({ strict: false });
     const [opened] = useState(start);
@@ -116,10 +118,10 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     const [storedPins, setpintoggles] = useStoredToggles(remembers ? "everthorn-map-pins" : null, remembers ? DEFAULT_PINS : ALL_PINS);
     // A place found with the search shows its kind of pin, without changing the visitor's saved pins until they do
     const [foundKind, setFoundKind] = useState<string | null>(null);
-    const pintoggles = useMemo(
-        () => (foundKind ? storedPins.map((pin) => (pin.id === foundKind ? { ...pin, visible: true } : pin)) : storedPins),
-        [storedPins, foundKind],
-    );
+    const pintoggles = useMemo(() => {
+        if (shows) return storedPins.map((pin) => ({ ...pin, visible: shows.includes(pin.id) }));
+        return foundKind ? storedPins.map((pin) => (pin.id === foundKind ? { ...pin, visible: true } : pin)) : storedPins;
+    }, [storedPins, foundKind, shows]);
     const [storedLayers, setlayertoggles] = useStoredToggles(remembers ? "everthorn-map-layers" : null, DEFAULT_LAYERS);
 
     // A link opens on its own layer, without changing the visitor's saved one until they pick a layer
@@ -154,7 +156,9 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     }
 
     // A failed request never takes the map down: it keeps the last data, retries, and says so in the Pins menu
-    const playersQuery = useGetOnlineMembersV1GuildsMeOnlineGet({ query: { refetchInterval: 1000 } });
+    const playersQuery = useGetOnlineMembersV1GuildsMeOnlineGet({
+        query: { refetchInterval: 1000, enabled: !shows || shows.includes("players") },
+    });
     const projectsQuery = useListProjectsV1GuildsMeProjectsGet({ query: { refetchInterval: retryWhenFailed } });
     const pinsQuery = useListPinsV1PinsGet({ query: { refetchInterval: retryWhenFailed } });
 

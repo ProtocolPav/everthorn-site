@@ -16,10 +16,11 @@ import { GalleryKit } from "@/components/editor/plugins/gallery-kit.tsx";
 import { LineHeightKit } from "@/components/editor/plugins/line-height-kit.tsx";
 import { ListKit } from "@/components/editor/plugins/list-kit.tsx";
 import { MediaKit } from "@/components/editor/plugins/media-kit.tsx";
-import { SlashKit } from "@/components/editor/plugins/slash-kit.tsx";
+import { slashKit } from "@/components/editor/plugins/slash-kit.tsx";
 import { TableKit } from "@/components/editor/plugins/table-kit.tsx";
 import { TocKit } from "@/components/editor/plugins/toc-kit.tsx";
 import { ToggleKit } from "@/components/editor/plugins/toggle-kit.tsx";
+import { WIKI_BLOCKS, WikiBlocksKit } from "@/components/features/wiki/blocks/wiki-blocks-kit.tsx";
 import { WikiLinkProvider } from "@/components/features/wiki/editor/wiki-link-context.tsx";
 import { LinkKit } from "@/components/features/wiki/editor/wiki-link-kit.tsx";
 import { EditorContainer } from "@/components/ui/editor.tsx";
@@ -48,7 +49,8 @@ const PLUGINS = [
     ...TextAlignKit,
     ...FontKit,
     ...LineHeightKit,
-    ...SlashKit,
+    ...WikiBlocksKit,
+    ...slashKit([WIKI_BLOCKS]),
     ...BlockMoveKit,
 ];
 

@@ -1,11 +1,14 @@
 'use client';
 
 import { SlashInputPlugin, SlashPlugin } from '@platejs/slash-command/react';
-import { type SlateEditor, KEYS } from 'platejs';
+import { type SlateEditor, type TComboboxInputElement, KEYS } from 'platejs';
 
-import { SlashInputElement } from '@/components/ui/slash-node';
+import type { PlateElementProps } from 'platejs/react';
 
-export const SlashKit = [
+import { type SlashGroup, SlashInputElement } from '@/components/ui/slash-node';
+
+/** The "/" menu, with the blocks that only this editor has. */
+export const slashKit = (ownGroups: SlashGroup[] = []) => [
   SlashPlugin.configure({
     options: {
       triggerQuery: (editor: SlateEditor) =>
@@ -14,5 +17,7 @@ export const SlashKit = [
         }),
     },
   }),
-  SlashInputPlugin.withComponent(SlashInputElement),
+  SlashInputPlugin.withComponent((props: PlateElementProps<TComboboxInputElement>) => (
+    <SlashInputElement {...props} ownGroups={ownGroups} />
+  )),
 ];

@@ -89,7 +89,8 @@ export function MediaToolbar({
       {children}
 
       <PopoverContent
-        className="w-auto p-1"
+        // On a phone the buttons go on a second line when they don't fit.
+        className="w-auto max-w-[calc(100vw-1rem)] p-1"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {isEditing && plugin ? (
@@ -107,7 +108,7 @@ export function MediaToolbar({
             </div>
           </div>
         ) : (
-          <div className="box-content flex items-center">
+          <div className="flex flex-wrap items-center">
             {actions && (
               <>
                 {actions}

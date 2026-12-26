@@ -297,8 +297,10 @@ A block looks and measures the same while reading and writing.
   or zoom it, only open the full map. It shows the same land at every width (`lib/frame-view.ts`), and
   new builds do show up in it. It loads when it's almost on the screen.
 - **A page card** (`wiki/blocks/page-card-block.tsx`) shows another page small, normal or wide
-  (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. It's looked up each time, so it
-  follows the page. When that page is gone, writers are asked for another and readers see nothing.
+  (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. Small and normal cards go left
+  or right with the text around them, or in the middle, like pictures. A new card starts on the left,
+  and a wide one goes across the page. On phones every card is as wide as the text. It's looked up each
+  time, so it follows the page. When that page is gone, writers are asked for another and readers see nothing.
 - **A fact box** (`wiki/blocks/fact-box-block.tsx`) has a picture, a name in Almendra and the main facts, each
   only if it's filled in. The facts have no lines between them. It sits on the right or the left with the
   text around it, and above the text on phones.
@@ -335,7 +337,7 @@ along. Without a mouse the same menu is in the toolbar, and with the keyboard it
 Alt + Shift + ↑ or ↓. Blocks have no controls of their own around them, so they keep their
 size while writing. Readers never see the handle.
 
-A picture can be dragged by itself, without the handle. Where it's dropped sets its side too: near the
+A picture or a page card can be dragged by itself, without the handle. Where it's dropped sets its side too: near the
 left or right edge of the text it goes there with the text around it, and in between it goes in the
 middle (`editor/beside-text.ts`). An outline shows where it lands and how big, and a line does for
 everything else (`editor/drop-place.ts`). A fact box goes left or right the same way. Escape cancels.

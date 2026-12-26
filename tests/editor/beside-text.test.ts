@@ -4,6 +4,7 @@ import { abovePictures, placeAt, placesOf, sideOf } from "@/components/editor/be
 
 const p = { type: "p" };
 const picture = (float?: "left" | "right") => ({ type: "img", float });
+const card = (props: { float?: string; size?: string; slug?: string } = {}) => ({ type: "page_card", slug: "walford_village", ...props });
 const factBox = (float?: "left" | "right") => ({ type: "fact_box", float });
 
 describe("sideOf", () => {
@@ -13,8 +14,21 @@ describe("sideOf", () => {
 });
 
 describe("placesOf", () => {
-    it("lets only pictures and fact boxes go to a side", () => {
-        expect([p, picture(), factBox()].map(placesOf)).toEqual([null, "any", "sides"]);
+    it("lets only pictures, page cards and fact boxes go to a side", () => {
+        expect([p, picture(), card(), factBox()].map(placesOf)).toEqual([null, "any", "any", "sides"]);
+    });
+});
+
+describe("page cards", () => {
+    it("start on the left, and stay where the writer puts them", () => {
+        expect([card(), card({ float: "right" }), card({ float: "middle" })].map(sideOf)).toEqual(["left", "right", undefined]);
+        expect([0.1, 0.5, 0.9].map((middle) => placeAt(card(), middle))).toEqual(["left", "middle", "right"]);
+    });
+
+    it("have no sides when they are wide or still without a page", () => {
+        const across = [card({ size: "wide", float: "right" }), card({ slug: undefined })];
+        expect(across.map(sideOf)).toEqual([undefined, undefined]);
+        expect(across.map(placesOf)).toEqual([null, null]);
     });
 });
 

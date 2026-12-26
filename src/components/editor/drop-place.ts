@@ -69,7 +69,11 @@ function closestGap(editor: PlateEditor, from: number, y: number, isBeside: bool
 
 /** How big the block is on this side of the text. */
 function sizeBeside(editor: PlateEditor, block: TElement, box: DOMRect, side: Side, edges: Room) {
-  if (block.type !== 'img') return { width: box.width, height: box.height };
+  if (block.type !== 'img') {
+    // In the middle a card is narrower than the block around it.
+    const { width, height } = editor.api.toDOMNode(block)!.querySelector('[data-drag-block]')?.getBoundingClientRect() ?? box;
+    return { width, height };
+  }
   const picture = editor.api.toDOMNode(block)!.querySelector('img')!.getBoundingClientRect();
   const wanted = Number(positionProps(block as WikiImageElement, side).set.width);
   const width = Math.min(wanted, (edges.right - edges.left) * 0.6);

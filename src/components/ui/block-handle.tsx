@@ -43,7 +43,7 @@ interface Press {
 /**
  * The handle beside the block under the mouse, to drag it or open its menu. There is only one, which
  * follows the mouse, so blocks need nothing around them and look the same as for readers. Pictures
- * can be dragged without it too.
+ * and what has `data-drag-block` can be dragged without it too.
  */
 export function BlockHandle() {
   const editor = useEditorRef();
@@ -195,7 +195,8 @@ export function BlockHandle() {
 
   const onPressPicture = React.useEffectEvent((event: PointerEvent) => {
     // Fingers scroll the page. For them it's in the menu of the toolbar.
-    if (event.pointerType !== 'mouse' || event.button !== 0 || !(event.target instanceof HTMLImageElement)) return;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !(event.target instanceof HTMLElement)) return;
+    if (!event.target.closest('img, [data-drag-block]')) return;
     const node = event.target.closest('[data-slate-node="element"]');
     const block = node && editor.api.toSlateNode(node);
     const index = block ? editor.children.indexOf(block as TElement) : -1;

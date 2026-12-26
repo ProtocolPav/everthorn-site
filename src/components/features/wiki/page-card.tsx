@@ -26,8 +26,10 @@ function SmallPageCard({ article }: { article: PageOut }) {
             <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-black">
                 <CardCover key={article.cover_image} article={article} />
             </span>
-            <span className="line-clamp-2 min-w-0 flex-1 font-almendra text-lg leading-tight [word-spacing:0.1em]">{article.title}</span>
-            <CategoryTag category={article.category} className="shrink-0" />
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <span className="line-clamp-2 font-almendra text-lg leading-tight [word-spacing:0.1em]">{article.title}</span>
+                <CategoryTag category={article.category} />
+            </span>
         </Link>
     );
 }
@@ -60,9 +62,5 @@ function WidePageCard({ article }: { article: PageOut }) {
 export function PageCard({ article, size }: { article: PageOut; size: PageCardSize }) {
     if (size === "small") return <SmallPageCard article={article} />;
     if (size === "wide") return <WidePageCard article={article} />;
-    return (
-        <div className="mx-auto max-w-80">
-            <WikiArticleCard article={article} />
-        </div>
-    );
+    return <WikiArticleCard article={article} />;
 }

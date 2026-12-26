@@ -1,6 +1,8 @@
 import type { TElement } from 'platejs';
 
-type Block = Pick<TElement, 'type'> & { indent?: number };
+import { abovePictures, sideOf } from './beside-text';
+
+type Block = Pick<TElement, 'type'> & { float?: unknown; indent?: number };
 
 const indentOf = (block: Block) => block.indent ?? 0;
 
@@ -55,18 +57,26 @@ export function planMove(blocks: Block[], from: number, before: number): BlockMo
   };
 }
 
-/** What `planMove` needs to move a block one place up or down, past a whole toggle at once. Null at the ends. */
+/**
+ * What `planMove` needs to move a block one place up or down, past a whole toggle at once. Null at the ends.
+ * Text goes past other text together with the pictures beside it, or it would seem to stay where it is.
+ */
 export function nextPlace(blocks: Block[], index: number, direction: 'down' | 'up'): number | null {
+  const isBeside = !!sideOf(blocks[index]);
+
   if (direction === 'down') {
-    const next = index + groupSize(blocks, index);
+    let next = index + groupSize(blocks, index);
+    while (!isBeside && next < blocks.length && sideOf(blocks[next])) next++;
     return next < blocks.length ? next + groupSize(blocks, next) : null;
   }
-  if (index === 0) return null;
 
   const own = toggleAround(blocks, index);
   let previous = index - 1;
+  while (!isBeside && previous >= 0 && sideOf(blocks[previous])) previous--;
+  if (previous < 0) return null;
+
   for (let toggle = toggleAround(blocks, previous); toggle !== -1 && toggle !== own; toggle = toggleAround(blocks, previous)) {
     previous = toggle;
   }
-  return previous;
+  return isBeside ? previous : abovePictures(blocks, previous);
 }

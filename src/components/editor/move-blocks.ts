@@ -1,8 +1,9 @@
 import type { PlateEditor } from 'platejs/react';
 
-import { type TElement, KEYS } from 'platejs';
+import { type Path, type TElement, KEYS } from 'platejs';
 
 import { groupSize, nextPlace, planMove } from './block-moves';
+import { type PicturePosition, type WikiImageElement, positionProps } from './picture-position';
 
 /** Moves the block at `from`, with what's in it, to before the block at `before`. */
 export function moveBlock(editor: PlateEditor, from: number, before: number) {
@@ -21,6 +22,19 @@ export function moveBlock(editor: PlateEditor, from: number, before: number) {
       if (to < from) editor.tf.moveNodes({ at: [from + i], to: [to + i] });
       else editor.tf.moveNodes({ at: [from], to: [to + size - 1] });
     }
+  });
+}
+
+/** Puts a picture, or another block that can have text beside it, on another side of the text. */
+export function placeBlock(editor: PlateEditor, at: Path, position: PicturePosition) {
+  const block = editor.api.node<TElement>(at)![0];
+  // Only pictures have a width of their own
+  const { set, unset } =
+    block.type === KEYS.img ? positionProps(block as WikiImageElement, position) : { set: { float: position }, unset: [] };
+
+  editor.tf.withoutNormalizing(() => {
+    if (unset.length > 0) editor.tf.unsetNodes(unset, { at });
+    editor.tf.setNodes(set, { at });
   });
 }
 

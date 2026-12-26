@@ -3,19 +3,24 @@ import { NodeApi, type TElement } from "platejs";
 import { PlateElement, useEditorRef, useReadOnly, type PlateElementProps } from "platejs/react";
 import { ImageIcon, PlusIcon } from "@phosphor-icons/react";
 
+import { type Side, sideOf } from "@/components/editor/beside-text.ts";
+import { placeBlock } from "@/components/editor/move-blocks.ts";
 import { PictureViewer } from "@/components/common/picture-viewer.tsx";
 import { addRow, type RowElement } from "@/components/features/wiki/blocks/labelled-rows.ts";
 import { NotText } from "@/components/features/wiki/blocks/not-text.tsx";
 import { RowLabel } from "@/components/features/wiki/blocks/row-label.tsx";
 import { hasContent } from "@/components/features/wiki/lib/page-content.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { MediaPositionButtons } from "@/components/ui/media-position-buttons.tsx";
 import { MediaToolbar } from "@/components/ui/media-toolbar.tsx";
 import { PictureSource } from "@/components/ui/picture-source.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
 import { UploadingPicture } from "@/components/ui/uploading-picture.tsx";
+import { cn } from "@/lib/utils.ts";
 
 interface FactBoxElement extends TElement {
     picture?: string;
+    float?: Side;
 }
 
 /** A picture with the main facts, beside the start of the text as on other wikis. On phones it goes above it. */
@@ -27,6 +32,7 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
     const [isAdding, setIsAdding] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const { picture } = element;
+    const side = sideOf(element) ?? "right";
     if (readOnly && !picture && !hasContent(element.children)) return <PlateElement {...props} className="hidden" />;
 
     const setPicture = (url: string | undefined) => {
@@ -40,6 +46,11 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
             hasCaption={false}
             actions={
                 <>
+                    <MediaPositionButtons
+                        value={side}
+                        positions={["left", "right"]}
+                        onChange={(position) => placeBlock(editor, editor.api.findPath(element)!, position)}
+                    />
                     <Button size="sm" variant="ghost" onClick={() => addRow(editor, editor.api.findPath(element)!)}>
                         <PlusIcon />
                         Add a fact
@@ -73,9 +84,9 @@ export function FactBoxBlock(props: PlateElementProps<FactBoxElement>) {
         >
             <PlateElement
                 {...props}
-                attributes={{ ...props.attributes, "data-float": "right" }}
+                attributes={{ ...props.attributes, "data-float": side }}
                 // The text's own box lies over it, so it has to be on top to be clicked
-                className="z-10 py-2 sm:float-right sm:clear-right sm:ml-6 sm:w-[17.5rem]"
+                className={cn("z-10 py-2 sm:clear-both sm:w-[17.5rem]", side === "left" ? "sm:float-left sm:mr-6" : "sm:float-right sm:ml-6")}
             >
                 <div className="overflow-hidden rounded-xl border bg-card">
                     {(picture || upload) && (

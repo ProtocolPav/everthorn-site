@@ -23,7 +23,7 @@ export function ToggleElement(props: PlateElementProps) {
   return (
     <PlateElement
       {...props}
-      className={cn('relative py-1 pl-6', readOnly && 'cursor-pointer')}
+      className={cn('relative flow-root py-1 pl-[calc(var(--indent,0px)+1.5rem)]', readOnly && 'cursor-pointer')}
       attributes={{ ...props.attributes, ...(readOnly && { onClick: pressLine }) }}
     >
       <button
@@ -31,7 +31,7 @@ export function ToggleElement(props: PlateElementProps) {
         contentEditable={false}
         aria-expanded={open}
         aria-label={open ? 'Fold' : 'Unfold'}
-        className="absolute top-0.5 -left-1 flex size-6 cursor-pointer select-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute top-0.5 left-[calc(var(--indent,0px)-0.25rem)] flex size-6 cursor-pointer select-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         {...buttonProps}
       >
         <CaretRightIcon

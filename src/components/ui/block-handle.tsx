@@ -5,10 +5,12 @@ import * as React from 'react';
 import type { TElement } from 'platejs';
 
 import { DotsSixVerticalIcon } from '@phosphor-icons/react';
-import { useEditorRef, useReadOnly } from 'platejs/react';
+import { useEditorReadOnly, useEditorRef } from 'platejs/react';
 
+import { placesOf, sideOf } from '@/components/editor/beside-text';
 import { groupSize } from '@/components/editor/block-moves';
-import { moveBlock } from '@/components/editor/move-blocks';
+import { type DropPlace, dropPlace, roomAt, textEdges } from '@/components/editor/drop-place';
+import { moveBlock, placeBlock } from '@/components/editor/move-blocks';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
@@ -29,19 +31,30 @@ interface Target {
   isInside: boolean;
 }
 
+interface Press {
+  index: number;
+  /** What the mouse is on. */
+  element: HTMLElement;
+  event: Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId'>;
+  /** When it turns out not to be a drag. */
+  onClick?: () => void;
+}
+
 /**
  * The handle beside the block under the mouse, to drag it or open its menu. There is only one, which
- * follows the mouse, so blocks need nothing around them and look the same as for readers.
+ * follows the mouse, so blocks need nothing around them and look the same as for readers. Pictures
+ * can be dragged without it too.
  */
 export function BlockHandle() {
   const editor = useEditorRef();
-  const readOnly = useReadOnly();
+  // The handle is outside the text, where `useReadOnly` doesn't work.
+  const readOnly = useEditorReadOnly();
   const handle = React.useRef<HTMLButtonElement>(null);
   const anchor = React.useRef<HTMLDivElement>(null);
   const [target, setTarget] = React.useState<Target | null>(null);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-  const [dropTop, setDropTop] = React.useState<number | null>(null);
-  const isBusy = isMenuOpen || dropTop !== null;
+  const [drop, setDrop] = React.useState<DropPlace | null>(null);
+  const isBusy = isMenuOpen || drop !== null;
 
   React.useEffect(() => {
     const container = anchor.current?.parentElement;
@@ -51,8 +64,7 @@ export function BlockHandle() {
       if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
       if (handle.current?.contains(event.target as Node)) return;
       const page = editor.api.toDOMNode(editor)!;
-      const style = getComputedStyle(page);
-      const textLeft = page.getBoundingClientRect().left + Number.parseFloat(style.paddingLeft);
+      const textLeft = textEdges(page).left;
       // In the margin it's about the block beside it.
       const element = document.elementFromPoint(Math.max(event.clientX, textLeft + 2), event.clientY);
       const node = element?.closest('[data-slate-node="element"]');
@@ -64,7 +76,7 @@ export function BlockHandle() {
 
       const box = editor.api.toDOMNode(block)!.getBoundingClientRect();
       const frame = container.getBoundingClientRect();
-      const isInside = box.left > textLeft + 40;
+      const isInside = !!sideOf(block) && box.left > textLeft + 40;
       const line = editor.api.isVoid(block)
         ? null
         : editor.api.toDOMNode(block)!.querySelector('[data-slate-leaf]')?.getClientRects()[0];
@@ -72,7 +84,8 @@ export function BlockHandle() {
       setTarget({
         block,
         isInside,
-        left: (isInside ? box.left + 8 : textLeft - 22) - frame.left,
+        // Right beside its text, so the mouse doesn't have to cross a picture to get there.
+        left: (isInside ? box.left + 8 : (sideOf(block) ? textLeft - 2 : roomAt(page, top + HANDLE_HEIGHT / 2).left) - 20) - frame.left,
         top: top - frame.top,
       });
     };
@@ -89,82 +102,117 @@ export function BlockHandle() {
     };
   }, [editor, readOnly, isBusy]);
 
-  if (readOnly) return null;
-
-  const index = target ? editor.children.indexOf(target.block) : -1;
-
-  /** The gap between two blocks that is closest to the mouse. */
-  const closestGap = (y: number) => {
-    const gaps: { before: number; y: number }[] = [];
-    let bottom = 0;
-    editor.children.forEach((block, i) => {
-      const box = editor.api.toDOMNode(block)?.getBoundingClientRect();
-      // Folded away, or a picture that text goes around
-      if (!box || box.height === 0 || block.float) return;
-      gaps.push({ before: i, y: box.top });
-      bottom = box.bottom;
-    });
-    gaps.push({ before: editor.children.length, y: bottom });
-    return gaps.reduce((best, gap) => (Math.abs(gap.y - y) < Math.abs(best.y - y) ? gap : best));
-  };
-
-  const startDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
-    // The menu opens on release instead, when it wasn't a drag.
-    event.preventDefault();
-    if (event.button !== 0 || index === -1) return;
-    const button = event.currentTarget;
-    const from = index;
+  const startDrag = ({ index: from, element, event, onClick }: Press) => {
+    const block = editor.api.toDOMNode(editor.children[from])!;
+    const box = block.getBoundingClientRect();
     const start = { x: event.clientX, y: event.clientY };
-    const container = anchor.current!.parentElement!;
+    const inBlock = { x: start.x - box.left, y: start.y - box.top };
+    const mouse = { ...start };
     const dragged = editor.children
       .slice(from, from + groupSize(editor.children, from))
-      .map((block) => editor.api.toDOMNode(block)!);
-    let y = start.y;
+      .map((node) => editor.api.toDOMNode(node)!);
     let isDragging = false;
-    let before = from;
+    let place: DropPlace | null = null;
+    let selection: ReturnType<typeof editor.api.rangeRef> | null = null;
     let frame = 0;
 
+    const update = () => {
+      place = dropPlace(editor, from, mouse, inBlock);
+      setDrop(place);
+    };
+    // Also while the mouse is still, to keep scrolling near an edge.
     const step = () => {
-      if (y < SCROLL_EDGE.top) window.scrollBy(0, -SCROLL_SPEED);
-      else if (y > window.innerHeight - SCROLL_EDGE.bottom) window.scrollBy(0, SCROLL_SPEED);
-      const gap = closestGap(y);
-      before = gap.before;
-      setDropTop(gap.y - container.getBoundingClientRect().top);
+      // Not when the drag only began near an edge.
+      if (mouse.y < Math.min(SCROLL_EDGE.top, start.y - DRAG_DISTANCE)) window.scrollBy(0, -SCROLL_SPEED);
+      else if (mouse.y > Math.max(window.innerHeight - SCROLL_EDGE.bottom, start.y + DRAG_DISTANCE)) window.scrollBy(0, SCROLL_SPEED);
+      update();
       frame = requestAnimationFrame(step);
     };
     const move = (next: PointerEvent) => {
-      y = next.clientY;
-      if (isDragging || Math.hypot(next.clientX - start.x, y - start.y) < DRAG_DISTANCE) return;
+      mouse.x = next.clientX;
+      mouse.y = next.clientY;
+      if (isDragging) return update();
+      if (Math.hypot(mouse.x - start.x, mouse.y - start.y) < DRAG_DISTANCE) return;
       isDragging = true;
-      for (const element of dragged) element.style.opacity = '0.4';
-      frame = requestAnimationFrame(step);
+      element.setPointerCapture(event.pointerId);
+      // The toolbar of a selected block would be in the way.
+      if (editor.selection) selection = editor.api.rangeRef(editor.selection);
+      editor.tf.deselect();
+      for (const node of dragged) node.style.opacity = '0.4';
+      step();
     };
     const finish = (isDropped: boolean) => {
       cancelAnimationFrame(frame);
-      button.removeEventListener('pointermove', move);
-      button.removeEventListener('pointerup', drop);
-      button.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', escape, true);
-      for (const element of dragged) element.style.opacity = '';
-      setDropTop(null);
-      if (!isDragging) return isDropped && setIsMenuOpen(true);
+      document.removeEventListener('selectstart', prevent);
+      for (const node of dragged) node.style.opacity = '';
+      setDrop(null);
+      if (!isDragging) {
+        if (isDropped) onClick?.();
+        return;
+      }
+      // The release of a drag is not a click on the picture.
+      window.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', stop, true));
       setTarget(null);
-      if (isDropped) moveBlock(editor, from, before);
+      if (isDropped && place) {
+        const { before, position } = place;
+        editor.tf.withoutNormalizing(() => {
+          if (position) placeBlock(editor, [from], position);
+          moveBlock(editor, from, before);
+        });
+      }
+      const selected = selection?.unref();
+      if (selected) editor.tf.select(selected);
     };
-    const drop = () => finish(true);
+    const release = () => {
+      // The page may have scrolled since the last move.
+      if (isDragging) update();
+      finish(true);
+    };
     const cancel = () => finish(false);
+    const prevent = (other: Event) => other.preventDefault();
+    const stop = (click: Event) => {
+      click.preventDefault();
+      click.stopPropagation();
+    };
     const escape = (key: KeyboardEvent) => {
-      if (key.key !== 'Escape') return;
+      if (key.key !== 'Escape' || !isDragging) return;
       key.stopPropagation();
       cancel();
     };
 
-    button.setPointerCapture(event.pointerId);
-    button.addEventListener('pointermove', move);
-    button.addEventListener('pointerup', drop);
-    button.addEventListener('pointercancel', cancel);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', escape, true);
+    // Or dragging a picture selects the text it passes.
+    document.addEventListener('selectstart', prevent);
   };
+
+  const onPressPicture = React.useEffectEvent((event: PointerEvent) => {
+    // Fingers scroll the page. For them it's in the menu of the toolbar.
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !(event.target instanceof HTMLImageElement)) return;
+    const node = event.target.closest('[data-slate-node="element"]');
+    const block = node && editor.api.toSlateNode(node);
+    const index = block ? editor.children.indexOf(block as TElement) : -1;
+    if (index !== -1 && placesOf(editor.children[index])) startDrag({ index, element: event.target, event });
+  });
+
+  React.useEffect(() => {
+    const container = anchor.current?.parentElement;
+    if (!container || readOnly) return;
+    const press = (event: PointerEvent) => onPressPicture(event);
+    container.addEventListener('pointerdown', press);
+    return () => container.removeEventListener('pointerdown', press);
+  }, [readOnly]);
+
+  if (readOnly) return null;
+
+  const index = target ? editor.children.indexOf(target.block) : -1;
 
   return (
     <div ref={anchor} data-slot="block-handle" contentEditable={false} className="contents select-none">
@@ -185,7 +233,12 @@ export function BlockHandle() {
               tabIndex={-1}
               aria-label="Drag to move, click for more"
               title="Drag to move, click for more"
-              onPointerDown={startDrag}
+              onPointerDown={(event) => {
+                // The menu opens on release instead, when it wasn't a drag.
+                event.preventDefault();
+                if (event.button !== 0) return;
+                startDrag({ index, element: event.currentTarget, event, onClick: () => setIsMenuOpen(true) });
+              }}
               style={{ left: target.left, top: target.top }}
               className={cn(
                 'absolute z-30 flex h-6 w-5 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing',
@@ -198,10 +251,15 @@ export function BlockHandle() {
           <BlockMenuContent index={index} onCloseAutoFocus={(event) => event.preventDefault()} />
         </DropdownMenu>
       )}
-      {dropTop !== null && (
+      {drop && (
         <div
-          style={{ top: dropTop - 1.5 }}
-          className="pointer-events-none absolute inset-x-4 z-40 h-[3px] rounded-full bg-ring md:inset-x-6"
+          data-slot="drop-place"
+          // On the screen and not in the page, which would cut off a picture that goes at the very end.
+          style={{ left: drop.mark.left, top: drop.mark.top, width: drop.mark.width, height: drop.mark.height }}
+          className={cn(
+            'pointer-events-none fixed z-10',
+            drop.mark.isLine ? 'rounded-full bg-ring' : 'rounded-md border-2 border-ring bg-ring/15'
+          )}
         />
       )}
     </div>

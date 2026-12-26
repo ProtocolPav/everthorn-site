@@ -1,5 +1,6 @@
 'use client';
 
+import { ElementApi, KEYS, PathApi } from 'platejs';
 import { createPlatePlugin } from 'platejs/react';
 
 import { currentBlock, moveBlockOne } from '@/components/editor/move-blocks';
@@ -21,5 +22,14 @@ export const BlockMoveKit = [
       },
     },
     render: { afterEditable: BlockHandle },
-  }),
+  }).overrideEditor(({ editor, tf: { insertBreak } }) => ({
+    transforms: {
+      // On a picture, a map or a video there is no text to split. Without this nobody could write under one that comes last.
+      insertBreak() {
+        const selected = editor.api.node({ block: true, match: (node) => ElementApi.isElement(node) && editor.api.isVoid(node) });
+        if (!selected) return insertBreak();
+        editor.tf.insertNodes({ type: KEYS.p, children: [{ text: '' }] }, { at: PathApi.next(selected[1]), select: true });
+      },
+    },
+  })),
 ];

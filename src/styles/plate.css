@@ -40,6 +40,11 @@
   color: var(--foreground);
 }
 
+/* A heading beside a picture that comes first is the start of the page too */
+.wiki-plate-view [data-float]:first-child + :is(.slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6) {
+  margin-top: 0;
+}
+
 /* A heading right under another one belongs to it */
 .wiki-plate-view :is(.slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5) + :is(.slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6) {
   margin-top: 0.75rem;
@@ -97,12 +102,26 @@
   overflow: hidden;
 }
 
-/* Text goes around a picture that is on the left or right. Everything else needs the whole width. */
+/* Text goes around a picture that is on the left or right. Everything else needs the whole width.
+   Not the box without a height that Plate puts around what is folded away in a toggle. */
 .wiki-plate-view [data-slate-editor] {
   display: flow-root;
 }
-.wiki-plate-view [data-slate-editor] > :not(.slate-p, .slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6, .slate-blockquote, .slate-toggle, .slate-character_quote, [data-float]) {
+.wiki-plate-view [data-slate-editor] > [data-slate-node]:not(.slate-p, .slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6, .slate-blockquote, .slate-toggle, .slate-character_quote, [data-float]) {
   clear: both;
+}
+
+/* Indents. Beside a picture on the left a margin disappears behind it, so text gets padding in a box of its own. */
+.wiki-plate-view [style*="--indent"]:not([data-float="right"]) {
+  margin-left: var(--indent);
+}
+.wiki-plate-view :is(.slate-p, .slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6)[style*="--indent"] {
+  display: flow-root;
+  margin-left: 0;
+  padding-left: var(--indent);
+}
+.wiki-plate-view .slate-toggle[style*="--indent"] {
+  margin-left: 0;
 }
 
 /* What a block still needs, for the writer. It goes away with the first letter. */

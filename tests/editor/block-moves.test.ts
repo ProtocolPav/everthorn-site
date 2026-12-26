@@ -64,4 +64,19 @@ describe("nextPlace", () => {
         expect(nextPlace(PAGE, 0, "up")).toBeNull();
         expect(nextPlace(PAGE, 7, "down")).toBeNull();
     });
+
+    it("takes text past other text together with the picture beside it", () => {
+        const picture = { type: "img", float: "left" };
+        const page = [p(), picture, p(), p()];
+        expect(nextPlace(page, 3, "up")).toBe(1);
+        expect(nextPlace(page, 2, "up")).toBe(0);
+        expect(nextPlace(page, 0, "down")).toBe(3);
+        expect(nextPlace([p(), picture], 0, "down")).toBeNull();
+    });
+
+    it("takes a picture past one text at a time", () => {
+        const page = [p(), { type: "img", float: "left" }, p(), p()];
+        expect(nextPlace(page, 1, "up")).toBe(0);
+        expect(nextPlace(page, 1, "down")).toBe(3);
+    });
 });

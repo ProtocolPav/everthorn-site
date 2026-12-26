@@ -1,15 +1,8 @@
 'use client';
 
-import type { TImageElement } from 'platejs';
-
-import { useEditorRef } from 'platejs/react';
+import type { PicturePosition } from '@/components/editor/picture-position';
 
 import { Button } from '@/components/ui/button';
-import {
-  type PicturePosition,
-  picturePosition,
-  positionProps,
-} from '@/components/editor/picture-position';
 import { cn } from '@/lib/utils';
 
 const POSITIONS: { value: PicturePosition; label: string; picture: string; lines: string }[] = [
@@ -19,14 +12,20 @@ const POSITIONS: { value: PicturePosition; label: string; picture: string; lines
   { value: 'full', label: 'As wide as the page', picture: 'M2 4.5h12v6H2z', lines: 'M2 2h12M2 13.5h12' },
 ];
 
+interface MediaPositionButtonsProps {
+  value: PicturePosition;
+  /** The ones to choose from, or all of them. */
+  positions?: PicturePosition[];
+  onChange: (position: PicturePosition) => void;
+}
+
 /** Where a picture sits, and whether the text goes around it. */
-export function MediaPositionButtons({ element }: { element: TImageElement }) {
-  const editor = useEditorRef();
-  const current = picturePosition(element);
+export function MediaPositionButtons({ value: current, positions, onChange }: MediaPositionButtonsProps) {
+  const choices = positions ? POSITIONS.filter(({ value }) => positions.includes(value)) : POSITIONS;
 
   return (
     <div role="group" aria-label="Position" className="flex">
-      {POSITIONS.map(({ value, label, picture, lines }) => (
+      {choices.map(({ value, label, picture, lines }) => (
         <Button
           key={value}
           size="sm"
@@ -35,14 +34,7 @@ export function MediaPositionButtons({ element }: { element: TImageElement }) {
           title={label}
           aria-pressed={value === current}
           className={cn('px-2 text-muted-foreground', value === current && 'bg-accent text-foreground dark:bg-accent')}
-          onClick={() => {
-            const { set, unset } = positionProps(element, value);
-            const at = editor.api.findPath(element);
-            editor.tf.withoutNormalizing(() => {
-              editor.tf.unsetNodes(unset, { at });
-              editor.tf.setNodes(set, { at });
-            });
-          }}
+          onClick={() => onChange(value)}
         >
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" aria-hidden>
             <path d={picture} fill="currentColor" stroke="none" />

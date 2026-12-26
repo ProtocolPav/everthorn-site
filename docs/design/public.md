@@ -282,7 +282,10 @@ A block looks and measures the same while reading and writing.
   A failed upload says so in that card, with Try again. Readers never see an empty card.
   It sits in the middle, fills the page, or goes left or right with the text around it
   (`editor/picture-position.ts`). On phones it always goes above the text. Tables, galleries,
-  videos and columns never go beside a picture. Readers click a picture to see it large.
+  videos and columns never go beside a picture, and two pictures never share a line, so the text
+  always has room. In a column a picture has no sides. Readers click a picture to see it large.
+- **Beside a picture** lists, quotes and toggles keep their indent and their marks. Their indent is
+  padding in a box of its own (`--indent` in `plate.css`), because a margin disappears behind the picture.
 - **A gallery** puts several pictures in one grid without gaps: rows of three, with larger
   pictures first when the number doesn't divide (`tileSizes`). They crop to 4:3 and open large and
   whole in the `PictureViewer`, which single pictures use too.
@@ -297,7 +300,7 @@ A block looks and measures the same while reading and writing.
   (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. It's looked up each time, so it
   follows the page. When that page is gone, writers are asked for another and readers see nothing.
 - **A fact box** (`wiki/blocks/fact-box-block.tsx`) has the main facts, with a picture on top if there
-  is one. It sits on the right with the text around it, and above the text on phones. Quotes fit beside it.
+  is one. It sits on the right or the left with the text around it, and above the text on phones.
 - **A timeline** (`wiki/blocks/timeline-block.tsx`) has the date beside a thin line and what happened after
   it. On phones the date goes above the text.
 - **Rows** are what both are made of: a label or a date, and a text (`wiki/blocks/labelled-rows.ts`). Enter
@@ -328,7 +331,16 @@ One handle follows the mouse in the margin beside the text (`ui/block-handle.tsx
 move a block, or click it for Move up, Move down, Duplicate and Delete. A toggle takes what's in it
 along. Without a mouse the same menu is in the toolbar, and with the keyboard it's
 Alt + Shift + ↑ or ↓. Blocks have no controls of their own around them, so they keep their
-size while writing.
+size while writing. Readers never see the handle.
+
+A picture can be dragged by itself, without the handle. Where it's dropped sets its side too: near the
+left or right edge of the text it goes there with the text around it, and in between it goes in the
+middle (`editor/beside-text.ts`). An outline shows where it lands and how big, and a line does for
+everything else (`editor/drop-place.ts`). A fact box goes left or right the same way. Escape cancels.
+
+A picture beside the text comes right before that text. Nothing can be dropped in between, and text
+that moves past other text goes past its picture too, so a picture never ends up beside the
+wrong paragraph by accident. Enter on a picture starts a new paragraph after it.
 
 ## Site header
 

@@ -6,7 +6,8 @@ export function BlockquoteElement(props: PlateElementProps) {
   return (
     <PlateElement
       as="blockquote"
-      className="my-1 border-l-2 pl-6 italic"
+      // `flow-root` keeps the line on its own side of a picture on the left
+      className="my-1 flow-root border-l-2 pl-6 italic"
       {...props}
     />
   );

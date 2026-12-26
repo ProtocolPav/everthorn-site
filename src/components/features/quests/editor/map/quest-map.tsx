@@ -101,7 +101,7 @@ export function QuestMap({ objectives, spotId, escape, onHasChanges, onDone }: Q
     React.useEffect(() => {
         const handleKey = (event: KeyboardEvent) => {
             if ((!event.metaKey && !event.ctrlKey) || (event.target as HTMLElement | null)?.closest("input, textarea")) return;
-            const key = event.key.toLowerCase();
+            const key = event.key?.toLowerCase();
             if (key === "z") latest.current(event.shiftKey ? redo : undo);
             else if (key === "y") latest.current(redo);
             else return;

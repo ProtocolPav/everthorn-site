@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { Fragment, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@phosphor-icons/react'
 import {
@@ -36,18 +36,19 @@ export function PageHeader({
                 <Breadcrumb>
                     <BreadcrumbList>
                         {breadcrumbs.map((crumb, index) => (
-                            <BreadcrumbItem key={index}>
-                                {index < breadcrumbs.length - 1 ? (
-                                    <>
+                            // The separator is a list item too, so it goes beside the link's item, not inside it
+                            <Fragment key={index}>
+                                <BreadcrumbItem>
+                                    {index < breadcrumbs.length - 1 ? (
                                         <BreadcrumbLink href={crumb.href}>
                                             {crumb.label}
                                         </BreadcrumbLink>
-                                        <BreadcrumbSeparator />
-                                    </>
-                                ) : (
-                                    <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-                                )}
-                            </BreadcrumbItem>
+                                    ) : (
+                                        <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                                    )}
+                                </BreadcrumbItem>
+                                {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
+                            </Fragment>
                         ))}
                     </BreadcrumbList>
                 </Breadcrumb>

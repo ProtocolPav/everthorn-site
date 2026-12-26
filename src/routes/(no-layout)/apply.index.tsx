@@ -4,7 +4,7 @@ import { applicationFormSchema } from "@/components/features/application-form/sc
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/hooks/use-session.ts";
 import { useEffect, useState } from "react";
 import { ApplicationFormValues, StepType } from "@/components/features/application-form/types";
 import { useEverthornMember } from "@/hooks/use-everthorn-member";
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/(no-layout)/apply/')({
 });
 
 function ApplicationForm() {
-    const { data: session } = authClient.useSession();
+    const { data: session } = useSession();
     const { isMember } = useEverthornMember();
     const navigate = useNavigate();
     const [submitted, setSubmitted] = useState(false);

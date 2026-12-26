@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { copyText } from "@/lib/clipboard.ts";
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
 
@@ -28,7 +29,7 @@ function CopyButton({ value, label, icon, className, ...props }: CopyButtonProps
         // Copy buttons sit inside clickable cards and rows.
         event.stopPropagation();
         event.preventDefault();
-        await navigator.clipboard.writeText(value);
+        if (!(await copyText(value, label))) return;
         setCopied(true);
         toast.success(`${label} copied`, { description: value });
     }

@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-
 import type { EventData } from "@/config/events.ts";
 
 type EventDates = Pick<EventData, "startTime" | "endTime">;
@@ -29,9 +27,8 @@ export function getMenuEvents<T extends EventDates & Pick<EventData, "hidden">>(
     return { main, past: past.slice(0, pastCount) };
 }
 
-/** "Live until 31 December", "Starts 3 January" or "Ended 1 November". */
-export function eventStatusText(event: EventDates, now: Date): string {
-    const day = (date: Date) => format(date, "d MMMM");
-    if (isEventLive(event, now)) return `Live until ${day(event.endTime)}`;
-    return event.startTime > now ? `Starts ${day(event.startTime)}` : `Ended ${day(event.endTime)}`;
+/** What to say about an event's dates: "Live until" its end, "Starts" on its start or "Ended" on its end. */
+export function getEventStatus(event: EventDates, now: Date): { label: string; date: Date } {
+    if (isEventLive(event, now)) return { label: "Live until", date: event.endTime };
+    return event.startTime > now ? { label: "Starts", date: event.startTime } : { label: "Ended", date: event.endTime };
 }

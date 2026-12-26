@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eventStatusText, getFeaturedEvent, getMenuEvents, isEventLive } from "@/lib/events.ts";
+import { getEventStatus, getFeaturedEvent, getMenuEvents, isEventLive } from "@/lib/events.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -56,10 +56,10 @@ describe("getMenuEvents", () => {
     });
 });
 
-describe("eventStatusText", () => {
+describe("getEventStatus", () => {
     it("says when a live event ends, a coming one starts and a past one ended", () => {
-        expect(eventStatusText(live, NOW)).toBe("Live until 31 December");
-        expect(eventStatusText(soon, NOW)).toBe("Starts 3 January");
-        expect(eventStatusText(recent, NOW)).toBe("Ended 1 November");
+        expect(getEventStatus(live, NOW)).toEqual({ label: "Live until", date: live.endTime });
+        expect(getEventStatus(soon, NOW)).toEqual({ label: "Starts", date: soon.startTime });
+        expect(getEventStatus(recent, NOW)).toEqual({ label: "Ended", date: recent.endTime });
     });
 });

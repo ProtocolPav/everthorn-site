@@ -33,6 +33,7 @@ import { useQuestActions } from "@/components/features/quests/hooks/use-quest-ac
 import { getQuestLifecycle } from "@/components/features/quests/lib/quest-lifecycle.ts";
 import { daysFromNow, getQuestFlags, pluralDays, type QuestFlagFix } from "@/components/features/quests/lib/quest-board.ts";
 import { QUEST_EXTENSION_DAYS } from "@/components/features/quests/config/constants.ts";
+import { copyText } from "@/lib/clipboard.ts";
 import { cn } from "@/lib/utils.ts";
 import type { QuestOut, QuestStatisticsOut } from "@/api/nexuscore/model";
 
@@ -246,9 +247,8 @@ function QuestActionButtons({ quest }: { quest: QuestOut }) {
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
-                        onClick={() => {
-                            void navigator.clipboard.writeText(`${quest.quest_id}`);
-                            toast.success("Quest ID copied");
+                        onClick={async () => {
+                            if (await copyText(`${quest.quest_id}`, "the quest ID")) toast.success("Quest ID copied");
                         }}
                     >
                         <HashIcon /> Copy quest ID

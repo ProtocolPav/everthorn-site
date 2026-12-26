@@ -5,12 +5,22 @@ import {CalendarIcon, ClockIcon, ConfettiIcon, GlobeIcon, SparkleIcon, TrophyIco
 import {cn} from "@/lib/utils"
 import {events, EventData} from "@/config/events.ts"
 import {getFeaturedEvent} from "@/lib/events.ts"
-import {format} from "date-fns";
+import {LocalDate} from "@/components/common/local-date.tsx";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 
 export const Route = createFileRoute('/_main/events/')({
   component: Events,
 })
+
+/** A day in the visitor's time zone, e.g. "Fri Dec 25, 2026". */
+function EventDay({ date }: { date: Date }) {
+    return (
+        <>
+            <LocalDate date={date} options={{ weekday: "short" }}/>{" "}
+            <LocalDate date={date} options={{ month: "short", day: "numeric", year: "numeric" }}/>
+        </>
+    );
+}
 
 // Featured Event Card Component
 function FeaturedEventCard({ event }: { event: EventData }) {
@@ -200,7 +210,7 @@ function FeaturedEventCard({ event }: { event: EventData }) {
                                         "font-semibold truncate text-xs",
                                         isStartPast ? "text-muted-foreground" : "text-foreground"
                                     )}>
-                                        {format(event.startTime, "E PP")}
+                                        <EventDay date={event.startTime}/>
                                     </span>
                                 </div>
                             </div>
@@ -223,7 +233,7 @@ function FeaturedEventCard({ event }: { event: EventData }) {
                                         "font-semibold truncate text-xs",
                                         isEndPast ? "text-muted-foreground" : "text-foreground"
                                     )}>
-                                        {format(event.endTime, "E PP")}
+                                        <EventDay date={event.endTime}/>
                                     </span>
                                 </div>
                                 <div className={cn(
@@ -418,7 +428,7 @@ function EventCard({ event }: { event: EventData }) {
                                         "font-semibold truncate text-xs",
                                         isStartPast ? "text-muted-foreground" : "text-foreground"
                                     )}>
-                                        {format(event.startTime, "E PP")}
+                                        <EventDay date={event.startTime}/>
                                     </span>
                                 </div>
                             </div>
@@ -441,7 +451,7 @@ function EventCard({ event }: { event: EventData }) {
                                         "font-semibold truncate text-xs",
                                         isEndPast ? "text-muted-foreground" : "text-foreground"
                                     )}>
-                                        {format(event.endTime, "E PP")}
+                                        <EventDay date={event.endTime}/>
                                     </span>
                                 </div>
                                 <div className={cn(

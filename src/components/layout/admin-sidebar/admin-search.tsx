@@ -27,7 +27,8 @@ function AdminSearchProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
-            if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+            // Browsers send a keydown without a key when they fill in a form
+            if (event.key?.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
                 setOpen((current) => !current);
             }

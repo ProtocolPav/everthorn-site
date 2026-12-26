@@ -4,7 +4,7 @@ import type { Value } from "platejs";
 import type { PageOut } from "@/api/nexuscore/model";
 import { useWikiPlate } from "@/components/features/wiki/editor/wiki-plate.tsx";
 import { forgetWriting, keepWriting, readKeptWriting, type KeptWriting } from "@/components/features/wiki/lib/kept-writing.ts";
-import { emptyContent, hasContent, pageContent } from "@/components/features/wiki/lib/page-content.ts";
+import { bareHeadings, emptyContent, hasStory, isBlank, pageContent } from "@/components/features/wiki/lib/page-content.ts";
 import { draftOf, isSameDraft, newDraft } from "@/components/features/wiki/lib/page-draft.ts";
 import type { PageDraft } from "@/components/features/wiki/schemas/page-draft.ts";
 
@@ -99,6 +99,18 @@ export function usePageWriting(page: PageOut | null, wantedSlug: string) {
 
     const setContent = (value: Value) => editor?.tf.setValue(structuredClone(value));
 
+    /** Fills a blank page with a layout. Undo takes it away again. */
+    const startWith = (value: Value) => {
+        editor?.tf.withoutNormalizing(() => {
+            const count = editor.children.length;
+            editor.tf.insertNodes(value, { at: [0] });
+            for (let index = 0; index < count; index++) editor.tf.removeNodes({ at: [value.length] });
+        });
+        // At the first question
+        const first = value.findIndex(({ hint }) => !!hint);
+        editor?.tf.select(editor.api.start([Math.max(first, 0)])!);
+    };
+
     /** Back to the page as it was last saved. */
     const startOver = () => {
         setContent(savedContent.current);
@@ -141,7 +153,10 @@ export function usePageWriting(page: PageOut | null, wantedSlug: string) {
         change,
         onTextChange,
         content,
-        hasText: hasContent(content()),
+        hasText: hasStory(content()),
+        bareHeadings: bareHeadings(content()),
+        isBlank: isBlank(content()),
+        startWith,
         isDirty,
         /** Someone else saved the page after this writing started from it. */
         isOvertaken: !!page && page.updated_at !== saved.updatedAt,

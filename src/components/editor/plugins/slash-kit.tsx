@@ -7,13 +7,13 @@ import type { PlateElementProps } from 'platejs/react';
 
 import { type SlashGroup, SlashInputElement } from '@/components/ui/slash-node';
 
-/** The "/" menu, with the blocks that only this editor has. */
-export const slashKit = (ownGroups: SlashGroup[] = []) => [
+/** The "/" menu, with the blocks that only this editor has, and the blocks it stays closed in. */
+export const slashKit = (ownGroups: SlashGroup[] = [], notIn: string[] = []) => [
   SlashPlugin.configure({
     options: {
       triggerQuery: (editor: SlateEditor) =>
         !editor.api.some({
-          match: { type: editor.getType(KEYS.codeBlock) },
+          match: { type: [editor.getType(KEYS.codeBlock), ...notIn] },
         }),
     },
   }),

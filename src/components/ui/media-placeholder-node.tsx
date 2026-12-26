@@ -107,7 +107,7 @@ export function PlaceholderElement(props: PlateElementProps<TPlaceholderElement>
                   Try again
                 </Button>
               )}
-              <PictureUploadButton className="font-normal max-lg:h-11" onChoose={choose}>
+              <PictureUploadButton multiple className="font-normal max-lg:h-11" onChoose={choose}>
                 {failed ? 'Choose another' : 'Upload'}
               </PictureUploadButton>
               <div className="min-w-0 flex-1">

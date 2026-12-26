@@ -71,11 +71,15 @@ export function MediaToolbar({
 
   const editor = useEditorRef();
   const element = useElement();
-  const anchor = React.useRef({
-    getBoundingClientRect: () => new DOMRect(),
-  });
+  const block = editor.api.toDOMNode(element);
+  const anchor = React.useRef<{
+    contextElement?: Element;
+    getBoundingClientRect: () => DOMRect;
+  }>({ getBoundingClientRect: () => new DOMRect() });
+  // So the toolbar moves along when the block grows.
+  anchor.current.contextElement = block ?? undefined;
   anchor.current.getBoundingClientRect = () =>
-    editor.api.toDOMNode(element)?.getBoundingClientRect() ?? new DOMRect();
+    block?.getBoundingClientRect() ?? new DOMRect();
   const { props: buttonProps } = useRemoveNodeButton({ element });
 
   return (

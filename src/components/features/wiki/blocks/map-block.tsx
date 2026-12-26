@@ -5,6 +5,7 @@ import { MapTrifoldIcon } from "@phosphor-icons/react";
 
 import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import { FIRST_VIEW, MapFrameDialog, MapFrameInPage, type MapFrameView } from "@/components/features/map/embed/map-frame-dialog.tsx";
+import { NotText } from "@/components/features/wiki/blocks/not-text.tsx";
 import { useWikiLinkContext } from "@/components/features/wiki/editor/wiki-link-context.tsx";
 import { AddBlockCard } from "@/components/ui/add-block-card.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -37,8 +38,7 @@ export function MapBlock(props: PlateElementProps<MapElement>) {
     const [isChoosing, setIsChoosing] = useState(false);
 
     const dialog = !readOnly && (
-        // What is typed in the dialog is not for the page's text
-        <div contentEditable={false} onKeyDown={(event) => event.stopPropagation()} onPaste={(event) => event.stopPropagation()}>
+        <NotText>
             <MapFrameDialog
                 view={view ?? firstView}
                 open={isChoosing}
@@ -48,7 +48,7 @@ export function MapBlock(props: PlateElementProps<MapElement>) {
                     setIsChoosing(false);
                 }}
             />
-        </div>
+        </NotText>
     );
 
     if (!view) {

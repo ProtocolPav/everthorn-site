@@ -8,7 +8,6 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   ImagesIcon,
-  SpinnerIcon,
   XIcon,
 } from '@phosphor-icons/react';
 import {
@@ -25,17 +24,16 @@ import {
   moveItem,
   tileSizes,
 } from '@/components/editor/gallery';
-import { ImageLinkForm } from '@/components/common/image-link-form';
 import { PictureViewer } from '@/components/common/picture-viewer';
 import { Button } from '@/components/ui/button';
-import { useR2UploadFile } from '@/hooks/use-r2-upload';
-import { isImageType, uploadProblem } from '@/lib/images';
 import { cn } from '@/lib/utils';
 
 import { AddBlockCard } from './add-block-card';
 import { Caption, CaptionTextarea, captionText } from './caption';
 import { MediaToolbar } from './media-toolbar';
+import { PictureSource } from './picture-source';
 import { PictureUploadButton } from './picture-upload-button';
+import { UploadingPicture } from './uploading-picture';
 
 type Upload = { id: number; file: File };
 
@@ -71,12 +69,7 @@ export function GalleryElement(props: PlateElementProps<TGalleryElement>) {
       <PlateElement {...props} className="py-2.5">
         <div contentEditable={false} className="select-none">
           <AddBlockCard element={element} icon={<ImagesIcon />} title="Add pictures to the gallery">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <PictureUploadButton className="font-normal max-lg:h-11" onChoose={upload} />
-              <div className="min-w-0 flex-1">
-                <ImageLinkForm onChange={(url) => setPictures((all) => [...all, { url }])} />
-              </div>
-            </div>
+            <PictureSource multiple onChoose={upload} onLink={(url) => setPictures((all) => [...all, { url }])} />
           </AddBlockCard>
         </div>
         {props.children}
@@ -87,7 +80,7 @@ export function GalleryElement(props: PlateElementProps<TGalleryElement>) {
   return (
     <MediaToolbar
       actions={
-        <PictureUploadButton size="sm" variant="ghost" onChoose={upload}>
+        <PictureUploadButton multiple size="sm" variant="ghost" onChoose={upload}>
           Add pictures
         </PictureUploadButton>
       }
@@ -201,72 +194,5 @@ function TileButton({ label, ...props }: React.ComponentProps<typeof Button> & {
       className="size-7 bg-black/60 text-white hover:bg-black/80 disabled:opacity-40 pointer-coarse:size-9"
       {...props}
     />
-  );
-}
-
-function UploadingPicture({
-  file,
-  onRemove,
-  onUploaded,
-}: {
-  file: File;
-  onRemove: () => void;
-  onUploaded: (url: string) => void;
-}) {
-  const { progress, uploadFile } = useR2UploadFile();
-  const [hasFailed, setHasFailed] = React.useState(false);
-  const [preview, setPreview] = React.useState<string>();
-
-  const start = async () => {
-    if (!isImageType(file)) return setHasFailed(true);
-    setHasFailed(false);
-    try {
-      onUploaded((await uploadFile(file)).url);
-    } catch {
-      setHasFailed(true);
-    }
-  };
-
-  // React runs effects twice in development, and it should only upload once.
-  const hasStarted = React.useRef(false);
-  React.useEffect(() => {
-    if (!hasStarted.current) void start();
-    hasStarted.current = true;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (hasFailed) {
-    return (
-      <div role="alert" className="flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-[13px] leading-snug">
-        <p className="line-clamp-3 text-destructive">{uploadProblem(file)}</p>
-        <div className="flex gap-1.5">
-          {isImageType(file) && (
-            <Button size="sm" onClick={() => void start()}>
-              Try again
-            </Button>
-          )}
-          <Button size="sm" variant="outline" onClick={onRemove}>
-            Remove
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {preview && <img src={preview} alt="" className="size-full object-cover opacity-50" />}
-      <p
-        role="status"
-        aria-label={`Uploading ${file.name}`}
-        className="absolute right-1.5 bottom-1.5 flex items-center gap-1.5 rounded-md bg-background/85 px-2 py-1 text-[13px] tabular-nums"
-      >
-        <SpinnerIcon className="size-3.5 animate-spin" />
-        {progress}%
-      </p>
-    </>
   );
 }

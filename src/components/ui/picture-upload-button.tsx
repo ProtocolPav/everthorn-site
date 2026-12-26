@@ -10,9 +10,11 @@ import { IMAGE_TYPES } from '@/lib/images';
 /** Asks for pictures from the device. */
 export function PictureUploadButton({
   children = 'Upload',
+  multiple = false,
   onChoose,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, 'onClick'> & {
+  multiple?: boolean;
   onChoose: (files: File[]) => void;
 }) {
   const input = React.useRef<HTMLInputElement>(null);
@@ -26,7 +28,7 @@ export function PictureUploadButton({
       <input
         ref={input}
         type="file"
-        multiple
+        multiple={multiple}
         hidden
         accept={IMAGE_TYPES.join(',')}
         onChange={(event) => {

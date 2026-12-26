@@ -8,6 +8,7 @@ import { EditorBar, type WritingState } from "@/components/features/wiki/editor/
 import { LeaveDialog } from "@/components/features/wiki/editor/leave-dialog.tsx";
 import { PageHeading } from "@/components/features/wiki/editor/page-heading.tsx";
 import { PublishPanel } from "@/components/features/wiki/editor/publish-panel.tsx";
+import { StarterPages } from "@/components/features/wiki/editor/starter-pages.tsx";
 import { WikiPlate } from "@/components/features/wiki/editor/wiki-plate.tsx";
 import { ArticleColumns } from "@/components/features/wiki/page/article-columns.tsx";
 import { WritingNotice } from "@/components/features/wiki/editor/writing-notice.tsx";
@@ -15,6 +16,7 @@ import { usePageWriting, type PageWriting } from "@/components/features/wiki/hoo
 import { useSavePage } from "@/components/features/wiki/hooks/use-save-page.ts";
 import { useSlugCheck } from "@/components/features/wiki/hooks/use-slug-check.ts";
 import { checkPage } from "@/components/features/wiki/lib/page-draft.ts";
+import type { Starter } from "@/components/features/wiki/lib/starters.ts";
 import { noteTextPlace, putTextBack } from "@/components/features/wiki/lib/steady-text.ts";
 import { slugify } from "@/components/features/wiki/lib/slug.ts";
 import type { PageDraft } from "@/components/features/wiki/schemas/page-draft.ts";
@@ -69,7 +71,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     const author = page && page.author.thorny_id !== writer.thorny_id ? (page.author.username ?? undefined) : undefined;
     const slugState = useSlugCheck(draft.slug, isNew && !isSaving);
     const isCoverBroken = !!draft.cover_image && draft.cover_image === brokenCover;
-    const checks = checkPage({ draft, hasText: writing.hasText, slug: isNew ? slugState : undefined, isCoverBroken });
+    const checks = checkPage({ draft, hasText: writing.hasText, bareHeadings: writing.bareHeadings, slug: isNew ? slugState : undefined, isCoverBroken });
 
     const blocker = useBlocker({
         // Following a link to a heading stays on the page.
@@ -93,6 +95,13 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
     const update = (patch: Partial<PageDraft>) => {
         const followsTitle = isNew && !hasOwnLink && patch.title !== undefined;
         change(followsTitle ? { ...patch, slug: slugify(patch.title!) } : patch);
+    };
+
+    const startWith = ({ category, content }: Starter) => {
+        writing.startWith(content());
+        if (!isPublished && !isProject) change({ category });
+        // On a phone the keyboard would cover the layout before anyone has seen it.
+        if (!isTouch) writing.editor?.tf.focus();
     };
 
     const close = () => {
@@ -277,6 +286,7 @@ export function WikiPageEditor({ page, wantedSlug = "", writer, isStaff }: WikiP
                         editor={writing.editor}
                         slug={page?.slug ?? null}
                         placeholder="Start writing, or type / for headings, images and tables"
+                        starters={writing.isBlank && <StarterPages isProject={isProject} onChoose={startWith} />}
                         onValueChange={writing.onTextChange}
                     />
                 </ArticleColumns>

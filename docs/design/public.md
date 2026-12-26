@@ -293,9 +293,31 @@ A block looks and measures the same while reading and writing.
 - **A page card** (`wiki/blocks/page-card-block.tsx`) shows another page small, normal or wide
   (`page-card.tsx`). Normal is the same `WikiArticleCard` as everywhere. It's looked up each time, so it
   follows the page. When that page is gone, writers are asked for another and readers see nothing.
+- **A fact box** (`wiki/blocks/fact-box-block.tsx`) has the main facts, with a picture on top if there
+  is one. It sits on the right with the text around it, and above the text on phones. Quotes fit beside it.
+- **A timeline** (`wiki/blocks/timeline-block.tsx`) has the date beside a thin line and what happened after
+  it. On phones the date goes above the text.
+- **Rows** are what both are made of: a label or a date, and a text (`wiki/blocks/labelled-rows.ts`). Enter
+  goes from the label to the text, and from the text to a new row. Enter in an empty row leaves the
+  block, and Backspace removes the row. Readers don't see rows without a text.
+- **A character quote** (`wiki/blocks/character-quote-block.tsx`) has the player's head, their character
+  and their name. The player is looked up each time, so it follows their profile. Without a player
+  readers only see the words.
+- **Before and after** (`wiki/blocks/before-after-block.tsx`) lays two pictures of one place on top of each
+  other, with a line to drag. The arrow keys move it too.
 - **2 or 3 columns** go under each other on phones. Their dashed frames only show while writing.
 - **An empty block** (`AddBlockCard`) looks the same for every kind: what it needs, one or two
   ways to add it, and a cross to remove it. Readers don't see it.
+- **A hint** (`hint` on a paragraph, `data-hint` elsewhere) says what belongs in an empty place. Only
+  writers see it, and it goes away with the first letter.
+
+### Starting a page
+
+A page without any text offers a few layouts under its first line (`starter-pages.tsx`):
+Character, Place and Guide, or only Project on a project's page. A layout is headings, hints
+that ask a question, and blocks that fit (`lib/starters.ts`). It never holds made-up text. Choosing one
+puts a new page in the section it belongs to, and undo takes the layout away again. Headings alone
+don't count as text to publish, and the Publish panel mentions the ones with nothing under them.
 
 ### Moving blocks
 

@@ -41,7 +41,7 @@ export function draftFields(draft: PageDraft) {
 export type SlugState = "empty" | "checking" | "free" | "taken" | "unknown";
 
 export interface PageCheck {
-    id: "title" | "link" | "text" | "cover" | "summary";
+    id: "title" | "link" | "text" | "headings" | "cover" | "summary";
     /** "todo" has to be done before publishing; a "tip" doesn't. */
     state: "done" | "todo" | "tip";
     text: string;
@@ -50,6 +50,8 @@ export interface PageCheck {
 interface CheckedPage {
     draft: PageDraft;
     hasText: boolean;
+    /** Headings with nothing under them. */
+    bareHeadings?: string[];
     /** Only for a new page: an existing one keeps its link. */
     slug?: SlugState;
     isCoverBroken: boolean;
@@ -64,7 +66,7 @@ const LINK_CHECKS: Record<SlugState, Omit<PageCheck, "id">> = {
 };
 
 /** What the Publish panel goes over with the writer. */
-export function checkPage({ draft, hasText, slug, isCoverBroken }: CheckedPage): PageCheck[] {
+export function checkPage({ draft, hasText, bareHeadings = [], slug, isCoverBroken }: CheckedPage): PageCheck[] {
     const checks: PageCheck[] = [
         draft.title.trim()
             ? { id: "title", state: "done", text: "It has a title" }
@@ -75,6 +77,12 @@ export function checkPage({ draft, hasText, slug, isCoverBroken }: CheckedPage):
         hasText
             ? { id: "text", state: "done", text: "There's something to read" }
             : { id: "text", state: "todo", text: "The page has no text yet" },
+    );
+    if (hasText && bareHeadings.length > 0) {
+        const which = bareHeadings.length === 1 ? `There's nothing under “${bareHeadings[0]}” yet` : `${bareHeadings.length} headings have nothing under them yet`;
+        checks.push({ id: "headings", state: "tip", text: which });
+    }
+    checks.push(
         draft.summary.trim()
             ? { id: "summary", state: "done", text: "It has a summary" }
             : { id: "summary", state: "tip", text: "No summary yet. It shows under the title on cards" },

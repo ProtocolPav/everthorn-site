@@ -13,6 +13,7 @@ import { DateKit } from "@/components/editor/plugins/date-kit.tsx";
 import { FontKit } from "@/components/editor/plugins/font-kit.tsx";
 import { BlockIdKit } from "@/components/editor/plugins/block-id-kit.tsx";
 import { GalleryKit } from "@/components/editor/plugins/gallery-kit.tsx";
+import { HintKit } from "@/components/editor/plugins/hint-kit.tsx";
 import { LineHeightKit } from "@/components/editor/plugins/line-height-kit.tsx";
 import { ListKit } from "@/components/editor/plugins/list-kit.tsx";
 import { MediaKit } from "@/components/editor/plugins/media-kit.tsx";
@@ -20,7 +21,7 @@ import { slashKit } from "@/components/editor/plugins/slash-kit.tsx";
 import { TableKit } from "@/components/editor/plugins/table-kit.tsx";
 import { TocKit } from "@/components/editor/plugins/toc-kit.tsx";
 import { ToggleKit } from "@/components/editor/plugins/toggle-kit.tsx";
-import { WIKI_BLOCKS, WikiBlocksKit } from "@/components/features/wiki/blocks/wiki-blocks-kit.tsx";
+import { WIKI_BLOCKS, WikiBlocksKit, WITHOUT_MENU } from "@/components/features/wiki/blocks/wiki-blocks-kit.tsx";
 import { WikiLinkProvider } from "@/components/features/wiki/editor/wiki-link-context.tsx";
 import { LinkKit } from "@/components/features/wiki/editor/wiki-link-kit.tsx";
 import { EditorContainer } from "@/components/ui/editor.tsx";
@@ -33,6 +34,7 @@ import { cn } from "@/lib/utils.ts";
 const PLUGINS = [
     ...BasicBlocksKit,
     ...BasicMarksKit,
+    ...HintKit,
     ...ListKit,
     ...ToggleKit,
     ...TableKit,
@@ -50,7 +52,7 @@ const PLUGINS = [
     ...FontKit,
     ...LineHeightKit,
     ...WikiBlocksKit,
-    ...slashKit([WIKI_BLOCKS]),
+    ...slashKit([WIKI_BLOCKS], WITHOUT_MENU),
     ...BlockMoveKit,
 ];
 
@@ -65,6 +67,8 @@ interface WikiPlateProps {
     slug: string | null;
     readOnly?: boolean;
     placeholder?: string;
+    /** Shown under the first line of a blank page. */
+    starters?: React.ReactNode;
     onValueChange?: () => void;
 }
 
@@ -75,7 +79,7 @@ const HEADING_ROOM = {
 };
 
 /** A page's text, to read or to write in. It looks the same either way. */
-export function WikiPlate({ editor, slug, readOnly = false, placeholder, onValueChange }: WikiPlateProps) {
+export function WikiPlate({ editor, slug, readOnly = false, placeholder, starters, onValueChange }: WikiPlateProps) {
     return (
         <div data-slot="wiki-plate" className={cn("wiki-plate-view", readOnly ? HEADING_ROOM.reading : HEADING_ROOM.writing)}>
             <Plate editor={editor} readOnly={readOnly} onValueChange={onValueChange}>
@@ -98,6 +102,7 @@ export function WikiPlate({ editor, slug, readOnly = false, placeholder, onValue
                             readOnly={readOnly}
                             disableDefaultStyles
                         />
+                        {starters && <div className="absolute inset-x-4 top-20 sm:top-16 md:inset-x-6">{starters}</div>}
                         {!readOnly && (
                             <FloatingToolbar className="wiki-editor-toolbar">
                                 <FloatingToolbarButtons />

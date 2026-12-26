@@ -6,6 +6,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
+import { useSession } from "@/hooks/use-session.ts";
 import { authClient } from "@/lib/auth-client.ts";
 import {SignOutIcon, PencilSimpleIcon, ChartBarIcon} from "@phosphor-icons/react";
 import {DiscordProfile} from "@/components/features/discord-button/profile";
@@ -13,7 +14,7 @@ import {LoginWithDiscord} from "@/components/features/discord-button/login-with-
 import {Spinner} from "@/components/ui/spinner.tsx";
 
 export function DiscordButton({className}: {className?: string}) {
-    const {data, isPending} = authClient.useSession()
+    const {data, isPending} = useSession()
 
     if (!data?.user) {
         return <LoginWithDiscord className={className}/>

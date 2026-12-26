@@ -1,3 +1,14 @@
+/** An error answer from NexusCore. A real `Error`, so error tracking and `error.message` say what went wrong. */
+export class NexuscoreError extends Error {
+    constructor(
+        readonly status: number,
+        readonly data: unknown,
+    ) {
+        super(getApiErrorMessage({ data }, `NexusCore answered with status ${status}`))
+        this.name = 'NexuscoreError'
+    }
+}
+
 /**
  * Reads the message out of an error thrown by `nexuscoreFetcher`.
  *
@@ -24,7 +35,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
         if (typeof message === 'string') return message
     }
 
-    if (error instanceof Error && error.message) return error.message
+    if (error instanceof Error && !(error instanceof NexuscoreError) && error.message) return error.message
 
     return fallback
 }

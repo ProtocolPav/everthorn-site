@@ -1,3 +1,4 @@
+import { NexuscoreError } from './nexuscore-errors'
 import { getNexuscoreToken } from './nexuscore-token'
 
 export interface ErrorType<T> {
@@ -38,7 +39,8 @@ export const nexuscoreFetcher = async <T>(
     })
 
     if (!response.ok) {
-        throw { status: response.status, data: await response.json() }
+        // A gateway in front of the API can answer with a page instead of JSON
+        throw new NexuscoreError(response.status, await response.json().catch(() => null))
     }
 
     return response.json()

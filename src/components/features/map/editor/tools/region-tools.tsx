@@ -123,7 +123,7 @@ function DrawOutline({ onDrawn }: { onDrawn: (outline: Corner[]) => void }) {
         // Before the editor's own shortcuts: here they take back the last corner, or the whole outline
         const handleKey = (event: KeyboardEvent) => {
             if (!hasCorners) return;
-            const isUndo = (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "z";
+            const isUndo = (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key?.toLowerCase() === "z";
             if (event.key === "Escape") draw.abortDrawing();
             else if (event.key === "Backspace" || isUndo) draw.removeLastPoint();
             else return;

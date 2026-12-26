@@ -23,6 +23,15 @@ import {
 import {events} from "@/config/events"
 import {NotFoundScreen} from "@/components/errors/not-found.tsx";
 import {EventSchedule} from "@/components/features/events/event-schedule.tsx";
+import {LocalDate} from "@/components/common/local-date.tsx";
+
+const DATE_TIME: Intl.DateTimeFormatOptions = {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+};
 
 export const Route = createFileRoute('/_main/events/$slug')({
     component: EventPage,
@@ -122,16 +131,6 @@ function EventPage() {
 
     const statusConfig = getStatusConfig();
 
-    const formatDateTime = (date: Date) => {
-        return date.toLocaleDateString("en-US", {
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-        });
-    };
-
     const getDuration = () => {
         const diffTime = Math.abs(event.endTime.getTime() - event.startTime.getTime());
         return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -213,7 +212,7 @@ function EventPage() {
                             <CalendarIcon className="h-4 w-4 text-primary flex-shrink-0" weight="duotone"/>
                             <div className="min-w-0">
                                 <p className="text-[10px] sm:text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Starts</p>
-                                <p className="font-semibold text-xs sm:text-sm truncate">{formatDateTime(event.startTime)}</p>
+                                <p className="font-semibold text-xs sm:text-sm truncate"><LocalDate date={event.startTime} options={DATE_TIME}/></p>
                             </div>
                         </div>
                         <div className="hidden sm:flex items-center gap-2.5 p-4 justify-center">
@@ -224,7 +223,7 @@ function EventPage() {
                             <CalendarIcon className="h-4 w-4 text-orange-500 flex-shrink-0" weight="duotone"/>
                             <div className="min-w-0">
                                 <p className="text-[10px] sm:text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Ends</p>
-                                <p className="font-semibold text-xs sm:text-sm truncate">{formatDateTime(event.endTime)}</p>
+                                <p className="font-semibold text-xs sm:text-sm truncate"><LocalDate date={event.endTime} options={DATE_TIME}/></p>
                             </div>
                         </div>
 

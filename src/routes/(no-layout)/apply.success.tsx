@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { CheckCircle2, MessageSquare, Clock, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/hooks/use-session.ts";
 import { useEffect } from "react";
 import confetti from "canvas-confetti";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/(no-layout)/apply/success')({
 });
 
 function ApplicationSuccess() {
-    const { data: session } = authClient.useSession();
+    const { data: session } = useSession();
     const navigate = useNavigate();
 
     // Trigger confetti on mount

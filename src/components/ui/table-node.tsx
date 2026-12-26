@@ -762,7 +762,7 @@ export const TableElement = withHOC(
       <PlateElement
         {...props}
         className={cn(
-          '@container isolate overflow-x-auto py-5',
+          '@container isolate overflow-x-auto py-2.5',
           hasControls && '-ml-2 *:data-[slot=block-selection]:left-2'
         )}
         style={{ paddingLeft: marginLeft }}

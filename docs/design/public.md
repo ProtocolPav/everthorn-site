@@ -270,6 +270,9 @@ show things from Everthorn are the wiki's own (`wiki/blocks/`), with their own g
 A block looks and measures the same while reading and writing.
 
 - **A heading that comes first** has no space above it, so the text starts level with the side column.
+- **Other headings** have 40, 28, 20 or 16px above them, less for a smaller heading, and only a few
+  pixels below, so they belong to what follows. A heading right under a larger one sits close to it.
+  The spacing is in `ui/heading-node.tsx`.
 - **Tables** fill the page. Columns without a width share what's left. Dragging the right edge gives the
   table its own width, and letting go near the page's edge makes it fill the page again. On
   phones widths shrink along, down to 96px a column, and then the table scrolls sideways.

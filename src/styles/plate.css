@@ -38,12 +38,12 @@
   font-weight: 600;
   word-spacing: 0.1em;
   color: var(--foreground);
-  margin-bottom: 0.28em;
 }
 
-.wiki-plate-view [data-slate-node="element"][data-type="h1"] { font-size: 1.75rem; margin-top: 0.9em; }
-.wiki-plate-view [data-slate-node="element"][data-type="h2"] { font-size: 1.4rem; margin-top: 0.8em; }
-.wiki-plate-view [data-slate-node="element"][data-type="h3"] { font-size: 1.2rem; margin-top: 0.7em; }
+/* A heading right under another one belongs to it */
+.wiki-plate-view :is(.slate-h1, .slate-h2, .slate-h3, .slate-h4, .slate-h5) + :is(.slate-h2, .slate-h3, .slate-h4, .slate-h5, .slate-h6) {
+  margin-top: 0.75rem;
+}
 
 /* Inline code leaf */
 .wiki-plate-view [data-slate-leaf] code,

@@ -158,14 +158,26 @@ export function useEdgeZoom() {
                 // Buttons in a popup need a real click, the map makes its own
                 if (isTap && below instanceof HTMLElement) below.click();
             }
+            finish();
+        };
+
+        const finish = () => {
             ending.abort();
             if (use === "zoom") settle();
             else setTouch(null);
         };
 
-        // A second finger means a pinch, so the map needs this one too
-        const joinPinch = (e: PointerEvent) => {
-            if (e.pointerId !== down.pointerId && use === "undecided") giveToMap();
+        const otherDown = (e: PointerEvent) => {
+            if (e.pointerId === down.pointerId) return;
+            // The first finger of a new touch, so this one is gone and its lift got lost. Without this the
+            // rail stays up and the edge ignores every touch after it
+            if (e.isPrimary && e.pointerType === down.pointerType) {
+                if (use === "map") passOn(new PointerEvent("pointercancel", down), below);
+                finish();
+                return;
+            }
+            // A second finger means a pinch, so the map needs this one too
+            if (use === "undecided") giveToMap();
         };
 
         signal.addEventListener("abort", () => {
@@ -175,7 +187,7 @@ export function useEdgeZoom() {
         surface.addEventListener("pointermove", move, { signal });
         surface.addEventListener("pointerup", lift, { signal });
         surface.addEventListener("pointercancel", lift, { signal });
-        window.addEventListener("pointerdown", joinPinch, { signal, capture: true });
+        window.addEventListener("pointerdown", otherDown, { signal, capture: true });
         // A finger stays with the element it landed on, a mouse doesn't
         if (down.pointerType !== "touch") surface.setPointerCapture(down.pointerId);
 

@@ -5,7 +5,6 @@ import {
     PX_PER_ZOOM_LEVEL,
     dragZoom,
     pullToNotch,
-    reachedNotch,
     stretchPastEnds,
     touchIntent,
     zoomTier,
@@ -73,25 +72,6 @@ describe("stretchPastEnds", () => {
         expect(far).toBeGreaterThan(near);
         expect(far).toBeLessThan(1);
         expect(MAP_ZOOM.min - stretchPastEnds(MAP_ZOOM.min - 1)).toBeCloseTo(near);
-    });
-});
-
-describe("reachedNotch", () => {
-    it("changes when the next level is reached, either way", () => {
-        expect(reachedNotch(6.8, 6)).toBe(6);
-        expect(reachedNotch(6.9, 6)).toBe(7);
-        expect(reachedNotch(5.2, 6)).toBe(6);
-        expect(reachedNotch(5.1, 6)).toBe(5);
-    });
-
-    it("doesn't change again for a shaky finger", () => {
-        expect(reachedNotch(6.8, 7)).toBe(7);
-        expect(reachedNotch(7.1, 7)).toBe(7);
-    });
-
-    it("skips to where a fast drag ended up", () => {
-        expect(reachedNotch(10.4, 6)).toBe(10);
-        expect(reachedNotch(2.6, 6)).toBe(3);
     });
 });
 

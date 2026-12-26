@@ -70,7 +70,7 @@ tests/                # Vitest tests: tests/<feature>/ or tests/lib/, tests/hook
   features can't import each other's helpers (see the import rules below).
   For example `lib/projects.ts`, `lib/dimensions.ts`, `hooks/use-players.ts`
   and `config/events.ts`.
-- **Generic code** (forms, formatting, debounce, pointer and haptics helpers)
+- **Generic code** (forms, formatting, debounce, pointer helpers)
   lives in the shared folders, even if only one feature uses it today.
 
 When a second feature needs a feature's helper, move the helper to the shared

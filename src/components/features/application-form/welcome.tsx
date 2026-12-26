@@ -2,12 +2,13 @@ import { Button } from "@/components/ui/button";
 import { StepProps } from "@/components/features/application-form/types";
 import { ArrowRight, Clock, MessageSquare, Shield, LogIn, Info } from "lucide-react";
 import { motion } from "motion/react";
-import { authClient, signIn } from "@/lib/auth-client";
+import { signIn } from "@/lib/auth-client";
+import { useSession } from "@/hooks/use-session.ts";
 import { useEverthornMember } from "@/hooks/use-everthorn-member";
 import {useNavigate} from "@tanstack/react-router";
 
 export function WelcomeStep({ nextStep }: StepProps) {
-    const { data: session, isPending } = authClient.useSession();
+    const { data: session, isPending } = useSession();
     const { isMember } = useEverthornMember();
     const navigate = useNavigate();
 

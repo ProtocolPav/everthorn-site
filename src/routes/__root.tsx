@@ -110,7 +110,8 @@ const queryClient = new QueryClient()
 
 function RootDocument({children}: { children: React.ReactNode }) {
     return (
-        <html lang="en">
+        // The theme script adds its class before React takes over
+        <html lang="en" suppressHydrationWarning>
         <head>
             <HeadContent/>
         </head>

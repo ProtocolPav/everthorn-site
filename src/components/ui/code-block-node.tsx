@@ -27,6 +27,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { copyText } from '@/lib/clipboard.ts';
 import { cn } from '@/lib/utils';
 
 type CodeBlockElementProps = PlateElementProps<TCodeBlockElement> & {
@@ -297,11 +298,9 @@ function CopyButton({
 
   return (
     <Button
-      onClick={() => {
-        void navigator.clipboard.writeText(
-          typeof value === 'function' ? value() : value
-        );
-        setHasCopied(true);
+      onClick={async () => {
+        const text = typeof value === 'function' ? value() : value;
+        if (await copyText(text, 'the code')) setHasCopied(true);
       }}
       {...props}
     >

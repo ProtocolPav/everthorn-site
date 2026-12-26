@@ -7,6 +7,7 @@ import {
 } from "@/api/nexuscore/quests/quests.ts";
 import {QuestOut, QuestUpdate} from "@/api/nexuscore/model";
 import {useQueryClient} from "@tanstack/react-query";
+import { copyText } from "@/lib/clipboard.ts";
 
 export function useQuestActions(quest: QuestOut) {
     const queryClient = useQueryClient();
@@ -90,8 +91,8 @@ export function useQuestActions(quest: QuestOut) {
         )
     }
 
-    function exportJson() {
-        navigator.clipboard.writeText(JSON.stringify(quest, null, 2));
+    async function exportJson() {
+        if (!(await copyText(JSON.stringify(quest, null, 2), 'the JSON'))) return;
         toast.info('Copied to clipboard!');
     }
 

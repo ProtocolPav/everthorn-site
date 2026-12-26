@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard.ts";
 import { cn } from "@/lib/utils";
 import { MapOverlay } from "@/components/features/map/core/map-overlay.tsx";
 import { spotCoordinates, spotLink, teleportCommand } from "@/components/features/map/lib/map-spot.ts";
@@ -45,13 +46,7 @@ function CopyAction({ icon: ActionIcon, label, getText, children }: CopyActionPr
 
     async function copy() {
         const text = getText();
-        try {
-            // Missing on pages without https
-            await navigator.clipboard.writeText(text);
-        } catch {
-            toast.error(`Couldn't copy ${label.toLowerCase()}`, { description: text });
-            return;
-        }
+        if (!(await copyText(text, label.toLowerCase()))) return;
         toast.success(`${label} copied`, { description: text });
         setCopied(true);
         window.clearTimeout(timer.current);

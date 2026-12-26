@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 
 import { events, type EventData } from "@/config/events.ts";
-import { eventStatusText, getMenuEvents, isEventLive } from "@/lib/events.ts";
+import { EventStatus } from "@/components/features/events/event-status.tsx";
+import { getMenuEvents, isEventLive } from "@/lib/events.ts";
 import { cn } from "@/lib/utils";
 import { LiveDot } from "./live-dot";
 import { MenuLink } from "./menu-link";
@@ -35,7 +36,7 @@ function MainEvent({ event, now, onNavigate }: { event: EventData; now: Date; on
             <span className="min-w-0">
                 <span className={cn("flex items-center gap-2 text-sm text-muted-foreground", isLive && "text-emerald-700 dark:text-emerald-300")}>
                     {isLive && <LiveDot />}
-                    {eventStatusText(event, now)}
+                    <span><EventStatus event={event} now={now} /></span>
                 </span>
                 <span className="mt-1 line-clamp-2 text-[19px] leading-snug">{event.title}</span>
                 {text && <span className="mt-1 line-clamp-2 text-[15px] leading-normal text-muted-foreground">{text}</span>}

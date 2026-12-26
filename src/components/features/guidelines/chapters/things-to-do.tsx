@@ -4,7 +4,8 @@ import { BookOpenTextIcon, CalendarStarIcon, MapTrifoldIcon, ScrollIcon, Storefr
 import { NugIcon } from "@/components/common/nug-icon.tsx";
 import { events } from "@/config/events.ts";
 import { useNow } from "@/hooks/use-now.ts";
-import { eventStatusText, getMenuEvents, isEventLive } from "@/lib/events.ts";
+import { EventStatus } from "@/components/features/events/event-status.tsx";
+import { getMenuEvents, isEventLive } from "@/lib/events.ts";
 import { mapLink } from "@/lib/map-link.ts";
 import { cn } from "@/lib/utils.ts";
 import { EventStrip } from "../event-strip";
@@ -27,7 +28,7 @@ function CurrentEvent() {
 
     return (
         <p data-slot="current-event">
-            <span className={cn(isEventLive(event, now) && "text-emerald-700 dark:text-emerald-300")}>{eventStatusText(event, now)}:</span>{" "}
+            <span className={cn(isEventLive(event, now) && "text-emerald-700 dark:text-emerald-300")}><EventStatus event={event} now={now} />:</span>{" "}
             <Link to="/events/$slug" params={{ slug: event.slug }} className={TEXT_LINK}>
                 {event.title}
             </Link>

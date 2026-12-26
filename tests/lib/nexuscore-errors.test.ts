@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getApiErrorMessage } from '@/lib/nexuscore-errors'
+import { getApiErrorMessage, NexuscoreError } from '@/lib/nexuscore-errors'
 
 describe('getApiErrorMessage', () => {
     it('reads a nexuscore error', () => {
@@ -20,5 +20,20 @@ describe('getApiErrorMessage', () => {
         expect(getApiErrorMessage(null, 'fallback')).toBe('fallback')
         expect(getApiErrorMessage({ status: 500, data: {} }, 'fallback')).toBe('fallback')
         expect(getApiErrorMessage(new TypeError('Failed to fetch'), 'fallback')).toBe('Failed to fetch')
+    })
+})
+
+describe('NexuscoreError', () => {
+    it('says what the API answered', () => {
+        const error = new NexuscoreError(400, { detail: { error: 'bad_request', message: 'This quest has already ended' } })
+        expect(error).toBeInstanceOf(Error)
+        expect(error.message).toBe('This quest has already ended')
+        expect(getApiErrorMessage(error, 'fallback')).toBe('This quest has already ended')
+    })
+
+    it('names the status when the answer has no message, and leaves the fallback to the caller', () => {
+        const error = new NexuscoreError(502, null)
+        expect(error.message).toBe('NexusCore answered with status 502')
+        expect(getApiErrorMessage(error, 'fallback')).toBe('fallback')
     })
 })

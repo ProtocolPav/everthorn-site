@@ -1,6 +1,7 @@
 import {CheckIcon, DownloadSimpleIcon} from "@phosphor-icons/react";
 import {Button} from "@/components/ui/button.tsx";
 import {useCallback, useState} from "react";
+import {copyText} from "@/lib/clipboard.ts";
 
 interface CopyJsonButtonProps {
     values: object
@@ -9,9 +10,9 @@ interface CopyJsonButtonProps {
 export function CopyJsonButton({values}: CopyJsonButtonProps) {
     const [copied, setCopied] = useState(false);
 
-    const handleCopy = useCallback(() => {
+    const handleCopy = useCallback(async () => {
         const json = JSON.stringify(values, null, 2);
-        navigator.clipboard.writeText(json);
+        if (!(await copyText(json, 'the JSON'))) return;
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     }, [values]);

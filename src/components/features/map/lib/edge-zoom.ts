@@ -8,8 +8,6 @@ const DRAG_SLOP_PX = 7;
 const ZOOM_STEEPNESS = 1.5;
 /** How strongly the map lingers on whole zoom levels, where its pixels are crisp. 1 = not at all. */
 const NOTCH_PULL = 1.5;
-/** How close to a notch counts as reaching it, in zoom levels. */
-const NOTCH_REACH = 0.15;
 /** The furthest a drag stretches past the map's range, in zoom levels. */
 const MAX_STRETCH = 0.6;
 
@@ -45,13 +43,6 @@ export function stretchPastEnds(zoom: number): number {
     const end = clampZoom(zoom);
     const past = Math.abs(zoom - end);
     return end + Math.sign(zoom - end) * MAX_STRETCH * (past / (past + 2));
-}
-
-/** The notch a drag is on now. Stays on `last` until the next one is reached, so a shaky finger doesn't tick twice. */
-export function reachedNotch(zoom: number, last: number): number {
-    if (zoom >= last + 1 - NOTCH_REACH) return Math.floor(zoom + NOTCH_REACH);
-    if (zoom <= last - 1 + NOTCH_REACH) return Math.ceil(zoom - NOTCH_REACH);
-    return last;
 }
 
 export type ZoomTierId = "phantom" | "elytra" | "parrot" | "bee" | "silverfish";

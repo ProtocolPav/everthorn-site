@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/hooks/use-session.ts";
 
 interface FormFooterProps {
     currentStep: number;
@@ -21,7 +21,7 @@ export function FormFooter({
                                onBack,
                                onNext
                            }: FormFooterProps) {
-    const { data: session } = authClient.useSession();
+    const { data: session } = useSession();
 
     // Disable next if not logged in and not on first step (welcome step)
     const isNextDisabled = !canGoForward || (currentStep === 0 && !session);

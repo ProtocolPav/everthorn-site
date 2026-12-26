@@ -2,6 +2,7 @@ import * as React from "react"
 import { CalendarDotsIcon, CheckIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
+import { LocalDate } from "@/components/common/local-date.tsx"
 import type { EventScheduleStep } from "@/config/events.ts"
 
 type StepState = "done" | "open" | "upcoming"
@@ -12,21 +13,8 @@ function getStepState(step: EventScheduleStep, now: Date): StepState {
     return "open"
 }
 
-function formatDay(date: Date) {
-    return {
-        month: date.toLocaleDateString("en-US", { month: "short" }),
-        day: date.toLocaleDateString("en-US", { day: "numeric" }),
-    }
-}
-
-function formatMoment(date: Date, dateOnly?: boolean) {
-    return date.toLocaleString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        ...(dateOnly ? {} : { hour: "numeric", minute: "2-digit" }),
-    })
-}
+const MOMENT: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" }
+const MOMENT_WITH_TIME: Intl.DateTimeFormatOptions = { ...MOMENT, hour: "numeric", minute: "2-digit" }
 
 interface EventScheduleProps extends React.ComponentProps<"section"> {
     steps: EventScheduleStep[]
@@ -48,7 +36,6 @@ function EventSchedule({ steps, title = "Schedule", className, ...props }: Event
                 {steps.map((step, index) => {
                     const state = getStepState(step, now)
                     const closes = step.closes
-                    const { month, day } = formatDay(step.opens)
                     const isLast = index === steps.length - 1
 
                     return (
@@ -67,8 +54,8 @@ function EventSchedule({ steps, title = "Schedule", className, ...props }: Event
                                     state === "done" && "opacity-60"
                                 )}
                             >
-                                <span className="text-[11px] font-semibold text-muted-foreground">{month}</span>
-                                <span className="text-xl font-bold tabular-nums mt-1">{day}</span>
+                                <span className="text-[11px] font-semibold text-muted-foreground"><LocalDate date={step.opens} options={{ month: "short" }}/></span>
+                                <span className="text-xl font-bold tabular-nums mt-1"><LocalDate date={step.opens} options={{ day: "numeric" }}/></span>
                             </div>
 
                             {/* Rail */}
@@ -107,8 +94,8 @@ function EventSchedule({ steps, title = "Schedule", className, ...props }: Event
                                     )}
                                 </div>
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    {formatMoment(step.opens, step.dateOnly)}
-                                    {closes && ` until ${formatMoment(closes)}`}
+                                    <LocalDate date={step.opens} options={step.dateOnly ? MOMENT : MOMENT_WITH_TIME}/>
+                                    {closes && <> until <LocalDate date={closes} options={MOMENT_WITH_TIME}/></>}
                                 </p>
                                 {step.description && (
                                     <p className="text-sm text-muted-foreground leading-relaxed mt-2 max-w-prose">

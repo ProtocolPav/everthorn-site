@@ -31,7 +31,7 @@ function useShortcuts({ dialog, mode, regionId, regionTool, setMode, selectRegio
             return;
         }
         if (!event.metaKey && !event.ctrlKey) return;
-        const key = event.key.toLowerCase();
+        const key = event.key?.toLowerCase();
         if (key === "z" && !event.shiftKey) takeBack();
         else if (key === "y" || key === "z") doAgain();
         else return;

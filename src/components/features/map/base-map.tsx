@@ -15,6 +15,7 @@ import { useMapRegions } from "@/components/features/map/hooks/use-map-regions.t
 import type { QuestControls } from "@/components/features/map/hooks/use-quest-extension.tsx";
 import { PlayerLayer } from "@/components/features/map/layers/player-layer.tsx";
 import { listPlaces, type Place } from "@/components/features/map/lib/map-search.ts";
+import { publicProjects } from "@/components/features/map/lib/public-projects.ts";
 import type { RegionNames } from "@/components/features/map/lib/region-names.ts";
 import { shapeRegions } from "@/components/features/map/lib/regions.ts";
 import { SHOWS_PREVIEW } from "@/components/features/map/config/preview-places.ts";
@@ -93,12 +94,14 @@ interface BaseMapProps {
     extensions?: MapExtension[];
     /** Keeps the shown pins, the layer and the time of day in this browser. Otherwise the map always opens with every pin. */
     remembers?: boolean;
+    /** Leaves out pending projects, also from the search. Staff's maps show them. */
+    hidesPending?: boolean;
     /** The quests listed in the search. */
     quests?: QuestControls;
 }
 
 /** The world with its places and players, and the controls to look around. */
-export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, quests }: BaseMapProps) {
+export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, remembers = false, hidesPending = false, quests }: BaseMapProps) {
     // Get URL search parameters
     const pageSearch = useSearch({ strict: false });
     const [opened] = useState(start);
@@ -158,6 +161,11 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     const projectsQuery = useListProjectsV1GuildsMeProjectsGet({ query: { refetchInterval: retryWhenFailed } });
     const pinsQuery = useListPinsV1PinsGet({ query: { refetchInterval: retryWhenFailed } });
 
+    const projects = useMemo(() => {
+        const all = projectsQuery.data ?? NO_PROJECTS;
+        return hidesPending ? publicProjects(all) : all;
+    }, [projectsQuery.data, hidesPending]);
+
     const failed_pins = [
         ...(hasFailed(playersQuery) ? ["players"] : []),
         ...(hasFailed(projectsQuery) ? ["projects"] : []),
@@ -201,22 +209,22 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     const placesKnown = [projectsQuery, pinsQuery].every((query) => query.data !== undefined || hasFailed(query));
     const places = useMemo(
         () =>
-            [...(projectsQuery.data ?? []), ...(pinsQuery.data ?? [])].flatMap(({ dimension, coordinates: [x, , z] }) =>
+            [...projects, ...(pinsQuery.data ?? [])].flatMap(({ dimension, coordinates: [x, , z] }) =>
                 dimension === "minecraft:overworld" ? [[x, z]] : [],
             ),
-        [projectsQuery.data, pinsQuery.data],
+        [projects, pinsQuery.data],
     );
     const searchable = useMemo(
         () => [
             ...extensions.flatMap((extension) => extension.places ?? []),
-            ...listPlaces(projectsQuery.data ?? NO_PROJECTS, pinsQuery.data ?? NO_PINS),
+            ...listPlaces(projects, pinsQuery.data ?? NO_PINS),
         ],
-        [extensions, projectsQuery.data, pinsQuery.data],
+        [extensions, projects, pinsQuery.data],
     );
     const hidden = useMemo(() => new Set(extensions.flatMap(({ hides = [] }) => hides)), [extensions]);
     const drawnProjects = useMemo(
-        () => (projectsQuery.data ?? NO_PROJECTS).filter(({ project_id }) => !hidden.has(`project:${project_id}`)),
-        [projectsQuery.data, hidden],
+        () => projects.filter(({ project_id }) => !hidden.has(`project:${project_id}`)),
+        [projects, hidden],
     );
     const drawnMapPins = useMemo(() => (pinsQuery.data ?? NO_PINS).filter(({ id }) => !hidden.has(`pin:${id}`)), [pinsQuery.data, hidden]);
     const mapRegions = useMapRegions();
@@ -233,7 +241,7 @@ export function BaseMap({ start, controls = true, extensions = NO_EXTENSIONS, re
     const baseMap = {
         layer: activeLayer,
         seenLayerId,
-        projects: projectsQuery.data ?? NO_PROJECTS,
+        projects,
         pins: pinsQuery.data ?? NO_PINS,
         regions,
         isDrawn: (kind: string) => !!drawnPins[kind]?.visible,

@@ -46,7 +46,7 @@ export function MapFrame({ view }: { view: MapFrameView }) {
         [x, z, layer, zoom, marker],
     );
     // It only opens once, so another view is another map
-    return <EmbeddedMap key={`${x},${z},${layer},${zoom}`} start={{ x, z, layer, zoom }} shows={view.pins} extensions={extensions} still />;
+    return <EmbeddedMap key={`${x},${z},${layer},${zoom}`} start={{ x, z, layer, zoom }} shows={view.pins} extensions={extensions} hidesPending still />;
 }
 
 interface MovableMapFrameProps {
@@ -122,7 +122,7 @@ export function MovableMapFrame({ view, onMove }: MovableMapFrameProps) {
     return (
         <MovableContext value={{ view, onMove }}>
             <div className="relative isolate size-full overflow-hidden rounded-xl [&_.ol-viewport]:isolate">
-                <BaseMap start={start} controls={false} shows={view.pins} extensions={MOVABLE} />
+                <BaseMap start={start} controls={false} shows={view.pins} extensions={MOVABLE} hidesPending />
                 {/* The middle, which is what the coordinates are about */}
                 {!view.marker && (
                     <div

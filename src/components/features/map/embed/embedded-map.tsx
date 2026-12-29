@@ -73,6 +73,8 @@ interface EmbeddedMapProps {
     extensions: MapExtension[];
     /** Only these kinds of pins, by id. */
     shows?: string[];
+    /** Leaves out pending projects, for a map everyone can see. */
+    hidesPending?: boolean;
     /** Can't be zoomed either. */
     still?: boolean;
     className?: string;
@@ -82,11 +84,11 @@ interface EmbeddedMapProps {
  * The map as a picture in a page, as large as its container: it only zooms, with its buttons, and an extension
  * decides what's in the middle. It needs the browser, so load it with `lazy` inside `ClientOnly`.
  */
-export function EmbeddedMap({ start, extensions, shows, still = false, className }: EmbeddedMapProps) {
+export function EmbeddedMap({ start, extensions, shows, hidesPending, still = false, className }: EmbeddedMapProps) {
     const all = React.useMemo(() => [...extensions, still ? PICTURE_IN_A_PAGE : PART_OF_A_PAGE], [extensions, still]);
     return (
         <div data-slot="embedded-map" className={cn("relative isolate size-full overflow-hidden rounded-xl [&_.ol-viewport]:isolate", className)}>
-            <BaseMap start={start} controls={false} shows={shows} extensions={all} />
+            <BaseMap start={start} controls={false} shows={shows} hidesPending={hidesPending} extensions={all} />
         </div>
     );
 }

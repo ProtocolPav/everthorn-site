@@ -48,6 +48,15 @@
     margin-top: calc(-1 * var(--navbar-space));
 }
 
+/* Opening a wiki page for writing crossfades (`viewTransition` on the router). */
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
 body {
     @apply m-0;
     font-family: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;

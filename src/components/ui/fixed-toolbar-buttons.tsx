@@ -21,11 +21,12 @@ import {
   TodoListToolbarButton,
 } from './list-toolbar-button';
 import { MarkToolbarButton } from './mark-toolbar-button';
-import { MediaToolbarButton } from './media-toolbar-button';
+import { ImageToolbarButton } from './media-toolbar-button';
 import { TableToolbarButton } from './table-toolbar-button';
 import { ToggleToolbarButton } from './toggle-toolbar-button';
 import { ToolbarGroup } from './toolbar';
 import { TurnIntoToolbarButton } from './turn-into-toolbar-button';
+import { BlockMenuToolbarButton } from './block-menu';
 import { AlignToolbarButton } from './align-toolbar-button';
 import { FontColorToolbarButton } from './font-color-toolbar-button';
 import { FontSizeToolbarButton } from './font-size-toolbar-button';
@@ -38,10 +39,14 @@ export function FixedToolbarButtons() {
   if (readOnly) return null;
 
   return (
-    <div className="flex w-full items-center gap-1 overflow-x-auto px-2 py-0.5 scrollbar-hide">
+    <div className="flex w-full items-center overflow-x-auto px-1 py-0.5 scrollbar-hide">
       <ToolbarGroup>
         <UndoToolbarButton />
         <RedoToolbarButton />
+      </ToolbarGroup>
+
+      <ToolbarGroup className="lg:not-pointer-coarse:hidden!">
+        <BlockMenuToolbarButton />
       </ToolbarGroup>
 
       <ToolbarGroup>
@@ -104,7 +109,7 @@ export function FixedToolbarButtons() {
       <ToolbarGroup>
           <LinkToolbarButton />
         <TableToolbarButton />
-        <MediaToolbarButton nodeType={KEYS.img} />
+        <ImageToolbarButton />
       </ToolbarGroup>
 
       <ToolbarGroup>

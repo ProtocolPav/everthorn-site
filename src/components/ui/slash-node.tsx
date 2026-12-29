@@ -8,10 +8,13 @@ import {
   CalendarIcon,
   ChevronRightIcon,
   Code2,
+  Columns2Icon,
   Columns3Icon,
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
+  ImageIcon,
+  ImagesIcon,
   LightbulbIcon,
   ListIcon,
   ListOrdered,
@@ -20,13 +23,18 @@ import {
   Square,
   Table,
   TableOfContentsIcon,
+  WorkflowIcon,
+  YoutubeIcon,
 } from 'lucide-react';
 import { type TComboboxInputElement, KEYS } from 'platejs';
 import { PlateElement } from 'platejs/react';
 
+import { GALLERY } from '@/components/editor/gallery';
 import {
   insertBlock,
   insertInlineElement,
+  THREE_COLUMNS,
+  TWO_COLUMNS,
 } from '@/components/editor/transforms';
 
 import {
@@ -39,7 +47,8 @@ import {
   InlineComboboxItem,
 } from './inline-combobox';
 
-type Group = {
+/** Blocks that go together in the menu. A feature can add its own, see `slashKit`. */
+export type SlashGroup = {
   group: string;
   items: {
     icon: React.ReactNode;
@@ -52,9 +61,12 @@ type Group = {
   }[];
 };
 
-const groups: Group[] = [
+/** Where a feature's own blocks go: after the text and pictures that most pages need. */
+const OWN_GROUPS_AT = 2;
+
+const groups: SlashGroup[] = [
   {
-    group: 'Basic blocks',
+    group: 'Text',
     items: [
       {
         icon: <PilcrowIcon />,
@@ -100,31 +112,19 @@ const groups: Group[] = [
       },
       {
         icon: <ChevronRightIcon />,
-        keywords: ['collapsible', 'expandable'],
+        keywords: ['collapsible', 'expandable', 'fold', 'spoiler'],
         label: 'Toggle',
         value: KEYS.toggle,
       },
       {
-        icon: <Code2 />,
-        keywords: ['```'],
-        label: 'Code Block',
-        value: KEYS.codeBlock,
-      },
-      {
-        icon: <Table />,
-        label: 'Table',
-        value: KEYS.table,
-      },
-      {
         icon: <Quote />,
-        keywords: ['citation', 'blockquote', 'quote', '>'],
-        label: 'Blockquote',
+        keywords: ['citation', 'blockquote', '>'],
+        label: 'Quote',
         value: KEYS.blockquote,
       },
       {
-        description: 'Insert a highlighted block.',
         icon: <LightbulbIcon />,
-        keywords: ['note'],
+        keywords: ['note', 'tip', 'warning'],
         label: 'Callout',
         value: KEYS.callout,
       },
@@ -136,21 +136,77 @@ const groups: Group[] = [
     })),
   },
   {
-    group: 'Advanced blocks',
+    group: 'Pictures and video',
     items: [
+      {
+        icon: <ImageIcon />,
+        keywords: ['image', 'photo', 'screenshot', 'upload'],
+        label: 'Picture',
+        value: KEYS.img,
+      },
+      {
+        icon: <ImagesIcon />,
+        keywords: ['images', 'photos', 'pictures', 'screenshots', 'grid'],
+        label: 'Gallery',
+        value: GALLERY,
+      },
+      {
+        icon: <YoutubeIcon />,
+        keywords: ['embed', 'video', 'youtube'],
+        label: 'YouTube video',
+        value: KEYS.mediaEmbed,
+      },
+    ].map((item) => ({
+      ...item,
+      onSelect: (editor, value) => {
+        insertBlock(editor, value, { upsert: true });
+      },
+    })),
+  },
+  {
+    group: 'Layout',
+    items: [
+      {
+        icon: <Columns2Icon />,
+        keywords: ['columns', 'side by side'],
+        label: '2 columns',
+        value: TWO_COLUMNS,
+      },
+      {
+        icon: <Columns3Icon />,
+        keywords: ['columns', 'side by side'],
+        label: '3 columns',
+        value: THREE_COLUMNS,
+      },
+      {
+        icon: <Table />,
+        label: 'Table',
+        value: KEYS.table,
+      },
       {
         icon: <TableOfContentsIcon />,
         keywords: ['toc'],
         label: 'Table of contents',
         value: KEYS.toc,
       },
-      {
-        icon: <Columns3Icon />,
-        label: '3 columns',
-        value: 'action_three_columns',
+    ].map((item) => ({
+      ...item,
+      onSelect: (editor, value) => {
+        insertBlock(editor, value, { upsert: true });
       },
+    })),
+  },
+  {
+    group: 'More',
+    items: [
       {
         icon: <Code2 />,
+        keywords: ['```'],
+        label: 'Code block',
+        value: KEYS.codeBlock,
+      },
+      {
+        icon: <WorkflowIcon />,
         keywords: [
           'code-drawing',
           'diagram',
@@ -159,7 +215,7 @@ const groups: Group[] = [
           'flowchart',
           'mermaid',
         ],
-        label: 'Code Drawing',
+        label: 'Code drawing',
         value: KEYS.codeDrawing,
       },
     ].map((item) => ({
@@ -178,19 +234,16 @@ const groups: Group[] = [
         keywords: ['time'],
         label: 'Date',
         value: KEYS.date,
+        onSelect: insertInlineElement,
       },
-    ].map((item) => ({
-      ...item,
-      onSelect: (editor, value) => {
-        insertInlineElement(editor, value);
-      },
-    })),
+    ],
   },
 ];
 
-export function SlashInputElement(
-  props: PlateElementProps<TComboboxInputElement>
-) {
+export function SlashInputElement({
+  ownGroups = [],
+  ...props
+}: PlateElementProps<TComboboxInputElement> & { ownGroups?: SlashGroup[] }) {
   const { editor, element } = props;
 
   return (
@@ -201,7 +254,7 @@ export function SlashInputElement(
         <InlineComboboxContent>
           <InlineComboboxEmpty>No results</InlineComboboxEmpty>
 
-          {groups.map(({ group, items }) => (
+          {[...groups.slice(0, OWN_GROUPS_AT), ...ownGroups, ...groups.slice(OWN_GROUPS_AT)].map(({ group, items }) => (
             <InlineComboboxGroup key={group}>
               <InlineComboboxGroupLabel>{group}</InlineComboboxGroupLabel>
 

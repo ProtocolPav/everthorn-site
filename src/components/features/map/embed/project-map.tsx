@@ -1,13 +1,10 @@
 import React from "react";
-import { Point } from "ol/geom";
-import { Circle, Fill, Stroke, Style } from "ol/style";
-import { RFeature, RLayerVector, useOL } from "rlayers";
+import { useOL } from "rlayers";
 
 import type { ProjectOut } from "@/api/nexuscore/model";
 import { useBaseMap, type MapExtension } from "@/components/features/map/core/base-map-context.ts";
-import { LABEL_PRIORITY, MAP_LAYER_Z } from "@/components/features/map/core/layer-order.ts";
-import { MapTooltip } from "@/components/features/map/core/tooltip.tsx";
 import { EditOnMapButton, EmbeddedMap } from "@/components/features/map/embed/embedded-map.tsx";
+import { NamedSpot } from "@/components/features/map/embed/named-spot.tsx";
 import { projectStyle } from "@/components/features/map/layers/project-layer.tsx";
 import { dimensionLayer, layerDimension } from "@/lib/dimensions.ts";
 import { mapLink } from "@/lib/map-link.ts";
@@ -35,27 +32,13 @@ function useProjectMap(): ProjectMapProps {
     return context;
 }
 
-/** Around the foot of the pin, to find it between the others. */
-const RING = new Style({
-    image: new Circle({ radius: 11, fill: new Fill({ color: "rgba(255, 255, 255, 0.25)" }), stroke: new Stroke({ color: "#fafafa", width: 2.5 }) }),
-});
-
 /** The project itself, never in a group. */
 function Spot() {
     const { project, coordinates, dimension } = useProjectMap();
     const { seenLayerId } = useBaseMap();
     const [x, , z] = coordinates;
-    const point = React.useMemo(() => new Point([x, z]), [x, z]);
-    const style = React.useMemo(() => [RING, projectStyle(project.status)], [project.status]);
     if (layerDimension(seenLayerId) !== dimension) return null;
-    return (
-        <RLayerVector zIndex={MAP_LAYER_Z.quests}>
-            <RFeature geometry={point} style={style} />
-            <MapTooltip id="this-project" priority={LABEL_PRIORITY.players} hovered position={[x, z]} positioning="top-center" offset={[0, 16]}>
-                {project.name}
-            </MapTooltip>
-        </RLayerVector>
-    );
+    return <NamedSpot x={x} z={z} name={project.name} pin={projectStyle(project.status)} />;
 }
 
 /** Goes along when the coordinates or the dimension change. */

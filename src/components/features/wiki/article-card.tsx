@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BlueprintIcon, CalendarBlankIcon } from "@phosphor-icons/react";
-import { formatDate } from "date-fns";
+import { BlueprintIcon, CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
+import { formatDate, formatDistanceToNowStrict } from "date-fns";
 
 import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
@@ -15,6 +16,8 @@ import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx
 
 interface WikiArticleCardProps {
     article: PageOut;
+    /** Show when the page was last updated instead of its own date, for lists in that order. */
+    showUpdated?: boolean;
     className?: string;
 }
 
@@ -27,37 +30,96 @@ function projectDateText(project: ProjectOut): string {
     return project.status === "ongoing" ? `Since ${month}` : `Started ${month}`;
 }
 
+/** "5 minutes ago" for a week, then the day. */
+function updatedText(updated: Date): string {
+    const isRecent = Date.now() - updated.getTime() < 7 * 86_400_000;
+    return isRecent ? formatDistanceToNowStrict(updated, { addSuffix: true }) : formatDate(updated, "d MMM, y");
+}
+
+/** The cover fades in once it has loaded. One that can't load, e.g. a dead link to another site, becomes a drawn one. */
+export function CardCover({ article }: { article: PageOut }) {
+    const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+
+    if (!article.cover_image || state === "failed") {
+        return <WikiPaperMesh slug={article.slug} category={article.category} snapshot />;
+    }
+
+    return (
+        <img
+            ref={(image) => {
+                // It can be there, or have failed, before React listens
+                if (image?.complete) setState(image.naturalWidth > 0 ? "loaded" : "failed");
+            }}
+            src={article.cover_image}
+            // The title is right below it
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setState("loaded")}
+            onError={() => setState("failed")}
+            className={cn(
+                "size-full object-cover transition-[opacity,scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:group-hover:scale-100",
+                state === "loading" && "opacity-0",
+            )}
+        />
+    );
+}
+
+interface CardFooterProps extends Pick<WikiArticleCardProps, "article" | "showUpdated" | "className"> {
+    dateClassName?: string;
+}
+
+/** Who it's by and from when: at the bottom of a card in every size. */
+export function CardFooter({ article, showUpdated = false, className, dateClassName }: CardFooterProps) {
+    const project = article.project;
+
+    return (
+        <div className={cn("flex items-center justify-between gap-3 text-xs", className)}>
+            {project ? <ProjectLead user={project.owner} size="sm" /> : <WikiAuthor user={article.author} size="sm" />}
+            <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", dateClassName)}>
+                {showUpdated ? (
+                    <>
+                        <ClockIcon weight="duotone" className="size-3" />
+                        <span className="sr-only">Updated</span>
+                        {updatedText(new Date(article.updated_at))}
+                    </>
+                ) : (
+                    <>
+                        <CalendarBlankIcon weight="duotone" className="size-3" />
+                        {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
+                    </>
+                )}
+            </span>
+        </div>
+    );
+}
+
 /**
  * A wiki page as a card. A project's page also shows the project's status, its
  * lead (with their Minecraft head) and when it started or was completed.
  */
-export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
+export function WikiArticleCard({ article, showUpdated = false, className }: WikiArticleCardProps) {
     const project = article.project;
 
     return (
-        <Link to="/wiki/$slug" params={{ slug: article.slug }} className="block h-full">
+        <Link
+            to="/wiki/$slug"
+            params={{ slug: article.slug }}
+            className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
             <Card
                 className={cn(
-                    "group relative overflow-hidden bg-black border-0 p-0 cursor-pointer",
+                    "relative overflow-hidden bg-black border-0 p-0 cursor-pointer",
                     "aspect-4/3 h-full",
                     className
                 )}
             >
-                {/* Cover */}
-                {article.cover_image ? (
-                    <img
-                        src={article.cover_image}
-                        alt={article.title}
-                        loading="lazy"
-                        className="object-cover w-full h-full group-hover:scale-[1.02] transition-transform duration-170 ease-out"
-                    />
-                ) : (
-                    <WikiPaperMesh slug={article.slug} category={article.category} snapshot />
-                )}
+                <CardCover key={article.cover_image} article={article} />
 
-                {/* Gradient overlays */}
-                <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-r from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                {/* Dark enough behind the text for covers that have lettering of their own */}
+                <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/65 via-[6rem] to-transparent to-[12rem]" />
+                {/* Without an edge the dark bottom melts into the page */}
+                <div className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/10 ring-inset" />
 
                 {/* Category and status share one row, so their tops line up. Covers are dark in both themes, so the tags are too. */}
                 <div className="dark absolute inset-x-3 top-3 flex items-start justify-between gap-2">
@@ -67,25 +129,17 @@ export function WikiArticleCard({ article, className }: WikiArticleCardProps) {
 
                 {/* Content */}
                 <div className="absolute bottom-0 left-0 right-0 p-4">
-                    <h3 className="font-almendra font-normal text-xl leading-snug text-white mb-1.5 line-clamp-2 [word-spacing:0.1em] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+                    <h3 className="font-almendra font-normal text-xl leading-snug text-white mb-1 line-clamp-2 text-balance [word-spacing:0.1em] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
                         {article.title}
                     </h3>
 
-                    <p className="text-xs text-white/70 line-clamp-1 leading-relaxed mb-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                        {article.summary}
-                    </p>
+                    {article.summary && (
+                        <p className="text-xs text-white/75 line-clamp-1 leading-relaxed mb-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                            {article.summary}
+                        </p>
+                    )}
 
-                    <div className="flex items-center justify-between gap-3">
-                        {project ? (
-                            <ProjectLead user={project.owner} size="sm" className="text-xs text-white/85" />
-                        ) : (
-                            <WikiAuthor user={article.author} size="sm" className="text-xs text-white/85" />
-                        )}
-                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-white/55">
-                            <CalendarBlankIcon weight="duotone" className="size-3" />
-                            {project ? projectDateText(project) : formatDate(article.created_at, "d MMM, y")}
-                        </span>
-                    </div>
+                    <CardFooter article={article} showUpdated={showUpdated} className="text-white/85" dateClassName="text-white/65" />
                 </div>
             </Card>
         </Link>

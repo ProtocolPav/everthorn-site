@@ -1,20 +1,26 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useRef } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { NewspaperClippingIcon } from "@phosphor-icons/react";
 import { WikiArticleHeader } from "@/components/features/wiki/page/article-header.tsx";
+import { WikiArticleContent } from "@/components/features/wiki/page/article-content.tsx";
 import { WikiArticleTags } from "@/components/features/wiki/page/article-tags.tsx";
-import { WikiArticleCard } from "@/components/features/wiki/article-card.tsx";
-import { WikiContentEditor } from "@/components/features/wiki/editor/wiki-content-editor.tsx";
+import { ArticleColumns } from "@/components/features/wiki/page/article-columns.tsx";
+import { MorePages } from "@/components/features/wiki/page/more-pages.tsx";
+import { pageContent } from "@/components/features/wiki/lib/page-content.ts";
+import { WikiPageEditor } from "@/components/features/wiki/editor/lazy-page-editor.tsx";
 import { wikiShareTags } from "@/components/features/wiki/lib/share-tags.ts";
 import { getWikiShareInfo } from "@/components/features/wiki/server/share-info.ts";
 import { WikiArticleDetailSkeleton } from "@/components/features/wiki/page/article-skeleton.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
-import { useGetWikiPageV1GuildsMeWikiSlugGet, useListWikiPagesV1GuildsMeWikiGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
+import { useGetWikiPageV1GuildsMeWikiSlugGet } from "@/api/nexuscore/wiki-pages/wiki-pages.ts";
 import {useEverthornMember} from "@/hooks/use-everthorn-member"
 
 export const Route = createFileRoute("/_main/wiki/$slug")({
     component: WikiArticlePage,
+    // In the address, so going back closes the editor and a reload doesn't.
+    validateSearch: (search: Record<string, unknown>): { edit?: true } => (search.edit ? { edit: true } : {}),
     // Only previews of shared links need this, and those are read from the server's
     // HTML. Moving around inside the site doesn't wait for it.
     loader: ({ params }) => (typeof window === "undefined" ? getWikiShareInfo({ data: params.slug }) : null),
@@ -26,20 +32,17 @@ export const Route = createFileRoute("/_main/wiki/$slug")({
 
 function WikiArticlePage() {
     const { slug } = Route.useParams();
+    const { edit } = Route.useSearch();
+    const navigate = useNavigate();
+    const cameFromEditor = useRef(false);
     const { data: article, isLoading, error } = useGetWikiPageV1GuildsMeWikiSlugGet(slug);
-    const {isCM, thornyUser, isMember} = useEverthornMember()
+    const {isCM, thornyUser, isMember, isLoading: isMemberLoading} = useEverthornMember()
 
-    const { data: relatedArticles } = useListWikiPagesV1GuildsMeWikiGet({
-        category: article?.category,
-        published: true,
-        page_size: 4,
-    });
-
-    const filteredRelated = relatedArticles?.filter((a) => a.slug !== slug).slice(0, 3);
+    const content = useMemo(() => article && pageContent(article), [article]);
 
     const canEdit = isCM || (isMember && !article?.locked) || (article?.locked && thornyUser?.thorny_id === article?.author.thorny_id)
 
-    if (isLoading) {
+    if (isLoading || (edit && isMemberLoading)) {
         return <WikiArticleDetailSkeleton />;
     }
 
@@ -105,52 +108,33 @@ function WikiArticlePage() {
         );
     }
 
+    if (edit && canEdit && thornyUser) {
+        cameFromEditor.current = true;
+        return <WikiPageEditor key={slug} page={article} writer={thornyUser} isStaff={isCM} />;
+    }
+
+    const startEditing = () => void navigate({ to: "/wiki/$slug", params: { slug }, search: { edit: true }, resetScroll: false, viewTransition: true });
+    // The page is already in sight when the editor closes, so it doesn't fade in again.
+    const fadeIn = cameFromEditor.current ? false : { opacity: 0, y: 10 };
+
     return (
         <div className="min-h-screen">
             <WikiArticleHeader article={article} />
 
-            <div className="px-3 md:px-8 pt-5">
-                <div className="max-w-5xl mx-auto">
-                    <article>
-                        <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.4 }}
-                        >
-                            <WikiContentEditor
+            <div className="px-4 pt-5 md:px-8">
+                <ArticleColumns page={article} content={content}>
+                    <motion.div initial={fadeIn} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+                        <article>
+                            <WikiArticleContent
+                                key={`${slug} ${article.updated_at}`}
                                 article={article}
-                                canEdit={canEdit}
+                                onEdit={canEdit ? startEditing : undefined}
                             />
-                        </motion.div>
-
-                        {article.tags.length > 0 && (
-                            <div className="pt-6 border-t border-border/50">
-                                <WikiArticleTags tags={article.tags} />
-                            </div>
-                        )}
-                    </article>
-
-                    {filteredRelated && filteredRelated.length > 0 && (
-                        <motion.section
-                            className="pt-10"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.4, delay: 0.2 }}
-                        >
-                            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-6">
-                                More from {article.category.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
-                            </h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {filteredRelated.map((related) => (
-                                    <WikiArticleCard
-                                        key={related.slug}
-                                        article={related}
-                                    />
-                                ))}
-                            </div>
-                        </motion.section>
-                    )}
-                </div>
+                            <WikiArticleTags tags={article.tags} className="pt-4 lg:hidden" />
+                        </article>
+                    </motion.div>
+                </ArticleColumns>
+                <MorePages key={slug} article={article} />
             </div>
         </div>
     );

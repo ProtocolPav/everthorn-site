@@ -29,7 +29,7 @@ export function CalloutElement({
 
   return (
     <PlateElement
-      className={cn('my-1 flex rounded-sm bg-muted p-4 pl-3', className)}
+      className={cn('my-2.5 flex rounded-xl border bg-card py-2.5 pr-4 pl-3', className)}
       style={{
         backgroundColor: props.element.backgroundColor as any,
       }}
@@ -39,13 +39,13 @@ export function CalloutElement({
       }}
       {...props}
     >
-      <div className="flex w-full gap-2 rounded-md">
+      <div className="flex w-full gap-2">
         <EmojiPopover
           {...emojiToolbarDropdownProps}
           control={
             <Button
               variant="ghost"
-              className="size-6 select-none p-1 text-[18px] hover:bg-muted-foreground/15"
+              className="mt-1 size-6 select-none p-1 text-[18px] hover:bg-muted-foreground/15"
               style={{
                 fontFamily:
                   '"Apple Color Emoji", "Segoe UI Emoji", NotoColorEmoji, "Noto Color Emoji", "Segoe UI Symbol", "Android Emoji", EmojiSymbols',
@@ -58,7 +58,7 @@ export function CalloutElement({
         >
           <EmojiPicker {...emojiPickerState} {...calloutProps} />
         </EmojiPopover>
-        <div className="w-full">{children}</div>
+        <div className="w-full min-w-0">{children}</div>
       </div>
     </PlateElement>
   );

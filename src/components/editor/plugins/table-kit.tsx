@@ -15,7 +15,10 @@ import {
 } from '@/components/ui/table-node';
 
 export const TableKit = [
-  TablePlugin.withComponent(TableElement),
+  TablePlugin.configure({
+    options: { minColumnWidth: 48 },
+    render: { node: TableElement },
+  }),
   TableRowPlugin.withComponent(TableRowElement),
   TableCellPlugin.withComponent(TableCellElement),
   TableCellHeaderPlugin.withComponent(TableCellHeaderElement),

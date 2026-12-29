@@ -9,21 +9,64 @@ import {
   PlaceholderPlugin,
   VideoPlugin,
 } from '@platejs/media/react';
-import { KEYS } from 'platejs';
+import { KEYS, PathApi } from 'platejs';
+import { createPlatePlugin } from 'platejs/react';
 
+import { GALLERY } from '@/components/editor/gallery';
+import { insertBlock } from '@/components/editor/transforms';
 import { AudioElement } from '@/components/ui/media-audio-node';
 import { MediaEmbedElement } from '@/components/ui/media-embed-node';
 import { FileElement } from '@/components/ui/media-file-node';
 import { ImageElement } from '@/components/ui/media-image-node';
 import { PlaceholderElement } from '@/components/ui/media-placeholder-node';
-import { MediaPreviewDialog } from '@/components/ui/media-preview-dialog';
 import { MediaUploadToast } from '@/components/ui/media-upload-toast';
 import { VideoElement } from '@/components/ui/media-video-node';
+import { youtubeLink, youtubeVideo } from '@/lib/youtube';
+
+/** How many can be added at once. */
+const MAX_PICTURES = 10;
+
+/** Uploads pictures that are dropped on the text, and puts them where they landed. Plate doesn't do that by itself. */
+const PictureDropPlugin = createPlatePlugin({
+  key: 'picture-drop',
+  handlers: {
+    onDrop: ({ editor, event }) => {
+      const { files } = event.dataTransfer;
+      if (files.length === 0) return false;
+      // Without this the browser opens the file in place of the page.
+      event.preventDefault();
+      event.stopPropagation();
+      const range = editor.api.findEventRange(event);
+      const block = range && editor.api.block({ at: range, highest: true });
+      editor
+        .getTransforms(PlaceholderPlugin)
+        .insert.media(files, block ? { at: PathApi.next(block[1]), nextBlock: false } : undefined);
+      return true;
+    },
+  },
+});
+
+/** A YouTube link pasted on an empty line becomes the video. Anywhere else it stays a link. */
+const YouTubePastePlugin = createPlatePlugin({ key: 'youtube-paste' }).overrideEditor(
+  ({ editor, tf: { insertData } }) => ({
+    transforms: {
+      insertData: (data) => {
+        const video = youtubeVideo(data.getData('text/plain'));
+        const block = editor.api.block();
+        if (!video || !block || block[0].type !== KEYS.p || !editor.api.isEmpty(block[0])) return insertData(data);
+        insertBlock(editor, KEYS.mediaEmbed);
+        editor.tf.setNodes({ url: youtubeLink(video) }, { match: { type: KEYS.mediaEmbed } });
+      },
+    },
+  })
+);
 
 export const MediaKit = [
+  YouTubePastePlugin,
+  PictureDropPlugin,
   ImagePlugin.configure({
     options: { disableUploadInsert: true },
-    render: { afterEditable: MediaPreviewDialog, node: ImageElement },
+    render: { node: ImageElement },
   }),
   MediaEmbedPlugin.withComponent(MediaEmbedElement),
   VideoPlugin.withComponent(VideoElement),
@@ -32,16 +75,10 @@ export const MediaKit = [
   PlaceholderPlugin.configure({
     options: {
       disableEmptyPlaceholder: true,
-      // Remove the default 4MB image / 8-16MB media caps from Plate's
-      // upload validation so the wiki editor is only limited by the storage
-      // backend (R2 presigned PUT), not the client.
+      maxFileCount: MAX_PICTURES,
+      // Which image types the storage takes is up to `PlaceholderElement`: Plate only knows "image".
       uploadConfig: {
-        image: { mediaType: KEYS.img, maxFileSize: '1GB' },
-        video: { mediaType: KEYS.video, maxFileSize: '1GB' },
-        audio: { mediaType: KEYS.audio, maxFileSize: '1GB' },
-        blob: { mediaType: KEYS.file, maxFileSize: '1GB' },
-        pdf: { mediaType: KEYS.file, maxFileSize: '1GB' },
-        text: { mediaType: KEYS.file, maxFileSize: '1GB' },
+        image: { maxFileCount: MAX_PICTURES, maxFileSize: '1GB', mediaType: KEYS.img },
       },
     },
     render: { afterEditable: MediaUploadToast, node: PlaceholderElement },
@@ -49,7 +86,7 @@ export const MediaKit = [
   CaptionPlugin.configure({
     options: {
       query: {
-        allow: [KEYS.img, KEYS.video, KEYS.audio, KEYS.file, KEYS.mediaEmbed],
+        allow: [KEYS.img, GALLERY, KEYS.video, KEYS.audio, KEYS.file, KEYS.mediaEmbed],
       },
     },
   }),

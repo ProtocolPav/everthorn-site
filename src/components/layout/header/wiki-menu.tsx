@@ -32,7 +32,14 @@ export function WikiCategoryLinks({ className, onNavigate }: WikiLinksProps) {
 
 export function AllPagesLink({ className, onNavigate }: WikiLinksProps) {
     return (
-        <MenuLink to="/wiki" activeOptions={{ exact: true }} icon={ListDashesIcon} className={className} onClick={onNavigate}>
+        <MenuLink
+            to="/wiki"
+            search={{ category: "all" }}
+            activeOptions={{ exact: true }}
+            icon={ListDashesIcon}
+            className={className}
+            onClick={onNavigate}
+        >
             All pages
         </MenuLink>
     );

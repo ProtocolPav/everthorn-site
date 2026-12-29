@@ -7,7 +7,7 @@ import {
     UsersThreeIcon,
     ListDashesIcon,
     CastleTurretIcon,
-    NotePencilIcon, ClockIcon, SortDescendingIcon, SortAscendingIcon,
+    NotePencilIcon, ClockIcon, SortDescendingIcon, SortAscendingIcon, TextAaIcon,
 } from "@phosphor-icons/react";
 import type { SeamlessSelectOption } from "@/components/common/seamless-select";
 
@@ -47,6 +47,15 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         clientOnly: true,
     },
     {
+        slug: "projects",
+        value: "projects",
+        label: "Projects",
+        icon: CastleTurretIcon,
+        hue: 155,
+        tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+        adminOnly: true,
+    },
+    {
         slug: "lore",
         value: "lore",
         label: "Lore",
@@ -77,15 +86,6 @@ const WIKI_CATEGORIES: CategoryOption[] = [
         icon: MapPinIcon,
         hue: 185,
         tint: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-    },
-    {
-        slug: "projects",
-        value: "projects",
-        label: "Projects",
-        icon: CastleTurretIcon,
-        hue: 155,
-        tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-        adminOnly: true,
     },
     {
         slug: "guides",
@@ -144,33 +144,26 @@ export function getCategory(category: string): CategoryOption | undefined {
     return categoryBySlug.get(category.toLowerCase());
 }
 
+/** Only the text colour of a category's tint, for an icon without a chip behind it. */
+export function categoryTextColour(category: CategoryOption): string {
+    return category.tint.split(" ").filter((name) => name.includes("text-")).join(" ");
+}
+
 // ── Sort Options ────────────────────────────────────────────────────
 
-export interface SortOption extends SeamlessSelectOption {
+export type WikiSort = "updated" | "newest" | "oldest" | "title";
+
+export const DEFAULT_WIKI_SORT: WikiSort = "updated";
+
+interface SortOption extends SeamlessSelectOption {
+    value: WikiSort;
     sortBy: "created_at" | "title" | "updated_at";
     sortOrder: "asc" | "desc";
 }
 
 export const WIKI_SORT_OPTIONS: SortOption[] = [
-    {
-        value: "newest",
-        label: "Newest First",
-        sortBy: "created_at",
-        sortOrder: "desc",
-        icon: SortDescendingIcon
-    },
-    {
-        value: "oldest",
-        label: "Oldest First",
-        sortBy: "created_at",
-        sortOrder: "asc",
-        icon: SortAscendingIcon
-    },
-    {
-        value: "updated",
-        label: "Recently Updated",
-        sortBy: "updated_at",
-        sortOrder: "desc",
-        icon: ClockIcon
-    },
+    { value: "updated", label: "Recently updated", sortBy: "updated_at", sortOrder: "desc", icon: ClockIcon },
+    { value: "newest", label: "Newest first", sortBy: "created_at", sortOrder: "desc", icon: SortDescendingIcon },
+    { value: "oldest", label: "Oldest first", sortBy: "created_at", sortOrder: "asc", icon: SortAscendingIcon },
+    { value: "title", label: "A to Z", sortBy: "title", sortOrder: "asc", icon: TextAaIcon },
 ];

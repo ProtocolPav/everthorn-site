@@ -259,18 +259,4 @@ export function blockNoteToPlateValue(blocks: unknown): PlateValue {
   return out;
 }
 
-export function isPlateValueEmpty(value: unknown): boolean {
-  if (!Array.isArray(value) || value.length === 0) return true;
-  if (value.length === 1) {
-    const first = value[0] as PlateElement;
-    const children = first?.children as unknown[] | undefined;
-    if (!children || children.length === 0) return true;
-    if (children.length === 1) {
-      const c = children[0] as { text?: string; type?: string };
-      if (c && typeof c.text === "string" && c.text.trim() === "" && !c.type) return true;
-    }
-  }
-  return false;
-}
-
 export const DEFAULT_PLATE_VALUE: PlateValue = structuredClone(DEFAULT_PARA);

@@ -27,22 +27,22 @@ export function useTags({
 }: UseTagsProps = {}) {
     const [tags, setTags] = useState<Tag[]>(defaultTags);
 
-    function addTag(tag: Tag) {
-        if (tags.length >= maxTags) return;
-        else if (tags.map((t: Tag) => t.id).includes(tag.id)) return;
+    function addTags(added: Tag[]) {
+        const newTags = [...tags];
+        for (const tag of added) {
+            if (newTags.length >= maxTags) break;
+            if (newTags.some((t) => t.id === tag.id)) continue;
+            newTags.push({ ...tag, color: tag.color || defaultColors[newTags.length % defaultColors.length] });
+        }
+        if (newTags.length === tags.length) return;
 
-        const newTags = [
-            ...tags,
-            {
-                ...tag,
-                color:
-                    tag.color ||
-                    defaultColors[tags.length % defaultColors.length],
-            },
-        ];
         setTags(newTags);
         onChange?.(newTags);
         return newTags;
+    }
+
+    function addTag(tag: Tag) {
+        return addTags([tag]);
     }
 
     function removeTag(tagId: string) {
@@ -61,6 +61,7 @@ export function useTags({
         tags,
         setTags,
         addTag,
+        addTags,
         removeTag,
         removeLastTag,
         hasReachedMax: tags.length >= maxTags,

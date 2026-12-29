@@ -5,21 +5,15 @@ import * as React from 'react';
 import type { TColumnElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
 
-import { useDraggable, useDropLine } from '@platejs/dnd';
 import { setColumns } from '@platejs/layout';
 import { ResizableProvider } from '@platejs/resizable';
-import { BlockSelectionPlugin } from '@platejs/selection/react';
-import { useComposedRef } from '@udecode/cn';
 import { type LucideProps, Trash2Icon } from 'lucide-react';
-import { GripHorizontal } from 'lucide-react';
-import { PathApi } from 'platejs';
 import {
   PlateElement,
   useEditorRef,
   useEditorSelector,
   useElement,
   useFocusedLast,
-  usePluginOption,
   useReadOnly,
   useRemoveNodeButton,
   useSelected,
@@ -33,12 +27,6 @@ import {
   PopoverContent,
 } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export const ColumnElement = withHOC(
@@ -46,50 +34,25 @@ export const ColumnElement = withHOC(
   function ColumnElement(props: PlateElementProps<TColumnElement>) {
     const { width } = props.element;
     const readOnly = useReadOnly();
-    const isSelectionAreaVisible = usePluginOption(
-      BlockSelectionPlugin,
-      'isSelectionAreaVisible'
-    );
-
-    const { isDragging, nodeRef, previewRef, handleRef } = useDraggable({
-      element: props.element,
-      orientation: 'horizontal',
-      type: 'column',
-      canDropNode: ({ dragEntry, dropEntry }) =>
-        !!dragEntry &&
-        PathApi.equals(PathApi.parent(dragEntry[1]), PathApi.parent(dropEntry[1])),
-    });
-
     return (
-      <div className="group/column relative" style={{ width: width ?? '100%' }}>
-        {!readOnly && !isSelectionAreaVisible && (
-          <div
-            ref={handleRef}
-            className={cn(
-              '-translate-x-1/2 -translate-y-1/2 absolute top-2 left-1/2 z-50',
-              'pointer-events-auto flex items-center',
-              'opacity-0 transition-opacity group-hover/column:opacity-100'
-            )}
-          >
-            <ColumnDragHandle />
-          </div>
-        )}
-
+      // Under each other on phones
+      <div
+        className="group/column relative w-full sm:w-(--column-width)"
+        style={{ '--column-width': width ?? '100%' } as React.CSSProperties}
+      >
         <PlateElement
           {...props}
-          ref={useComposedRef(props.ref, previewRef, nodeRef)}
-          className="h-full px-2 pt-2 group-first/column:pl-0 group-last/column:pr-0"
+          className="h-full px-2 pt-2 group-first/column:pl-0 group-last/column:pr-0 max-sm:px-0"
         >
           <div
             className={cn(
               'relative h-full border border-transparent p-1.5',
-              !readOnly && 'rounded-lg border-border border-dashed',
-              isDragging && 'opacity-50'
+              // The frame hangs out, so that what's in it lines up with the text above and below.
+              'max-sm:-mx-[7px] sm:group-first/column:-ml-[7px] sm:group-last/column:-mr-[7px]',
+              !readOnly && 'rounded-lg border-border border-dashed'
             )}
           >
             {props.children}
-
-            {!readOnly && !isSelectionAreaVisible && <DropLine />}
           </div>
         </PlateElement>
       </div>
@@ -97,52 +60,11 @@ export const ColumnElement = withHOC(
   }
 );
 
-const ColumnDragHandle = React.memo(function ColumnDragHandle() {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="ghost" className="!px-1 h-5">
-            <GripHorizontal
-              className="text-muted-foreground"
-              onClick={(event) => {
-                event.stopPropagation();
-                event.preventDefault();
-              }}
-            />
-          </Button>
-        </TooltipTrigger>
-
-        <TooltipContent>Drag to move column</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-});
-
-function DropLine() {
-  const { dropLine } = useDropLine({ orientation: 'horizontal' });
-
-  if (!dropLine) return null;
-
-  return (
-    <div
-      className={cn(
-        'slate-dropLine',
-        'absolute bg-brand/50',
-        dropLine === 'left' &&
-          'group-first/column:-left-1 inset-y-0 left-[-10.5px] w-1',
-        dropLine === 'right' &&
-          'group-last/column:-right-1 inset-y-0 right-[-11px] w-1'
-      )}
-    />
-  );
-}
-
 export function ColumnGroupElement(props: PlateElementProps) {
   return (
     <PlateElement className="mb-2" {...props}>
       <ColumnFloatingToolbar>
-        <div className="flex size-full rounded">{props.children}</div>
+        <div className="flex size-full rounded max-sm:flex-col">{props.children}</div>
       </ColumnFloatingToolbar>
     </PlateElement>
   );

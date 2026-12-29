@@ -61,6 +61,8 @@ interface CoordinateInputProps
     value: Partial<Coordinates> | undefined;
     onChange: (value: Coordinates) => void;
     isInvalid?: boolean;
+    /** Only X and Z, for a spot on the map. */
+    flat?: boolean;
     /** Rendered at the end of the group, e.g. a map picker button. */
     addon?: React.ReactNode;
 }
@@ -69,7 +71,7 @@ interface CoordinateInputProps
  * One grouped X / Y / Z control. Pasting "12 64 -30", "XYZ: 12 / 64 / -30",
  * "/tp @s 12 64 -30" or "12, -30" into any box fills the right boxes.
  */
-function CoordinateInput({ value, onChange, isInvalid, addon, size, className, ...props }: CoordinateInputProps) {
+function CoordinateInput({ value, onChange, isInvalid, flat = false, addon, size, className, ...props }: CoordinateInputProps) {
     function handleChange(index: 0 | 1 | 2, raw: string) {
         const next = [value?.[0], value?.[1], value?.[2]] as Coordinates;
         next[index] = raw === "" ? (undefined as unknown as number) : parseFloat(raw);
@@ -91,7 +93,7 @@ function CoordinateInput({ value, onChange, isInvalid, addon, size, className, .
             className={cn(coordinateInputVariants({ size }), className)}
             {...props}
         >
-            {AXES.map((axis, i) => (
+            {AXES.map((axis, i) => flat && i === 1 ? null : (
                 <label key={axis.label} data-slot="coordinate-input-axis" className={segmentVariants({ size })}>
                     <span className={cn("select-none font-semibold", axis.className)}>{axis.label}</span>
                     <input

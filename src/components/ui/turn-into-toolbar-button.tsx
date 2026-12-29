@@ -10,6 +10,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   Code2,
+  Columns2Icon,
   Columns3Icon,
   FileCodeIcon,
   Heading1Icon,
@@ -36,6 +37,8 @@ import {
 import {
   getBlockType,
   setBlockType,
+  THREE_COLUMNS,
+  TWO_COLUMNS,
 } from '@/components/editor/transforms';
 
 import { ToolbarButton, ToolbarMenuGroup } from './toolbar';
@@ -133,9 +136,14 @@ export const turnIntoItems = [
     value: KEYS.blockquote,
   },
   {
+    icon: <Columns2Icon />,
+    label: '2 columns',
+    value: TWO_COLUMNS,
+  },
+  {
     icon: <Columns3Icon />,
     label: '3 columns',
-    value: 'action_three_columns',
+    value: THREE_COLUMNS,
   },
 ];
 
@@ -158,7 +166,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
         <ToolbarButton
-          className="min-w-[125px]"
+          className="min-w-[100px]"
           pressed={open}
           tooltip="Turn into"
           isDropdown

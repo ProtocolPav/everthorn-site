@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 
-import { useDraggable, useDropLine } from '@platejs/dnd';
 import {
   BlockSelectionPlugin,
   useBlockSelected,
@@ -39,24 +38,20 @@ import {
   CombineIcon,
   EraserIcon,
   Grid2X2Icon,
-  GripVertical,
   PaintBucketIcon,
   SquareSplitHorizontalIcon,
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
 import {
-  type TElement,
   type TTableCellElement,
   type TTableElement,
   type TTableRowElement,
   KEYS,
-  PathApi,
 } from 'platejs';
 import {
   type PlateElementProps,
   PlateElement,
-  useComposedRef,
   useEditorPlugin,
   useEditorRef,
   useEditorSelector,
@@ -70,7 +65,6 @@ import {
 } from 'platejs/react';
 import { useElementSelector } from 'platejs/react';
 
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -139,7 +133,18 @@ type TableResizeContextValue = {
 };
 
 const TABLE_CONTROL_COLUMN_WIDTH = 8;
-const TABLE_DEFAULT_COLUMN_WIDTH = 120;
+/** How narrow a column without its own width can get before the table scrolls sideways. */
+const TABLE_MIN_COLUMN_WIDTH = 96;
+/** The width that saved column widths are meant for. On narrower screens they shrink along. */
+const TABLE_FULL_WIDTH = 680;
+/** How close to the full width the right edge has to be let go to fill it. */
+const TABLE_SNAP = 12;
+
+/** The width of a column in a table that fills the page. Needs a container around the table. */
+function fluidColumnWidth(size: number): string {
+  const share = `${((size / TABLE_FULL_WIDTH) * 100).toFixed(2)}cqw`;
+  return `max(${Math.min(size, TABLE_MIN_COLUMN_WIDTH)}px, min(${size}px, ${share}))`;
+}
 const TABLE_DEFERRED_COLUMN_RESIZE_CELL_COUNT = 1200;
 const TABLE_MULTI_SELECTION_TOOLBAR_DELAY_MS = 150;
 
@@ -155,6 +160,15 @@ function useTableResizeContext() {
   }
 
   return context;
+}
+
+/** How wide a table can be before it scrolls sideways. */
+function tableSpace(table: HTMLTableElement): number {
+  const frame = table.closest('.slate-table');
+
+  if (!frame) return table.getBoundingClientRect().width;
+
+  return frame.clientWidth - Number.parseFloat(getComputedStyle(frame).paddingLeft) - 1;
 }
 
 function useTableResizeController({
@@ -181,11 +195,10 @@ function useTableResizeController({
   const colSizes = useTableColSizes({
     disableOverrides: true,
   });
-  const effectiveColSizes = React.useMemo(
-    () => colSizes.map((colSize) => colSize || TABLE_DEFAULT_COLUMN_WIDTH),
-    [colSizes]
-  );
-  const effectiveColSizesRef = React.useRef(effectiveColSizes);
+  // The widths on screen, measured when a drag starts.
+  const effectiveColSizesRef = React.useRef<number[]>(colSizes);
+  /** From a width on screen to the one that is saved, see `TABLE_FULL_WIDTH`. */
+  const scaleRef = React.useRef(1);
   const activeHandleKeyRef = React.useRef<string | null>(null);
   const activeRowElementRef = React.useRef<HTMLTableRowElement | null>(null);
   const cleanupListenersRef = React.useRef<(() => void) | null>(null);
@@ -196,10 +209,6 @@ function useTableResizeController({
   const overrideColSize = useOverrideColSize();
   const overrideMarginLeft = useOverrideMarginLeft();
   const overrideRowSize = useOverrideRowSize();
-
-  React.useEffect(() => {
-    effectiveColSizesRef.current = effectiveColSizes;
-  }, [effectiveColSizes]);
 
   React.useEffect(() => {
     marginLeftRef.current = marginLeft;
@@ -327,10 +336,49 @@ function useTableResizeController({
     [hideResizeIndicator]
   );
 
-  const commitColSize = React.useCallback(
-    (colIndex: number, width: number) => {
-      setTableColSize(editor, { colIndex, width }, { at: tablePath });
-      setTimeout(() => overrideColSize(colIndex, null), 0);
+  const measureColumns = React.useCallback(() => {
+    const table = tableRef.current;
+
+    if (!table) return;
+
+    const columns = [...table.querySelectorAll('colgroup > col')];
+    const isFluid = colSizes.length === 0 || colSizes.some((size) => !size);
+    const available = tableSpace(table) - controlColumnWidth;
+    effectiveColSizesRef.current = columns
+      .slice(controlColumnWidth ? 1 : 0)
+      .map((column) => column.getBoundingClientRect().width);
+    scaleRef.current = isFluid
+      ? Math.max(1, TABLE_FULL_WIDTH / available)
+      : 1;
+  }, [colSizes, controlColumnWidth, tableRef]);
+
+  const previewColSizes = React.useCallback(
+    (sizes: Record<number, number>) => {
+      for (const [colIndex, width] of Object.entries(sizes)) {
+        overrideColSize(Number(colIndex), Math.round(width * scaleRef.current));
+      }
+    },
+    [overrideColSize]
+  );
+
+  /** Saves widths. The table keeps filling the page as long as one column has none. */
+  const commitColSizes = React.useCallback(
+    (sizes: Record<number, number>) => {
+      for (const [colIndex, width] of Object.entries(sizes)) {
+        setTableColSize(
+          editor,
+          {
+            colIndex: Number(colIndex),
+            width: Math.round(width * scaleRef.current),
+          },
+          { at: tablePath }
+        );
+      }
+      setTimeout(() => {
+        effectiveColSizesRef.current.forEach((_, colIndex) => {
+          overrideColSize(colIndex, null);
+        });
+      }, 0);
     },
     [editor, overrideColSize, tablePath]
   );
@@ -407,7 +455,7 @@ function useTableResizeController({
 
         if (finished) {
           commitMarginLeft(nextMarginLeft);
-          commitColSize(dragState.colIndex, nextWidth);
+          commitColSizes({ [dragState.colIndex]: nextWidth });
         } else if (deferColumnResize) {
           showDeferredResizeIndicator(
             controlColumnWidth + (nextMarginLeft - dragState.marginLeft)
@@ -417,7 +465,7 @@ function useTableResizeController({
             controlColumnWidth + (nextMarginLeft - dragState.marginLeft)
           );
           overrideMarginLeft(nextMarginLeft);
-          overrideColSize(dragState.colIndex, nextWidth);
+          previewColSizes({ [dragState.colIndex]: nextWidth });
         }
 
         return;
@@ -436,14 +484,33 @@ function useTableResizeController({
         }),
         undefined
       );
-      const nextWidth = nextInitial ? complement(currentWidth) : undefined;
+      const sizes: Record<number, number> = nextInitial
+        ? {
+            [dragState.colIndex]: currentWidth,
+            [dragState.colIndex + 1]: complement(currentWidth),
+          }
+        : // The right edge changes how wide the table is, so every column needs a width.
+          { ...effectiveColSizesRef.current, [dragState.colIndex]: currentWidth };
 
       if (finished) {
-        commitColSize(dragState.colIndex, currentWidth);
+        const isFluid = colSizes.some((size) => !size);
 
-        if (nextWidth !== undefined) {
-          commitColSize(dragState.colIndex + 1, nextWidth);
+        if (nextInitial) {
+          const isLastFluid = colSizes.every(
+            (size, colIndex) => !!size || colIndex in sizes
+          );
+          if (isFluid && isLastFluid) sizes[dragState.colIndex + 1] = 0;
+        } else {
+          scaleRef.current = 1;
+          const total = Object.values(sizes).reduce((a, b) => a + b, 0);
+          const space = tableRef.current
+            ? tableSpace(tableRef.current) - controlColumnWidth
+            : 0;
+          if (Math.abs(total - space) <= TABLE_SNAP) {
+            return commitColSizes(isFluid ? {} : { [dragState.colIndex]: 0 });
+          }
         }
+        commitColSizes(sizes);
       } else if (deferColumnResize) {
         showDeferredResizeIndicator(
           getColumnBoundaryOffset(dragState.colIndex, currentWidth)
@@ -452,15 +519,13 @@ function useTableResizeController({
         showResizeIndicatorAtOffset(
           getColumnBoundaryOffset(dragState.colIndex, currentWidth)
         );
-        overrideColSize(dragState.colIndex, currentWidth);
-
-        if (nextWidth !== undefined) {
-          overrideColSize(dragState.colIndex + 1, nextWidth);
-        }
+        if (!nextInitial) scaleRef.current = 1;
+        previewColSizes(sizes);
       }
     },
     [
-      commitColSize,
+      colSizes,
+      commitColSizes,
       commitMarginLeft,
       commitRowSize,
       controlColumnWidth,
@@ -469,9 +534,10 @@ function useTableResizeController({
       showDeferredResizeIndicator,
       showResizeIndicatorAtOffset,
       minColumnWidth,
-      overrideColSize,
       overrideMarginLeft,
       overrideRowSize,
+      previewColSizes,
+      tableRef,
     ]
   );
 
@@ -499,6 +565,8 @@ function useTableResizeController({
       event: React.PointerEvent<HTMLDivElement>,
       { colIndex, direction, handleKey, rowIndex }: TableResizeStartOptions
     ) => {
+      if (direction !== 'bottom') measureColumns();
+
       const rowHeight =
         tableRef.current?.rows.item(rowIndex)?.getBoundingClientRect().height ??
         0;
@@ -511,7 +579,7 @@ function useTableResizeController({
           direction === 'bottom'
             ? rowHeight
             : (effectiveColSizesRef.current[colIndex] ??
-              TABLE_DEFAULT_COLUMN_WIDTH),
+              TABLE_MIN_COLUMN_WIDTH),
         marginLeft: marginLeftRef.current,
         rowIndex,
       };
@@ -566,7 +634,7 @@ function useTableResizeController({
             : getColumnBoundaryOffset(
                 colIndex,
                 effectiveColSizesRef.current[colIndex] ??
-                  TABLE_DEFAULT_COLUMN_WIDTH
+                  TABLE_MIN_COLUMN_WIDTH
               )
         );
       } else {
@@ -581,6 +649,7 @@ function useTableResizeController({
       deferColumnResize,
       getColumnBoundaryOffset,
       hideResizeIndicator,
+      measureColumns,
       showDeferredResizeIndicator,
       showResizeIndicator,
       stopResize,
@@ -637,39 +706,54 @@ export const TableElement = withHOC(
       tableRef,
       wrapperRef,
     });
-    const resolvedColSizes = React.useMemo(() => {
-      if (colSizes.length > 0) {
-        return colSizes.map((colSize) => colSize || TABLE_DEFAULT_COLUMN_WIDTH);
-      }
-
-      return Array.from(
-        { length: getTableColumnCount(props.element) },
-        () => TABLE_DEFAULT_COLUMN_WIDTH
-      );
-    }, [colSizes, props.element]);
+    // 0 for a column that takes its share of what's left. With one of those, the table fills the page.
+    const resolvedColSizes = React.useMemo(
+      () =>
+        colSizes.length > 0
+          ? colSizes.map((colSize) => colSize || 0)
+          : Array.from(
+              { length: getTableColumnCount(props.element) },
+              () => 0
+            ),
+      [colSizes, props.element]
+    );
+    const isFluid = resolvedColSizes.includes(0);
+    const colWidths = React.useMemo(
+      () =>
+        resolvedColSizes.map((colSize) => {
+          if (!colSize) return 'auto';
+          return isFluid ? fluidColumnWidth(colSize) : `${colSize}px`;
+        }),
+      [isFluid, resolvedColSizes]
+    );
     const tableVariableStyle = React.useMemo(() => {
-      if (resolvedColSizes.length === 0) {
+      if (colWidths.length === 0) {
         return;
       }
 
-      return {
-        ...Object.fromEntries(
-          resolvedColSizes.map((colSize, index) => [
-            `--table-col-${index}`,
-            `${colSize}px`,
-          ])
-        ),
-      } as React.CSSProperties;
-    }, [resolvedColSizes]);
+      return Object.fromEntries(
+        colWidths.map((width, index) => [`--table-col-${index}`, width])
+      ) as React.CSSProperties;
+    }, [colWidths]);
     const tableStyle = React.useMemo(
-      () =>
-        ({
-          width: `${
-            resolvedColSizes.reduce((total, colSize) => total + colSize, 0) +
-            controlColumnWidth
-          }px`,
-        }) as React.CSSProperties,
-      [controlColumnWidth, resolvedColSizes]
+      (): React.CSSProperties =>
+        isFluid
+          ? {
+              minWidth: `calc(${colWidths
+                .map((width) =>
+                  width === 'auto' ? `${TABLE_MIN_COLUMN_WIDTH}px` : width
+                )
+                .join(' + ')} + ${controlColumnWidth}px)`,
+              // Without the pixel that the left border needs
+              width: 'calc(100% - 1px)',
+            }
+          : {
+              width: `${
+                resolvedColSizes.reduce((total, colSize) => total + colSize, 0) +
+                controlColumnWidth
+              }px`,
+            },
+      [colWidths, controlColumnWidth, isFluid, resolvedColSizes]
     );
 
     const isSelectingTable = useBlockSelected(props.element.id as string);
@@ -678,7 +762,7 @@ export const TableElement = withHOC(
       <PlateElement
         {...props}
         className={cn(
-          'overflow-x-auto py-5',
+          '@container isolate overflow-x-auto py-2.5',
           hasControls && '-ml-2 *:data-[slot=block-selection]:left-2'
         )}
         style={{ paddingLeft: marginLeft }}
@@ -686,7 +770,11 @@ export const TableElement = withHOC(
         <TableResizeContext.Provider value={resizeController}>
           <div
             ref={wrapperRef}
-            className="group/table relative w-fit"
+            className={cn(
+              'group/table relative w-fit',
+              // The clip is for the last column's handle, which sticks out and would make it scroll.
+              isFluid && 'min-w-full overflow-x-clip'
+            )}
             style={tableVariableStyle}
           >
             <div
@@ -723,15 +811,8 @@ export const TableElement = withHOC(
                       }}
                     />
                   )}
-                  {resolvedColSizes.map((colSize, index) => (
-                    <col
-                      key={index}
-                      style={{
-                        maxWidth: colSize,
-                        minWidth: colSize,
-                        width: colSize,
-                      }}
-                    />
+                  {colWidths.map((width, index) => (
+                    <col key={index} style={{ width }} />
                   ))}
                 </colgroup>
               )}
@@ -1147,9 +1228,7 @@ export function TableRowElement({
   children,
   ...props
 }: PlateElementProps<TTableRowElement>) {
-  const { element } = props;
   const readOnly = useReadOnly();
-  const editor = useEditorRef();
   const rowIndex = useElementSelector(([, path]) => path.at(-1) as number, [], {
     key: KEYS.tr,
   });
@@ -1168,27 +1247,11 @@ export function TableRowElement({
   );
   const hasControls = !readOnly && !isSelectionAreaVisible;
 
-  const { isDragging, nodeRef, previewRef, handleRef } = useDraggable({
-    element,
-    type: element.type,
-    canDropNode: ({ dragEntry, dropEntry }) =>
-      !!dragEntry &&
-      PathApi.equals(PathApi.parent(dragEntry[1]), PathApi.parent(dropEntry[1])),
-    onDropHandler: (_, { dragItem }) => {
-      const dragElement = (dragItem as { element: TElement }).element;
-
-      if (dragElement) {
-        editor.tf.select(dragElement);
-      }
-    },
-  });
-
   return (
     <PlateElement
       {...props}
-      ref={useComposedRef(props.ref, previewRef, nodeRef)}
       as="tr"
-      className={cn('group/row', isDragging && 'opacity-50')}
+      className="group/row"
       style={
         {
           ...props.style,
@@ -1200,10 +1263,7 @@ export function TableRowElement({
         <td
           className="w-2 min-w-2 max-w-2 select-none p-0"
           contentEditable={false}
-        >
-          <RowDragHandle dragRef={handleRef} />
-          <RowDropLine />
-        </td>
+        />
       )}
 
       {children}
@@ -1235,43 +1295,6 @@ function useTableCellPresentation(element: TTableCellElement) {
     rowSpan,
     width,
   };
-}
-
-function RowDragHandle({ dragRef }: { dragRef: React.Ref<any> }) {
-  const editor = useEditorRef();
-  const element = useElement();
-
-  return (
-    <Button
-      ref={dragRef}
-      variant="outline"
-      className={cn(
-        '-translate-y-1/2 absolute top-1/2 left-0 z-51 h-6 w-4 p-0 focus-visible:ring-0 focus-visible:ring-offset-0',
-        'cursor-grab active:cursor-grabbing',
-        'opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 group-data-[table-resizing=true]/row:opacity-0'
-      )}
-      onClick={() => {
-        editor.tf.select(element);
-      }}
-    >
-      <GripVertical className="text-muted-foreground" />
-    </Button>
-  );
-}
-
-function RowDropLine() {
-  const { dropLine } = useDropLine();
-
-  if (!dropLine) return null;
-
-  return (
-    <div
-      className={cn(
-        'absolute inset-x-0 left-2 z-50 h-0.5 bg-brand/50',
-        dropLine === 'top' ? '-top-px' : '-bottom-px'
-      )}
-    />
-  );
 }
 
 export function TableCellElement({

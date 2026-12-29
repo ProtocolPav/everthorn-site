@@ -8,12 +8,11 @@ import {
     FlagCheckeredIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils.ts";
-import { WikiPaperMesh } from "@/components/features/wiki/paper-mesh-gradient.tsx";
 import { formatDate } from "date-fns";
 import type { PageOut, ProjectOut } from "@/api/nexuscore/model";
 import { projectMilestone } from "@/lib/projects.ts";
 import { ProjectLead, WikiAuthor } from "@/components/features/wiki/page-people.tsx";
-import { ProjectDetails } from "@/components/features/wiki/page/project-details.tsx";
+import { ArticleCover } from "@/components/features/wiki/page/article-cover.tsx";
 import { CategoryTag, StatusTag } from "@/components/features/wiki/page-tags.tsx";
 
 interface WikiArticleHeaderProps {
@@ -54,8 +53,9 @@ function ProjectDates({ project }: { project: ProjectOut }) {
 }
 
 /**
- * The top of a wiki page. A project's page also shows the project's status,
- * its lead (with their Minecraft head), its dates and where it is.
+ * The top of a wiki page. A project's page also shows the project's status, its
+ * lead (with their Minecraft head) and its dates. From `lg` up all but the status
+ * is beside the text (`ArticleColumns`).
  */
 export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
     const project = article.project;
@@ -63,28 +63,11 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
 
     return (
         <header className="under-navbar relative">
-            {/* Cover image or fallback */}
-            {article.cover_image ? (
-                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
-                    {/* Taller than its frame by the header's height, so its middle is in the middle of what's visible */}
-                    <img
-                        src={article.cover_image}
-                        alt={article.title}
-                        className="w-full h-[calc(100%+var(--navbar-space))] max-w-none object-cover"
-                    />
-                    <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 to-transparent" />
-                    <div className="absolute inset-0 bg-linear-to-r from-background/30 to-transparent" />
-                </div>
-            ) : (
-                <div className="relative w-full h-[calc(25vh+var(--navbar-space))] md:h-[calc(35vh+var(--navbar-space))] overflow-hidden">
-                    <WikiPaperMesh slug={article.slug} category={article.category} />
-                    <div className="absolute inset-0 bg-linear-to-t from-background via-background/30 to-transparent" />
-                </div>
-            )}
+            <ArticleCover image={article.cover_image} slug={article.slug} category={article.category} />
 
             {/* Title area */}
             <div className={cn(
-                "px-3 md:px-8 py-0 relative z-10 -mt-20 md:-mt-28",
+                "px-4 md:px-8 py-0 relative z-10 -mt-20 md:-mt-28",
             )}>
                 <div className="max-w-5xl mx-auto w-full">
                     <Link
@@ -117,13 +100,10 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                         </p>
                     )}
 
-                    <div className={cn(
-                        "flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground",
-                        project ? "pb-3" : "pb-6 border-b border-border/50",
-                    )}>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border/50 pb-6 text-xs text-muted-foreground lg:hidden">
                         {project ? (
                             <span className="flex items-center gap-1.5">
-                                Led by
+                                {project.status === "abandoned" ? "Last led by" : "Led by"}
                                 <ProjectLead user={project.owner} className="text-foreground/80" />
                             </span>
                         ) : (
@@ -150,7 +130,8 @@ export function WikiArticleHeader({ article }: WikiArticleHeaderProps) {
                             </span>
                         )}
                     </div>
-                    {project && <ProjectDetails project={project} />}
+                    {/* As high as the formatting toolbar needs, so the text stays put when the page is opened for writing. */}
+                    <div className={cn("border-b border-border/50 max-lg:hidden", project ? "h-[60px]" : "h-[29px]")} />
                 </div>
             </div>
         </header>

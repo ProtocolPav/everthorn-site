@@ -251,7 +251,7 @@ and cards. Don't draw a second look for it.
   ones it wants. The public map lists the quests, the Map Editor its tools. A
   new map adds an extension, not a new map.
 - **Pending projects:** only staff's maps show them. The public map leaves them out
-  (`hidesPending`), also from its search.
+  (`hidesPending`), also from its search, and so do the maps on wiki pages.
 - **Where things go:** the control bar, top left, is for looking around and is
   the same on every map. Extensions put their main tools in the `dock`, top
   middle, and small extras in the `corner`, top right. Never in the control bar.

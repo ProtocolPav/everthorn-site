@@ -35,7 +35,7 @@ function PinCard({ pin, className }: { pin: PinOut; className?: string }) {
         <Card className={cn("relative overflow-hidden bg-black border-0 p-0 aspect-4/3 h-full", className)}>
             <WikiPaperMesh slug={`pin-${pin.id}`} category={pin.pin_type} snapshot />
 
-            <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
+            <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/65 via-[6rem] to-transparent to-[12rem]" />
 
             <div className="dark absolute inset-x-3 top-3 flex items-start">
                 <span className="inline-flex rounded-sm bg-row">

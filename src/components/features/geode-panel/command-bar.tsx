@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
@@ -8,29 +8,35 @@ export function CommandBar({
                                onSend,
                            }: {
     connected: boolean;
-    onSend: (command: string) => void;
+    /** Resolves to false when the command wasn't sent, which leaves it in the box to try again. */
+    onSend: (command: string) => Promise<boolean>;
 }) {
     const inputRef = useRef<HTMLInputElement>(null);
 
-    function handleSubmit(e: React.FormEvent) {
+    const [sending, setSending] = useState(false);
+
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        const val = inputRef.current?.value?.trim();
-        if (val) {
-            onSend(val);
-            if (inputRef.current) inputRef.current.value = "";
-        }
+        const command = inputRef.current?.value;
+        if (!command?.trim() || sending) return;
+
+        setSending(true);
+        const sent = await onSend(command);
+        setSending(false);
+        // Leaves alone whatever was typed in the meantime
+        if (sent && inputRef.current?.value === command) inputRef.current.value = "";
     }
 
     return (
         <form
             onSubmit={handleSubmit}
-            className="flex items-center border-t p-2 gap-2 bg-background/50 backdrop-blur-sm"
+            className="flex flex-wrap items-center border-t p-2 gap-2 bg-background/50 backdrop-blur-sm"
             autoComplete="off"
         >
             <Input
                 ref={inputRef}
                 placeholder={connected ? "Type a command..." : "Not connected..."}
-                className="w-full rounded-lg bg-muted px-3 py-2 text-sm border-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-auto min-w-0 flex-1 rounded-lg bg-muted px-3 py-2 text-sm border-none focus-visible:ring-2 focus-visible:ring-ring"
                 disabled={!connected}
                 autoComplete="off"
             />
@@ -38,7 +44,8 @@ export function CommandBar({
                 type="submit"
                 variant="default"
                 size="sm"
-                disabled={!connected}
+                aria-label="Send command"
+                disabled={!connected || sending}
             >
                 <PaperPlaneTiltIcon weight="fill" size={18} />
             </Button>
@@ -58,6 +65,7 @@ export function CommandBar({
                     </rect>
                 </svg>
             </div>
+            <p className="w-full px-1 text-xs text-muted-foreground">Commands are logged with your account.</p>
         </form>
     );
 }

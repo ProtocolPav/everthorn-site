@@ -1,16 +1,17 @@
 import { useMemo } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { HardDrivesIcon, PulseIcon, SparkleIcon } from '@phosphor-icons/react'
+import { HardDrivesIcon, PulseIcon, SparkleIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import { ComingSoonBanner } from '@/components/admin/coming-soon.tsx'
 import { EmptyState } from '@/components/admin/empty-state.tsx'
 import { InfoTabs, TabLine } from '@/components/admin/info-tabs.tsx'
+import { CommandsLog } from '@/components/features/activity/commands-log.tsx'
 import { InteractionsLog } from '@/components/features/activity/interactions-log.tsx'
 import { filtersFromSearch, searchFromFilters } from '@/components/features/activity/lib/interaction-filters.ts'
 
 // .catch() everywhere, so stale or hand-edited URLs fall back to "no filter" instead of erroring.
 const activitySearchSchema = z.object({
-    tab: z.enum(['highlights', 'interactions', 'server']).optional().catch(undefined),
+    tab: z.enum(['highlights', 'interactions', 'commands', 'server']).optional().catch(undefined),
     // Interactions filters; see searchFromFilters.
     q: z.string().optional().catch(undefined),
     action: z.array(z.enum(['kill', 'mine', 'place', 'use', 'die', 'scriptevent'])).optional().catch(undefined),
@@ -21,6 +22,8 @@ const activitySearchSchema = z.object({
     since: z.enum(['1h', '24h', '7d', '30d']).optional().catch(undefined),
     after: z.string().optional().catch(undefined),
     before: z.string().optional().catch(undefined),
+    // The Console commands tab's search; it shares player, since, after and before.
+    command: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/activity')({
@@ -39,6 +42,10 @@ function ActivityPage() {
     // Interactions is the only section the API serves today, so it opens first.
     const tab = search.tab ?? 'interactions'
     const filters = useMemo(() => filtersFromSearch(search), [search])
+    const commandFilters = useMemo(() => {
+        const { thornyIds, since, after, before } = filters
+        return { search: search.command ?? '', thornyIds, since, after, before }
+    }, [filters, search.command])
 
     return (
         <div className="flex flex-col gap-2 p-2 md:p-4">
@@ -66,6 +73,13 @@ function ActivityPage() {
                         indicator: <TabLine fade="left" />,
                     },
                     {
+                        value: 'commands',
+                        icon: <TerminalWindowIcon />,
+                        label: 'Console commands',
+                        summary: 'Temporary · sent from the website',
+                        indicator: <TabLine fade="left" />,
+                    },
+                    {
                         value: 'server',
                         icon: <HardDrivesIcon />,
                         label: 'Server and staff',
@@ -80,6 +94,21 @@ function ActivityPage() {
                         filters={filters}
                         onFiltersChange={(next) =>
                             navigate({ search: (prev) => ({ tab: prev.tab, ...searchFromFilters(next) }), replace: true })
+                        }
+                    />
+                )}
+                {tab === 'commands' && (
+                    <CommandsLog
+                        filters={commandFilters}
+                        onFiltersChange={({ search: command, ...shared }) =>
+                            navigate({
+                                search: (prev) => ({
+                                    ...prev,
+                                    ...searchFromFilters({ ...filters, ...shared }),
+                                    command: command || undefined,
+                                }),
+                                replace: true,
+                            })
                         }
                     />
                 )}

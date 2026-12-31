@@ -43,6 +43,10 @@ const DIMENSION_OPTIONS = DIMENSIONS.map((dimension) => ({ ...dimension, icon: <
 /** Filters that live behind "+ Filter" until they're set. */
 type ExtraFilter = "players" | "area" | "time";
 
+/** The filters the Console commands tab has too. */
+type SharedFilters = Pick<InteractionFilters, "thornyIds" | "since" | "after" | "before">;
+type ChangeShared = (updates: Partial<SharedFilters>) => void;
+
 type Change = (updates: Partial<InteractionFilters>) => void;
 type PlayerOf = (thornyId: number) => AdminPlayer | undefined;
 
@@ -55,8 +59,8 @@ function PlayersPill({
     open,
     onOpenChange,
 }: {
-    filters: InteractionFilters;
-    onChange: Change;
+    filters: Pick<SharedFilters, "thornyIds">;
+    onChange: ChangeShared;
     playerOf: PlayerOf;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -244,7 +248,7 @@ function DateTimeInput({ label, value, onChange, defaultTime }: { label: string;
     );
 }
 
-function timeLabel(filters: InteractionFilters): string | undefined {
+function timeLabel(filters: Omit<SharedFilters, "thornyIds">): string | undefined {
     if (filters.since) return TIME_PRESETS[filters.since].label;
     if (!filters.after && !filters.before) return undefined;
     const short = (value: string) => format(new Date(value), "MMM d, HH:mm");
@@ -253,7 +257,7 @@ function timeLabel(filters: InteractionFilters): string | undefined {
 }
 
 /** Quick windows back from now, or a custom range. */
-function TimePill({ filters, onChange, open, onOpenChange }: { filters: InteractionFilters; onChange: Change; open: boolean; onOpenChange: (open: boolean) => void }) {
+function TimePill({ filters, onChange, open, onOpenChange }: { filters: Omit<SharedFilters, "thornyIds">; onChange: ChangeShared; open: boolean; onOpenChange: (open: boolean) => void }) {
     const custom = !filters.since && Boolean(filters.after || filters.before);
     return (
         <FilterPill
@@ -429,4 +433,4 @@ function InteractionFilterBar({ filters, searchText, onSearchTextChange, onChang
     );
 }
 
-export { InteractionFilterBar, activeFilters };
+export { InteractionFilterBar, PlayersPill, TimePill, activeFilters };

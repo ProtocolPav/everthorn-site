@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { adminToast } from "@/components/admin/toast.tsx";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { CommandBar } from "@/components/features/geode-panel/command-bar";
 import { useLogStream } from "@/hooks/use-log-stream";
-import { ArrowDownIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import Convert from "ansi-to-html";
 
 const converter = new Convert({
@@ -30,12 +31,31 @@ const converter = new Convert({
     },
 });
 
-async function sendCommand(cmd: string) {
-    await fetch(`/api/geode/controls/command`, {
-        method: "POST",
-        body: JSON.stringify({ command: cmd.replace("/", "") }),
-        headers: { "Content-Type": "application/json" },
+/** Sends a command and says so when it didn't go through. Returns whether it left the box, so it isn't sent twice. */
+async function sendCommand(command: string): Promise<boolean> {
+    let result: { status?: string; error?: string } | null;
+    try {
+        const response = await fetch(`/api/geode/controls/command`, {
+            method: "POST",
+            body: JSON.stringify({ command }),
+            headers: { "Content-Type": "application/json" },
+        });
+        result = await response.json().catch(() => null);
+    } catch {
+        result = null;
+    }
+
+    if (result?.status === "sent") return true;
+
+    const uncertain = !result || result.status === "unknown";
+    adminToast({
+        title: uncertain ? "The command may not have run" : "Command not sent",
+        description: result?.error ?? "The website didn't answer. Check the console before you send it again.",
+        icon: <WarningCircleIcon />,
+        tone: uncertain ? "amber" : "red",
+        duration: 8000,
     });
+    return uncertain;
 }
 
 export default function LogViewerCard() {

@@ -130,8 +130,8 @@ development.
 | [activity-interactions.jpg](activity-interactions.jpg) | Interactions tab, live |
 | [activity-filtered.jpg](activity-filtered.jpg) | Interactions tab with filters open |
 
-Built at `/admin/activity`, opening on Interactions (`?tab=highlights` and
-`?tab=server` open the others). Interactions works today and is the first
+Built at `/admin/activity`, opening on Interactions (`?tab=highlights`,
+`?tab=commands` and `?tab=server` open the others). Interactions works today and is the first
 screen on the shared filter bar: search with the `%` wildcard (`/` to focus),
 Action and Dimension pills, and Player, Area and Time behind **+ Filter** (`F`),
 with time windows (last hour, 24 hours, 7 or 30 days) or a custom range. Every
@@ -144,6 +144,14 @@ items show their minecraft-textures icon; mobs and script events a Phosphor
 icon. Highlights
 and Server and staff show a Coming soon banner linking to request 13; the
 concept boards above are what they become.
+
+Console commands (`?tab=commands`) is not in the boards and is temporary: it
+lists every command sent from the server console on the Geode panel, until the
+Activity log has one timeline to put them in. Each row has who sent it, the
+exact text, the result and the time, with search, Player and Time filters. It's
+read only, and only admins can load it. The commands are saved by
+`features/geode-panel/server/run-command.ts`, the only way for the site to send
+one.
 
 ## Not designed yet
 

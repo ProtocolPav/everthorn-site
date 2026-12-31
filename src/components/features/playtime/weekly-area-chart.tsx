@@ -22,7 +22,7 @@ const chartConfig = {
 
 type WeeklyRange = "4" | "8" | "26" | "52";
 
-/** The API returns the last 8 weeks; longer ranges need request 06. */
+/** The API returns the last 8 weeks; longer ranges need nexuscore#202. */
 const RANGES: RangeOption<WeeklyRange>[] = [
     { value: "4", label: "4W" },
     { value: "8", label: "8W" },

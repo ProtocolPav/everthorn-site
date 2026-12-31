@@ -55,14 +55,13 @@ function spotsOf(questId: number, { objective_id, customizations }: ObjectiveOut
     if (!location) return spots;
     const { coordinates, horizontal_radius: radius } = location;
     const [x, , z] = coordinates;
-    // Locations don't say which dimension they are in (request 18 in docs/api/nexuscore-requests.md)
+    // Locations don't say which dimension they are in (nexuscore#52)
     return [{ id: id("location"), kind: "location", layer: spots[0]?.layer ?? "overworld", x, z, coordinates, radius }, ...spots];
 }
 
 /**
  * What a step says about the places to visit that are left. The API has their coordinates, but the map must not show them,
  * not even roughly: the game only gives the text, and "where the sun meets the sky" could be anywhere.
- * If quest makers can allow a rough area one day, it can be drawn here (request 19 in docs/api/nexuscore-requests.md).
  */
 function cluesOf({ targets, logic, description }: ObjectiveOut, progress: ObjectiveProgressOut | undefined): string[] {
     const left = targets.flatMap((target) =>

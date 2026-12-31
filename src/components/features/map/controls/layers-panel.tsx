@@ -22,8 +22,8 @@ const TIMES = [
 /**
  * Every time is one press away, on the only layer with a sun.
  *
- * TODO: Temporary. Remove this switcher once the map gets the time from the live world (request 17 in
- * docs/api/nexuscore-requests.md), along with `set_time` and the saved choice in `use-daylight.ts`.
+ * TODO: Temporary. Remove this switcher once the map gets the time from the live world (nexuscore#181),
+ * along with `set_time` and the saved choice in `use-daylight.ts`.
  */
 function TimePicker({ time, set_time }: Pick<LayersPanelProps, "time" | "set_time">) {
     return (

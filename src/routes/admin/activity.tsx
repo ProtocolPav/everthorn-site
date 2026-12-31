@@ -34,7 +34,7 @@ export const Route = createFileRoute('/admin/activity')({
     component: ActivityPage,
 })
 
-const ACTIVITY_REQUEST = '#13-activity-feed'
+const ACTIVITY_ISSUE = 199
 
 function ActivityPage() {
     const search = Route.useSearch()
@@ -116,7 +116,7 @@ function ActivityPage() {
                     <div className="flex flex-col gap-2 pt-1">
                         <ComingSoonBanner
                             description="One timeline of what matters: who joined and left, quest progress and finishes, deaths, level-ups and project changes, with repeats grouped. Needs the Activity feed in NexusCore."
-                            request={ACTIVITY_REQUEST}
+                            issue={ACTIVITY_ISSUE}
                         />
                         <EmptyState
                             icon={<SparkleIcon />}
@@ -129,7 +129,7 @@ function ActivityPage() {
                     <div className="flex flex-col gap-2 pt-1">
                         <ComingSoonBanner
                             description="Restarts, backups and every staff edit, with who made it. Needs NexusCore to start recording them."
-                            request={ACTIVITY_REQUEST}
+                            issue={ACTIVITY_ISSUE}
                         />
                         <EmptyState
                             icon={<HardDrivesIcon />}

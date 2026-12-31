@@ -75,8 +75,8 @@ function summarize(stats: QuestStatisticsOut[], now: Date): BoardSummary {
  * Statistics for the quests the board cares about: everything live, plus
  * quests that ended recently enough to count toward the 30-day totals.
  *
- * TODO(backend): replace the per-quest requests with one overview endpoint
- * once nexuscore has it (request 14 in docs/api/nexuscore-requests.md).
+ * TODO(backend): replace the per-quest requests once nexuscore can give
+ * these numbers for many quests at once (nexuscore#201).
  */
 export function useQuestBoardStats(quests: QuestOut[] | undefined): QuestBoardStats {
     const relevant = useMemo(() => {

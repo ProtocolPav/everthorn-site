@@ -26,7 +26,7 @@ const dimensionName = (id: string | null | undefined) => (id ? dimensionLabel(id
 
 /**
  * The session in progress, from the online list. Past sessions wait on
- * request 04: the session list can't be filtered by player yet.
+ * nexuscore#199: the session list can't be filtered by player yet.
  */
 export function PlayerSessionsCard({ online, className }: { online: OnlineMember | undefined; className?: string }) {
     return (
@@ -36,7 +36,7 @@ export function PlayerSessionsCard({ online, className }: { online: OnlineMember
             <ComingSoonBanner
                 title="Past sessions"
                 description="Needs sessions filtered by player."
-                request="#04-sessions-for-one-player"
+                issue={199}
             />
         </AdminCard>
     );

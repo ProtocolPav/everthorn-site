@@ -90,7 +90,7 @@ export function useMapEdits() {
                 history.run(placeEdit(label, () => changePin(pin.id, changes, queryClient.getQueryData<ProjectOut[]>(PROJECTS) ?? []))),
             updateProject: (project: Pick<ProjectOut, "project_id" | "pin_id">, changes: ProjectUpdate, label: string) =>
                 history.run(placeEdit(label, () => changeProject(project, changes))),
-            // Not in the history: the API can't delete them yet (request 03), so adding one can't be undone
+            // Not in the history: the API can't delete them yet (nexuscore#197), so adding one can't be undone
             createPin: (pin: PinIn) => addTo(PINS, createPinV1PinsPost(pin)),
             createProject: (project: ProjectIn) => addTo(PROJECTS, createProjectV1GuildsMeProjectsPost(project)),
             /** Shows a region like this without saving it. `null` takes it off the map. */
@@ -100,7 +100,7 @@ export function useMapEdits() {
                     return regions.some((other) => other.id === id) ? regions.map((other) => (other.id === id ? region : other)) : [...regions, region];
                 });
             },
-            /** Adds a region or changes one. TODO: Save it once the API has regions (request 20). */
+            /** Adds a region or changes one. TODO: Save it once the API has regions (nexuscore#109). */
             saveRegion: (region: Region, label: string) => {
                 let before: Region | undefined;
                 return history.run({

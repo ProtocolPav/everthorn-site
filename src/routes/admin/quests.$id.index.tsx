@@ -246,7 +246,7 @@ function QuestPageContent({ quest }: { quest: QuestOut }) {
                     {tab === 'activity' && (
                         <ComingSoonBanner
                             description="A feed of everything on this quest: who accepted, progress on each objective, deaths, finishes and drops, and staff edits with who made them. NexusCore needs to record quest events first."
-                            request="#01-quest-activity-feed"
+                            issue={199}
                         />
                     )}
                 </InfoTabs>

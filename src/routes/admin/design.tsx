@@ -476,7 +476,7 @@ function StatesSection() {
 
             <ComingSoonBanner
                 description="Banner for the top of a section that is designed but waits on the API. Sample data below it."
-                request="#13-activity-feed"
+                issue={199}
             />
 
             <div className="flex flex-wrap gap-2 px-1 pb-1">

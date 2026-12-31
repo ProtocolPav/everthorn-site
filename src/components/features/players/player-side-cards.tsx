@@ -33,7 +33,7 @@ function ProfileLink({ thornyId, children }: { thornyId: number; children: React
     );
 }
 
-/** This month's playtime leaderboard, top five. A weekly board needs request 05. */
+/** This month's playtime leaderboard, top five. A weekly board needs nexuscore#202. */
 export function TopPlaytimeCard({ className }: { className?: string }) {
     const [range, setRange] = useState<"week" | "month">("month");
     const month = formatDate(startOfMonth(new Date()), "yyyy-MM-dd");

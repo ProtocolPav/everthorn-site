@@ -35,7 +35,7 @@ function relativeDay(date: Date, now: Date) {
 
 /**
  * Events, event milestones and quest launches in the next two weeks. Events
- * come from config/events.ts until NexusCore has them (request 07).
+ * come from config/events.ts until NexusCore has them (nexuscore#194).
  */
 export function ComingUpCard({ className }: { className?: string }) {
     const { data: quests } = useListQuestsV1GuildsMeQuestsGet(REGULAR_QUEST_LIST_PARAMS);

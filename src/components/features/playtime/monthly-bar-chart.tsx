@@ -23,7 +23,7 @@ const chartConfig = {
 
 type MonthlyRange = "6" | "12" | "24";
 
-/** The API returns this month and the 12 before it; 24 needs request 06. */
+/** The API returns this month and the 12 before it; 24 needs nexuscore#202. */
 const RANGES: RangeOption<MonthlyRange>[] = [
     { value: "6", label: "6M" },
     { value: "12", label: "12M" },

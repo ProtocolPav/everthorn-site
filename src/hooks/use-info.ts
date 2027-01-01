@@ -6,6 +6,8 @@ export interface ServerInfo {
     server_start: string;
     geode_start: string;
     status: "stopped" | "started" | "backup" | "map_update" | string;
+    /** What Geode is working on, e.g. "backup". Only a newer Geode says so. */
+    running?: string[];
     tasks: { name: string; coro: string }[];
 }
 
@@ -15,7 +17,7 @@ const infoFetcher = async (url: string): Promise<ServerInfo> => {
     return response.json();
 };
 
-const statusFetcher = async (url: string): Promise<{ status: ServerInfo["status"] }> => {
+const statusFetcher = async (url: string): Promise<Pick<ServerInfo, "status" | "running">> => {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Failed to fetch server status");
     return response.json();
@@ -40,5 +42,5 @@ export function useServerInfo() {
 
 export function useServerStatus() {
     const { data, isLoading, error, refetch } = useQuery(serverStatusQueryOptions);
-    return { status: data?.status, isLoading, error, refetch };
+    return { status: data?.status, running: data?.running, isLoading, error, refetch };
 }

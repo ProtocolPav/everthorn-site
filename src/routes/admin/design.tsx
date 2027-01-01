@@ -4,6 +4,7 @@ import {
     ArrowRightIcon,
     BuildingsIcon,
     CheckIcon,
+    CircleNotchIcon,
     ClockIcon,
     CrosshairIcon,
     CubeIcon,
@@ -18,6 +19,7 @@ import {
     TrashIcon,
     UserPlusIcon,
     UsersIcon,
+    WarningIcon,
 } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils.ts";
@@ -48,6 +50,7 @@ import { PlayerName, PlayerRow, type AdminPlayer } from "@/components/admin/play
 import { PlayerPicker } from "@/components/admin/player-picker.tsx";
 import { ProblemNote } from "@/components/admin/problem-note.tsx";
 import { StatChip } from "@/components/admin/stat-chip.tsx";
+import { StatusNote } from "@/components/admin/status-note.tsx";
 import { RoleTag, Tag } from "@/components/admin/tag.tsx";
 import { adminToast } from "@/components/admin/toast.tsx";
 import { toneProgress } from "@/components/admin/tone.ts";
@@ -321,6 +324,20 @@ function ControlsSection() {
                         <ProblemNote tone="red" problem="Ends in 2 days, nobody has finished" fix="Extend 7 days" />
                         <ProblemNote problem="No rewards set" fix="Add rewards" />
                         <ProblemNote problem="No description · shows blank on the public map" />
+                    </div>
+                    <Label>How a longer job is going</Label>
+                    <div className="flex flex-col gap-1.5">
+                        <StatusNote tone="sky" icon={<CircleNotchIcon className="animate-spin" />} title="Installing 2 updates">
+                            The world is backed up first, then the server restarts.
+                        </StatusNote>
+                        <StatusNote
+                            tone="amber"
+                            icon={<WarningIcon />}
+                            title="The last update didn't work, so it was undone"
+                            action={<Button size="xs" variant="secondary">Try again</Button>}
+                        >
+                            The server did not start after the update
+                        </StatusNote>
                     </div>
                     <Label>Copy, pick a player, not ready yet</Label>
                     <div className="flex flex-wrap items-center gap-2">

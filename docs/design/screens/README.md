@@ -153,6 +153,33 @@ read only, and only admins can load it. The commands are saved by
 `features/geode-panel/server/run-command.ts`, the only way for the site to send
 one.
 
+## Geode panel
+
+No drawings: built straight at `/admin/geode`. On a large screen everything fits
+under the top bar, and only the console and the backup list scroll. On a phone
+the cards stack, with the console last because it's the longest.
+
+- **Server row**: what the server is doing, its versions, and Restart and Stop
+  (or Start). Force kill is in the "⋯" menu, because it's the last resort. Next
+  to it are the Players, Uptime and Last backup chips.
+- **Updates**: a row for the Minecraft server and each add-on, with the version
+  it has and the one it can get. One button installs everything after a dialog
+  that says what will happen and how many players are online. The result stays on
+  the card: a green line when it worked, an amber note when Geode undid it, a red
+  one when it failed. When Geode can't check, the card says so and never "Up to
+  date".
+- **Console**: the live log with the command box under it.
+- **Backups**: newest first, with tabs for hourly, daily and monthly, Back up now
+  and Restore. Both need the server to be online, because Geode saves the world
+  through the running server.
+
+While Geode is busy (starting, backing up, updating, restoring) the server,
+update and backup buttons are off; only Force kill stays. `serverState` in
+`src/components/features/geode-panel/lib/server-state.ts` decides that in one
+place. An action that fails shows a toast that says why.
+
+The home page keeps its own four chips (`server-overview.tsx`).
+
 ## Not designed yet
 
-Server (waits on Geode), Events (waits on [nexuscore#194](https://github.com/ProtocolPav/nexuscore/issues/194)), Handbook.
+Events (waits on [nexuscore#194](https://github.com/ProtocolPav/nexuscore/issues/194)), Handbook.

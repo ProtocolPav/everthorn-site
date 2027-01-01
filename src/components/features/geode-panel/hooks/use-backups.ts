@@ -1,42 +1,63 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export interface Backup {
-    full_path: string;
-    name: string;
-    type: "hourly" | "daily" | "monthly" | string;
-    timestamp: string;
-    size_bytes: number;
-}
+import { serverStatusQueryOptions } from "@/hooks/use-info.ts";
+import { backupRestoredToast, backupStartedToast, failureToast } from "@/components/features/geode-panel/geode-toasts.tsx";
+import { postToGeode } from "@/components/features/geode-panel/lib/geode-request.ts";
+import type { Backup } from "@/components/features/geode-panel/types";
 
-const backupsFetcher = async (url: string): Promise<Backup[]> => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Failed to fetch backups");
-    return response.json();
-};
+const RESTORE_KEY = ["backups", "restore"];
+// Geode answers once the world has been backed up, downloaded and put back
+const RESTORE_TIMEOUT = 15 * 60_000;
 
-const restoreFetcher = async (url: string, fullPath: string, restoreType: "full" | "world") => {
-    const response = await fetch(url, {
-        method: "POST",
-        body: JSON.stringify({ full_path: fullPath, restore_type: restoreType }),
-        headers: { "Content-Type": "application/json" },
-    });
-    if (!response.ok) throw new Error("Failed to restore backup");
-};
-
-const backupsQueryOptions = queryOptions({
+export const backupsQueryOptions = queryOptions({
     queryKey: ["backups"],
-    queryFn: () => backupsFetcher(`/api/geode/backups/`),
+    queryFn: async (): Promise<Backup[]> => {
+        const response = await fetch(`/api/geode/backups/`);
+        if (!response.ok) throw new Error("Failed to fetch backups");
+        return response.json();
+    },
 });
 
 export function useBackups() {
     const queryClient = useQueryClient();
-    const { data, isLoading, error, refetch } = useQuery(backupsQueryOptions);
+    const { data, isLoading, isError, refetch } = useQuery(backupsQueryOptions);
 
-    async function restoreBackup(fullPath: string, restoreType: "full" | "world" = "full") {
-        await restoreFetcher(`/api/geode/backups/restore`, fullPath, restoreType);
-        await queryClient.invalidateQueries({ queryKey: backupsQueryOptions.queryKey });
-    }
+    const create = useMutation({
+        mutationFn: () => postToGeode("/backups/"),
+        networkMode: "always",
+        onSuccess: () => {
+            // Shows it right away. The next status says when it's done
+            queryClient.setQueryData(serverStatusQueryOptions.queryKey, (old) => ({ ...old, status: "backup" }));
+            backupStartedToast();
+        },
+        onError: (error) => failureToast("The backup didn't start", error),
+    });
 
-    return { backups: data, isLoading, error, refetch, restoreBackup };
+    const restore = useMutation({
+        mutationKey: RESTORE_KEY,
+        mutationFn: (fullPath: string) =>
+            postToGeode("/backups/restore", {
+                body: { full_path: fullPath, restore_type: "full" },
+                timeout: RESTORE_TIMEOUT,
+            }),
+        networkMode: "always",
+        onSuccess: backupRestoredToast,
+        onError: (error) => failureToast("The backup wasn't restored", error),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: backupsQueryOptions.queryKey }),
+    });
+
+    return {
+        backups: data,
+        isLoading,
+        isError,
+        refetch,
+        createBackup: () => create.mutate(),
+        isStarting: create.isPending,
+        restoreBackup: (backup: Backup) => restore.mutate(backup.full_path),
+    };
+}
+
+/** Whether a backup is being put back, started from anywhere on this page. */
+export function useIsRestoring(): boolean {
+    return useIsMutating({ mutationKey: RESTORE_KEY }) > 0;
 }

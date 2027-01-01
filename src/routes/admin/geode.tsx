@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import ServerOverview from "@/components/features/geode-panel/server-overview";
 import LogViewerCard from "@/components/features/geode-panel/log-viewer";
-import BackupList from "@/components/features/geode-panel/backups";
-import { useServerStatus } from "@/hooks/use-info";
+import { BackupsCard } from "@/components/features/geode-panel/backups-card.tsx";
+import { useServerActivity } from "@/components/features/geode-panel/hooks/use-server-activity.ts";
 
 export const Route = createFileRoute("/admin/geode")({
     component: ControlPanelDashboard,
@@ -12,8 +12,7 @@ export const Route = createFileRoute("/admin/geode")({
 });
 
 function ControlPanelDashboard() {
-    const { status } = useServerStatus();
-    const serverRunning = status === "started";
+    const server = useServerActivity();
 
     return (
         <div className="grid grid-rows-[auto_1fr] gap-3 h-full p-4 overflow-hidden">
@@ -22,8 +21,8 @@ function ControlPanelDashboard() {
                 <div className="lg:col-span-2 min-h-0">
                     <LogViewerCard />
                 </div>
-                <div className="min-h-0 h-110 bg-card border border-border rounded-xl overflow-hidden flex flex-col">
-                    <BackupList serverRunning={serverRunning} />
+                <div className="flex min-h-0 min-w-0 flex-col gap-2">
+                    <BackupsCard server={server} className="min-h-0 lg:flex-1" />
                 </div>
             </div>
         </div>

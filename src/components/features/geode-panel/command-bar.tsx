@@ -28,44 +28,19 @@ export function CommandBar({
     }
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="flex flex-wrap items-center border-t p-2 gap-2 bg-background/50 backdrop-blur-sm"
-            autoComplete="off"
-        >
+        <form onSubmit={handleSubmit} className="flex items-center gap-2" autoComplete="off">
             <Input
                 ref={inputRef}
+                aria-label="Command"
                 placeholder={connected ? "Type a command..." : "Not connected..."}
-                className="w-auto min-w-0 flex-1 rounded-lg bg-muted px-3 py-2 text-sm border-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex-1 border-0 bg-row font-mono shadow-none placeholder:font-sans dark:bg-row"
                 disabled={!connected}
                 autoComplete="off"
             />
-            <Button
-                type="submit"
-                variant="default"
-                size="sm"
-                aria-label="Send command"
-                disabled={!connected || sending}
-            >
-                <PaperPlaneTiltIcon weight="fill" size={18} />
+            <Button type="submit" disabled={!connected || sending}>
+                <PaperPlaneTiltIcon weight="fill" />
+                Send
             </Button>
-            <div className="ml-auto flex items-center gap-1 select-none">
-                <svg width="22" height="9" aria-hidden>
-                    <rect x="2" y="2" width="3" height="5" rx="1.5" fill={connected ? "#4ade80" : "#e5e7eb"}>
-                        <animate attributeName="height" values={connected ? "5;9;5" : "5;5;5"} dur="1.5s" repeatCount="indefinite" />
-                        <animate attributeName="y" values={connected ? "2;0;2" : "2;2;2"} dur="1.5s" repeatCount="indefinite" />
-                    </rect>
-                    <rect x="8" y="2" width="3" height="5" rx="1.5" fill={connected ? "#4ade80" : "#e5e7eb"}>
-                        <animate attributeName="height" values={connected ? "5;2;5" : "5;5;5"} dur="1.5s" repeatCount="indefinite" />
-                        <animate attributeName="y" values={connected ? "2;6;2" : "2;2;2"} dur="1.5s" repeatCount="indefinite" />
-                    </rect>
-                    <rect x="14" y="2" width="3" height="5" rx="1.5" fill={connected ? "#4ade80" : "#e5e7eb"}>
-                        <animate attributeName="height" values={connected ? "5;8;5" : "5;5;5"} dur="1.5s" repeatCount="indefinite" />
-                        <animate attributeName="y" values={connected ? "2;1;2" : "2;2;2"} dur="1.5s" repeatCount="indefinite" />
-                    </rect>
-                </svg>
-            </div>
-            <p className="w-full px-1 text-xs text-muted-foreground">Commands are logged with your account.</p>
         </form>
     );
 }

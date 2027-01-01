@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { adminToast } from "@/components/admin/toast.tsx";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
-import { CommandBar } from "@/components/features/geode-panel/command-bar";
-import { useLogStream } from "@/components/features/geode-panel/hooks/use-log-stream.ts";
 import { ArrowDownIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import Convert from "ansi-to-html";
+
+import { Button } from "@/components/ui/button.tsx";
+import { AdminCard, AdminCardHeader } from "@/components/admin/card.tsx";
+import { Tag } from "@/components/admin/tag.tsx";
+import { adminToast } from "@/components/admin/toast.tsx";
+import { CommandBar } from "@/components/features/geode-panel/command-bar.tsx";
+import { useLogStream } from "@/components/features/geode-panel/hooks/use-log-stream.ts";
 
 const converter = new Convert({
     escapeXML: true,
@@ -58,7 +60,8 @@ async function sendCommand(command: string): Promise<boolean> {
     return uncertain;
 }
 
-export default function LogViewerCard() {
+/** The server's console, live, with a box to send it commands. It follows the newest line until you scroll up. */
+export function ConsoleCard({ className }: { className?: string }) {
     const { lines, connected, clear } = useLogStream();
     const scrollRef = useRef<HTMLDivElement>(null);
     const [following, setFollowing] = useState(true);
@@ -90,35 +93,29 @@ export default function LogViewerCard() {
         setFollowing(true);
     }
 
-    function handleClear() {
-        clear();
-    }
-
     return (
-        <Card className="m-0 p-0 gap-0 w-full h-110 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b bg-background/50 backdrop-blur-sm shrink-0">
-                <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        Server Console
-                    </span>
-                </div>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                    onClick={handleClear}
-                    title="Clear log"
-                >
-                    <TrashIcon size={14} />
-                </Button>
-            </div>
+        <AdminCard data-slot="console-card" className={className}>
+            <AdminCardHeader
+                title={
+                    <>
+                        Console
+                        <Tag tone={connected ? "green" : "grey"} dot>{connected ? "Live" : "Not connected"}</Tag>
+                    </>
+                }
+                description="Commands are logged with your account"
+                action={
+                    <Button variant="ghost" size="icon-sm" aria-label="Clear the console" onClick={clear}>
+                        <TrashIcon />
+                    </Button>
+                }
+            />
 
-            <div className="relative flex-1 min-h-0 max-h-96">
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-row">
                 <ScrollAreaPrimitive.Root className="relative h-full">
                     <ScrollAreaPrimitive.Viewport
                         ref={scrollRef}
                         onScroll={handleScroll}
-                        className="h-full bg-[#0d0d0d] font-mono text-xs leading-5 px-3 py-2 [&_b]:font-bold [&_i]:italic [&_u]:underline focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
+                        className="h-full font-mono text-xs leading-5 px-3 py-2 [&_b]:font-bold [&_i]:italic [&_u]:underline focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
                     >
                         {lines.length === 0 ? (
                             <span className="text-muted-foreground italic">Waiting for output…</span>
@@ -160,6 +157,6 @@ export default function LogViewerCard() {
             </div>
 
             <CommandBar connected={connected} onSend={sendCommand} />
-        </Card>
+        </AdminCard>
     );
 }

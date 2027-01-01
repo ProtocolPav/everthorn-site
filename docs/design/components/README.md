@@ -45,6 +45,7 @@ each new part there too.
 | Copy button | `copy-button.tsx` | Built | Ghost icon button that copies a value, ticks and toasts. Works inside clickable cards |
 | Player picker | `player-picker.tsx` | Built | On shadcn `Popover` and `Command`. Searches members through the API as you type; used to change an owner |
 | Problem note | `problem-note.tsx` | Built | Amber or red note with a fix button |
+| Status note | `status-note.tsx` | Built | How a longer job is going or went, such as a server update: sky while it runs, green, amber or red after. A title, an explanation that scrolls when it's long, and a small button |
 | Feed row | `feed-row.tsx` | Built | On shadcn `Item` and `Separator`. `FeedRow`, `SessionDivider`, `LiveToggle` |
 | Empty state | `empty-state.tsx` | Built | On shadcn `Empty`. Icon, title, one line, at most one action |
 | Toast | `toast.tsx` | Built | On Sonner. `adminToast`: icon, what happened, one line, Undo or one action |

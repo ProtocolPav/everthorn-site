@@ -1,59 +1,63 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+
 import { serverInfoQueryOptions, serverStatusQueryOptions } from "@/hooks/use-info";
+import { failureToast } from "@/components/features/geode-panel/geode-toasts.tsx";
+import { postToGeode } from "@/components/features/geode-panel/lib/geode-request.ts";
+import type { ServerAction } from "@/components/features/geode-panel/lib/server-state.ts";
 
-type ServerAction = "start" | "stop" | "restart" | "kill";
-
-const ACTION_ENDPOINTS: Record<ServerAction, string> = {
-    start:   `/api/geode/controls/start`,
-    stop:    `/api/geode/controls/stop`,
-    restart: `/api/geode/controls/restart`,
-    kill:    `/api/geode/controls/kill`,
-};
-
-const ACTION_EXPECTED_STATE: Record<ServerAction, string> = {
-    start:   "started",
-    stop:    "stopped",
-    restart: "started",
-    kill:    "stopped",
+const ACTIONS: Record<ServerAction, { expected: string; failure: string }> = {
+    start:   { expected: "started", failure: "The server wasn't started" },
+    stop:    { expected: "stopped", failure: "The server wasn't stopped" },
+    restart: { expected: "started", failure: "The server wasn't restarted" },
+    kill:    { expected: "stopped", failure: "The server wasn't killed" },
 };
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS  = 120_000;
+// Geode only answers a restart once the server has stopped
+const POST_TIMEOUT_MS  = 120_000;
+
+async function fetchStatus(): Promise<string | undefined> {
+    try {
+        const response = await fetch(`/api/geode/info/status`);
+        return response.ok ? (await response.json()).status : undefined;
+    } catch {
+        // Keep asking: a network error during a restart is expected
+        return undefined;
+    }
+}
 
 export function useServerControls() {
     const queryClient = useQueryClient();
     const [pendingAction, setPendingAction] = useState<ServerAction | null>(null);
+    // A force kill can come in the middle of another action, which then no longer decides what is pending
+    const latestRun = useRef(0);
 
     async function triggerAction(action: ServerAction) {
+        const run = ++latestRun.current;
+        const isLatest = () => run === latestRun.current;
+        const { expected, failure } = ACTIONS[action];
         setPendingAction(action);
 
-        await fetch(ACTION_ENDPOINTS[action], { method: "POST" });
+        try {
+            await postToGeode(`/controls/${action}`, { timeout: POST_TIMEOUT_MS });
 
-        const expectedState = ACTION_EXPECTED_STATE[action];
-        let pollInterval: ReturnType<typeof setInterval> | null = null;
-
-        const stop = () => {
-            if (pollInterval) clearInterval(pollInterval);
-            setPendingAction(null);
-        };
-
-        const poll = async () => {
-            try {
-                const res  = await fetch(`/api/geode/info/status`);
-                const data = await res.json();
-                if (data.status === expectedState) {
-                    queryClient.invalidateQueries({ queryKey: serverInfoQueryOptions.queryKey });
-                    queryClient.invalidateQueries({ queryKey: serverStatusQueryOptions.queryKey });
-                    stop();
-                }
-            } catch {
-                // keep polling — transient network error during restart is expected
+            const deadline = Date.now() + POLL_TIMEOUT_MS;
+            while (isLatest() && Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+                const status = await fetchStatus();
+                if (status !== expected) continue;
+                queryClient.setQueryData(serverStatusQueryOptions.queryKey, (old) => ({ ...old, status }));
+                break;
             }
-        };
-
-        pollInterval = setInterval(poll, POLL_INTERVAL_MS);
-        setTimeout(stop, POLL_TIMEOUT_MS);
+        } catch (error) {
+            failureToast(failure, error);
+        } finally {
+            if (isLatest()) setPendingAction(null);
+            queryClient.invalidateQueries({ queryKey: serverInfoQueryOptions.queryKey });
+            queryClient.invalidateQueries({ queryKey: serverStatusQueryOptions.queryKey });
+        }
     }
 
     return {

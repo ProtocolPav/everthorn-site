@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { adminToast } from "@/components/admin/toast.tsx";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { CommandBar } from "@/components/features/geode-panel/command-bar";
-import { useLogStream } from "@/hooks/use-log-stream";
+import { useLogStream } from "@/components/features/geode-panel/hooks/use-log-stream.ts";
 import { ArrowDownIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import Convert from "ansi-to-html";
 

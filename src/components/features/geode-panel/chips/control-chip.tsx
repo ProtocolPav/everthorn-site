@@ -26,7 +26,7 @@ import {
     StopCircleIcon, WarningIcon,
 } from "@phosphor-icons/react";
 import { useServerInfo, useServerStatus } from "@/hooks/use-info";
-import { useServerControls } from "@/hooks/use-server-controls.ts";
+import { useServerControls } from "@/components/features/geode-panel/hooks/use-server-controls.ts";
 import {Checkbox} from "@/components/ui/checkbox.tsx";
 import {useState} from "react";
 

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useBackups, type Backup } from "@/hooks/use-backups";
+import { useBackups, type Backup } from "@/components/features/geode-panel/hooks/use-backups.ts";
 import {
     ArrowCounterClockwiseIcon,
     WarningIcon,
